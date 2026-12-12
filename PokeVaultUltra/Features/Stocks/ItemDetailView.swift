@@ -1,0 +1,191 @@
+import SwiftUI
+import SwiftData
+import Charts
+
+struct ItemDetailView: View {
+    @Environment(\.modelContext) private var modelContext
+    let item: StockItem
+
+    @State private var showEdit = false
+    @State private var showQuickSale = false
+    @State private var showVintedListing = false
+    @State private var showVintedBridge = false
+    @State private var gradingCompany: GradingCompany = .psa
+    @State private var estimatedGradedPrice: Double = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if item.quantity == 0 && !item.activeListedPlatforms.isEmpty {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(PVTheme.warning)
+                        Text("Anti-Double Vente : qté 0 mais toujours listée sur \(item.activeListedPlatforms.map(\.label).joined(separator: ", ")).")
+                            .font(PVTypography.caption)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(PVTheme.warning.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium))
+                }
+
+                HStack(alignment: .top, spacing: 14) {
+                    AsyncCachedImage(
+                        urlString: item.imageURLString,
+                        localFilename: item.localImageFilename,
+                        fallbackText: item.name
+                    )
+                    .frame(width: 120)
+                    .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerSmall))
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(item.name)
+                            .font(.title3.bold())
+                            .foregroundStyle(PVTheme.textPrimary)
+                        Text("\(item.setName)\(item.cardNumber.map { " • #\($0)" } ?? "")")
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.textSecondary)
+
+                        HStack(spacing: 6) {
+                            StatusBadge(text: item.condition.code, color: item.condition.badgeColor)
+                            StatusBadge(text: item.language.shortCode, color: PVTheme.accentPrimary)
+                            if !item.storageLocation.isEmpty {
+                                StatusBadge(text: item.storageLocation, color: .purple)
+                            }
+                        }
+
+                        Spacer()
+
+                        Text("Qté : \(item.quantity) • \(item.stockBucket.label)")
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.textSecondary)
+                    }
+                    Spacer()
+                }
+                .pvCardSurface()
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    MetricCard(title: "PRU unitaire", value: item.purchasePriceUnit.formattedEUR())
+                    MetricCard(title: "Cote marché", value: item.marketQuoteUnit.formattedEUR())
+                    MetricCard(title: "Prix vente cible", value: item.effectiveSalePriceUnit.formattedEUR())
+                    MetricCard(
+                        title: "Plus-value latente",
+                        value: item.unrealizedProfitTotal.formattedSignedEUR(),
+                        deltaText: item.unrealizedProfitPercent.formattedSignedPercent(),
+                        deltaPositive: item.unrealizedProfitTotal >= 0
+                    )
+                }
+
+                if let history = item.priceHistory, history.count >= 2 {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Historique de cote")
+                            .font(PVTypography.cardTitle)
+                        Chart(history.sorted { $0.date < $1.date }) { snap in
+                            LineMark(
+                                x: .value("Date", snap.date),
+                                y: .value("Cote", snap.valueEUR)
+                            )
+                            .foregroundStyle(PVTheme.accentPrimary)
+                        }
+                        .frame(height: 140)
+                    }
+                    .pvCardSurface()
+                }
+
+                // Grading ROI Calculator inline
+                if item.itemType == .singleCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Simulateur Rentabilité Grading")
+                            .font(PVTypography.cardTitle)
+                        Picker("Société", selection: $gradingCompany) {
+                            ForEach(GradingCompany.allCases) { g in Text(g.label).tag(g) }
+                        }
+                        .pickerStyle(.segmented)
+
+                        HStack {
+                            Text("Valeur estimée gradée (€)")
+                                .font(PVTypography.caption)
+                            Spacer()
+                            TextField("0", value: $estimatedGradedPrice, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 90)
+                                .textFieldStyle(.roundedBorder)
+                        }
+
+                        let roi = GradingROICalculator.evaluate(
+                            rawValueEUR: item.effectiveValuationUnit,
+                            estimatedGradedValueEUR: estimatedGradedPrice,
+                            company: gradingCompany
+                        )
+                        HStack {
+                            Text("Gain net estimé : \(roi.netGainEUR.formattedSignedEUR())")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(roi.isWorthGrading ? PVTheme.positive : PVTheme.negative)
+                                .currencyStyle()
+                            Spacer()
+                            StatusBadge(
+                                text: roi.isWorthGrading ? "Rentable" : "À éviter",
+                                color: roi.isWorthGrading ? PVTheme.positive : PVTheme.negative
+                            )
+                        }
+                    }
+                    .pvCardSurface()
+                }
+
+                // Actions
+                VStack(spacing: 10) {
+                    Button {
+                        showQuickSale = true
+                    } label: {
+                        Text("Vendre cet article")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(.white)
+                            .background(PVTheme.holoGradient)
+                            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium))
+                    }
+
+                    HStack(spacing: 10) {
+                        Button {
+                            showVintedListing = true
+                        } label: {
+                            Label("Annonce Vinted", systemImage: "doc.text.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+
+                        Button {
+                            showVintedBridge = true
+                        } label: {
+                            Label("Pont Vinted", systemImage: "safari.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.teal)
+                    }
+                }
+            }
+            .padding()
+        }
+        .background(PVTheme.bgPrimary)
+        .navigationTitle(item.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Modifier") { showEdit = true }
+            }
+        }
+        .onAppear {
+            if estimatedGradedPrice == 0 {
+                estimatedGradedPrice = (item.effectiveValuationUnit * 2.5).rounded()
+            }
+        }
+        .sheet(isPresented: $showEdit) { EditItemSheet(existingItem: item) }
+        .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: item) }
+        .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
+        .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
+    }
+}

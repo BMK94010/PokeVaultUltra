@@ -1,0 +1,79 @@
+import SwiftUI
+import SwiftData
+
+struct PurchasesListView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \PurchaseRecord.date, order: .reverse) private var purchases: [PurchaseRecord]
+
+    @State private var showAdd = false
+    @State private var title = ""
+    @State private var supplier = ""
+    @State private var amount: Double = 0
+    @State private var itemCount: Int = 1
+
+    var body: some View {
+        VStack {
+            if purchases.isEmpty {
+                EmptyStateView(
+                    title: "Journal des achats vide",
+                    message: "Suivez vos achats de lots, brocantes et displays.",
+                    systemImage: "cart",
+                    actionTitle: "Ajouter un achat"
+                ) { showAdd = true }
+            } else {
+                List {
+                    ForEach(purchases) { p in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(p.title).font(PVTypography.cardTitle)
+                                Text("\(p.date.formattedShortFR()) • \(p.supplier.isEmpty ? "Fournisseur" : p.supplier) • \(p.itemCount) art.")
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                            }
+                            Spacer()
+                            Text(p.totalAmountEUR.formattedEUR())
+                                .font(.subheadline.bold())
+                                .currencyStyle()
+                        }
+                    }
+                    .onDelete { idx in
+                        for i in idx { modelContext.delete(purchases[i]) }
+                        try? modelContext.save()
+                    }
+                }
+                .listStyle(.plain)
+            }
+
+            Button { showAdd = true } label: {
+                Label("Enregistrer un achat", systemImage: "plus").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(PVTheme.accentPrimary)
+            .padding(.horizontal)
+            .padding(.bottom, 8)
+        }
+        .sheet(isPresented: $showAdd) {
+            NavigationStack {
+                Form {
+                    TextField("Libellé (ex: Lot brocante 30 cartes)", text: $title)
+                    TextField("Fournisseur / Vendeur", text: $supplier)
+                    TextField("Montant total (€)", value: $amount, format: .number).keyboardType(.decimalPad)
+                    Stepper("Nombre d'articles : \(itemCount)", value: $itemCount, in: 1...500)
+                }
+                .navigationTitle("Nouvel achat")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Ajouter") {
+                            modelContext.insert(PurchaseRecord(title: title, supplier: supplier, totalAmountEUR: amount, itemCount: itemCount))
+                            try? modelContext.save()
+                            title = ""; supplier = ""; amount = 0; itemCount = 1
+                            showAdd = false
+                        }
+                        .disabled(title.isEmpty)
+                    }
+                }
+            }
+        }
+    }
+}

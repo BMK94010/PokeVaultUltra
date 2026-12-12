@@ -1,0 +1,128 @@
+import SwiftUI
+import SwiftData
+
+struct SealedCatalogSearchView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
+
+    let initialEAN: String?
+
+    @State private var query: String = ""
+    @State private var selectedCategory: SealedCategory? = nil
+    @State private var results: [SealedCatalogItemDTO] = []
+    @State private var purchasePrice: Double = 0
+    @State private var quantity: Int = 1
+    @State private var selectedProduct: SealedCatalogItemDTO?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let initialEAN, !initialEAN.isEmpty {
+                    Section("Code-barres scanné") {
+                        Label("EAN-13 : \(initialEAN)", systemImage: "barcode")
+                            .font(PVTypography.caption)
+                    }
+                }
+
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            categoryPill("Tout", nil)
+                            ForEach(SealedCategory.allCases) { cat in
+                                categoryPill(cat.label, cat)
+                            }
+                        }
+                    }
+                }
+
+                Section("Catalogue Scellés (\(results.count))") {
+                    ForEach(results) { product in
+                        Button {
+                            selectedProduct = product
+                            purchasePrice = product.msrpEUR
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(product.name)
+                                        .font(PVTypography.cardTitle)
+                                        .foregroundStyle(PVTheme.textPrimary)
+                                    Text("\(product.setName) • \(product.category.label) • \(product.language.shortCode)")
+                                        .font(PVTypography.caption)
+                                        .foregroundStyle(PVTheme.textSecondary)
+                                }
+                                Spacer()
+                                Text(product.estimatedMarketEUR.formattedEUR())
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.positive)
+                                    .currencyStyle()
+                            }
+                        }
+                    }
+                }
+            }
+            .searchable(text: $query, prompt: "ETB 151, Display, Évolutions Prismatiques…")
+            .navigationTitle("Catalogue Scellés")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+            .task(id: "\(query)|\(selectedCategory?.rawValue ?? "")") {
+                results = await container.sealedCatalogService.search(query: query, category: selectedCategory)
+            }
+            .alert(item: $selectedProduct) { prod in
+                Alert(
+                    title: Text("Ajouter \(prod.name) ?"),
+                    message: Text("Cote estimée : \(prod.estimatedMarketEUR.formattedEUR()) — Prix MSRP : \(prod.msrpEUR.formattedEUR())"),
+                    primaryButton: .default(Text("Ajouter au Stock Scellé")) {
+                        addSealed(prod)
+                    },
+                    secondaryButton: .cancel()
+                )
+            }
+        }
+    }
+
+    private func categoryPill(_ title: String, _ cat: SealedCategory?) -> some View {
+        Button {
+            selectedCategory = cat
+            Haptics.selection()
+        } label: {
+            Text(title)
+                .font(PVTypography.micro)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .foregroundStyle(selectedCategory == cat ? .white : PVTheme.textPrimary)
+                .background(selectedCategory == cat ? PVTheme.accentPrimary : PVTheme.bgElevated)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func addSealed(_ product: SealedCatalogItemDTO) {
+        if let initialEAN, !initialEAN.isEmpty {
+            Task { await container.sealedCatalogService.learn(ean13: initialEAN, item: product) }
+        }
+        let item = StockItem(
+            stockBucket: .sealedFR,
+            itemType: .sealedProduct,
+            eanCode: initialEAN ?? product.ean13,
+            name: product.name,
+            setId: product.setCode,
+            setName: product.setName,
+            language: product.language,
+            condition: .mint,
+            sealedCategory: product.category,
+            quantity: quantity,
+            purchasePriceUnit: purchasePrice > 0 ? purchasePrice : product.msrpEUR,
+            targetSalePriceUnit: product.estimatedMarketEUR,
+            marketQuoteUnit: product.estimatedMarketEUR
+        )
+        modelContext.insert(item)
+        try? modelContext.save()
+        Haptics.notification(.success)
+        dismiss()
+    }
+}

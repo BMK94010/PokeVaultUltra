@@ -1,0 +1,111 @@
+import XCTest
+@testable import PokeVaultUltra
+
+final class PokeVaultUltraTests: XCTestCase {
+
+    // MARK: - FinancialCalculationsTests
+    func testLotSplitProRataCalculation() {
+        let items = [
+            LotSplitInputItem(name: "Dracaufeu", marketQuoteEUR: 150, quantity: 1),
+            LotSplitInputItem(name: "Pikachu", marketQuoteEUR: 50, quantity: 1)
+        ]
+        let result = LotSplitCalculator.split(totalLotCostEUR: 100, items: items)
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result[0].allocatedPRUUnitEUR, 75.0, accuracy: 0.01)
+        XCTAssertEqual(result[1].allocatedPRUUnitEUR, 25.0, accuracy: 0.01)
+    }
+
+    func testWeightedAveragePRU() {
+        let pru = LotSplitCalculator.weightedAveragePRU(q1: 2, p1: 10.0, q2: 2, p2: 20.0)
+        XCTAssertEqual(pru, 15.0, accuracy: 0.01)
+    }
+
+    func testGradingROICalculator() {
+        let result = GradingROICalculator.evaluate(
+            rawValueEUR: 100,
+            estimatedGradedValueEUR: 250,
+            company: .psa,
+            customFeeEUR: 28,
+            shippingAndInsuranceEUR: 12
+        )
+        XCTAssertEqual(result.netGainEUR, 110.0, accuracy: 0.01)
+        XCTAssertTrue(result.isWorthGrading)
+    }
+
+    func testMicroEnterpriseURSSAFSummary() {
+        let sale = SaleRecord(
+            receiptNumber: "REC-2026-0001",
+            date: Date(),
+            itemName: "Dracaufeu ex",
+            quantitySold: 1,
+            grossAmountEUR: 100,
+            platformFeesEUR: 0,
+            shippingCostEUR: 0,
+            supplyCostEUR: 0.5,
+            unitPurchaseCostEUR: 50,
+            channel: .vinted
+        )
+        let summary = MicroEnterpriseCalculator.summarize(sales: [sale], urssafRatePercent: 12.3)
+        XCTAssertEqual(summary.monthlyRevenueEUR, 100.0, accuracy: 0.01)
+        XCTAssertEqual(summary.monthlyURSSAFEUR, 12.3, accuracy: 0.01)
+        XCTAssertEqual(summary.monthlyNetAfterTaxEUR, 37.2, accuracy: 0.01)
+    }
+
+    // MARK: - OCRParserTests
+    func testOCRParserNoisyAndUnderSleeveCases() {
+        let cases: [([String], String?, String?)] = [
+            (["BASE", "Dracaufeu ex 330 PV", "199/165"], "Dracaufeu ex", "199/165"),
+            (["Pikachu 60 PV", "SVP 085"], "Pikachu", "SVP085"),
+            (["Noctali VMAX 310 PV", "215/203"], "Noctali VMAX", "215/203"),
+            (["Mewtwo VSTAR", "GG44/GG70"], "Mewtwo VSTAR", "GG44/GG70"),
+            (["Évoli", "TG11/TG30"], "Évoli", "TG11/TG30"),
+            (["Tortank ex", "200 / 165"], "Tortank ex", "200/165"),
+            (["Florizarre ex 340 PV", "198/165"], "Florizarre ex", "198/165"),
+            (["Rayquaza VMAX", "SWSH 262"], "Rayquaza VMAX", "SWSH262"),
+            (["Nymphali", "RC21/RC32"], "Nymphali", "RC21/RC32")
+        ]
+
+        for (lines, expectedName, expectedNum) in cases {
+            let parsed = VisionOCRService.parseCardLines(lines)
+            XCTAssertEqual(parsed.candidateName, expectedName)
+            XCTAssertEqual(parsed.cardNumber, expectedNum)
+        }
+    }
+
+    // MARK: - EmailSaleParserTests
+    func testEmailSaleParserVintedAndCardmarket() {
+        let vintedEmail = """
+        Félicitations ! Votre article sur Vinted a été vendu.
+        Article : Dracaufeu ex 199/165 FR NM
+        Prix : 165,50 €
+        Acheteur : poke_collector
+        """
+        let parsedVinted = EmailSaleParserService.parse(emailText: vintedEmail)
+        XCTAssertNotNil(parsedVinted)
+        XCTAssertEqual(parsedVinted?.channel, .vinted)
+        XCTAssertEqual(parsedVinted?.amountEUR ?? 0, 165.50, accuracy: 0.01)
+        XCTAssertEqual(parsedVinted?.buyerName, "poke_collector")
+
+        let cmEmail = "Cardmarket - Vendu : Pikachu 173/165 pour 28.00 EUR"
+        let parsedCM = EmailSaleParserService.parse(emailText: cmEmail)
+        XCTAssertEqual(parsedCM?.channel, .cardmarket)
+        XCTAssertEqual(parsedCM?.amountEUR ?? 0, 28.0, accuracy: 0.01)
+    }
+
+    // MARK: - CSVAndBackupTests
+    func testCSVExportHasUTF8BOMAndSemicolons() {
+        let item = StockItem(name: "Dracaufeu; ex", setName: "151", quantity: 1, purchasePriceUnit: 100, marketQuoteUnit: 180)
+        let csv = CSVExportManager.exportStockCSV(items: [item])
+        XCTAssertTrue(csv.hasPrefix("\u{FEFF}"))
+        XCTAssertTrue(csv.contains("\"Dracaufeu; ex\""))
+        XCTAssertTrue(csv.contains("100,00"))
+    }
+
+    func testPreGradingCenteringPSA10() {
+        let ok = PreGradingAnalyzer.evaluateCentering(left: 2.5, right: 2.5, top: 2.6, bottom: 2.4)
+        XCTAssertTrue(ok.isPSA10CenteringEligible)
+
+        let off = PreGradingAnalyzer.evaluateCentering(left: 4.0, right: 1.5, top: 2.5, bottom: 2.5)
+        XCTAssertFalse(off.isPSA10CenteringEligible)
+    }
+}

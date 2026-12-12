@@ -1,0 +1,79 @@
+import Foundation
+import Observation
+
+enum MainTab: Int, CaseIterable, Identifiable {
+    case dashboard = 0
+    case stocks = 1
+    case scanner = 2
+    case sales = 3
+    case more = 4
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .dashboard: return "QG"
+        case .stocks: return "Stocks"
+        case .scanner: return "Scanner"
+        case .sales: return "Ventes"
+        case .more: return "Plus"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .dashboard: return "chart.xyaxis.line"
+        case .stocks: return "square.grid.2x2.fill"
+        case .scanner: return "camera.viewfinder"
+        case .sales: return "eurosign.circle.fill"
+        case .more: return "ellipsis.circle.fill"
+        }
+    }
+}
+
+@Observable
+@MainActor
+final class AppContainer {
+    let privacyManager = PrivacyManager()
+    let authManager = AuthManager()
+    let pokepokaSyncService = PokePokaSyncService()
+
+    let tcgdexService = TCGdexService()
+    let pokemonTCGService = PokemonTCGService()
+    let sealedCatalogService = SealedCatalogService()
+    let currencyService = CurrencyService()
+    let pricingService: PricingService
+
+    var selectedTab: MainTab = .dashboard
+    var showQuickCommand: Bool = false
+    var deepLinkedItemId: UUID?
+
+    var urssafRatePercent: Double {
+        didSet { UserDefaults.standard.set(urssafRatePercent, forKey: "pv.urssafRate") }
+    }
+
+    var preferredColorSchemeRaw: String {
+        didSet { UserDefaults.standard.set(preferredColorSchemeRaw, forKey: "pv.colorScheme") }
+    }
+
+    init() {
+        let savedURSSAF = UserDefaults.standard.double(forKey: "pv.urssafRate")
+        self.urssafRatePercent = savedURSSAF > 0 ? savedURSSAF : MicroEnterpriseCalculator.defaultURSSAFRatePercent
+        self.preferredColorSchemeRaw = UserDefaults.standard.string(forKey: "pv.colorScheme") ?? "dark"
+        self.pricingService = PricingService(
+            tcgdex: tcgdexService,
+            pokemonTCG: pokemonTCGService,
+            currencyService: currencyService
+        )
+    }
+
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "pokevault" else { return }
+        if url.host == "scanner" {
+            selectedTab = .scanner
+        } else if url.host == "item", let uuidString = url.pathComponents.last, let uuid = UUID(uuidString: uuidString) {
+            deepLinkedItemId = uuid
+            selectedTab = .stocks
+        }
+    }
+}

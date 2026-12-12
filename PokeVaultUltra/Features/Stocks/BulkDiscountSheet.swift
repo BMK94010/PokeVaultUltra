@@ -1,0 +1,58 @@
+import SwiftUI
+
+struct BulkDiscountSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let itemCount: Int
+    let onApply: (Double) -> Void
+
+    @State private var selectedPercent: Double = 10
+
+    private let presets: [Double] = [0, 5, 10, 15, 20, 25, 30]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Remise globale sur \(itemCount) articles") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 10) {
+                        ForEach(presets, id: \.self) { pct in
+                            Button {
+                                selectedPercent = pct
+                                Haptics.selection()
+                            } label: {
+                                Text(pct == 0 ? "0 %" : "-\(Int(pct)) %")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .foregroundStyle(selectedPercent == pct ? .white : PVTheme.textPrimary)
+                                    .background(selectedPercent == pct ? PVTheme.accentPrimary : PVTheme.bgElevated)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+
+                    Slider(value: $selectedPercent, in: 0...50, step: 1) {
+                        Text("Remise")
+                    }
+                    Text(selectedPercent == 0 ? "Retirer toutes les soldes" : "Appliquer -\(Int(selectedPercent)) % sur les prix cibles")
+                        .font(PVTypography.caption)
+                        .foregroundStyle(PVTheme.textSecondary)
+                }
+            }
+            .navigationTitle("Soldes en masse")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Appliquer") {
+                        onApply(selectedPercent)
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+}

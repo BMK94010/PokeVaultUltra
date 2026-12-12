@@ -1,0 +1,68 @@
+import SwiftUI
+import SwiftData
+
+struct DuplicatesMergerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+
+    let groups: [[StockItem]]
+    let onMerge: ([StockItem]) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if groups.isEmpty {
+                    EmptyStateView(
+                        title: "Aucun doublon détecté",
+                        message: "Votre inventaire est propre : aucun article identique en double.",
+                        systemImage: "checkmark.seal.fill"
+                    )
+                } else {
+                    List {
+                        ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                            if let first = group.first {
+                                let totalQty = group.reduce(0) { $0 + $1.quantity }
+                                let weightedCost = group.reduce(0.0) { $0 + Double($1.quantity) * $1.purchasePriceUnit }
+                                let newPRU = totalQty > 0 ? weightedCost / Double(totalQty) : 0
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(first.name).font(PVTypography.cardTitle)
+                                            Text("\(first.setName) • \(first.condition.code) • \(first.language.shortCode)")
+                                                .font(PVTypography.caption)
+                                                .foregroundStyle(PVTheme.textSecondary)
+                                        }
+                                        Spacer()
+                                        StatusBadge(text: "\(group.count) fiches → ×\(totalQty)", color: PVTheme.warning)
+                                    }
+
+                                    HStack {
+                                        Text("PRU pondéré après fusion : \(newPRU.formattedEUR())")
+                                            .font(PVTypography.caption)
+                                            .foregroundStyle(PVTheme.accentPrimary)
+                                            .currencyStyle()
+                                        Spacer()
+                                        Button("Fusionner") {
+                                            onMerge(group)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(PVTheme.accentPrimary)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Doublons (\(groups.count))")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+        }
+    }
+}

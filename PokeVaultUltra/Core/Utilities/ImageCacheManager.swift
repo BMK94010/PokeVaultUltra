@@ -1,0 +1,107 @@
+import Foundation
+import CryptoKit
+import UIKit
+
+actor ImageCacheManager {
+    static let shared = ImageCacheManager()
+
+    private let memoryCache = NSCache<NSString, UIImage>()
+    private let fileManager = FileManager.default
+    private let cacheDirectory: URL
+    private let localPhotosDirectory: URL
+
+    init() {
+        memoryCache.totalCostLimit = 150 * 1024 * 1024 // 150 MB RAM
+
+        let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        cacheDirectory = caches.appendingPathComponent("PokeVaultImages", isDirectory: true)
+
+        let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? caches
+        localPhotosDirectory = docs.appendingPathComponent("PokeVaultLocalPhotos", isDirectory: true)
+
+        try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+        try? fileManager.createDirectory(at: localPhotosDirectory, withIntermediateDirectories: true)
+    }
+
+    func image(for urlString: String) async -> UIImage? {
+        let key = urlString as NSString
+        if let cached = memoryCache.object(forKey: key) {
+            return cached
+        }
+
+        let fileURL = diskURL(for: urlString)
+        if let data = try? Data(contentsOf: fileURL), let img = UIImage(data: data) {
+            memoryCache.setObject(img, forKey: key, cost: data.count)
+            return img
+        }
+
+        guard let url = URL(string: urlString) else { return nil }
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                  let img = UIImage(data: data) else {
+                return nil
+            }
+            try? data.write(to: fileURL, options: .atomic)
+            memoryCache.setObject(img, forKey: key, cost: data.count)
+            return img
+        } catch {
+            return nil
+        }
+    }
+
+    func saveLocalImage(_ image: UIImage, filename: String? = nil) throws -> String {
+        let targetName = filename ?? "\(UUID().uuidString).jpg"
+        guard let data = image.jpegData(compressionQuality: 0.85) else {
+            throw AppError.exportFailed("Impossible d'encoder l'image en JPEG.")
+        }
+        let targetURL = localPhotosDirectory.appendingPathComponent(targetName)
+        try data.write(to: targetURL, options: .atomic)
+        memoryCache.setObject(image, forKey: ("local:" + targetName) as NSString, cost: data.count)
+        return targetName
+    }
+
+    func loadLocalImage(filename: String) -> UIImage? {
+        let key = ("local:" + filename) as NSString
+        if let cached = memoryCache.object(forKey: key) {
+            return cached
+        }
+        let url = localPhotosDirectory.appendingPathComponent(filename)
+        guard let data = try? Data(contentsOf: url), let img = UIImage(data: data) else {
+            return nil
+        }
+        memoryCache.setObject(img, forKey: key, cost: data.count)
+        return img
+    }
+
+    func cacheSizeMB() -> Double {
+        guard let files = try? fileManager.contentsOfDirectory(
+            at: cacheDirectory,
+            includingPropertiesForKeys: [.fileSizeKey]
+        ) else {
+            return 0
+        }
+        let totalBytes = files.reduce(Int64(0)) { partial, url in
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            return partial + Int64(size)
+        }
+        return Double(totalBytes) / (1024.0 * 1024.0)
+    }
+
+    func clearCache() {
+        memoryCache.removeAllObjects()
+        if let files = try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: nil) {
+            for file in files {
+                try? fileManager.removeItem(at: file)
+            }
+        }
+    }
+
+    private func diskURL(for urlString: String) -> URL {
+        let digest = SHA256.hash(data: Data(urlString.utf8))
+        let hex = digest.map { String(format: "%02x", $0) }.joined()
+        return cacheDirectory.appendingPathComponent(hex + ".img")
+    }
+}
