@@ -21,54 +21,69 @@ actor CardMatcherService {
         self.tcgdex = tcgdex
     }
 
-    /// Ultra-fast single-suggestion matcher across all 11 028 cards (ME/SV/SM/XY/NB) with:
+    /// Ultra-fast Top 5 matcher across the Ultra-Rare + ME06 30 ans catalog (3 717 cards) with:
     /// - Learned correction memory
     /// - Optional Set Lock
     /// - Neural Engine FeaturePrint visual re-ranking when top local candidates are close
+    func matchTop5(
+        extraction: OCRCardExtraction,
+        lockedSetId: String? = nil,
+        rectifiedCard: CGImage? = nil,
+        language: CardLanguage = .fr
+    ) async -> [MatchedCardCandidate] {
+        var localTop = PriorityBlocksCatalog.shared.matchTopCandidates(
+            extraction: extraction,
+            lockedSetId: lockedSetId,
+            limit: 5
+        )
+        if !localTop.isEmpty {
+            // Visually re-rank top 3 with Apple Neural Engine FeaturePrint if close
+            if localTop.count > 1,
+               let rectifiedCard,
+               (localTop[0].confidenceScore - localTop[1].confidenceScore) < 0.14,
+               let visualWinner = await NeuralArtworkReranker.shared.rerank(
+                   candidates: Array(localTop.prefix(3)),
+                   againstRectifiedCard: rectifiedCard
+               ) {
+                localTop.removeAll { $0.id == visualWinner.id }
+                localTop.insert(visualWinner, at: 0)
+            }
+            return localTop.map { cand in
+                if let cached = detailCache[cand.id] {
+                    return MatchedCardCandidate(
+                        id: cached.id,
+                        name: cached.name,
+                        setName: cached.setName,
+                        setId: cached.setId,
+                        cardNumber: cached.cardNumber,
+                        rarity: cached.rarity ?? cand.rarity,
+                        imageURL: cached.imageURL ?? cand.imageURL,
+                        estimatedEUR: cached.estimatedEUR,
+                        confidenceScore: max(cached.confidenceScore, cand.confidenceScore)
+                    )
+                }
+                return cand
+            }
+        }
+
+        // Fallback parallel TCGdex query
+        let fallback = await match(extraction: extraction, language: language)
+        return Array(fallback.prefix(5))
+    }
+
+    /// Backwards-compatible single-best helper.
     func matchBestSingle(
         extraction: OCRCardExtraction,
         lockedSetId: String? = nil,
         rectifiedCard: CGImage? = nil,
         language: CardLanguage = .fr
     ) async -> MatchedCardCandidate? {
-        // 1. Instant local offline lookup (< 5 ms across all 11 028 cards)
-        let localTop = PriorityBlocksCatalog.shared.matchTopCandidates(
+        await matchTop5(
             extraction: extraction,
             lockedSetId: lockedSetId,
-            limit: 3
-        )
-        if let first = localTop.first {
-            var winner = first
-            // If 2+ local candidates are close in score and we have a rectified card image,
-            // use Apple Neural Engine FeaturePrint to visually compare the artwork!
-            if localTop.count > 1,
-               let rectifiedCard,
-               (localTop[0].confidenceScore - localTop[1].confidenceScore) < 0.14,
-               let visualWinner = await NeuralArtworkReranker.shared.rerank(
-                   candidates: localTop,
-                   againstRectifiedCard: rectifiedCard
-               ) {
-                winner = visualWinner
-            }
-            if let cached = detailCache[winner.id] {
-                return MatchedCardCandidate(
-                    id: cached.id,
-                    name: cached.name,
-                    setName: cached.setName,
-                    setId: cached.setId,
-                    cardNumber: cached.cardNumber,
-                    rarity: cached.rarity,
-                    imageURL: cached.imageURL,
-                    estimatedEUR: cached.estimatedEUR,
-                    confidenceScore: max(cached.confidenceScore, winner.confidenceScore)
-                )
-            }
-            return winner
-        }
-
-        // 2. Fallback parallel TCGdex query (strictly filtered to ME / SV / SM / XY / NB)
-        let candidates = await match(extraction: extraction, language: language)
-        return candidates.first
+            rectifiedCard: rectifiedCard,
+            language: language
+        ).first
     }
 
     /// Enriches a matched candidate with live Cardmarket EUR price & rarity from TCGdex.

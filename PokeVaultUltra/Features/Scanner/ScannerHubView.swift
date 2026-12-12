@@ -21,6 +21,9 @@ struct ScannerHubView: View {
     @State private var showBrocante = false
     @State private var showSetLockPicker = false
     @State private var showRecentScans = false
+    @State private var showAISetupSheet = false
+    @State private var aiKeyInput = ""
+    @State private var aiProvider: AIVisionProvider = AIScannerVisionService.selectedProvider
     @State private var expressSaleItem: StockItem?
     @State private var feedbackToast: String?
 
@@ -121,9 +124,41 @@ struct ScannerHubView: View {
                     .padding(.horizontal)
                     .padding(.top, 8)
 
-                    // Smart AI Controls Row (Set Lock · Hands-Free · Voice)
+                    // Smart AI Controls Row (IA Vision · Set Lock · Hands-Free · Voice)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
+                            Button {
+                                if AIScannerVisionService.hasAPIKey {
+                                    Task {
+                                        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                                        await viewModel.runCloudAIVisionBoost(matcher: matcher)
+                                        if let err = viewModel.aiStatusError {
+                                            showToast(err)
+                                        }
+                                    }
+                                } else {
+                                    showAISetupSheet = true
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    if viewModel.isRunningAIVision {
+                                        ProgressView().tint(.white).scaleEffect(0.7)
+                                    } else {
+                                        Image(systemName: "sparkles")
+                                    }
+                                    Text(AIScannerVisionService.hasAPIKey ? "Boost IA" : "IA Vision")
+                                }
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(AIScannerVisionService.hasAPIKey ? Color.purple : Color.purple.opacity(0.65))
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+                            .contextMenu {
+                                Button("Configurer clé IA (Gemini / OpenAI)") { showAISetupSheet = true }
+                            }
+
                             Button { showSetLockPicker = true } label: {
                                 Label(
                                     viewModel.lockedSetName ?? "Série : Toutes",
@@ -179,11 +214,16 @@ struct ScannerHubView: View {
 
                     Spacer()
 
-                    // INSTANT SINGLE #1 SUGGESTION CARD (Zero modal wait!)
+                    // INSTANT TOP 5 INTERACTIVE SELECTION (Zero modal wait!)
                     if let suggestion = viewModel.topSuggestion {
-                        instantSuggestionCard(suggestion)
-                            .padding(.horizontal, 14)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        VStack(spacing: 6) {
+                            instantSuggestionCard(suggestion)
+                            if viewModel.matchedCandidates.count > 1 {
+                                top5CarouselStrip(selectedId: suggestion.id)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
                     // Status + quick action buttons
@@ -311,6 +351,7 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
             .sheet(isPresented: $showSetLockPicker) { setLockSheet }
             .sheet(isPresented: $showRecentScans) { recentScansSheet }
+            .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
         }
     }
@@ -584,6 +625,110 @@ struct ScannerHubView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { showRecentScans = false }
+                }
+            }
+        }
+    }
+
+    private func top5CarouselStrip(selectedId: String) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(viewModel.matchedCandidates.prefix(5).enumerated()), id: \.element.id) { idx, cand in
+                    let isSelected = (cand.id == selectedId)
+                    Button {
+                        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                        viewModel.selectCandidate(cand, matcher: matcher)
+                    } label: {
+                        HStack(spacing: 6) {
+                            AsyncCachedImage(urlString: cand.imageURL, localFilename: nil, fallbackText: cand.name)
+                                .frame(width: 26, height: 36)
+                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("#\(idx + 1) \(cand.name)")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                Text("\(cand.setName)\(cand.cardNumber.map { " #\($0)" } ?? "")")
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(.white.opacity(0.75))
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: 110, alignment: .leading)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(
+                            isSelected ? PVTheme.accentPrimary.opacity(0.85) : Color.black.opacity(0.68),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(isSelected ? Color.white.opacity(0.8) : Color.white.opacity(0.16), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var aiVisionSetupSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Fournisseur IA Vision") {
+                    Picker("Modèle", selection: $aiProvider) {
+                        ForEach(AIVisionProvider.allCases) { p in
+                            Text(p.label).tag(p)
+                        }
+                    }
+                    .onChange(of: aiProvider) { _, newValue in
+                        AIScannerVisionService.selectedProvider = newValue
+                    }
+                }
+
+                Section("Clé API (stockée dans le Keychain iOS)") {
+                    SecureField(
+                        aiProvider == .gemini ? "Colle ta clé Gemini AI Studio (gratuite)" : "Colle ta clé OpenAI (sk-...)",
+                        text: $aiKeyInput
+                    )
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+
+                    if aiProvider == .gemini {
+                        Text("Gratuit jusqu'à 1 500 scans/jour sur aistudio.google.com/apikey — jamais partagée hors de ton iPhone.")
+                            .font(.caption2)
+                            .foregroundStyle(PVTheme.textSecondary)
+                    }
+                }
+
+                Section {
+                    Button("Enregistrer & Activer Boost IA") {
+                        Task {
+                            AIScannerVisionService.selectedProvider = aiProvider
+                            await AIScannerVisionService.shared.saveAPIKey(aiKeyInput)
+                            showAISetupSheet = false
+                            showToast("Boost IA \(aiProvider.shortLabel) activé")
+                        }
+                    }
+                    .disabled(aiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if AIScannerVisionService.hasAPIKey {
+                        Button("Supprimer la clé enregistrée", role: .destructive) {
+                            Task {
+                                await AIScannerVisionService.shared.saveAPIKey("")
+                                aiKeyInput = ""
+                                showAISetupSheet = false
+                                showToast("Clé IA supprimée")
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Boost IA Vision")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showAISetupSheet = false }
                 }
             }
         }

@@ -6,6 +6,7 @@ enum KeychainKey: String, Sendable {
     case pokepokaSessionCookie = "com.pokevault.pokepokaCookie"
     case pokepokaEmail = "com.pokevault.pokepokaEmail"
     case vintedSessionState = "com.pokevault.vintedSession"
+    case aiVisionAPIKey = "com.pokevault.aiVisionAPIKey"
 }
 
 actor KeychainManager {

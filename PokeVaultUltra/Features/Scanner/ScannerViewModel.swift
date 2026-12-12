@@ -41,9 +41,12 @@ final class ScannerViewModel {
     var lockedSetId: String? = nil
     var lockedSetName: String? = nil
 
-    /// Single #1 instant suggestion shown directly over the scanner preview
+    /// Top 5 interactive suggestions shown directly over the scanner preview
     var topSuggestion: MatchedCardCandidate?
     var matchedCandidates: [MatchedCardCandidate] = []
+    var lastFrameCGImage: CGImage? = nil
+    var isRunningAIVision: Bool = false
+    var aiStatusError: String? = nil
     var detectedLanguage: CardLanguage = .fr
     var detectedVariant: CardVariant = .normal
     var lastOCRSignature: String? = nil
@@ -123,6 +126,79 @@ final class ScannerViewModel {
         await processCGImage(cgImage, matcher: matcher, sealedService: sealedService, fastMode: true)
     }
 
+    func selectCandidate(_ card: MatchedCardCandidate, matcher: CardMatcherService) {
+        if let sig = lastOCRSignature {
+            ScannerCorrectionMemory.remember(signature: sig, cardId: card.id)
+        }
+        withAnimation(PVTheme.snappySpring) {
+            topSuggestion = card
+        }
+        statusBanner = "\(card.name) · \(card.setName)"
+        Haptics.selection()
+        if card.estimatedEUR <= 0 {
+            Task {
+                let enriched = await matcher.enrichWithLivePrice(card, language: detectedLanguage)
+                if self.topSuggestion?.id == enriched.id {
+                    self.topSuggestion = enriched
+                }
+                if let idx = self.matchedCandidates.firstIndex(where: { $0.id == enriched.id }) {
+                    self.matchedCandidates[idx] = enriched
+                }
+            }
+        }
+    }
+
+    func runCloudAIVisionBoost(matcher: CardMatcherService) async {
+        guard let cg = lastFrameCGImage else {
+            aiStatusError = "Vise une carte devant la caméra d'abord."
+            return
+        }
+        isRunningAIVision = true
+        aiStatusError = nil
+        defer { isRunningAIVision = false }
+
+        do {
+            let ai = try await AIScannerVisionService.shared.identifyCard(from: cg)
+            let extraction = OCRCardExtraction(
+                candidateName: ai.nameFR ?? ai.nameEN,
+                cardNumber: ai.cardNumber.map { ScannerIntelligenceEngine.repairCardNumberOCR($0) },
+                rawLines: [ai.nameFR, ai.setName, ai.setCode, ai.cardNumber].compactMap { $0 },
+                setCode: ai.setCode.flatMap { ScannerIntelligenceEngine.extractSetCode(from: [$0]) } ?? ai.setCode?.lowercased(),
+                detectedLanguage: CardLanguage(rawValue: (ai.language ?? "fr").lowercased()) ?? .fr,
+                detectedVariant: CardVariant(rawValue: ai.finish ?? "normal") ?? .normal
+            )
+            detectedLanguage = extraction.detectedLanguage
+            detectedVariant = extraction.detectedVariant
+
+            let top5 = await matcher.matchTop5(
+                extraction: extraction,
+                lockedSetId: lockedSetId,
+                rectifiedCard: cg,
+                language: extraction.detectedLanguage
+            )
+            if let first = top5.first {
+                withAnimation(PVTheme.snappySpring) {
+                    topSuggestion = first
+                    matchedCandidates = top5
+                }
+                recordInHistory(first)
+                statusBanner = "✨ IA : \(first.name) · \(first.setName)"
+                Haptics.notification(.success)
+                let enriched = await matcher.enrichWithLivePrice(first, language: extraction.detectedLanguage)
+                if self.topSuggestion?.id == enriched.id {
+                    self.topSuggestion = enriched
+                }
+                if let idx = self.matchedCandidates.firstIndex(where: { $0.id == enriched.id }) {
+                    self.matchedCandidates[idx] = enriched
+                }
+            } else {
+                aiStatusError = "Carte IA (\(ai.nameFR ?? "?")) hors base Ultra Rares / 5 blocs."
+            }
+        } catch {
+            aiStatusError = error.localizedDescription
+        }
+    }
+
     func processCGImage(
         _ cgImage: CGImage,
         matcher: CardMatcherService,
@@ -131,8 +207,12 @@ final class ScannerViewModel {
     ) async {
         switch mode {
         case .cardToInventory:
+            lastFrameCGImage = cgImage
             let smart = await VisionOCRService.recognizeCardSmart(in: cgImage, fastMode: fastMode)
             isAligned = smart.aligned
+            if let rect = smart.rectifiedCard {
+                lastFrameCGImage = rect
+            }
             if smart.isBlurry { return }
 
             let extraction = smart.extraction
@@ -142,12 +222,13 @@ final class ScannerViewModel {
             detectedVariant = extraction.detectedVariant
             lastOCRSignature = ScannerCorrectionMemory.signature(for: extraction)
 
-            if let rawBest = await matcher.matchBestSingle(
+            let top5 = await matcher.matchTop5(
                 extraction: extraction,
                 lockedSetId: lockedSetId,
                 rectifiedCard: smart.rectifiedCard,
                 language: extraction.detectedLanguage
-            ) {
+            )
+            if let rawBest = top5.first {
                 // In live camera mode, require multi-frame consensus (or >= 90% direct confidence)
                 let resolved: MatchedCardCandidate?
                 if fastMode {
@@ -175,9 +256,12 @@ final class ScannerViewModel {
                 }
 
                 if topSuggestion?.id != best.id {
+                    var orderedTop5 = top5
+                    orderedTop5.removeAll { $0.id == best.id }
+                    orderedTop5.insert(best, at: 0)
                     withAnimation(PVTheme.snappySpring) {
                         topSuggestion = best
-                        matchedCandidates = [best]
+                        matchedCandidates = Array(orderedTop5.prefix(5))
                     }
                     recordInHistory(best)
                     statusBanner = "\(best.name) · \(best.setName)"
@@ -188,9 +272,11 @@ final class ScannerViewModel {
                         let enriched = await matcher.enrichWithLivePrice(best, language: extraction.detectedLanguage)
                         if self.topSuggestion?.id == enriched.id {
                             self.topSuggestion = enriched
-                            self.matchedCandidates = [enriched]
                             self.recordInHistory(enriched)
                             self.speakCardConfirmation(name: enriched.name, eurPrice: enriched.estimatedEUR)
+                        }
+                        if let idx = self.matchedCandidates.firstIndex(where: { $0.id == enriched.id }) {
+                            self.matchedCandidates[idx] = enriched
                         }
                     }
                 }

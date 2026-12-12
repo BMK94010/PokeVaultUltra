@@ -7,6 +7,9 @@ struct PriorityCatalogEntry: Codable, Sendable, Identifiable {
     let s: String      // setId (e.g. "me06", "sv03.5", "sm12")
     let sn: String     // setName (e.g. "Règne Delta", "151", "Éclipse Cosmique")
     let img: String?   // base image URL
+    let r: String?     // real TCGdex rarity (e.g. "Illustration spéciale rare", "Ultra Rare", "30 ans ME06")
+    let off: Int?      // official set card count denominator (e.g. 165 for 151)
+    let sc: String?    // official TCG Online set code (e.g. "MEW", "SVI", "PRE")
 
     var id: String { i }
     var highImageURL: String? { img.map { "\($0)/high.webp" } }
@@ -111,7 +114,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
             setName: entry.sn,
             setId: entry.s,
             cardNumber: entry.l,
-            rarity: nil,
+            rarity: entry.r,
             imageURL: entry.highImageURL ?? entry.lowImageURL,
             estimatedEUR: 0,
             confidenceScore: confidence
@@ -178,13 +181,16 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
             if !targetLocal.isEmpty && item.normalizedLocal == targetLocal {
                 score += 0.42
             }
-            if let detectedSetId, item.entry.s.lowercased() == detectedSetId {
-                score += 0.16
+            if let detectedSetId,
+               item.entry.s.lowercased() == detectedSetId || item.entry.sc?.lowercased() == detectedSetId {
+                score += 0.20
             }
-            if let denom = targetDenominator, let setSize = setCountById[item.entry.s.lowercased()] {
-                // Secret rares push setSize above the printed denominator (e.g. 207 total cards for printed /165)
-                if setSize >= denom && setSize <= denom + 80 {
-                    score += 0.08
+            if let denom = targetDenominator {
+                if let official = item.entry.off, official > 0, official == denom {
+                    // Exact official printed denominator match (e.g. /165 -> 151)
+                    score += 0.22
+                } else if let setSize = setCountById[item.entry.s.lowercased()], setSize >= denom && setSize <= denom + 80 {
+                    score += 0.06
                 }
             }
             if let lockedSetId, item.entry.s.caseInsensitiveCompare(lockedSetId) == .orderedSame {
@@ -230,7 +236,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
                     setName: item.entry.sn,
                     setId: item.entry.s,
                     cardNumber: item.entry.l,
-                    rarity: nil,
+                    rarity: item.entry.r,
                     imageURL: item.entry.highImageURL ?? item.entry.lowImageURL,
                     estimatedEUR: 0,
                     confidenceScore: score
