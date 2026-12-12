@@ -155,26 +155,29 @@ enum ScannerIntelligenceEngine {
 
     // MARK: - 4. OCR Digit Confusion Repair & Set Code / HP / Language Extraction
 
-    /// Repairs common Vision OCR confusions inside Pokémon card numbers (e.g. "l99/I65" -> "199/165", "O25/165" -> "025/165").
+    /// Repairs common Vision OCR confusions inside Pokémon card numbers (e.g. "l99/I65" -> "199/165", "O25/165" -> "025/165")
+    /// while preserving alpha prefixes like TG/GG/RC/SVP on both sides of "/".
     static func repairCardNumberOCR(_ raw: String) -> String {
         let trimmed = raw
             .replacingOccurrences(of: " ", with: "")
             .uppercased()
 
-        // Preserve known alpha prefixes like SVP, MEP, SMP, XYP, BWP, SWSH, TG, GG, RC
-        let knownPrefixes = ["SWSH", "SVP", "MEP", "SMP", "XYP", "BWP", "TG", "GG", "RC", "SM", "ME", "SV", "XY", "BW"]
-        for prefix in knownPrefixes where trimmed.hasPrefix(prefix) {
-            let rest = String(trimmed.dropFirst(prefix.count))
-            return prefix + repairDigitsOnly(rest)
-        }
-
         if trimmed.contains("/") {
             let parts = trimmed.split(separator: "/", maxSplits: 1).map(String.init)
             if parts.count == 2 {
-                return "\(repairDigitsOnly(parts[0]))/\(repairDigitsOnly(parts[1]))"
+                return "\(repairSingleNumberToken(parts[0]))/\(repairSingleNumberToken(parts[1]))"
             }
         }
-        return trimmed
+        return repairSingleNumberToken(trimmed)
+    }
+
+    private static func repairSingleNumberToken(_ token: String) -> String {
+        let knownPrefixes = ["SWSH", "SVP", "MEP", "SMP", "XYP", "BWP", "TG", "GG", "RC", "SM", "ME", "SV", "XY", "BW"]
+        for prefix in knownPrefixes where token.hasPrefix(prefix) {
+            let rest = String(token.dropFirst(prefix.count))
+            return prefix + repairDigitsOnly(rest)
+        }
+        return repairDigitsOnly(token)
     }
 
     private static func repairDigitsOnly(_ s: String) -> String {
