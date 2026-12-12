@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import WebKit
+import UIKit
 
 struct VintedBridgeView: View {
     @Environment(\.dismiss) private var dismiss
@@ -9,26 +10,85 @@ struct VintedBridgeView: View {
     let item: StockItem?
 
     @State private var webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    @State private var templateStyle: VintedTemplateStyle = .proCollector
+    @State private var usePsychoPrice: Bool = true
+    @State private var addNegotiationBuffer: Bool = true
     @State private var toastMessage: String?
+
+    private func computedPrice(for item: StockItem) -> Double {
+        let base = item.effectiveSalePriceUnit > 0 ? item.effectiveSalePriceUnit : item.effectiveValuationUnit
+        return usePsychoPrice
+            ? VintedScriptProvider.psychologicalPrice(from: base, addNegotiationBuffer: addNegotiationBuffer)
+            : base
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if let item {
+                    HStack(spacing: 8) {
+                        Picker("Template", selection: $templateStyle) {
+                            ForEach(VintedTemplateStyle.allCases) { s in
+                                Text(s.rawValue).tag(s)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        Toggle("+10% négo", isOn: $addNegotiationBuffer)
+                            .toggleStyle(.button)
+                            .font(.caption2.bold())
+                            .tint(PVTheme.accentPrimary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 4)
+
+                    HStack {
+                        Text("Prix auto : \(computedPrice(for: item).formattedEUR())")
+                            .font(.caption.bold())
+                            .foregroundStyle(PVTheme.positive)
+                        Spacer()
+                        Text("État Vinted : \(item.condition.code)")
+                            .font(PVTypography.micro)
+                            .foregroundStyle(PVTheme.textSecondary)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 4)
+                }
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         if let item {
                             Button {
                                 runAutoFill(for: item)
                             } label: {
-                                Label("Remplir l'annonce", systemImage: "wand.and.stars")
+                                Label("Auto-Remplir tout", systemImage: "bolt.fill")
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(.teal)
 
                             Button {
+                                UIPasteboard.general.string = VintedScriptProvider.listingTitle(for: item)
+                                toastMessage = "Titre SEO copié !"
+                                Haptics.selection()
+                            } label: {
+                                Label("Copier Titre", systemImage: "doc.on.doc")
+                            }
+                            .buttonStyle(.bordered)
+
+                            Button {
+                                UIPasteboard.general.string = VintedScriptProvider.listingDescription(for: item, style: templateStyle)
+                                toastMessage = "Description copiée !"
+                                Haptics.selection()
+                            } label: {
+                                Label("Copier Desc.", systemImage: "text.alignleft")
+                            }
+                            .buttonStyle(.bordered)
+
+                            Button {
                                 linkCurrentURL(for: item)
                             } label: {
-                                Label("Lier cette annonce", systemImage: "link")
+                                Label("Lier annonce", systemImage: "link")
                             }
                             .buttonStyle(.bordered)
                         }
@@ -36,13 +96,13 @@ struct VintedBridgeView: View {
                         Button {
                             importVisibleSales()
                         } label: {
-                            Label("Importer ventes visibles", systemImage: "square.and.arrow.down")
+                            Label("Importer ventes", systemImage: "square.and.arrow.down")
                         }
                         .buttonStyle(.bordered)
                     }
                     .font(.caption.weight(.semibold))
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
                 }
 
                 if let toastMessage {
@@ -55,7 +115,7 @@ struct VintedBridgeView: View {
                 VintedWebViewRepresentable(webView: webView)
             }
             .background(PVTheme.bgPrimary)
-            .navigationTitle("Pont Vinted (Local Anti-Ban)")
+            .navigationTitle("Pont Vinted Auto-Fill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
@@ -71,17 +131,18 @@ struct VintedBridgeView: View {
     }
 
     private func runAutoFill(for item: StockItem) {
-        let script = VintedScriptProvider.autoFillScript(
-            title: VintedScriptProvider.listingTitle(for: item),
-            description: VintedScriptProvider.listingDescription(for: item),
-            priceEUR: item.effectiveSalePriceUnit
-        )
+        let title = VintedScriptProvider.listingTitle(for: item)
+        let desc = VintedScriptProvider.listingDescription(for: item, style: templateStyle)
+        let price = computedPrice(for: item)
+        let script = VintedScriptProvider.autoFillScript(title: title, description: desc, priceEUR: price)
+
         webView.evaluateJavaScript(script) { result, _ in
-            if (result as? String) == "OK" {
-                toastMessage = "Champs pré-remplis ! Vérifiez avant publication."
+            if let str = result as? String, str.hasPrefix("OK") {
+                toastMessage = "Annonce pré-remplie (\(price.formattedEUR())) ! Vérifiez avant publication."
                 Haptics.notification(.success)
             } else {
-                toastMessage = "Ouvrez la page 'Vendre un article' sur Vinted puis réessayez."
+                UIPasteboard.general.string = desc
+                toastMessage = "Ouvrez 'Vendre un article' sur Vinted (description copiée en secours)."
                 Haptics.notification(.warning)
             }
         }

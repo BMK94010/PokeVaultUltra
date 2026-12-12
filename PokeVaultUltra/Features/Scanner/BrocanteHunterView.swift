@@ -3,14 +3,38 @@ import SwiftData
 
 struct BrocanteHunterView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
     @Query private var items: [StockItem]
 
     @State private var query: String = ""
     @State private var customQuoteEUR: Double = 50
-    @State private var maxBuyPercent: Double = 65
+    @State private var askingPriceEUR: Double = 30
+    @State private var packagingCostEUR: Double = 0.50
+    @State private var selectedName: String = "Achat Brocante"
+    @State private var savedBanner: String?
 
-    private var maxBuyPrice: Double {
-        customQuoteEUR * (maxBuyPercent / 100.0)
+    private var urssafCostEUR: Double {
+        customQuoteEUR * (container.urssafRatePercent / 100.0)
+    }
+
+    private var estimatedNetProfitEUR: Double {
+        customQuoteEUR - askingPriceEUR - urssafCostEUR - packagingCostEUR
+    }
+
+    private var netMarginPercent: Double {
+        guard askingPriceEUR > 0 else { return 0 }
+        return (estimatedNetProfitEUR / askingPriceEUR) * 100.0
+    }
+
+    private var verdict: (label: String, color: Color, icon: String) {
+        if netMarginPercent >= 35 {
+            return ("EXCELLENT DEAL", PVTheme.positive, "checkmark.seal.fill")
+        } else if netMarginPercent >= 15 {
+            return ("DEAL CORRECT", PVTheme.warning, "hand.thumbsup.fill")
+        } else {
+            return ("TROP CHER", PVTheme.negative, "xmark.octagon.fill")
+        }
     }
 
     private var localMatches: [StockItem] {
@@ -18,79 +42,168 @@ struct BrocanteHunterView: View {
         guard !q.isEmpty else { return [] }
         return items.filter {
             $0.name.normalizedForSearch.contains(q) || $0.setName.normalizedForSearch.contains(q)
-        }.prefix(5).map { $0 }
+        }.prefix(4).map { $0 }
+    }
+
+    private var catalogMatches: [MatchedCardCandidate] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        return PriorityBlocksCatalog.shared.search(query: query, limit: 5)
     }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                VStack(spacing: 8) {
-                    Text("MODE BROCANTE (100 % HORS-LIGNE)")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.warning)
-                    Text("Prix d'achat max conseillé (\(Int(maxBuyPercent))%)")
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
-                    Text(maxBuyPrice.formattedEUR())
-                        .font(.system(size: 46, weight: .black, design: .rounded))
-                        .foregroundStyle(PVTheme.positive)
-                        .currencyStyle()
-                    Text("Pour une cote marché de \(customQuoteEUR.formattedEUR())")
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .pvCardSurface()
+            ScrollView {
+                VStack(spacing: 16) {
+                    // Traffic light verdict card
+                    VStack(spacing: 8) {
+                        Label(verdict.label, systemImage: verdict.icon)
+                            .font(.caption.bold())
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .foregroundStyle(.white)
+                            .background(verdict.color)
+                            .clipShape(Capsule())
 
-                VStack(spacing: 12) {
-                    HStack {
-                        Text("Cote marché (€)")
-                        Spacer()
-                        TextField("50", value: $customQuoteEUR, format: .number)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 110)
-                    }
+                        Text(estimatedNetProfitEUR.formattedSignedEUR())
+                            .font(.system(size: 44, weight: .black, design: .rounded))
+                            .foregroundStyle(verdict.color)
+                            .contentTransition(.numericText())
+                            .currencyStyle()
 
-                    VStack(alignment: .leading) {
-                        Text("Marge cible achat : \(Int(maxBuyPercent)) % de la cote")
-                            .font(PVTypography.caption)
-                        Slider(value: $maxBuyPercent, in: 40...85, step: 5)
-                    }
-                }
-                .pvCardSurface()
-
-                if !localMatches.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Cotes déjà en base locale")
-                            .font(PVTypography.caption)
+                        Text("Net réel après URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%) & emballage · ROI \(String(format: "%.0f", netMarginPercent))%")
+                            .font(PVTypography.micro)
                             .foregroundStyle(PVTheme.textSecondary)
-                        ForEach(localMatches) { item in
-                            Button {
-                                customQuoteEUR = item.effectiveValuationUnit
-                                Haptics.selection()
-                            } label: {
-                                HStack {
-                                    Text("\(item.name) (\(item.setName))").font(PVTypography.caption)
-                                    Spacer()
-                                    Text(item.effectiveValuationUnit.formattedEUR())
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.accentPrimary)
-                                }
-                            }
-                            .buttonStyle(.plain)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .pvHeroSurface()
+
+                    // Inputs
+                    VStack(spacing: 12) {
+                        HStack {
+                            Text("Cote marché (€)")
+                            Spacer()
+                            TextField("50", value: $customQuoteEUR, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 110)
+                        }
+                        HStack {
+                            Text("Prix demandé vendeur (€)")
+                            Spacer()
+                            TextField("30", value: $askingPriceEUR, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 110)
+                        }
+                        HStack {
+                            Text("Fournitures / port (€)")
+                            Spacer()
+                            TextField("0,50", value: $packagingCostEUR, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 110)
                         }
                     }
                     .pvCardSurface()
-                }
 
-                Spacer()
+                    // 1-tap buy & add to stock
+                    Button {
+                        let newItem = StockItem(
+                            stockBucket: .binderFR,
+                            itemType: .singleCard,
+                            name: selectedName,
+                            setName: "Brocante",
+                            language: .fr,
+                            condition: .nearMint,
+                            quantity: 1,
+                            purchasePriceUnit: askingPriceEUR,
+                            targetSalePriceUnit: customQuoteEUR,
+                            marketQuoteUnit: customQuoteEUR
+                        )
+                        modelContext.insert(newItem)
+                        try? modelContext.save()
+                        savedBanner = "\(selectedName) ajouté en stock (PRU \(askingPriceEUR.formattedEUR())) !"
+                        Haptics.notification(.success)
+                    } label: {
+                        Label("J'achète ! Ajouter au stock (\(askingPriceEUR.formattedEUR()))", systemImage: "cart.badge.plus")
+                            .font(.subheadline.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(.white)
+                            .background(PVTheme.holoGradient)
+                            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                    }
+                    .buttonStyle(PVScaleButtonStyle())
+
+                    if let savedBanner {
+                        Text(savedBanner)
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.positive)
+                    }
+
+                    if !localMatches.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Cotes dans ton stock local")
+                                .font(PVTypography.caption)
+                                .foregroundStyle(PVTheme.textSecondary)
+                            ForEach(localMatches) { item in
+                                Button {
+                                    selectedName = item.name
+                                    customQuoteEUR = item.effectiveValuationUnit
+                                    Haptics.selection()
+                                } label: {
+                                    HStack {
+                                        Text("\(item.name) (\(item.setName))").font(PVTypography.caption)
+                                        Spacer()
+                                        Text(item.effectiveValuationUnit.formattedEUR())
+                                            .font(PVTypography.caption)
+                                            .foregroundStyle(PVTheme.accentPrimary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .pvCardSurface()
+                    }
+
+                    if !catalogMatches.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Catalogue hors-ligne ME · EV · SL")
+                                .font(PVTypography.caption)
+                                .foregroundStyle(PVTheme.textSecondary)
+                            ForEach(catalogMatches) { cand in
+                                Button {
+                                    selectedName = cand.name
+                                    Haptics.selection()
+                                    Task {
+                                        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                                        let enriched = await matcher.enrichWithLivePrice(cand)
+                                        if enriched.estimatedEUR > 0 {
+                                            customQuoteEUR = enriched.estimatedEUR
+                                        }
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text("\(cand.name) · #\(cand.cardNumber ?? "")").font(PVTypography.caption)
+                                        Spacer()
+                                        Text(cand.setName).font(PVTypography.micro).foregroundStyle(PVTheme.textSecondary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .pvCardSurface()
+                    }
+                }
+                .padding()
             }
-            .padding()
             .background(PVTheme.bgPrimary)
-            .searchable(text: $query, prompt: "Chercher une carte dans la base locale…")
-            .navigationTitle("Chasseur Brocante")
+            .searchable(text: $query, prompt: "Chercher dans ME · EV · SL hors-ligne…")
+            .navigationTitle("Deal Check Brocante")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

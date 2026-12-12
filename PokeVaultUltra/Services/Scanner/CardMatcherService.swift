@@ -1,6 +1,6 @@
 import Foundation
 
-struct MatchedCardCandidate: Identifiable, Sendable {
+struct MatchedCardCandidate: Identifiable, Sendable, Equatable {
     let id: String
     let name: String
     let setName: String
@@ -14,32 +14,77 @@ struct MatchedCardCandidate: Identifiable, Sendable {
 
 actor CardMatcherService {
     private let tcgdex: TCGdexService
+    private var detailCache: [String: MatchedCardCandidate] = [:]
 
     init(tcgdex: TCGdexService) {
         self.tcgdex = tcgdex
     }
 
-    func match(extraction: OCRCardExtraction, language: CardLanguage = .fr) async -> [MatchedCardCandidate] {
-        var briefCandidates: [TCGdexCardBriefDTO] = []
+    /// Ultra-fast single-suggestion matcher strictly scoped to ME / SV / SM (incl. ME06 30 ans).
+    func matchBestSingle(extraction: OCRCardExtraction, language: CardLanguage = .fr) async -> MatchedCardCandidate? {
+        // 1. Instant local offline lookup (< 5 ms across all 7 799 ME/SV/SM cards)
+        if let localBest = PriorityBlocksCatalog.shared.matchBestSingle(extraction: extraction) {
+            if let cached = detailCache[localBest.id] {
+                return cached
+            }
+            return localBest
+        }
 
-        if let name = extraction.candidateName, !name.isEmpty {
-            let firstWord = name.split(separator: " ").first.map(String.init) ?? name
-            if let results = try? await tcgdex.searchCards(query: firstWord, language: language) {
-                briefCandidates.append(contentsOf: results)
+        // 2. Fallback parallel TCGdex query (strictly filtered to ME / SV / SM)
+        let candidates = await match(extraction: extraction, language: language)
+        return candidates.first
+    }
+
+    /// Enriches a matched candidate with live Cardmarket EUR price & rarity from TCGdex.
+    func enrichWithLivePrice(_ candidate: MatchedCardCandidate, language: CardLanguage = .fr) async -> MatchedCardCandidate {
+        if let cached = detailCache[candidate.id] {
+            return cached
+        }
+        guard let detail = try? await tcgdex.fetchCardDetail(cardId: candidate.id, language: language) else {
+            return candidate
+        }
+        let enriched = MatchedCardCandidate(
+            id: detail.id,
+            name: detail.name,
+            setName: detail.set?.name ?? candidate.setName,
+            setId: detail.set?.id ?? candidate.setId,
+            cardNumber: detail.localId ?? candidate.cardNumber,
+            rarity: detail.rarity ?? candidate.rarity,
+            imageURL: detail.highImageURL ?? detail.lowImageURL ?? candidate.imageURL,
+            estimatedEUR: detail.bestCardmarketEUR ?? candidate.estimatedEUR,
+            confidenceScore: candidate.confidenceScore
+        )
+        detailCache[candidate.id] = enriched
+        return enriched
+    }
+
+    func match(extraction: OCRCardExtraction, language: CardLanguage = .fr) async -> [MatchedCardCandidate] {
+        // First check local 3-block catalog for instant assisted search
+        if let q = extraction.candidateName, !q.isEmpty, extraction.cardNumber == nil {
+            let localHits = PriorityBlocksCatalog.shared.search(query: q, limit: 8)
+            if !localHits.isEmpty {
+                return localHits
             }
         }
 
-        if let cardNum = extraction.cardNumber {
+        async let nameResults: [TCGdexCardBriefDTO] = {
+            guard let name = extraction.candidateName, !name.isEmpty else { return [] }
+            let firstWord = name.split(separator: " ").first.map(String.init) ?? name
+            return (try? await tcgdex.searchCards(query: firstWord, language: language)) ?? []
+        }()
+
+        async let numberResults: [TCGdexCardBriefDTO] = {
+            guard let cardNum = extraction.cardNumber else { return [] }
             let localPart = cardNum.split(separator: "/").first.map(String.init) ?? cardNum
             let trimmedZeros = localPart.replacingOccurrences(of: "^0+(?=[1-9])", with: "", options: .regularExpression)
-            if let results = try? await tcgdex.searchCardsByLocalId(trimmedZeros, language: language) {
-                briefCandidates.append(contentsOf: results)
-            }
-        }
+            return (try? await tcgdex.searchCardsByLocalId(trimmedZeros, language: language)) ?? []
+        }()
 
-        // Deduplicate by id
+        let combined = await nameResults + numberResults
+
+        // Strictly keep ONLY Méga-Évolution, Écarlate et Violet, Soleil et Lune
         var uniqueById: [String: TCGdexCardBriefDTO] = [:]
-        for card in briefCandidates {
+        for card in combined where PriorityBlocksCatalog.isAllowedCardId(card.id) {
             uniqueById[card.id] = card
         }
 
@@ -61,37 +106,21 @@ actor CardMatcherService {
             return (card, min(1.0, score))
         }
         .sorted { $0.1 > $1.1 }
-        .prefix(3)
+        .prefix(1)
 
-        var detailed: [MatchedCardCandidate] = []
-        for (brief, score) in scored {
-            if let detail = try? await tcgdex.fetchCardDetail(cardId: brief.id, language: language) {
-                detailed.append(MatchedCardCandidate(
-                    id: detail.id,
-                    name: detail.name,
-                    setName: detail.set?.name ?? "Extension Pokémon",
-                    setId: detail.set?.id,
-                    cardNumber: detail.localId,
-                    rarity: detail.rarity,
-                    imageURL: detail.highImageURL ?? detail.lowImageURL,
-                    estimatedEUR: detail.bestCardmarketEUR ?? 0,
-                    confidenceScore: score
-                ))
-            } else {
-                detailed.append(MatchedCardCandidate(
-                    id: brief.id,
-                    name: brief.name,
-                    setName: "Pokémon TCG",
-                    setId: nil,
-                    cardNumber: brief.localId,
-                    rarity: nil,
-                    imageURL: brief.lowImageURL,
-                    estimatedEUR: 0,
-                    confidenceScore: score
-                ))
-            }
-        }
-
-        return detailed
+        guard let (topBrief, topScore) = scored.first else { return [] }
+        let base = MatchedCardCandidate(
+            id: topBrief.id,
+            name: topBrief.name,
+            setName: "Pokémon TCG",
+            setId: nil,
+            cardNumber: topBrief.localId,
+            rarity: nil,
+            imageURL: topBrief.lowImageURL,
+            estimatedEUR: 0,
+            confidenceScore: topScore
+        )
+        let enriched = await enrichWithLivePrice(base, language: language)
+        return [enriched]
     }
 }

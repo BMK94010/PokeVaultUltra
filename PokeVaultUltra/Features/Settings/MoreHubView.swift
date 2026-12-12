@@ -9,6 +9,7 @@ struct MoreHubView: View {
     @State private var showOffer = false
     @State private var showPhotoStudio = false
     @State private var showLabels = false
+    @State private var showThermalCropper = false
     @State private var showBrocante = false
     @State private var insurancePDFURL: URL?
 
@@ -46,6 +47,9 @@ struct MoreHubView: View {
                 }
 
                 Section("PDF & Pilotage") {
+                    Button { showThermalCropper = true; Haptics.selection() } label: {
+                        toolRow(title: "Bordereaux Thermiques 100×150", subtitle: "Découpe auto PDF Vinted (Mondial Relay, Shop2Shop…)", icon: "printer.dotmatrix.filled.and.paper", tint: .mint)
+                    }
                     Button { showLabels = true; Haptics.selection() } label: {
                         toolRow(title: "Étiquettes QR (AirPrint)", subtitle: "Impression rapide pour classeurs", icon: "qrcode", tint: PVTheme.accentViolet)
                     }
@@ -77,6 +81,7 @@ struct MoreHubView: View {
             .sheet(isPresented: $showOffer) { OfferSimulatorView() }
             .sheet(isPresented: $showPhotoStudio) { StudioPhotoView() }
             .sheet(isPresented: $showLabels) { LabelPrinterView(items: items.filter { $0.quantity > 0 }) }
+            .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },

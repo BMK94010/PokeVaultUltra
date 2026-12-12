@@ -8,7 +8,9 @@ import Observation
 final class CameraManager: NSObject {
     nonisolated(unsafe) let session = AVCaptureSession()
     var isRunning: Bool = false
-    var isTorchOn: Bool = false
+    /// 0 = Off, 1 = 30% Anti-Reflet Sleeve, 2 = 100% Max
+    var torchLevelStep: Int = 0
+    var isTorchOn: Bool { torchLevelStep > 0 }
     var zoomFactor: CGFloat = 1.0
     var permissionDenied: Bool = false
     var errorMessage: String?
@@ -18,7 +20,7 @@ final class CameraManager: NSObject {
     private nonisolated(unsafe) var videoDevice: AVCaptureDevice?
     private nonisolated(unsafe) var isConfigured = false
     private var lastFrameTime: CFAbsoluteTime = 0
-    private let throttleInterval: CFAbsoluteTime = 0.35 // 350 ms OCR throttle
+    private let throttleInterval: CFAbsoluteTime = 0.16 // Ultra-fast 160 ms OCR cadence for iPhone 18 Pro
 
     var onSampleBuffer: ((CVPixelBuffer) -> Void)?
 
@@ -49,13 +51,22 @@ final class CameraManager: NSObject {
         }
     }
 
+    /// Cycles Off → 30% (Anti-Reflet Sleeve) → 100%
     func toggleTorch() {
         guard let device = videoDevice, device.hasTorch else { return }
+        let nextStep = (torchLevelStep + 1) % 3
         do {
             try device.lockForConfiguration()
-            device.torchMode = isTorchOn ? .off : .on
+            switch nextStep {
+            case 0:
+                device.torchMode = .off
+            case 1:
+                try device.setTorchModeOn(level: 0.30)
+            default:
+                try device.setTorchModeOn(level: 1.0)
+            }
             device.unlockForConfiguration()
-            isTorchOn.toggle()
+            torchLevelStep = nextStep
             Haptics.selection()
         } catch {
             errorMessage = error.localizedDescription
@@ -64,10 +75,18 @@ final class CameraManager: NSObject {
 
     func toggleZoom() {
         guard let device = videoDevice else { return }
-        let target: CGFloat = zoomFactor < 1.5 ? min(2.0, device.activeFormat.videoMaxZoomFactor) : 1.0
+        let maxZoom = device.activeFormat.videoMaxZoomFactor
+        let target: CGFloat
+        if zoomFactor < 1.4 {
+            target = min(1.5, maxZoom)
+        } else if zoomFactor < 1.9 {
+            target = min(2.0, maxZoom)
+        } else {
+            target = 1.0
+        }
         do {
             try device.lockForConfiguration()
-            device.videoZoomFactor = target
+            device.ramp(toVideoZoomFactor: target, withRate: 8.0)
             device.unlockForConfiguration()
             zoomFactor = target
             Haptics.selection()
@@ -81,9 +100,14 @@ final class CameraManager: NSObject {
             guard let self else { return }
             if !self.isConfigured {
                 self.session.beginConfiguration()
-                self.session.sessionPreset = .high
+                self.session.sessionPreset = .hd1280x720 // Fast Vision throughput & sharp text
 
-                guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+                // Prefer iPhone Pro Triple Camera for automatic Macro switching on sleeves & card numbers
+                let device = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
+                    ?? AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back)
+                    ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+
+                guard let device,
                       let input = try? AVCaptureDeviceInput(device: device),
                       self.session.canAddInput(input) else {
                     self.session.commitConfiguration()
@@ -93,10 +117,12 @@ final class CameraManager: NSObject {
                     return
                 }
 
-                // Optimize exposure / continuous autofocus for under-sleeve scanning
                 if (try? device.lockForConfiguration()) != nil {
                     if device.isFocusModeSupported(.continuousAutoFocus) {
                         device.focusMode = .continuousAutoFocus
+                    }
+                    if device.isAutoFocusRangeRestrictionSupported {
+                        device.autoFocusRangeRestriction = .near
                     }
                     if device.isExposureModeSupported(.continuousAutoExposure) {
                         device.exposureMode = .continuousAutoExposure

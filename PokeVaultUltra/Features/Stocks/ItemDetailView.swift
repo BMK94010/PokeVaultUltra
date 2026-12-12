@@ -10,6 +10,7 @@ struct ItemDetailView: View {
     @State private var showQuickSale = false
     @State private var showVintedListing = false
     @State private var showVintedBridge = false
+    @State private var showcaseShareURL: URL?
     @State private var gradingCompany: GradingCompany = .psa
     @State private var estimatedGradedPrice: Double = 0
 
@@ -166,6 +167,15 @@ struct ItemDetailView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(.teal)
                     }
+
+                    Button {
+                        exportShowcaseImage()
+                    } label: {
+                        Label("Exporter Fiche Vitrine (Story)", systemImage: "sparkles.rectangle.stack")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
                 }
             }
             .padding()
@@ -187,5 +197,61 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: item) }
         .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
         .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
+        .sheet(item: Binding(
+            get: { showcaseShareURL.map { ShareableURL(url: $0) } },
+            set: { if $0 == nil { showcaseShareURL = nil } }
+        )) { ShareSheet(activityItems: [$0.url]) }
+    }
+
+    @MainActor
+    private func exportShowcaseImage() {
+        let cardView = VStack(spacing: 16) {
+            Text("POKÉVAULT ULTRA")
+                .font(.system(size: 12, weight: .bold))
+                .tracking(2)
+                .foregroundStyle(.white.opacity(0.65))
+
+            AsyncCachedImage(
+                urlString: item.imageURLString,
+                localFilename: item.localImageFilename,
+                fallbackText: item.name
+            )
+            .frame(width: 240, height: 335)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: PVTheme.accentPrimary.opacity(0.4), radius: 20, y: 10)
+
+            VStack(spacing: 6) {
+                Text(item.name)
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                Text("\(item.setName)\(item.cardNumber.map { " · #\($0)" } ?? "") · \(item.language.shortCode) · \(item.condition.code)")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.75))
+                if item.effectiveSalePriceUnit > 0 {
+                    Text(item.effectiveSalePriceUnit.formattedEUR())
+                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .foregroundStyle(PVTheme.positive)
+                        .padding(.top, 4)
+                }
+            }
+        }
+        .padding(32)
+        .frame(width: 420, height: 640)
+        .background(
+            LinearGradient(
+                colors: [Color(red: 0.05, green: 0.05, blue: 0.09), Color(red: 0.11, green: 0.12, blue: 0.22)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+
+        let renderer = ImageRenderer(content: cardView)
+        renderer.scale = 3.0
+        if let uiImage = renderer.uiImage, let data = uiImage.pngData() {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Vitrine_\(item.name.replacingOccurrences(of: " ", with: "_")).png")
+            try? data.write(to: url, options: .atomic)
+            showcaseShareURL = url
+            Haptics.notification(.success)
+        }
     }
 }

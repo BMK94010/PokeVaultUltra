@@ -36,7 +36,7 @@ struct ScanConfirmationSheet: View {
                 }
             }
             .background(PVTheme.bgPrimary)
-            .navigationTitle(step == 1 ? "Étape 1/2 — Carte reconnue" : "Étape 2/2 — Version & Stock")
+            .navigationTitle(step == 1 ? "Proposition #1 (ME · EV · SL)" : "Version & Stock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -57,14 +57,12 @@ struct ScanConfirmationSheet: View {
     private var stepOneView: some View {
         ScrollView {
             VStack(spacing: 16) {
-                let pool = searchResults.isEmpty ? candidates : searchResults
-
-                if let active = selectedCandidate ?? pool.first {
+                if let active = selectedCandidate ?? searchResults.first ?? candidates.first {
                     VStack(spacing: 10) {
                         AsyncCachedImage(urlString: active.imageURL, localFilename: nil, fallbackText: active.name)
-                            .frame(width: 170)
+                            .frame(width: 175)
                             .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                         Text(active.name)
                             .font(.title3.bold())
@@ -75,42 +73,17 @@ struct ScanConfirmationSheet: View {
                             StatusBadge(text: "Cote ~ \(active.estimatedEUR.formattedEUR())", color: PVTheme.positive)
                         }
                     }
+                    .frame(maxWidth: .infinity)
                     .pvCardSurface()
                 }
 
-                if pool.count > 1 {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(pool) { cand in
-                                Button {
-                                    selectedCandidate = cand
-                                    targetSalePrice = cand.estimatedEUR
-                                    Haptics.selection()
-                                } label: {
-                                    VStack(spacing: 4) {
-                                        AsyncCachedImage(urlString: cand.imageURL, localFilename: nil, fallbackText: cand.name)
-                                            .frame(width: 70)
-                                            .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
-                                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                                        Text(cand.name).font(PVTypography.micro).lineLimit(1)
-                                    }
-                                    .padding(6)
-                                    .background(selectedCandidate?.id == cand.id ? PVTheme.accentPrimary.opacity(0.25) : PVTheme.bgSurface)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-
-                // Assisted Search
+                // Instant local offline search across ME / EV / SL (7 799 cards)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Recherche assistée TCGdex (46 000+ cartes)")
+                    Text("Recherche instantanée (ME · EV · SL — \(PriorityBlocksCatalog.shared.totalCardCount) cartes)")
                         .font(PVTypography.caption)
                         .foregroundStyle(PVTheme.textSecondary)
                     HStack {
-                        TextField("Nom de la carte (ex: Dracaufeu, Pikachu…)", text: $manualQuery)
+                        TextField("Nom ou n° (ex: Dracaufeu, 199, ME06…)", text: $manualQuery)
                             .textFieldStyle(.roundedBorder)
                             .submitLabel(.search)
                             .onSubmit { runAssistedSearch() }
@@ -120,29 +93,55 @@ struct ScanConfirmationSheet: View {
                             .disabled(manualQuery.trimmingCharacters(in: .whitespaces).isEmpty || isSearching)
                     }
                     if isSearching {
-                        ProgressView("Recherche sur TCGdex…")
+                        ProgressView("Chargement de la cote…")
                             .font(PVTypography.caption)
+                    }
+                    if !searchResults.isEmpty {
+                        ForEach(searchResults.prefix(5)) { cand in
+                            Button {
+                                selectedCandidate = cand
+                                targetSalePrice = cand.estimatedEUR
+                                Haptics.selection()
+                                Task {
+                                    let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                                    let enriched = await matcher.enrichWithLivePrice(cand, language: selectedLanguage)
+                                    selectedCandidate = enriched
+                                    if enriched.estimatedEUR > 0 { targetSalePrice = enriched.estimatedEUR }
+                                }
+                            } label: {
+                                HStack {
+                                    Text(cand.name).font(.caption.weight(.semibold))
+                                    Spacer()
+                                    Text("\(cand.setName) #\(cand.cardNumber ?? "")")
+                                        .font(PVTypography.micro)
+                                        .foregroundStyle(PVTheme.textSecondary)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
                 .pvCardSurface()
 
                 Button {
-                    if selectedCandidate == nil { selectedCandidate = pool.first }
+                    if selectedCandidate == nil { selectedCandidate = searchResults.first ?? candidates.first }
                     if let est = selectedCandidate?.estimatedEUR, est > 0, targetSalePrice == 0 {
                         targetSalePrice = est
                     }
                     step = 2
                     Haptics.selection()
                 } label: {
-                    Text("Continuer vers Étape 2/2")
+                    Text("Continuer vers Stock & Prix")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .foregroundStyle(.white)
                         .background(PVTheme.holoGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium))
+                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
                 }
-                .disabled(selectedCandidate == nil && pool.isEmpty)
+                .buttonStyle(PVScaleButtonStyle())
+                .disabled(selectedCandidate == nil && searchResults.isEmpty && candidates.isEmpty)
             }
             .padding()
         }
@@ -166,7 +165,7 @@ struct ScanConfirmationSheet: View {
             }
 
             Section("Logistique & Prix") {
-                TextField("Emplacement (ex: B1-T12)", text: $storageLocation)
+                TextField("Emplacement (ex: C1-P04-02)", text: $storageLocation)
                 HStack {
                     Text("Prix d'achat (€)")
                     Spacer()
@@ -194,7 +193,7 @@ struct ScanConfirmationSheet: View {
                 .buttonStyle(.borderedProminent)
                 .tint(PVTheme.positive)
 
-                Button("Retour Étape 1/2") { step = 1 }
+                Button("Retour") { step = 1 }
             }
         }
     }
@@ -202,16 +201,19 @@ struct ScanConfirmationSheet: View {
     private func runAssistedSearch() {
         let q = manualQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
-        isSearching = true
-        Task {
-            defer { isSearching = false }
-            let matcher = CardMatcherService(tcgdex: container.tcgdexService)
-            let results = await matcher.match(
-                extraction: OCRCardExtraction(candidateName: q, cardNumber: nil, rawLines: [q]),
-                language: selectedLanguage
-            )
-            searchResults = results
-            selectedCandidate = results.first
+        let instant = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
+        searchResults = instant
+        selectedCandidate = instant.first
+
+        if let first = instant.first {
+            isSearching = true
+            Task {
+                defer { isSearching = false }
+                let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                let enriched = await matcher.enrichWithLivePrice(first, language: selectedLanguage)
+                selectedCandidate = enriched
+                if enriched.estimatedEUR > 0 { targetSalePrice = enriched.estimatedEUR }
+            }
         }
     }
 

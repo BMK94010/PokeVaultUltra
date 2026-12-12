@@ -108,4 +108,16 @@ final class PokeVaultUltraTests: XCTestCase {
         let off = PreGradingAnalyzer.evaluateCentering(left: 4.0, right: 1.5, top: 2.5, bottom: 2.5)
         XCTAssertFalse(off.isPSA10CenteringEligible)
     }
+
+    func testPriorityBlocksFilteringAndVintedPsychoPricing() {
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("me06"))
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sv03.5"))
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sm12"))
+        XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("swsh12"))
+        XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("xy1"))
+        XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("base1"))
+
+        XCTAssertEqual(VintedScriptProvider.psychologicalPrice(from: 20.15, addNegotiationBuffer: false), 20.90, accuracy: 0.01)
+        XCTAssertEqual(VintedScriptProvider.psychologicalPrice(from: 20.00, addNegotiationBuffer: true), 22.90, accuracy: 0.01)
+    }
 }

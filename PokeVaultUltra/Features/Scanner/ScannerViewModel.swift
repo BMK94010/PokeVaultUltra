@@ -32,7 +32,10 @@ final class ScannerViewModel {
     var isBurstMode: Bool = false
     var isAligned: Bool = false
     var isProcessing: Bool = false
-    var statusBanner: String = "Vise une carte Pokémon…"
+    var statusBanner: String = "Vise une carte (ME · EV · SL)…"
+
+    /// Single #1 instant suggestion shown directly over the scanner preview
+    var topSuggestion: MatchedCardCandidate?
     var matchedCandidates: [MatchedCardCandidate] = []
     var detectedSealedItem: SealedCatalogItemDTO?
     var detectedEAN: String?
@@ -41,8 +44,22 @@ final class ScannerViewModel {
     var lastBurstSet: String = ""
     var lastBurstLocation: String = ""
     var lastBurstCondition: CardCondition = .nearMint
+    var burstSessionCount: Int = 0
+    var burstSessionValueEUR: Double = 0
 
-    private let ciContext = CIContext()
+    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+    private var lastDismissedCardId: String?
+    private var lastDismissedAt: Date = .distantPast
+
+    func dismissSuggestion() {
+        lastDismissedCardId = topSuggestion?.id
+        lastDismissedAt = Date()
+        withAnimation(PVTheme.snappySpring) {
+            topSuggestion = nil
+            matchedCandidates = []
+        }
+        statusBanner = "Vise une carte (ME · EV · SL)…"
+    }
 
     func processPixelBuffer(
         _ pixelBuffer: CVPixelBuffer,
@@ -55,25 +72,43 @@ final class ScannerViewModel {
 
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
-        await processCGImage(cgImage, matcher: matcher, sealedService: sealedService)
+        await processCGImage(cgImage, matcher: matcher, sealedService: sealedService, fastMode: true)
     }
 
     func processCGImage(
         _ cgImage: CGImage,
         matcher: CardMatcherService,
-        sealedService: SealedCatalogService
+        sealedService: SealedCatalogService,
+        fastMode: Bool = false
     ) async {
         switch mode {
         case .cardToInventory:
-            let rects = await VisionOCRService.detectCardRectangles(in: cgImage, maxCount: 1)
-            isAligned = !rects.isEmpty
-            let extraction = await VisionOCRService.recognizeCard(in: cgImage)
-            if extraction.candidateName != nil || extraction.cardNumber != nil {
-                statusBanner = "Recherche \(extraction.candidateName ?? "") \(extraction.cardNumber ?? "")…"
-                let results = await matcher.match(extraction: extraction)
-                if !results.isEmpty {
-                    matchedCandidates = results
-                    Haptics.impact(.medium)
+            let (aligned, extraction) = await VisionOCRService.recognizeAndDetectCard(in: cgImage, fastMode: fastMode)
+            isAligned = aligned
+
+            guard extraction.candidateName != nil || extraction.cardNumber != nil else { return }
+
+            if let best = await matcher.matchBestSingle(extraction: extraction) {
+                // Skip if user just dismissed this exact card within the last 2.2 seconds
+                if best.id == lastDismissedCardId && Date().timeIntervalSince(lastDismissedAt) < 2.2 {
+                    return
+                }
+                if topSuggestion?.id != best.id {
+                    withAnimation(PVTheme.snappySpring) {
+                        topSuggestion = best
+                        matchedCandidates = [best]
+                    }
+                    statusBanner = "\(best.name) · \(best.setName)"
+                    Haptics.impact(.light)
+
+                    // Enrich live Cardmarket price in background without blocking suggestion display
+                    Task {
+                        let enriched = await matcher.enrichWithLivePrice(best)
+                        if self.topSuggestion?.id == enriched.id {
+                            self.topSuggestion = enriched
+                            self.matchedCandidates = [enriched]
+                        }
+                    }
                 }
             }
 

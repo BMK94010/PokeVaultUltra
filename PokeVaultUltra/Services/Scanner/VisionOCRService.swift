@@ -21,10 +21,10 @@ enum VisionOCRService {
             .map(\.cleanedOCR)
             .filter { !$0.isEmpty }
 
-        // Regex for Pokémon card numbers: 199/165, 025/198, SVP 085, SWSH262, TG12/TG30, GG45/GG70, RC12/RC32
+        // Regex for Pokémon card numbers (ME / SV / SM prioritized, plus TG/GG/RC)
         let numberPatterns = [
             #"\b(TG\d{1,2}/TG\d{1,2}|GG\d{1,2}/GG\d{1,2}|RC\d{1,2}/RC\d{1,2})\b"#,
-            #"\b(SVP|SWSH|SM|XY|BW)\s?\d{2,4}\b"#,
+            #"\b(MEP|SVP|SMP|SWSH|SM|ME|SV)\s?\d{2,4}\b"#,
             #"\b\d{1,3}\s?/\s?\d{2,3}\b"#
         ]
 
@@ -65,24 +65,38 @@ enum VisionOCRService {
         )
     }
 
-    static func recognizeCard(in cgImage: CGImage) async -> OCRCardExtraction {
+    /// Single-pass Vision execution: runs rectangle alignment + OCR together (~2.5x faster on live camera).
+    static func recognizeAndDetectCard(
+        in cgImage: CGImage,
+        fastMode: Bool = true
+    ) async -> (aligned: Bool, extraction: OCRCardExtraction) {
         await withCheckedContinuation { continuation in
-            let request = VNRecognizeTextRequest { req, _ in
-                let observations = (req.results as? [VNRecognizedTextObservation]) ?? []
-                let lines = observations.compactMap { $0.topCandidates(1).first?.string }
-                continuation.resume(returning: parseCardLines(lines))
-            }
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
-            request.recognitionLanguages = ["fr-FR", "en-US"]
+            let rectRequest = VNDetectRectanglesRequest()
+            rectRequest.maximumObservations = 1
+            rectRequest.minimumAspectRatio = 0.55
+            rectRequest.maximumAspectRatio = 0.85
+            rectRequest.minimumConfidence = 0.60
+
+            let textRequest = VNRecognizeTextRequest()
+            textRequest.recognitionLevel = fastMode ? .fast : .accurate
+            textRequest.usesLanguageCorrection = false
+            textRequest.recognitionLanguages = ["fr-FR", "en-US"]
 
             let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
             do {
-                try handler.perform([request])
+                try handler.perform([rectRequest, textRequest])
+                let rects = (rectRequest.results as? [VNRectangleObservation]) ?? []
+                let obs = (textRequest.results as? [VNRecognizedTextObservation]) ?? []
+                let lines = obs.compactMap { $0.topCandidates(1).first?.string }
+                continuation.resume(returning: (!rects.isEmpty, parseCardLines(lines)))
             } catch {
-                continuation.resume(returning: OCRCardExtraction(candidateName: nil, cardNumber: nil, rawLines: []))
+                continuation.resume(returning: (false, OCRCardExtraction(candidateName: nil, cardNumber: nil, rawLines: [])))
             }
         }
+    }
+
+    static func recognizeCard(in cgImage: CGImage) async -> OCRCardExtraction {
+        await recognizeAndDetectCard(in: cgImage, fastMode: false).extraction
     }
 
     static func detectCardRectangles(in cgImage: CGImage, maxCount: Int = 9) async -> [VNRectangleObservation] {

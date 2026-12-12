@@ -7,6 +7,7 @@ struct ParcelsListView: View {
     @Query private var supplies: [SupplyItem]
 
     @State private var showAdd = false
+    @State private var showThermalCropper = false
     @State private var tracking = ""
     @State private var carrier = "Mondial Relay"
     @State private var recipient = ""
@@ -58,15 +59,26 @@ struct ParcelsListView: View {
                 .listStyle(.plain)
             }
 
-            Button { showAdd = true } label: {
-                Label("Ajouter un colis", systemImage: "plus")
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                Button { showAdd = true } label: {
+                    Label("Nouveau colis", systemImage: "plus")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PVTheme.accentPrimary)
+
+                Button { showThermalCropper = true; Haptics.selection() } label: {
+                    Label("Thermique 100×150", systemImage: "printer.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(PVTheme.accentPrimary)
+            .font(.caption.weight(.semibold))
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
+        .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {

@@ -1,0 +1,254 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import UIKit
+
+struct ThermalLabelCropperView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var showFileImporter = false
+    @State private var sourcePDFData: Data?
+    @State private var sourceFilename: String = ""
+    @State private var selectedPreset: ThermalCarrierPreset = .mondialRelay
+    @State private var adjustments = ThermalCropAdjustments()
+    @State private var previewImage: UIImage?
+    @State private var exportedURL: URL?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    // Import PDF button
+                    Button {
+                        showFileImporter = true
+                        Haptics.selection()
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "doc.badge.plus")
+                                .font(.title3)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(sourceFilename.isEmpty ? "Importer un bordereau Vinted (PDF A4)" : sourceFilename)
+                                    .font(.subheadline.bold())
+                                    .lineLimit(1)
+                                Text("Lot multi-pages accepté · Découpe stricte 100×150 mm (4×6\")")
+                                    .font(PVTypography.micro)
+                                    .foregroundStyle(.white.opacity(0.85))
+                            }
+                            Spacer()
+                        }
+                        .padding(14)
+                        .foregroundStyle(.white)
+                        .background(PVTheme.holoGradient)
+                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                    }
+                    .buttonStyle(PVScaleButtonStyle())
+
+                    // Carrier presets
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Transporteur (recadrage étiquette seule)")
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.textSecondary)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(ThermalCarrierPreset.allCases) { preset in
+                                    let selected = selectedPreset == preset
+                                    Button {
+                                        selectedPreset = preset
+                                        adjustments = ThermalCropAdjustments(rotate90: preset.defaultRotate90)
+                                        refreshPreview()
+                                        Haptics.selection()
+                                    } label: {
+                                        Text(preset.rawValue)
+                                            .font(.caption.weight(.semibold))
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 7)
+                                            .foregroundStyle(selected ? .white : PVTheme.textPrimary)
+                                            .background(selected ? PVTheme.accentPrimary : PVTheme.bgElevated)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+                                }
+                            }
+                        }
+                    }
+                    .pvCardSurface()
+
+                    // Live 100x150 mm thermal preview
+                    if let previewImage {
+                        VStack(spacing: 10) {
+                            HStack {
+                                Text("Aperçu étiquette thermique 100×150 mm")
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                                Spacer()
+                                Toggle("Pivoter 90°", isOn: $adjustments.rotate90)
+                                    .toggleStyle(.button)
+                                    .font(.caption2.bold())
+                                    .onChange(of: adjustments.rotate90) { _, _ in refreshPreview() }
+                            }
+
+                            Image(uiImage: previewImage)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxHeight: 340)
+                                .background(Color.white)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(PVTheme.borderSubtle, lineWidth: 1)
+                                )
+                        }
+                        .pvCardSurface()
+
+                        // Fine trim sliders
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Ajustement fin des marges")
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                                Spacer()
+                                Button("Réinitialiser") {
+                                    adjustments = ThermalCropAdjustments(rotate90: selectedPreset.defaultRotate90)
+                                    refreshPreview()
+                                }
+                                .font(.caption2.bold())
+                            }
+                            trimSlider("Haut", value: $adjustments.topTrim)
+                            trimSlider("Bas", value: $adjustments.bottomTrim)
+                            trimSlider("Gauche", value: $adjustments.leftTrim)
+                            trimSlider("Droite", value: $adjustments.rightTrim)
+                        }
+                        .pvCardSurface()
+
+                        // Print / Share to Thermal Printer App
+                        HStack(spacing: 10) {
+                            Button {
+                                printThermalPDF()
+                            } label: {
+                                Label("Imprimer (AirPrint)", systemImage: "printer.fill")
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .foregroundStyle(.white)
+                                    .background(PVTheme.positive)
+                                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                            }
+                            .buttonStyle(PVScaleButtonStyle())
+
+                            Button {
+                                exportThermalPDF()
+                            } label: {
+                                Label("App Thermique", systemImage: "square.and.arrow.up")
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .foregroundStyle(.white)
+                                    .background(PVTheme.accentPrimary)
+                                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                            }
+                            .buttonStyle(PVScaleButtonStyle())
+                        }
+                    } else {
+                        EmptyStateView(
+                            title: "Prêt pour ton imprimante thermique",
+                            message: "Importe un bordereau PDF Vinted (Mondial Relay, Shop2Shop, Vinted Go, Colissimo…) pour couper automatiquement les consignes A4 et garder uniquement l'étiquette 100×150 mm.",
+                            systemImage: "printer.dotmatrix.filled.and.paper",
+                            actionTitle: "Choisir un PDF Vinted"
+                        ) {
+                            showFileImporter = true
+                        }
+                    }
+
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.negative)
+                    }
+                }
+                .padding()
+            }
+            .background(PVTheme.bgPrimary)
+            .navigationTitle("Bordereaux Thermiques")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+            }
+            .fileImporter(
+                isPresented: $showFileImporter,
+                allowedContentTypes: [.pdf],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    let accessed = url.startAccessingSecurityScopedResource()
+                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                    if let data = try? Data(contentsOf: url) {
+                        sourcePDFData = data
+                        sourceFilename = url.lastPathComponent
+                        errorMessage = nil
+                        refreshPreview()
+                        Haptics.notification(.success)
+                    } else {
+                        errorMessage = "Impossible de lire le fichier PDF."
+                    }
+                case .failure(let err):
+                    errorMessage = err.localizedDescription
+                }
+            }
+            .sheet(item: Binding(
+                get: { exportedURL.map { ShareableURL(url: $0) } },
+                set: { if $0 == nil { exportedURL = nil } }
+            )) { ShareSheet(activityItems: [$0.url]) }
+        }
+    }
+
+    private func trimSlider(_ label: String, value: Binding<CGFloat>) -> some View {
+        HStack {
+            Text(label)
+                .font(PVTypography.micro)
+                .frame(width: 50, alignment: .leading)
+            Slider(value: value, in: -0.08...0.25, step: 0.01)
+                .onChange(of: value.wrappedValue) { _, _ in refreshPreview() }
+        }
+    }
+
+    private func refreshPreview() {
+        guard let sourcePDFData else { return }
+        previewImage = ThermalLabelCropperService.previewImage(
+            sourceData: sourcePDFData,
+            preset: selectedPreset,
+            adjustments: adjustments
+        )
+    }
+
+    private func generateThermalData() -> Data? {
+        guard let sourcePDFData else { return nil }
+        return ThermalLabelCropperService.cropPDFToThermal(
+            sourceData: sourcePDFData,
+            preset: selectedPreset,
+            adjustments: adjustments
+        )
+    }
+
+    private func printThermalPDF() {
+        guard let data = generateThermalData() else { return }
+        let printInfo = UIPrintInfo(dictionary: nil)
+        printInfo.outputType = .grayscale
+        printInfo.jobName = "Bordereau Thermique 100x150"
+        let controller = UIPrintInteractionController.shared
+        controller.printInfo = printInfo
+        controller.printingItem = data
+        controller.present(animated: true)
+    }
+
+    private func exportThermalPDF() {
+        guard let data = generateThermalData() else { return }
+        let outURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Bordereau_Thermique_100x150.pdf")
+        try? data.write(to: outURL, options: .atomic)
+        exportedURL = outURL
+        Haptics.notification(.success)
+    }
+}

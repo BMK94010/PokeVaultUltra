@@ -8,16 +8,18 @@ actor TCGdexService {
         self.client = client
     }
 
+    /// Returns only sets from Méga-Évolution (incl. me06 / 30 ans), Écarlate et Violet, and Soleil et Lune.
     func fetchSets(language: CardLanguage = .fr) async throws -> [TCGdexSetBriefDTO] {
         let lang = language.tcgdexPathCode
         if let cached = cachedSetsByLang[lang] {
             return cached
         }
-        let sets: [TCGdexSetBriefDTO] = try await client.fetch(
+        let allSets: [TCGdexSetBriefDTO] = try await client.fetch(
             urlString: "https://api.tcgdex.net/v2/\(lang)/sets"
         )
-        cachedSetsByLang[lang] = sets
-        return sets
+        let filtered = allSets.filter { PriorityBlocksCatalog.isAllowedSetId($0.id) }
+        cachedSetsByLang[lang] = filtered
+        return filtered
     }
 
     func fetchSetDetail(setId: String, language: CardLanguage = .fr) async throws -> TCGdexSetDetailDTO {
@@ -32,9 +34,10 @@ actor TCGdexService {
         guard !trimmed.isEmpty else { return [] }
         let lang = language.tcgdexPathCode
         let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? trimmed
-        return try await client.fetch(
+        let results: [TCGdexCardBriefDTO] = try await client.fetch(
             urlString: "https://api.tcgdex.net/v2/\(lang)/cards?name=\(encoded)"
         )
+        return results.filter { PriorityBlocksCatalog.isAllowedCardId($0.id) }
     }
 
     func searchCardsByLocalId(_ localId: String, language: CardLanguage = .fr) async throws -> [TCGdexCardBriefDTO] {
@@ -42,9 +45,10 @@ actor TCGdexService {
         guard !clean.isEmpty else { return [] }
         let lang = language.tcgdexPathCode
         let encoded = clean.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? clean
-        return try await client.fetch(
+        let results: [TCGdexCardBriefDTO] = try await client.fetch(
             urlString: "https://api.tcgdex.net/v2/\(lang)/cards?localId=\(encoded)"
         )
+        return results.filter { PriorityBlocksCatalog.isAllowedCardId($0.id) }
     }
 
     func fetchCardDetail(cardId: String, language: CardLanguage = .fr) async throws -> TCGdexCardDetailDTO {
