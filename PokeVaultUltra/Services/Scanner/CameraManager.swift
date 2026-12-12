@@ -6,7 +6,7 @@ import Observation
 @Observable
 @MainActor
 final class CameraManager: NSObject {
-    let session = AVCaptureSession()
+    nonisolated(unsafe) let session = AVCaptureSession()
     var isRunning: Bool = false
     var isTorchOn: Bool = false
     var zoomFactor: CGFloat = 1.0
@@ -15,8 +15,8 @@ final class CameraManager: NSObject {
 
     private let sessionQueue = DispatchQueue(label: "com.pokevault.camera.session")
     private let outputQueue = DispatchQueue(label: "com.pokevault.camera.output")
-    private var videoDevice: AVCaptureDevice?
-    private var isConfigured = false
+    private nonisolated(unsafe) var videoDevice: AVCaptureDevice?
+    private nonisolated(unsafe) var isConfigured = false
     private var lastFrameTime: CFAbsoluteTime = 0
     private let throttleInterval: CFAbsoluteTime = 0.35 // 350 ms OCR throttle
 

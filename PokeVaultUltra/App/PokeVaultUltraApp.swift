@@ -9,6 +9,9 @@ struct PokeVaultUltraApp: App {
     private let modelContainer: ModelContainer
 
     init() {
+        if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        }
         let schema = Schema([
             StockItem.self,
             Binder.self,
