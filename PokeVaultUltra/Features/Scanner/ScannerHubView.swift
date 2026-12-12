@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 import AVFoundation
+import AVKit
 
 struct ScannerHubView: View {
     @Environment(\.modelContext) private var modelContext
@@ -26,8 +27,15 @@ struct ScannerHubView: View {
                 Color.black.ignoresSafeArea()
 
                 if cameraManager.isRunning {
-                    CameraPreviewRepresentable(session: cameraManager.session)
-                        .ignoresSafeArea()
+                    CameraPreviewRepresentable(session: cameraManager.session) {
+                        if let best = viewModel.topSuggestion {
+                            quickAddToInventory(best)
+                        } else {
+                            showConfirmation = true
+                            Haptics.impact(.medium)
+                        }
+                    }
+                    .ignoresSafeArea()
                 } else {
                     VStack(spacing: 12) {
                         Image(systemName: "camera.viewfinder")
@@ -381,11 +389,20 @@ private extension View {
 
 private struct CameraPreviewRepresentable: UIViewRepresentable {
     let session: AVCaptureSession
+    var onHardwareCapture: () -> Void
 
     func makeUIView(context: Context) -> PreviewUIView {
         let view = PreviewUIView()
         view.previewLayer.session = session
         view.previewLayer.videoGravity = .resizeAspectFill
+        if #available(iOS 17.2, *) {
+            let interaction = AVCaptureEventInteraction { event in
+                if event.phase == .ended {
+                    onHardwareCapture()
+                }
+            }
+            view.addInteraction(interaction)
+        }
         return view
     }
 

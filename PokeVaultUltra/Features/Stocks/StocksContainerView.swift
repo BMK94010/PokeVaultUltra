@@ -16,6 +16,9 @@ struct StocksContainerView: View {
     @State private var showFilters = false
     @State private var showDuplicates = false
     @State private var showBulkDiscount = false
+    @State private var showBatchEdit = false
+    @State private var batchLocation = ""
+    @State private var batchCondition: CardCondition? = nil
     @State private var showOfferSimulator = false
     @State private var showLabelPrinter = false
     @State private var csvShareURL: URL?
@@ -106,6 +109,7 @@ struct StocksContainerView: View {
 
                         compactActionPill(title: "Vente", icon: "eurosign") { showFreeSale = true }
                         compactActionPill(title: "Soldes", icon: "percent") { showBulkDiscount = true }
+                        compactActionPill(title: "Masse", icon: "slider.horizontal.3") { showBatchEdit = true }
                         compactActionPill(title: "Offre", icon: "function") { showOfferSimulator = true }
 
                         if !duplicates.isEmpty {
@@ -271,6 +275,50 @@ struct StocksContainerView: View {
             .sheet(isPresented: $showBulkDiscount) {
                 BulkDiscountSheet(itemCount: filtered.count) { pct in
                     viewModel.applyDiscount(pct, to: filtered, context: modelContext)
+                }
+            }
+            .sheet(isPresented: $showBatchEdit) {
+                NavigationStack {
+                    Form {
+                        Section("Cible : \(filtered.count) articles filtrés") {
+                            TextField("Nouvel emplacement (ex: B1-P3)", text: $batchLocation)
+                            Picker("Nouvel état", selection: $batchCondition) {
+                                Text("Ne pas changer").tag(CardCondition?.none)
+                                ForEach(CardCondition.allCases) { c in
+                                    Text(c.label).tag(CardCondition?.some(c))
+                                }
+                            }
+                        }
+                        Section("Actions rapides en masse") {
+                            Button("Appliquer emplacement & état") {
+                                let trimmed = batchLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+                                for item in filtered {
+                                    if !trimmed.isEmpty { item.storageLocation = trimmed }
+                                    if let cond = batchCondition { item.condition = cond }
+                                    item.updatedAt = Date()
+                                }
+                                try? modelContext.save()
+                                Haptics.notification(.success)
+                                showBatchEdit = false
+                            }
+                            .disabled(batchLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && batchCondition == nil)
+
+                            Button("Arrondir tous les prix au .90 € psychologique") {
+                                for item in filtered where item.effectiveSalePriceUnit > 0 {
+                                    item.salePriceEUR = VintedScriptProvider.psychologicalPrice(from: item.effectiveSalePriceUnit)
+                                    item.updatedAt = Date()
+                                }
+                                try? modelContext.save()
+                                Haptics.notification(.success)
+                                showBatchEdit = false
+                            }
+                        }
+                    }
+                    .navigationTitle("Édition en masse")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Fermer") { showBatchEdit = false } }
+                    }
                 }
             }
             .sheet(isPresented: $showOfferSimulator) { OfferSimulatorView() }

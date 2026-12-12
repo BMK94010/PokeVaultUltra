@@ -60,6 +60,8 @@ struct QGDashboardView: View {
                         timeframe: $viewModel.selectedTimeframe
                     )
 
+                    TopMoversCard(items: items)
+
                     MicroEnterpriseCockpitCard(summary: microSummary)
 
                     QuickAlertsSection(

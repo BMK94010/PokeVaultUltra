@@ -11,6 +11,27 @@ struct OpenScannerIntent: AppIntent {
     }
 }
 
+/// Action Button shortcut tailored for iPhone 18 Pro rapid burst scanning.
+struct OpenBurstScannerIntent: AppIntent {
+    static var title: LocalizedStringResource = "Scanner Rafale (Bouton Action)"
+    static var description = IntentDescription("Lance PokéVault Ultra directement sur le scanner rapide 18 Pro.")
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
+}
+
+struct OpenThermalCropperIntent: AppIntent {
+    static var title: LocalizedStringResource = "Découper un bordereau thermique"
+    static var description = IntentDescription("Ouvre PokéVault Ultra pour découper et imprimer un bordereau Vinted 100×150 mm.")
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
+}
+
 struct ImportSaleFromEmailIntent: AppIntent {
     static var title: LocalizedStringResource = "Importer une vente depuis un e-mail"
     static var description = IntentDescription("Analyse un e-mail Vinted ou Cardmarket et retourne le résumé de la vente.")
@@ -29,10 +50,19 @@ struct ImportSaleFromEmailIntent: AppIntent {
 struct PokeVaultShortcutsProvider: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
-            intent: OpenScannerIntent(),
-            phrases: ["Scanner une carte avec \(.applicationName)"],
-            shortTitle: "Scanner PokéVault",
+            intent: OpenBurstScannerIntent(),
+            phrases: [
+                "Scanner en rafale avec \(.applicationName)",
+                "Scanner une carte avec \(.applicationName)"
+            ],
+            shortTitle: "Scanner Rafale 18 Pro",
             systemImageName: "camera.viewfinder"
+        )
+        AppShortcut(
+            intent: OpenThermalCropperIntent(),
+            phrases: ["Imprimer un bordereau thermique avec \(.applicationName)"],
+            shortTitle: "Bordereau 100×150",
+            systemImageName: "printer.fill"
         )
     }
 }

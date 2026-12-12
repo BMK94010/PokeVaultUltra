@@ -18,9 +18,10 @@ struct SalesHubView: View {
         [
             (0, "Recettes", "eurosign.circle.fill", sales.count),
             (1, "Colis", "shippingbox.fill", parcels.count),
-            (2, "Achats", "cart.fill", nil),
-            (3, "Fournitures", "tray.full.fill", nil),
-            (4, "Clients", "person.2.fill", nil)
+            (2, "Prépa & Relance", "checklist", nil),
+            (3, "Achats", "cart.fill", nil),
+            (4, "Fournitures", "tray.full.fill", nil),
+            (5, "Clients", "person.2.fill", nil)
         ]
     }
 
@@ -70,8 +71,9 @@ struct SalesHubView: View {
                     switch selectedSection {
                     case 0: ReceiptsBookView()
                     case 1: ParcelsListView()
-                    case 2: PurchasesListView()
-                    case 3: SuppliesListView()
+                    case 2: ReListingAndPickListView()
+                    case 3: PurchasesListView()
+                    case 4: SuppliesListView()
                     default: ClientsListView()
                     }
                 }
