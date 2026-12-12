@@ -83,7 +83,7 @@ actor AIScannerVisionService {
         let base64 = jpegData.base64EncodedString()
 
         let prompt = """
-        Tu es un expert mondial des cartes Pokémon TCG (blocs Méga-Évolution incl. ME06 30 ans, Écarlate et Violet, Soleil et Lune, XY, Noir et Blanc).
+        Tu es un expert mondial des cartes Pokémon TCG (30ᵉ Anniversaire 30th / 30th-c, Méga-Évolution, Écarlate et Violet, Soleil et Lune, XY, Noir et Blanc).
         Identifie précisément la carte Pokémon sur cette image.
         Réponds UNIQUEMENT en JSON strict (sans markdown, sans texte autour) avec les clés exactes :
         {

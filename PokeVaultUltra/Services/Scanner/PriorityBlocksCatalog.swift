@@ -12,8 +12,14 @@ struct PriorityCatalogEntry: Codable, Sendable, Identifiable {
     let sc: String?    // official TCG Online set code (e.g. "MEW", "SVI", "PRE")
 
     var id: String { i }
-    var highImageURL: String? { img.map { "\($0)/high.webp" } }
-    var lowImageURL: String? { img.map { "\($0)/low.webp" } }
+    var highImageURL: String? {
+        guard let img, !img.isEmpty else { return nil }
+        return img.hasSuffix(".webp") || img.hasSuffix(".png") ? img : "\(img)/high.webp"
+    }
+    var lowImageURL: String? {
+        guard let img, !img.isEmpty else { return nil }
+        return img.hasSuffix(".webp") || img.hasSuffix(".png") ? img : "\(img)/low.webp"
+    }
 }
 
 struct CatalogSetOption: Identifiable, Sendable, Hashable {
@@ -25,8 +31,8 @@ struct CatalogSetOption: Identifiable, Sendable, Hashable {
 final class PriorityBlocksCatalog: @unchecked Sendable {
     static let shared = PriorityBlocksCatalog()
 
-    /// Strictly limited to Méga-Évolution (incl. me06 / 30 ans), Écarlate et Violet, Soleil et Lune, XY (g1, dc1), and Noir & Blanc (bw*, dv1).
-    static let allowedSetPrefixes = ["me", "sv", "sm", "xy", "g1", "dc1", "bw", "dv1"]
+    /// Strictly limited to 30ᵉ Anniversaire (30th, 30th-c — 100% of cards), plus Ultra Rares from Méga-Évolution (me*), Écarlate et Violet (sv*), Soleil et Lune (sm*), XY (xy*, g1, dc1), and Noir & Blanc (bw*, dv1).
+    static let allowedSetPrefixes = ["30th", "me", "sv", "sm", "xy", "g1", "dc1", "bw", "dv1"]
 
     static func isAllowedSetId(_ setId: String?) -> Bool {
         guard let setId, !setId.isEmpty else { return false }
@@ -97,11 +103,51 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
 
     private static func blockSortPriority(_ setId: String) -> Int {
         let lower = setId.lowercased()
-        if lower.hasPrefix("me") { return 0 }
-        if lower.hasPrefix("sv") { return 1 }
-        if lower.hasPrefix("sm") { return 2 }
-        if lower.hasPrefix("xy") || lower.hasPrefix("g1") || lower.hasPrefix("dc1") { return 3 }
-        return 4
+        if lower.hasPrefix("30th") { return 0 }
+        if lower.hasPrefix("me") { return 1 }
+        if lower.hasPrefix("sv") { return 2 }
+        if lower.hasPrefix("sm") { return 3 }
+        if lower.hasPrefix("xy") || lower.hasPrefix("g1") || lower.hasPrefix("dc1") { return 4 }
+        return 5
+    }
+
+    /// Instant offline search across all 3 815 Ultra Rares + 30ᵉ Anniversaire cards
+    func searchLocal(query: String, lockedSetId: String? = nil, limit: Int = 25) -> [MatchedCardCandidate] {
+        let q = query.normalizedForSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        let numOnly = Self.stripLeadingZeros(query.components(separatedBy: "/").first ?? "")
+        var results: [(PriorityCatalogEntry, Double)] = []
+        for item in indexed {
+            if let lock = lockedSetId?.lowercased(), item.entry.s.lowercased() != lock { continue }
+            var score = 0.0
+            if q.isEmpty {
+                score = item.entry.s.lowercased().hasPrefix("30th") ? 0.95 : 0.70
+            } else {
+                if !numOnly.isEmpty && item.normalizedLocal == numOnly { score += 0.9 }
+                if item.normalizedName == q { score += 1.0 }
+                else if item.normalizedName.hasPrefix(q) { score += 0.82 }
+                else if item.normalizedName.contains(q) { score += 0.65 }
+                else if item.entry.sn.normalizedForSearch.contains(q) || item.entry.s.lowercased().contains(q) { score += 0.45 }
+            }
+            if score > 0 {
+                results.append((item.entry, score))
+            }
+        }
+        return results
+            .sorted { $0.1 > $1.1 }
+            .prefix(limit)
+            .map { entry, sc in
+                MatchedCardCandidate(
+                    id: entry.id,
+                    name: entry.n,
+                    setName: entry.sn,
+                    setId: entry.s,
+                    cardNumber: entry.l,
+                    rarity: entry.r,
+                    imageURL: entry.highImageURL ?? entry.lowImageURL,
+                    estimatedEUR: 0,
+                    confidenceScore: min(0.99, sc)
+                )
+            }
     }
 
     var totalCardCount: Int { indexed.count }

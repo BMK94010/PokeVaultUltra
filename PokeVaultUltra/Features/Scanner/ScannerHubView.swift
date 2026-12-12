@@ -21,6 +21,8 @@ struct ScannerHubView: View {
     @State private var showBrocante = false
     @State private var showSetLockPicker = false
     @State private var showRecentScans = false
+    @State private var showManualSearch = false
+    @State private var manualSearchQuery = ""
     @State private var showAISetupSheet = false
     @State private var aiKeyInput = ""
     @State private var aiProvider: AIVisionProvider = AIScannerVisionService.selectedProvider
@@ -157,6 +159,19 @@ struct ScannerHubView: View {
                             }
                             .contextMenu {
                                 Button("Configurer clé IA (Gemini / OpenAI)") { showAISetupSheet = true }
+                            }
+
+                            Button { showManualSearch = true } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "magnifyingglass")
+                                    Text("Base")
+                                }
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.black.opacity(0.62))
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
                             }
 
                             Button { showSetLockPicker = true } label: {
@@ -332,7 +347,7 @@ struct ScannerHubView: View {
             .alert("Scanner IA Vision (5 Blocs)", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
-                Text("Redressement 4 coins + OCR par zones + re-ranking Neural Engine sur les 11 028 cartes (ME dont ME06 30 ans, EV, SL, XY, NB). Active le verrouillage de série pour ~99 % de précision ou Main Libre pour scanner un classeur sans toucher l'écran.")
+                Text("Redressement 4 coins + OCR par zones + Neural Engine sur 3 815 cartes (100 % 30ᵉ Anniversaire 30th/30th-c + Ultra Rares ME, EV, SL, XY, NB). Active le verrouillage de série ou le Boost IA si besoin.")
             }
             .sheet(isPresented: $showConfirmation) {
                 ScanConfirmationSheet(
@@ -351,6 +366,7 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
             .sheet(isPresented: $showSetLockPicker) { setLockSheet }
             .sheet(isPresented: $showRecentScans) { recentScansSheet }
+            .sheet(isPresented: $showManualSearch) { manualCatalogSearchSheet }
             .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
         }
@@ -648,10 +664,16 @@ struct ScannerHubView: View {
                                     .font(.system(size: 10, weight: .bold))
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
-                                Text("\(cand.setName)\(cand.cardNumber.map { " #\($0)" } ?? "")")
+                                Text("\(cand.setName)\(cand.cardNumber.map { " #\($0)" } ?? "") · \(Int((cand.confidenceScore * 100).rounded()))%")
                                     .font(.system(size: 9))
-                                    .foregroundStyle(.white.opacity(0.75))
+                                    .foregroundStyle(.white.opacity(0.78))
                                     .lineLimit(1)
+                                if let r = cand.rarity, !r.isEmpty {
+                                    Text(r)
+                                        .font(.system(size: 8, weight: .semibold))
+                                        .foregroundStyle(Color.yellow)
+                                        .lineLimit(1)
+                                }
                             }
                             .frame(maxWidth: 110, alignment: .leading)
                         }
@@ -667,6 +689,51 @@ struct ScannerHubView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var manualCatalogSearchSheet: some View {
+        let results = PriorityBlocksCatalog.shared.searchLocal(
+            query: manualSearchQuery,
+            lockedSetId: viewModel.lockedSetId,
+            limit: 40
+        )
+        return NavigationStack {
+            List {
+                Section("\(results.count) cartes (Ultra Rares + 100 % 30ᵉ Anniversaire)") {
+                    ForEach(results) { card in
+                        Button {
+                            let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                            viewModel.selectCandidate(card, matcher: matcher)
+                            showManualSearch = false
+                        } label: {
+                            HStack(spacing: 10) {
+                                AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
+                                    .frame(width: 36, height: 50)
+                                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(card.name).font(PVTypography.cardTitle).foregroundStyle(PVTheme.textPrimary)
+                                    Text("\(card.setName) \(card.cardNumber.map { "#\($0)" } ?? "")")
+                                        .font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                    if let r = card.rarity, !r.isEmpty {
+                                        Text(r).font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.yellow)
+                                    }
+                                }
+                                Spacer()
+                                Image(systemName: "plus.circle.fill").foregroundStyle(PVTheme.accentPrimary)
+                            }
+                        }
+                    }
+                }
+            }
+            .searchable(text: $manualSearchQuery, prompt: "Nom, n° (ex: 199), 30th, Pikachu…")
+            .navigationTitle("Base Ultra Rares + 30 ans")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showManualSearch = false }
                 }
             }
         }

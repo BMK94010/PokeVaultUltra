@@ -168,4 +168,10 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(info?.grade, "10")
         XCTAssertEqual(info?.certNumber, "84920194")
     }
+
+    func test30thAnniversarySetsAllowedAndRecognized() {
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("30th"))
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("30th-c"))
+        XCTAssertEqual(ScannerIntelligenceEngine.extractSetCode(from: ["30TH FR 025/128"]), "30th")
+    }
 }

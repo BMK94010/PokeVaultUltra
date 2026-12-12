@@ -217,6 +217,7 @@ enum ScannerIntelligenceEngine {
             "MEW": "sv03.5", "SVI": "sv01", "PAL": "sv02", "OBF": "sv03", "PAR": "sv04",
             "PAF": "sv04.5", "TEF": "sv05", "TWM": "sv06", "SFA": "sv06.5", "SCR": "sv07",
             "SSP": "sv08", "PRE": "sv08.5", "JTG": "sv09", "DRI": "sv10",
+            "30TH": "30th", "30E": "30th", "30ANS": "30th", "30C": "30th-c",
             "ME1": "me01", "ME2": "me02", "ME3": "me03", "ME4": "me04", "ME5": "me05", "ME6": "me06",
             "ME01": "me01", "ME02": "me02", "ME03": "me03", "ME04": "me04", "ME05": "me05", "ME06": "me06",
             "SUM": "sm1", "GRI": "sm2", "BUS": "sm3", "SLG": "sm3.5", "CIN": "sm4", "UPR": "sm5",
