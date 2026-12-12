@@ -5,13 +5,15 @@ import UIKit
 actor ImageCacheManager {
     static let shared = ImageCacheManager()
 
-    private let memoryCache = NSCache<NSString, UIImage>()
+    // NSCache is thread-safe; nonisolated(unsafe) enables instant frame-0 synchronous hits during 120Hz scroll
+    private nonisolated(unsafe) let memoryCache = NSCache<NSString, UIImage>()
     private let fileManager = FileManager.default
     private let cacheDirectory: URL
     private let localPhotosDirectory: URL
 
     init() {
-        memoryCache.totalCostLimit = 150 * 1024 * 1024 // 150 MB RAM
+        memoryCache.totalCostLimit = 180 * 1024 * 1024 // 180 MB RAM
+        memoryCache.countLimit = 400
 
         let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -25,6 +27,18 @@ actor ImageCacheManager {
         try? fileManager.createDirectory(at: localPhotosDirectory, withIntermediateDirectories: true)
     }
 
+    nonisolated func cachedImageSync(urlString: String?, localFilename: String?) -> UIImage? {
+        if let localFilename,
+           let cached = memoryCache.object(forKey: ("local:" + localFilename) as NSString) {
+            return cached
+        }
+        if let urlString, !urlString.isEmpty,
+           let cached = memoryCache.object(forKey: urlString as NSString) {
+            return cached
+        }
+        return nil
+    }
+
     func image(for urlString: String) async -> UIImage? {
         let key = urlString as NSString
         if let cached = memoryCache.object(forKey: key) {
@@ -32,7 +46,7 @@ actor ImageCacheManager {
         }
 
         let fileURL = diskURL(for: urlString)
-        if let data = try? Data(contentsOf: fileURL), let img = UIImage(data: data) {
+        if let data = try? Data(contentsOf: fileURL), let img = decodeOffMain(data) {
             memoryCache.setObject(img, forKey: key, cost: data.count)
             return img
         }
@@ -41,7 +55,7 @@ actor ImageCacheManager {
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
-                  let img = UIImage(data: data) else {
+                  let img = decodeOffMain(data) else {
                 return nil
             }
             try? data.write(to: fileURL, options: .atomic)
@@ -59,7 +73,8 @@ actor ImageCacheManager {
         }
         let targetURL = localPhotosDirectory.appendingPathComponent(targetName)
         try data.write(to: targetURL, options: .atomic)
-        memoryCache.setObject(image, forKey: ("local:" + targetName) as NSString, cost: data.count)
+        let prepared = image.preparingForDisplay() ?? image
+        memoryCache.setObject(prepared, forKey: ("local:" + targetName) as NSString, cost: data.count)
         return targetName
     }
 
@@ -69,7 +84,7 @@ actor ImageCacheManager {
             return cached
         }
         let url = localPhotosDirectory.appendingPathComponent(filename)
-        guard let data = try? Data(contentsOf: url), let img = UIImage(data: data) else {
+        guard let data = try? Data(contentsOf: url), let img = decodeOffMain(data) else {
             return nil
         }
         memoryCache.setObject(img, forKey: key, cost: data.count)
@@ -97,6 +112,11 @@ actor ImageCacheManager {
                 try? fileManager.removeItem(at: file)
             }
         }
+    }
+
+    private func decodeOffMain(_ data: Data) -> UIImage? {
+        guard let raw = UIImage(data: data) else { return nil }
+        return raw.preparingForDisplay() ?? raw
     }
 
     private func diskURL(for urlString: String) -> URL {

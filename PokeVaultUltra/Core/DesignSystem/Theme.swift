@@ -4,31 +4,41 @@ import UIKit
 enum PVTheme {
     // Semantic Colors (Dark default + Light adaptive)
     static let bgPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x0B0B0F) : UIColor(hex: 0xF5F5F7)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x09090D) : UIColor(hex: 0xF4F5F8)
     })
 
     static let bgSurface = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x16161D) : UIColor(hex: 0xFFFFFF)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x14141C) : UIColor(hex: 0xFFFFFF)
     })
 
     static let bgElevated = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x1F1F29) : UIColor(hex: 0xEFEFF4)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x1D1D28) : UIColor(hex: 0xEEEEF4)
     })
 
     static let borderSubtle = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x2A2A36) : UIColor(hex: 0xE5E5EA)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x292938) : UIColor(hex: 0xE4E4EC)
+    })
+
+    static let borderHighlight = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark
+            ? UIColor(white: 1.0, alpha: 0.11)
+            : UIColor(white: 0.0, alpha: 0.06)
     })
 
     static let textPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF5F5F7) : UIColor(hex: 0x111115)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF6F6FA) : UIColor(hex: 0x101016)
     })
 
     static let textSecondary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8E8E98) : UIColor(hex: 0x6E6E73)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8F90A0) : UIColor(hex: 0x6B6C78)
     })
 
     static let accentPrimary = Color(UIColor { tc in
         tc.userInterfaceStyle == .dark ? UIColor(hex: 0x3B82F6) : UIColor(hex: 0x2563EB)
+    })
+
+    static let accentViolet = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8B5CF6) : UIColor(hex: 0x7C3AED)
     })
 
     static let positive = Color(UIColor { tc in
@@ -44,23 +54,33 @@ enum PVTheme {
     })
 
     static let holoGradient = LinearGradient(
+        colors: [accentPrimary, accentViolet],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let heroGlowGradient = LinearGradient(
         colors: [
-            Color(UIColor { tc in tc.userInterfaceStyle == .dark ? UIColor(hex: 0x3B82F6) : UIColor(hex: 0x2563EB) }),
-            Color(UIColor { tc in tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8B5CF6) : UIColor(hex: 0x7C3AED) })
+            accentPrimary.opacity(0.18),
+            accentViolet.opacity(0.10),
+            Color.clear
         ],
-        startPoint: .leading,
-        endPoint: .trailing
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
     )
 
     // Radii & Spacing
-    static let cornerSmall: CGFloat = 8
-    static let cornerMedium: CGFloat = 14
-    static let cornerLarge: CGFloat = 20
+    static let cornerSmall: CGFloat = 10
+    static let cornerMedium: CGFloat = 16
+    static let cornerLarge: CGFloat = 22
     static let spacingXS: CGFloat = 6
     static let spacingSM: CGFloat = 10
     static let spacingMD: CGFloat = 16
     static let spacingLG: CGFloat = 24
     static let cardAspectRatio: CGFloat = 63.0 / 88.0
+
+    // Motion
+    static let snappySpring: Animation = .snappy(duration: 0.24, extraBounce: 0.04)
 }
 
 private extension UIColor {
@@ -74,21 +94,101 @@ private extension UIColor {
 
 struct PVCardSurfaceModifier: ViewModifier {
     var padding: CGFloat = PVTheme.spacingMD
+    var cornerRadius: CGFloat = PVTheme.cornerMedium
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .background(PVTheme.bgSurface)
-            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous)
-                    .stroke(PVTheme.borderSubtle, lineWidth: 1)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [PVTheme.borderHighlight, PVTheme.borderSubtle],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 1
+                    )
             )
+            .shadow(color: .black.opacity(0.08), radius: 10, x: 0, y: 4)
+    }
+}
+
+struct PVHeroSurfaceModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(18)
+            .background(
+                ZStack {
+                    PVTheme.bgSurface
+                    PVTheme.heroGlowGradient
+                }
+            )
+            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerLarge, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: PVTheme.cornerLarge, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                PVTheme.accentPrimary.opacity(0.35),
+                                PVTheme.accentViolet.opacity(0.20),
+                                PVTheme.borderSubtle
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            )
+            .shadow(color: PVTheme.accentPrimary.opacity(0.10), radius: 18, x: 0, y: 8)
+    }
+}
+
+struct PVScaleButtonStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1.0)
+            .opacity(configuration.isPressed ? 0.92 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
+    }
+}
+
+struct PVShimmerView: View {
+    @State private var phase: CGFloat = -1.0
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width, 1)
+            PVTheme.bgElevated
+                .overlay(
+                    LinearGradient(
+                        colors: [.clear, .white.opacity(0.08), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: width * 0.7)
+                    .offset(x: phase * width * 1.4)
+                )
+                .clipped()
+                .onAppear {
+                    withAnimation(.linear(duration: 1.25).repeatForever(autoreverses: false)) {
+                        phase = 1.0
+                    }
+                }
+        }
     }
 }
 
 extension View {
-    func pvCardSurface(padding: CGFloat = PVTheme.spacingMD) -> some View {
-        modifier(PVCardSurfaceModifier(padding: padding))
+    func pvCardSurface(padding: CGFloat = PVTheme.spacingMD, cornerRadius: CGFloat = PVTheme.cornerMedium) -> some View {
+        modifier(PVCardSurfaceModifier(padding: padding, cornerRadius: cornerRadius))
+    }
+
+    func pvHeroSurface() -> some View {
+        modifier(PVHeroSurfaceModifier())
     }
 }

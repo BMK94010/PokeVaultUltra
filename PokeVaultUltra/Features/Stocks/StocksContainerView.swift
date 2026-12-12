@@ -20,89 +20,111 @@ struct StocksContainerView: View {
     @State private var showLabelPrinter = false
     @State private var csvShareURL: URL?
 
+    private func computeBucketCounts() -> (total: Int, byBucket: [StockBucket: Int]) {
+        var total = 0
+        var counts: [StockBucket: Int] = [:]
+        for item in allItems where item.quantity > 0 {
+            total += 1
+            counts[item.stockBucket, default: 0] += 1
+        }
+        return (total, counts)
+    }
+
     var body: some View {
         let filtered = viewModel.filteredItems(from: allItems)
+        let bucketCounts = computeBucketCounts()
         let duplicates = viewModel.duplicateGroups(from: allItems)
 
         NavigationStack {
-            VStack(spacing: 10) {
-                // Bucket pills
+            VStack(spacing: 8) {
+                // Row 1: Bucket selector pills (single-pass counts)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        bucketPill(title: "Tout (\(allItems.filter { $0.quantity > 0 }.count))", bucket: nil)
+                        bucketPill(title: "Tout", count: bucketCounts.total, bucket: nil)
                         ForEach(StockBucket.allCases) { bucket in
-                            let count = allItems.filter { $0.stockBucket == bucket && $0.quantity > 0 }.count
-                            bucketPill(title: "\(bucket.shortLabel) (\(count))", bucket: bucket)
+                            bucketPill(
+                                title: bucket.shortLabel,
+                                count: bucketCounts.byBucket[bucket, default: 0],
+                                bucket: bucket
+                            )
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 2)
                 }
 
-                // Condition quick pills
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        conditionPill(title: "Tous états", condition: nil)
-                        ForEach(CardCondition.allCases) { cond in
-                            conditionPill(title: cond.code, condition: cond)
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-
-                // Action bar
+                // Row 2: Compact unified action & condition bar (frees vertical space for cards)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         Button {
                             showAddItem = true
+                            Haptics.selection()
                         } label: {
                             Label("Ajouter", systemImage: "plus")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .foregroundStyle(.white)
+                                .background(PVTheme.holoGradient)
+                                .clipShape(Capsule())
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(PVTheme.accentPrimary)
+                        .buttonStyle(PVScaleButtonStyle())
 
-                        Button {
-                            showFreeSale = true
+                        Menu {
+                            Button {
+                                withAnimation(PVTheme.snappySpring) { viewModel.selectedCondition = nil }
+                                Haptics.selection()
+                            } label: {
+                                Label("Tous les états", systemImage: viewModel.selectedCondition == nil ? "checkmark" : "")
+                            }
+                            Divider()
+                            ForEach(CardCondition.allCases) { cond in
+                                Button {
+                                    withAnimation(PVTheme.snappySpring) { viewModel.selectedCondition = cond }
+                                    Haptics.selection()
+                                } label: {
+                                    Label(cond.code, systemImage: viewModel.selectedCondition == cond ? "checkmark" : "")
+                                }
+                            }
                         } label: {
-                            Label("Vente libre", systemImage: "eurosign")
+                            HStack(spacing: 4) {
+                                Image(systemName: "sparkles")
+                                Text(viewModel.selectedCondition?.code ?? "État")
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 9, weight: .bold))
+                            }
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .foregroundStyle(viewModel.selectedCondition == nil ? PVTheme.textPrimary : .white)
+                            .background(viewModel.selectedCondition == nil ? PVTheme.bgSurface : PVTheme.accentPrimary)
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: viewModel.selectedCondition == nil ? 1 : 0)
+                            )
                         }
-                        .buttonStyle(.bordered)
 
-                        Button {
-                            showBulkDiscount = true
-                        } label: {
-                            Label("Soldes", systemImage: "percent")
-                        }
-                        .buttonStyle(.bordered)
-
-                        Button {
-                            showOfferSimulator = true
-                        } label: {
-                            Label("Simuler offre", systemImage: "function")
-                        }
-                        .buttonStyle(.bordered)
+                        compactActionPill(title: "Vente", icon: "eurosign") { showFreeSale = true }
+                        compactActionPill(title: "Soldes", icon: "percent") { showBulkDiscount = true }
+                        compactActionPill(title: "Offre", icon: "function") { showOfferSimulator = true }
 
                         if !duplicates.isEmpty {
-                            Button {
-                                showDuplicates = true
-                            } label: {
-                                Label("Doublons (\(duplicates.count))", systemImage: "doc.on.doc")
-                            }
-                            .buttonStyle(.bordered)
-                            .tint(PVTheme.warning)
+                            compactActionPill(
+                                title: "Doublons (\(duplicates.count))",
+                                icon: "doc.on.doc",
+                                tint: PVTheme.warning
+                            ) { showDuplicates = true }
                         }
 
                         if !viewModel.selectedForLabels.isEmpty {
-                            Button {
-                                showLabelPrinter = true
-                            } label: {
-                                Label("Étiquettes (\(viewModel.selectedForLabels.count))", systemImage: "qrcode")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.purple)
+                            compactActionPill(
+                                title: "Étiquettes (\(viewModel.selectedForLabels.count))",
+                                icon: "qrcode",
+                                tint: PVTheme.accentViolet
+                            ) { showLabelPrinter = true }
                         }
                     }
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal)
+                    .padding(.horizontal, 16)
                 }
 
                 if container.pricingService.isSyncing {
@@ -111,7 +133,8 @@ struct StocksContainerView: View {
                         progress: container.pricingService.progress,
                         detail: container.pricingService.statusDetail
                     )
-                    .padding(.horizontal)
+                    .padding(.horizontal, 16)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
                 if filtered.isEmpty {
@@ -127,8 +150,8 @@ struct StocksContainerView: View {
                     ScrollView {
                         if viewModel.displayMode == .grid {
                             LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: 160), spacing: 10)],
-                                spacing: 10
+                                columns: [GridItem(.adaptive(minimum: 162), spacing: 12)],
+                                spacing: 12
                             ) {
                                 ForEach(filtered) { item in
                                     StockGridCell(
@@ -157,24 +180,35 @@ struct StocksContainerView: View {
                                         },
                                         onDuplicate: { duplicate(item) },
                                         onDelete: {
-                                            modelContext.delete(item)
-                                            try? modelContext.save()
+                                            withAnimation(PVTheme.snappySpring) {
+                                                modelContext.delete(item)
+                                                try? modelContext.save()
+                                            }
                                         }
                                     )
+                                    .contentShape(Rectangle())
                                     .onTapGesture { selectedDetailItem = item }
                                 }
                             }
-                            .padding(.horizontal)
-                            .padding(.bottom, 20)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 4)
+                            .padding(.bottom, 24)
                         } else {
                             StockTableView(
                                 items: filtered,
                                 onSelect: { selectedDetailItem = $0 },
                                 onSell: { sellingItem = $0 }
                             )
-                            .padding(.horizontal)
-                            .padding(.bottom, 20)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 4)
+                            .padding(.bottom, 24)
                         }
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
+                    .refreshable {
+                        _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
+                        Haptics.notification(.success)
                     }
                 }
             }
@@ -184,7 +218,9 @@ struct StocksContainerView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
-                        viewModel.displayMode = viewModel.displayMode == .grid ? .table : .grid
+                        withAnimation(PVTheme.snappySpring) {
+                            viewModel.displayMode = viewModel.displayMode == .grid ? .table : .grid
+                        }
                         Haptics.selection()
                     } label: {
                         Image(systemName: viewModel.displayMode == .grid ? "tablecells" : "square.grid.2x2")
@@ -253,39 +289,56 @@ struct StocksContainerView: View {
         }
     }
 
-    private func bucketPill(title: String, bucket: StockBucket?) -> some View {
+    private func bucketPill(title: String, count: Int, bucket: StockBucket?) -> some View {
         let isSelected = viewModel.selectedBucket == bucket
         return Button {
-            viewModel.selectedBucket = bucket
+            withAnimation(PVTheme.snappySpring) {
+                viewModel.selectedBucket = bucket
+            }
             Haptics.selection()
         } label: {
-            Text(title)
-                .font(PVTypography.caption)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .foregroundStyle(isSelected ? .white : PVTheme.textPrimary)
-                .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))
+            HStack(spacing: 5) {
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                Text("\(count)")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(isSelected ? Color.white.opacity(0.22) : PVTheme.bgElevated)
+                    .clipShape(Capsule())
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .foregroundStyle(isSelected ? .white : PVTheme.textPrimary)
+            .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PVScaleButtonStyle(scale: 0.96))
     }
 
-    private func conditionPill(title: String, condition: CardCondition?) -> some View {
-        let isSelected = viewModel.selectedCondition == condition
-        return Button {
-            viewModel.selectedCondition = condition
+    private func compactActionPill(title: String, icon: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
+        Button {
             Haptics.selection()
+            action()
         } label: {
-            Text(title)
-                .font(PVTypography.micro)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .foregroundStyle(isSelected ? .white : PVTheme.textSecondary)
-                .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgElevated)
+            Label(title, systemImage: icon)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .foregroundStyle(tint ?? PVTheme.textPrimary)
+                .background((tint ?? PVTheme.textPrimary).opacity(tint == nil ? 0.0 : 0.12))
+                .background(tint == nil ? PVTheme.bgSurface : Color.clear)
                 .clipShape(Capsule())
+                .overlay(
+                    Capsule().strokeBorder(
+                        tint?.opacity(0.35) ?? PVTheme.borderSubtle,
+                        lineWidth: 1
+                    )
+                )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PVScaleButtonStyle(scale: 0.96))
     }
 
     private func duplicate(_ item: StockItem) {

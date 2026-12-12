@@ -10,23 +10,27 @@ struct AsyncCachedImage: View {
     @State private var loadedImage: UIImage?
     @State private var isLoading: Bool = false
 
+    private var syncCachedImage: UIImage? {
+        loadedImage ?? ImageCacheManager.shared.cachedImageSync(urlString: urlString, localFilename: localFilename)
+    }
+
     var body: some View {
         ZStack {
             PVTheme.bgElevated
-            if let loadedImage {
-                Image(uiImage: loadedImage)
+            if let image = syncCachedImage {
+                Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
+                    .transition(.opacity.animation(.easeOut(duration: 0.16)))
             } else if isLoading {
-                ProgressView()
-                    .tint(PVTheme.accentPrimary)
+                PVShimmerView()
             } else {
-                VStack(spacing: 4) {
+                VStack(spacing: 5) {
                     Image(systemName: "sparkles.rectangle.stack")
-                        .font(.system(size: 20))
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(PVTheme.textSecondary.opacity(0.75))
                     Text(initials(from: fallbackText))
-                        .font(PVTypography.caption)
+                        .font(PVTypography.micro)
                         .foregroundStyle(PVTheme.textSecondary)
                         .lineLimit(1)
                 }
@@ -39,6 +43,12 @@ struct AsyncCachedImage: View {
     }
 
     private func load() async {
+        if let cached = ImageCacheManager.shared.cachedImageSync(urlString: urlString, localFilename: localFilename) {
+            if loadedImage !== cached {
+                loadedImage = cached
+            }
+            return
+        }
         if let localFilename,
            let local = await ImageCacheManager.shared.loadLocalImage(filename: localFilename) {
             loadedImage = local
@@ -50,7 +60,10 @@ struct AsyncCachedImage: View {
         }
         isLoading = true
         defer { isLoading = false }
-        loadedImage = await ImageCacheManager.shared.image(for: urlString)
+        let fetched = await ImageCacheManager.shared.image(for: urlString)
+        if !Task.isCancelled {
+            loadedImage = fetched
+        }
     }
 
     private func initials(from text: String) -> String {

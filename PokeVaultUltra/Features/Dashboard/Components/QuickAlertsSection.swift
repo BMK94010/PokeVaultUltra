@@ -14,7 +14,7 @@ struct QuickAlertsSection: View {
                 .font(PVTypography.cardTitle)
                 .foregroundStyle(PVTheme.textPrimary)
 
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
                 alertRow(
                     icon: "shippingbox.fill",
                     title: "Colis à préparer",
@@ -22,6 +22,7 @@ struct QuickAlertsSection: View {
                     color: parcelsToPrepare > 0 ? PVTheme.warning : PVTheme.positive,
                     action: onOpenSales
                 )
+                rowDivider
                 alertRow(
                     icon: "tray.full.fill",
                     title: "Fournitures sous le seuil",
@@ -29,6 +30,7 @@ struct QuickAlertsSection: View {
                     color: lowSuppliesCount > 0 ? PVTheme.negative : PVTheme.positive,
                     action: onOpenSales
                 )
+                rowDivider
                 alertRow(
                     icon: "clock.badge.exclamationmark",
                     title: "Stock dormant (> 30 jours)",
@@ -36,6 +38,7 @@ struct QuickAlertsSection: View {
                     color: dormantItemsCount > 0 ? PVTheme.warning : PVTheme.textSecondary,
                     action: onOpenStocks
                 )
+                rowDivider
                 alertRow(
                     icon: "star.fill",
                     title: "Wishlist au prix cible",
@@ -48,19 +51,40 @@ struct QuickAlertsSection: View {
         .pvCardSurface()
     }
 
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(PVTheme.borderSubtle.opacity(0.65))
+            .frame(height: 1)
+            .padding(.leading, 38)
+    }
+
     private func alertRow(icon: String, title: String, count: Int, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 10) {
                 Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(color)
-                    .frame(width: 24)
+                    .frame(width: 28, height: 28)
+                    .background(color.opacity(0.14))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
                 Text(title)
                     .font(PVTypography.body)
                     .foregroundStyle(PVTheme.textPrimary)
+
                 Spacer()
+
                 StatusBadge(text: "\(count)", color: color)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(PVTheme.textSecondary.opacity(0.6))
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

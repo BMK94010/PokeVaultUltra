@@ -14,26 +14,68 @@ struct SalesHubView: View {
     @State private var pastedEmailText = ""
     @State private var emailImportResult: String?
 
+    private var sections: [(id: Int, title: String, icon: String, badge: Int?)] {
+        [
+            (0, "Recettes", "eurosign.circle.fill", sales.count),
+            (1, "Colis", "shippingbox.fill", parcels.count),
+            (2, "Achats", "cart.fill", nil),
+            (3, "Fournitures", "tray.full.fill", nil),
+            (4, "Clients", "person.2.fill", nil)
+        ]
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 10) {
-                Picker("Module", selection: $selectedSection) {
-                    Text("Recettes (\(sales.count))").tag(0)
-                    Text("Colis (\(parcels.count))").tag(1)
-                    Text("Achats").tag(2)
-                    Text("Fournitures").tag(3)
-                    Text("Clients").tag(4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(sections, id: \.id) { sec in
+                            let isSelected = selectedSection == sec.id
+                            Button {
+                                withAnimation(PVTheme.snappySpring) {
+                                    selectedSection = sec.id
+                                }
+                                Haptics.selection()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: sec.icon)
+                                        .font(.system(size: 12, weight: .semibold))
+                                    Text(sec.title)
+                                        .font(.caption.weight(.semibold))
+                                    if let badge = sec.badge {
+                                        Text("\(badge)")
+                                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                                            .monospacedDigit()
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(isSelected ? Color.white.opacity(0.22) : PVTheme.bgElevated)
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 8)
+                                .foregroundStyle(isSelected ? .white : PVTheme.textPrimary)
+                                .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
+                                .clipShape(Capsule())
+                                .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))
+                            }
+                            .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 2)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
 
-                switch selectedSection {
-                case 0: ReceiptsBookView()
-                case 1: ParcelsListView()
-                case 2: PurchasesListView()
-                case 3: SuppliesListView()
-                default: ClientsListView()
+                Group {
+                    switch selectedSection {
+                    case 0: ReceiptsBookView()
+                    case 1: ParcelsListView()
+                    case 2: PurchasesListView()
+                    case 3: SuppliesListView()
+                    default: ClientsListView()
+                    }
                 }
+                .transition(.opacity)
             }
             .background(PVTheme.bgPrimary)
             .navigationTitle("Ventes & Business")

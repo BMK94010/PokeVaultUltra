@@ -17,57 +17,60 @@ struct MoreHubView: View {
             List {
                 Section("Collection & Master Sets") {
                     NavigationLink { BinderListView() } label: {
-                        Label("Classeurs & Master Sets", systemImage: "books.vertical.fill")
+                        toolRow(title: "Classeurs & Master Sets", subtitle: "Suivi visuel de complétion", icon: "books.vertical.fill", tint: PVTheme.accentPrimary)
                     }
                     NavigationLink { WishlistView() } label: {
-                        Label("Wishlist & Alertes Prix", systemImage: "star.fill")
+                        toolRow(title: "Wishlist & Alertes Prix", subtitle: "Seuils d'achat surveillés", icon: "star.fill", tint: PVTheme.warning)
                     }
                     NavigationLink { OpeningTrackerView() } label: {
-                        Label("Journal d'Ouvertures & ROI", systemImage: "sparkles")
+                        toolRow(title: "Journal d'Ouvertures & ROI", subtitle: "Rentabilité boosters & coffrets", icon: "sparkles", tint: PVTheme.accentViolet)
                     }
                 }
 
                 Section("Outils Vendeur & Terrain") {
-                    Button { showOffer = true } label: {
-                        Label("Simulateur d'offres multi-cartes", systemImage: "function")
+                    Button { showOffer = true; Haptics.selection() } label: {
+                        toolRow(title: "Simulateur d'offres", subtitle: "Lots multi-cartes & marge nette", icon: "function", tint: PVTheme.positive)
                     }
-                    Button { showTrade = true } label: {
-                        Label("Trade Calculator (Échanges)", systemImage: "arrow.left.arrow.right")
+                    Button { showTrade = true; Haptics.selection() } label: {
+                        toolRow(title: "Trade Calculator", subtitle: "Équilibrage d'échanges en direct", icon: "arrow.left.arrow.right", tint: .cyan)
                     }
-                    Button { showLotSplit = true } label: {
-                        Label("Dégroupage de lot (PRU au prorata)", systemImage: "square.split.2x2")
+                    Button { showLotSplit = true; Haptics.selection() } label: {
+                        toolRow(title: "Dégroupage de lot", subtitle: "Calcul PRU au prorata", icon: "square.split.2x2", tint: .indigo)
                     }
-                    Button { showBrocante = true } label: {
-                        Label("Mode Brocante Hors-Ligne", systemImage: "tag.fill")
+                    Button { showBrocante = true; Haptics.selection() } label: {
+                        toolRow(title: "Mode Brocante Hors-Ligne", subtitle: "Estimation rapide sans réseau", icon: "tag.fill", tint: .orange)
                     }
-                    Button { showPhotoStudio = true } label: {
-                        Label("Studio Photo Vinted (1:1 / 4:5)", systemImage: "photo.artframe")
+                    Button { showPhotoStudio = true; Haptics.selection() } label: {
+                        toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: .teal)
                     }
                 }
 
                 Section("PDF & Pilotage") {
-                    Button { showLabels = true } label: {
-                        Label("Impression d'étiquettes QR (AirPrint)", systemImage: "qrcode")
+                    Button { showLabels = true; Haptics.selection() } label: {
+                        toolRow(title: "Étiquettes QR (AirPrint)", subtitle: "Impression rapide pour classeurs", icon: "qrcode", tint: PVTheme.accentViolet)
                     }
                     Button {
+                        Haptics.selection()
                         let data = InsuranceReportGenerator.generatePDF(items: items)
                         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Dossier_Assurance_PokeVault.pdf")
                         try? data.write(to: url, options: .atomic)
                         insurancePDFURL = url
                     } label: {
-                        Label("Générer Dossier Assurance PDF", systemImage: "doc.richtext.fill")
+                        toolRow(title: "Dossier Assurance PDF", subtitle: "Inventaire valorisé exportable", icon: "doc.richtext.fill", tint: .pink)
                     }
                     NavigationLink { AnalyticsPilotageView() } label: {
-                        Label("Analytics & Pilotage financier", systemImage: "chart.bar.xaxis")
+                        toolRow(title: "Analytics & Pilotage", subtitle: "Marges, canaux et performances", icon: "chart.bar.xaxis", tint: PVTheme.accentPrimary)
                     }
                 }
 
                 Section("Application") {
                     NavigationLink { SettingsView() } label: {
-                        Label("Réglages, Sauvegardes & Sécurité", systemImage: "gearshape.fill")
+                        toolRow(title: "Réglages & Sécurité", subtitle: "Face ID, sauvegarde JSON & URSSAF", icon: "gearshape.fill", tint: PVTheme.textSecondary)
                     }
                 }
             }
+            .listStyle(.insetGrouped)
+            .scrollIndicators(.hidden)
             .navigationTitle("Outils & Plus")
             .sheet(isPresented: $showTrade) { TradeCalculatorView() }
             .sheet(isPresented: $showLotSplit) { LotSplitView() }
@@ -80,5 +83,26 @@ struct MoreHubView: View {
                 set: { if $0 == nil { insurancePDFURL = nil } }
             )) { ShareSheet(activityItems: [$0.url]) }
         }
+    }
+
+    private func toolRow(title: String, subtitle: String, icon: String, tint: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(tint.gradient)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PVTheme.textPrimary)
+                Text(subtitle)
+                    .font(PVTypography.micro)
+                    .foregroundStyle(PVTheme.textSecondary)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }

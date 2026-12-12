@@ -13,8 +13,12 @@ struct StockGridCell: View {
     let onDuplicate: () -> Void
     let onDelete: () -> Void
 
+    private var unitMargin: Double {
+        item.effectiveSalePriceUnit - item.purchasePriceUnit
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topLeading) {
                 AsyncCachedImage(
                     urlString: item.imageURLString,
@@ -23,32 +27,49 @@ struct StockGridCell: View {
                 )
                 .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerSmall, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: PVTheme.cornerSmall, style: .continuous)
+                        .strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
+                )
 
                 HStack {
                     Button(action: onToggleLabel) {
                         Image(systemName: isSelectedForLabel ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 18))
-                            .foregroundStyle(isSelectedForLabel ? PVTheme.accentPrimary : .white)
-                            .shadow(radius: 2)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(isSelectedForLabel ? PVTheme.accentPrimary : .white.opacity(0.9))
+                            .padding(3)
+                            .background(.ultraThinMaterial, in: Circle())
                     }
+                    .buttonStyle(.plain)
+
                     Spacer()
+
                     StatusBadge(text: item.condition.code, color: item.condition.badgeColor)
                 }
                 .padding(6)
 
-                if item.discountPercent > 0 {
-                    VStack {
-                        Spacer()
-                        HStack {
+                VStack {
+                    Spacer()
+                    HStack {
+                        if item.discountPercent > 0 {
                             StatusBadge(text: "-\(Int(item.discountPercent))%", color: PVTheme.warning)
-                            Spacer()
                         }
-                        .padding(6)
+                        Spacer()
+                        if item.isListedOnVinted {
+                            Text("Vinted")
+                                .font(.system(size: 9, weight: .bold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .foregroundStyle(.white)
+                                .background(Color.teal.opacity(0.9))
+                                .clipShape(Capsule())
+                        }
                     }
+                    .padding(6)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
                     .font(PVTypography.cardTitle)
                     .foregroundStyle(PVTheme.textPrimary)
@@ -58,7 +79,7 @@ struct StockGridCell: View {
                     Text(item.setName)
                         .lineLimit(1)
                     if let num = item.cardNumber, !num.isEmpty {
-                        Text("• #\(num)")
+                        Text("· #\(num)")
                     }
                 }
                 .font(PVTypography.micro)
@@ -69,34 +90,45 @@ struct StockGridCell: View {
                         StatusBadge(text: item.storageLocation, color: PVTheme.accentPrimary)
                     }
                     StatusBadge(text: item.language.shortCode, color: PVTheme.textSecondary)
-                    if item.isListedOnVinted {
-                        StatusBadge(text: "V", color: .teal)
-                    }
                 }
             }
 
-            HStack {
+            HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Achat \(item.purchasePriceUnit.formattedEUR())")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textSecondary)
-                        .currencyStyle()
                     Text(item.effectiveSalePriceUnit.formattedEUR())
-                        .font(.subheadline.bold())
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(PVTheme.textPrimary)
+                        .contentTransition(.numericText())
                         .currencyStyle()
+
+                    if item.purchasePriceUnit > 0 {
+                        Text(unitMargin.formattedSignedEUR())
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .foregroundStyle(unitMargin >= 0 ? PVTheme.positive : PVTheme.negative)
+                            .currencyStyle()
+                    } else {
+                        Text("Achat \(item.purchasePriceUnit.formattedEUR())")
+                            .font(PVTypography.micro)
+                            .foregroundStyle(PVTheme.textSecondary)
+                            .currencyStyle()
+                    }
                 }
-                Spacer()
-                HStack(spacing: 6) {
+
+                Spacer(minLength: 4)
+
+                HStack(spacing: 5) {
                     Button(action: onDecrement) {
                         Image(systemName: "minus.circle.fill")
+                            .font(.system(size: 16))
                             .foregroundStyle(PVTheme.textSecondary)
                     }
                     Text("×\(item.quantity)")
                         .font(.caption.bold())
                         .monospacedDigit()
+                        .contentTransition(.numericText())
                     Button(action: onIncrement) {
                         Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 16))
                             .foregroundStyle(PVTheme.accentPrimary)
                     }
                 }
@@ -108,12 +140,12 @@ struct StockGridCell: View {
                     Text("Vendre")
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 7)
                         .foregroundStyle(.white)
                         .background(PVTheme.holoGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PVScaleButtonStyle(scale: 0.96))
 
                 Menu {
                     Button("Assistant Vinted", systemImage: "bag.fill", action: onVinted)
@@ -123,12 +155,15 @@ struct StockGridCell: View {
                     Divider()
                     Button("Supprimer", systemImage: "trash", role: .destructive, action: onDelete)
                 } label: {
-                    Image(systemName: "ellipsis.circle.fill")
-                        .font(.title3)
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(PVTheme.textSecondary)
+                        .frame(width: 30, height: 30)
+                        .background(PVTheme.bgElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
             }
         }
-        .pvCardSurface(padding: 10)
+        .pvCardSurface(padding: 10, cornerRadius: 15)
     }
 }

@@ -6,15 +6,19 @@ struct MetricCard: View {
     var deltaText: String? = nil
     var deltaPositive: Bool? = nil
     var icon: String? = nil
+    var iconTint: Color = PVTheme.accentPrimary
     var isCurrency: Bool = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(iconTint)
+                        .frame(width: 24, height: 24)
+                        .background(iconTint.opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 Text(title)
                     .font(PVTypography.caption)
@@ -28,6 +32,7 @@ struct MetricCard: View {
                     .foregroundStyle(PVTheme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                    .contentTransition(.numericText())
                     .currencyStyle()
             } else {
                 Text(value)
@@ -35,6 +40,7 @@ struct MetricCard: View {
                     .foregroundStyle(PVTheme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                    .contentTransition(.numericText())
             }
 
             if let deltaText {
@@ -54,6 +60,6 @@ struct MetricCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pvCardSurface(padding: 12)
+        .pvCardSurface(padding: 13)
     }
 }
