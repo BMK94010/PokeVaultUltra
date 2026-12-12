@@ -235,7 +235,7 @@ struct LotBuyoutEstimatorView: View {
         let count = lines.count
         for line in lines {
             let item = StockItem(
-                stockBucket: targetPersonal ? .collectionPerso : .binderFR,
+                stockBucket: .binderFR,
                 itemType: .singleCard,
                 apiCardId: line.cardId,
                 name: line.name,
