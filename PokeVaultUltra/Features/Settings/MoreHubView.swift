@@ -11,6 +11,7 @@ struct MoreHubView: View {
     @State private var showLabels = false
     @State private var showThermalCropper = false
     @State private var showBrocante = false
+    @State private var showLotBuyout = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
@@ -39,7 +40,10 @@ struct MoreHubView: View {
                         toolRow(title: "Dégroupage de lot", subtitle: "Calcul PRU au prorata", icon: "square.split.2x2", tint: .indigo)
                     }
                     Button { showBrocante = true; Haptics.selection() } label: {
-                        toolRow(title: "Mode Brocante Hors-Ligne", subtitle: "Estimation rapide sans réseau", icon: "tag.fill", tint: .orange)
+                        toolRow(title: "Mode Brocante Hors-Ligne", subtitle: "Deal Check & estimation rapide sans réseau", icon: "tag.fill", tint: .orange)
+                    }
+                    Button { showLotBuyout = true; Haptics.selection() } label: {
+                        toolRow(title: "Rachat de Lot Express", subtitle: "Cote totale + offre max 60 / 65 / 70 %", icon: "shippingbox.and.arrow.backward.fill", tint: PVTheme.positive)
                     }
                     Button { showPhotoStudio = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: .teal)
@@ -83,6 +87,7 @@ struct MoreHubView: View {
             .sheet(isPresented: $showLabels) { LabelPrinterView(items: items.filter { $0.quantity > 0 }) }
             .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
+            .sheet(isPresented: $showLotBuyout) { LotBuyoutEstimatorView() }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { insurancePDFURL = nil } }

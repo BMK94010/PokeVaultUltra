@@ -56,7 +56,14 @@ struct RootNavigationView: View {
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
             QuickCommandSheet()
         }
+        .sheet(item: Binding(
+            get: { container.incomingThermalPDFURL.map { ShareableURL(url: $0) } },
+            set: { if $0 == nil { container.incomingThermalPDFURL = nil } }
+        )) { item in
+            ThermalLabelCropperView(initialPDFURL: item.url)
+        }
         .task {
+            SideloadReminderService.scheduleIfNeeded()
             await triggerAutoQuoteRefreshIfNeeded()
         }
         .onChange(of: scenePhase) { _, newPhase in

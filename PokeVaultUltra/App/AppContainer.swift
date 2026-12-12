@@ -47,6 +47,7 @@ final class AppContainer {
     var selectedTab: MainTab = .dashboard
     var showQuickCommand: Bool = false
     var deepLinkedItemId: UUID?
+    var incomingThermalPDFURL: URL?
 
     var urssafRatePercent: Double {
         didSet { UserDefaults.standard.set(urssafRatePercent, forKey: "pv.urssafRate") }
@@ -68,6 +69,10 @@ final class AppContainer {
     }
 
     func handleDeepLink(_ url: URL) {
+        if url.isFileURL || url.pathExtension.lowercased() == "pdf" {
+            incomingThermalPDFURL = url
+            return
+        }
         guard url.scheme?.lowercased() == "pokevault" else { return }
         if url.host == "scanner" {
             selectedTab = .scanner

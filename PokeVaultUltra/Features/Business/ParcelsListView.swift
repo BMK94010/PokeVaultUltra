@@ -8,6 +8,8 @@ struct ParcelsListView: View {
 
     @State private var showAdd = false
     @State private var showThermalCropper = false
+    @State private var deductSuppliesOnCreate = true
+    @State private var copiedToast: String?
     @State private var tracking = ""
     @State private var carrier = "Mondial Relay"
     @State private var recipient = ""
@@ -48,6 +50,33 @@ struct ParcelsListView: View {
                                     .tint(parcel.status == st ? st.color : .secondary)
                                 }
                             }
+
+                            HStack(spacing: 8) {
+                                Button {
+                                    let msg = "Bonjour ! Ta commande (\(parcel.saleSummary.isEmpty ? "carte Pokémon" : parcel.saleSummary)) est bien protégée sous sleeve + toploader + carton rigide. Envoi très rapide !"
+                                    UIPasteboard.general.string = msg
+                                    copiedToast = "Message « Protégé » copié !"
+                                    Haptics.notification(.success)
+                                } label: {
+                                    Label("Msg Protégé", systemImage: "doc.on.doc")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(.teal)
+
+                                Button {
+                                    let trackPart = parcel.trackingNumber.isEmpty ? "" : " (suivi : \(parcel.trackingNumber))"
+                                    let msg = "Bonjour ! Ton colis est déposé chez \(parcel.carrier)\(trackPart). Bonne réception et merci pour ta confiance !"
+                                    UIPasteboard.general.string = msg
+                                    copiedToast = "Message « Déposé » copié !"
+                                    Haptics.notification(.success)
+                                } label: {
+                                    Label("Msg Déposé", systemImage: "paperplane.fill")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(PVTheme.accentPrimary)
+                            }
                         }
                         .padding(.vertical, 4)
                     }
@@ -57,6 +86,13 @@ struct ParcelsListView: View {
                     }
                 }
                 .listStyle(.plain)
+            }
+
+            if let copiedToast {
+                Text(copiedToast)
+                    .font(PVTypography.caption)
+                    .foregroundStyle(PVTheme.positive)
+                    .padding(.vertical, 2)
             }
 
             HStack(spacing: 8) {
@@ -86,19 +122,30 @@ struct ParcelsListView: View {
                     TextField("Transporteur (Mondial Relay, La Poste…)", text: $carrier)
                     TextField("Numéro de suivi", text: $tracking)
                     TextField("Contenu (ex: Dracaufeu 151)", text: $summary)
+                    Toggle("Déduire auto 1 sleeve + 1 toploader + 1 enveloppe", isOn: $deductSuppliesOnCreate)
                 }
                 .navigationTitle("Nouveau colis")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Créer") {
-                            modelContext.insert(Parcel(
+                            let newParcel = Parcel(
                                 trackingNumber: tracking,
                                 carrier: carrier,
                                 status: .toPrepare,
                                 recipientName: recipient,
                                 saleSummary: summary
-                            ))
+                            )
+                            if deductSuppliesOnCreate {
+                                newParcel.suppliesDeducted = true
+                                for cat in [SupplyCategory.sleeves, .toploaders, .enveloppes] {
+                                    if let sup = supplies.first(where: { $0.category == cat && $0.quantity > 0 }) {
+                                        sup.quantity = max(0, sup.quantity - 1)
+                                        sup.updatedAt = Date()
+                                    }
+                                }
+                            }
+                            modelContext.insert(newParcel)
                             try? modelContext.save()
                             tracking = ""; recipient = ""; summary = ""
                             showAdd = false

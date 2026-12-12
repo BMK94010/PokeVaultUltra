@@ -4,6 +4,7 @@ import UIKit
 
 struct ThermalLabelCropperView: View {
     @Environment(\.dismiss) private var dismiss
+    var initialPDFURL: URL? = nil
 
     @State private var showFileImporter = false
     @State private var sourcePDFData: Data?
@@ -201,6 +202,17 @@ struct ThermalLabelCropperView: View {
                 get: { exportedURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { exportedURL = nil } }
             )) { ShareSheet(activityItems: [$0.url]) }
+            .task {
+                if let url = initialPDFURL, sourcePDFData == nil {
+                    let accessed = url.startAccessingSecurityScopedResource()
+                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                    if let data = try? Data(contentsOf: url) {
+                        sourcePDFData = data
+                        sourceFilename = url.lastPathComponent
+                        refreshPreview()
+                    }
+                }
+            }
         }
     }
 
