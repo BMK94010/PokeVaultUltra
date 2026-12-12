@@ -23,10 +23,10 @@ struct StocksContainerView: View {
     @State private var showLabelPrinter = false
     @State private var csvShareURL: URL?
 
-    private func computeBucketCounts() -> (total: Int, byBucket: [StockBucket: Int]) {
+    private func computeBucketCounts(from items: [StockItem]) -> (total: Int, byBucket: [StockBucket: Int]) {
         var total = 0
         var counts: [StockBucket: Int] = [:]
-        for item in allItems where item.quantity > 0 {
+        for item in items where item.quantity > 0 {
             total += 1
             counts[item.stockBucket, default: 0] += 1
         }
@@ -36,7 +36,7 @@ struct StocksContainerView: View {
     var body: some View {
         let workspaceItems = allItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
         let filtered = viewModel.filteredItems(from: workspaceItems)
-        let bucketCounts = computeBucketCounts()
+        let bucketCounts = computeBucketCounts(from: workspaceItems)
         let duplicates = viewModel.duplicateGroups(from: workspaceItems)
 
         NavigationStack {
