@@ -115,6 +115,7 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sm12"))
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("xy1"))
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("g1"))
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("bw1"))
         XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("swsh12"))
         XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("base1"))
 
