@@ -41,16 +41,19 @@ enum VisionOCRService {
             if detectedNumber != nil { break }
         }
 
-        // Ignore noise words like "BASE", "NIV.", "PV", "HP", "STAGE"
-        let noisePrefixes = ["base", "niv", "stage", "phase", "niveau", "evol", "évol", "talent", "attaque"]
+        // Ignore noise words like "BASE", "NIV.", "PV", "HP", "STAGE" (avoid matching "Évoli")
+        let noiseWords: Set<String> = ["base", "niv", "stage", "phase", "niveau", "evolution", "evolue", "talent", "attaque"]
         var candidateName: String? = nil
         for line in cleaned.prefix(5) {
+            let compactUpper = line.replacingOccurrences(of: " ", with: "").uppercased()
+            if let detectedNumber, compactUpper == detectedNumber { continue }
             let trimmed = line
                 .replacingOccurrences(of: #"\b\d{2,3}\s?(PV|HP)\b"#, with: "", options: [.regularExpression, .caseInsensitive])
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let norm = trimmed.normalizedForSearch
             guard norm.count >= 3, !norm.allSatisfy(\.isNumber) else { continue }
-            if noisePrefixes.contains(where: { norm.hasPrefix($0) }) { continue }
+            let firstWord = norm.split(separator: " ").first.map(String.init) ?? norm
+            if noiseWords.contains(firstWord) { continue }
             candidateName = trimmed
             break
         }

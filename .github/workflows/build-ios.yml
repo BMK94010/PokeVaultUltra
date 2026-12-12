@@ -2,10 +2,7 @@ name: Build iOS IPA (0€ Sideload)
 
 on:
   push:
-    branches: [ main ]
     tags: [ 'v*' ]
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
