@@ -21,10 +21,10 @@ enum VisionOCRService {
             .map(\.cleanedOCR)
             .filter { !$0.isEmpty }
 
-        // Regex for Pokémon card numbers (ME / SV / SM prioritized, plus TG/GG/RC)
+        // Regex for Pokémon card numbers (ME / SV / SM / XY prioritized, plus TG/GG/RC)
         let numberPatterns = [
             #"\b(TG\d{1,2}/TG\d{1,2}|GG\d{1,2}/GG\d{1,2}|RC\d{1,2}/RC\d{1,2})\b"#,
-            #"\b(MEP|SVP|SMP|SWSH|SM|ME|SV)\s?\d{2,4}\b"#,
+            #"\b(MEP|SVP|SMP|XYP|SWSH|SM|ME|SV|XY)\s?\d{2,4}\b"#,
             #"\b\d{1,3}\s?/\s?\d{2,3}\b"#
         ]
 

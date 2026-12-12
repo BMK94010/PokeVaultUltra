@@ -16,8 +16,8 @@ struct PriorityCatalogEntry: Codable, Sendable, Identifiable {
 final class PriorityBlocksCatalog: @unchecked Sendable {
     static let shared = PriorityBlocksCatalog()
 
-    /// Strictly limited to Méga-Évolution (incl. me06 / 30 ans), Écarlate et Violet, and Soleil et Lune.
-    static let allowedSetPrefixes = ["me", "sv", "sm"]
+    /// Strictly limited to Méga-Évolution (incl. me06 / 30 ans), Écarlate et Violet, Soleil et Lune, and XY (incl. g1 Générations & dc1 Double Danger).
+    static let allowedSetPrefixes = ["me", "sv", "sm", "xy", "g1", "dc1"]
 
     static func isAllowedSetId(_ setId: String?) -> Bool {
         guard let setId, !setId.isEmpty else { return false }

@@ -113,8 +113,9 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("me06"))
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sv03.5"))
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sm12"))
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("xy1"))
+        XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("g1"))
         XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("swsh12"))
-        XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("xy1"))
         XCTAssertFalse(PriorityBlocksCatalog.isAllowedSetId("base1"))
 
         XCTAssertEqual(VintedScriptProvider.psychologicalPrice(from: 20.15, addNegotiationBuffer: false), 20.90, accuracy: 0.01)
