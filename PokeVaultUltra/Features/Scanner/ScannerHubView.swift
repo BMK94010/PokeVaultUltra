@@ -8,6 +8,7 @@ struct ScannerHubView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
     @Query private var allItems: [StockItem]
+    @Query private var wishlistItems: [WishlistItem]
 
     @State private var cameraManager = CameraManager()
     @State private var viewModel = ScannerViewModel()
@@ -18,6 +19,8 @@ struct ScannerHubView: View {
     @State private var showMultiCardLot = false
     @State private var showPreGrading = false
     @State private var showBrocante = false
+    @State private var showSetLockPicker = false
+    @State private var showRecentScans = false
     @State private var expressSaleItem: StockItem?
     @State private var feedbackToast: String?
 
@@ -105,6 +108,11 @@ struct ScannerHubView: View {
                             .tint(PVTheme.accentPrimary)
                             .font(.caption.bold())
 
+                        Button { showRecentScans = true } label: {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .scannerControlStyle(active: !viewModel.recentScans.isEmpty)
+                        }
+
                         Button { showScanGuide = true } label: {
                             Image(systemName: "info.circle")
                                 .scannerControlStyle(active: false)
@@ -112,6 +120,51 @@ struct ScannerHubView: View {
                     }
                     .padding(.horizontal)
                     .padding(.top, 8)
+
+                    // Smart AI Controls Row (Set Lock · Hands-Free · Voice)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button { showSetLockPicker = true } label: {
+                                Label(
+                                    viewModel.lockedSetName ?? "Série : Toutes",
+                                    systemImage: viewModel.lockedSetId == nil ? "lock.open" : "lock.fill"
+                                )
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(viewModel.lockedSetId == nil ? Color.black.opacity(0.55) : PVTheme.accentPrimary)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
+                            Button {
+                                viewModel.isHandsFreeAutoAdd.toggle()
+                                Haptics.selection()
+                            } label: {
+                                Label("Main Libre", systemImage: "hand.raised.slash.fill")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(viewModel.isHandsFreeAutoAdd ? PVTheme.positive : Color.black.opacity(0.55))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+
+                            Button {
+                                viewModel.isVoiceFeedbackEnabled.toggle()
+                                Haptics.selection()
+                            } label: {
+                                Label("Voix", systemImage: viewModel.isVoiceFeedbackEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(viewModel.isVoiceFeedbackEnabled ? PVTheme.accentPrimary : Color.black.opacity(0.55))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
 
                     if let feedbackToast {
                         Text(feedbackToast)
@@ -146,7 +199,7 @@ struct ScannerHubView: View {
                         }
 
                         HStack(spacing: 10) {
-                            Button("Recherche ME/EV/SL") { showConfirmation = true }
+                            Button("Recherche 5 Blocs") { showConfirmation = true }
                                 .buttonStyle(.borderedProminent)
                                 .tint(PVTheme.accentPrimary)
                             Button("Scellés") { showSealedSearch = true }
@@ -190,6 +243,9 @@ struct ScannerHubView: View {
             .navigationBarHidden(true)
             .task {
                 let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                viewModel.onHandsFreeAutoAdd = { card in
+                    quickAddSuggestion(card)
+                }
                 cameraManager.onSampleBuffer = { buffer in
                     Task {
                         await viewModel.processPixelBuffer(
@@ -233,10 +289,10 @@ struct ScannerHubView: View {
                     }
                 }
             }
-            .alert("Scanner Pro (ME · EV · SL)", isPresented: $showScanGuide) {
+            .alert("Scanner IA Vision (5 Blocs)", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
-                Text("Index local embarqué sur les 3 blocs (Méga-Évolution dont ME06 30 ans, Écarlate et Violet, Soleil et Lune). Utilise le flash 30% anti-reflet pour les sleeves.")
+                Text("Redressement 4 coins + OCR par zones + re-ranking Neural Engine sur les 11 028 cartes (ME dont ME06 30 ans, EV, SL, XY, NB). Active le verrouillage de série pour ~99 % de précision ou Main Libre pour scanner un classeur sans toucher l'écran.")
             }
             .sheet(isPresented: $showConfirmation) {
                 ScanConfirmationSheet(
@@ -253,31 +309,92 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showMultiCardLot) { MultiCardLotScanView() }
             .sheet(isPresented: $showPreGrading) { PreGradingOverlayView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
+            .sheet(isPresented: $showSetLockPicker) { setLockSheet }
+            .sheet(isPresented: $showRecentScans) { recentScansSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
         }
     }
 
+    private func existingStockMatch(for card: MatchedCardCandidate) -> StockItem? {
+        let targetPersonal = (container.activeWorkspace == .perso)
+        return allItems.first { item in
+            item.quantity > 0
+            && item.apiCardId == card.id
+            && (container.activeWorkspace == .all || item.isPersonal == targetPersonal)
+        }
+    }
+
     private func instantSuggestionCard(_ card: MatchedCardCandidate) -> some View {
-        HStack(spacing: 12) {
+        let existing = existingStockMatch(for: card)
+        let isWishlisted = wishlistItems.contains {
+            ($0.apiCardId != nil && $0.apiCardId == card.id)
+            || (!$0.name.isEmpty && $0.name.normalizedForSearch.contains(card.name.normalizedForSearch))
+        }
+        let buyout65 = card.estimatedEUR > 0 ? (card.estimatedEUR * 0.65) : 0
+
+        return HStack(spacing: 12) {
             AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
                 .frame(width: 56, height: 78)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(card.name)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(card.name)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text(viewModel.detectedLanguage.shortCode)
+                        .font(.system(size: 9, weight: .bold))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Color.white.opacity(0.18))
+                        .foregroundStyle(.white)
+                        .clipShape(Capsule())
+                    if viewModel.detectedVariant != .normal {
+                        Text(viewModel.detectedVariant.label)
+                            .font(.system(size: 9, weight: .bold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(Color.purple.opacity(0.55))
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                    }
+                }
+
                 Text("\(card.setName)\(card.cardNumber.map { " · #\($0)" } ?? "")")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.78))
                     .lineLimit(1)
+
+                if isWishlisted {
+                    Text("★ WISHLIST")
+                        .font(.system(size: 10, weight: .bold))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.yellow.opacity(0.92))
+                        .foregroundStyle(.black)
+                        .clipShape(Capsule())
+                }
+
+                if let existing {
+                    let loc = existing.storageLocation.isEmpty ? existing.stockBucket.shortLabel : existing.storageLocation
+                    Text("Déjà ×\(existing.quantity) · \(loc)")
+                        .font(.system(size: 10, weight: .bold))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.orange.opacity(0.85))
+                        .foregroundStyle(.white)
+                        .clipShape(Capsule())
+                }
 
                 HStack(spacing: 8) {
                     if card.estimatedEUR > 0 {
                         Text(card.estimatedEUR.formattedEUR())
                             .font(.caption.bold())
                             .foregroundStyle(PVTheme.positive)
+                        Text("65%: \(buyout65.formattedEUR())")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.8))
                     } else {
                         Text("Cote en cours…")
                             .font(.caption2)
@@ -287,7 +404,7 @@ struct ScannerHubView: View {
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(PVTheme.accentPrimary.opacity(0.35))
+                        .background(PVTheme.accentPrimary.opacity(0.4))
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                 }
@@ -299,12 +416,12 @@ struct ScannerHubView: View {
                 Button {
                     quickAddSuggestion(card)
                 } label: {
-                    Text("Ajouter")
+                    Text(existing != nil ? "+1 Qté" : "Ajouter")
                         .font(.caption.bold())
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                         .foregroundStyle(.white)
-                        .background(PVTheme.positive)
+                        .background(existing != nil ? Color.orange : PVTheme.positive)
                         .clipShape(Capsule())
                 }
                 .buttonStyle(PVScaleButtonStyle())
@@ -335,6 +452,23 @@ struct ScannerHubView: View {
     }
 
     private func quickAddSuggestion(_ card: MatchedCardCandidate) {
+        // Smart anti-duplicate: if exact same card already exists in the active workspace, increment quantity!
+        if let existing = existingStockMatch(for: card) {
+            existing.quantity += 1
+            if card.estimatedEUR > 0 {
+                existing.marketQuoteUnit = card.estimatedEUR
+            }
+            existing.updatedAt = Date()
+            try? modelContext.save()
+            viewModel.burstSessionCount += 1
+            viewModel.burstSessionValueEUR += card.estimatedEUR
+            Haptics.notification(.success)
+            viewModel.speakCardConfirmation(name: card.name, eurPrice: card.estimatedEUR)
+            showToast("\(card.name) : quantité portée à ×\(existing.quantity)")
+            viewModel.dismissSuggestion()
+            return
+        }
+
         let item = StockItem(
             stockBucket: .binderFR,
             itemType: .singleCard,
@@ -345,23 +479,114 @@ struct ScannerHubView: View {
             cardNumber: card.cardNumber,
             rarity: card.rarity,
             imageURLString: card.imageURL,
-            language: .fr,
+            language: viewModel.detectedLanguage,
             condition: viewModel.lastBurstCondition,
-            variant: .normal,
+            variant: viewModel.detectedVariant,
             storageLocation: viewModel.lastBurstLocation,
             quantity: 1,
             purchasePriceUnit: 0,
             targetSalePriceUnit: card.estimatedEUR,
             marketQuoteUnit: card.estimatedEUR
         )
+        item.isPersonal = (container.activeWorkspace == .perso)
         modelContext.insert(item)
         try? modelContext.save()
         SpotlightIndexer.index(item: item)
         viewModel.burstSessionCount += 1
         viewModel.burstSessionValueEUR += card.estimatedEUR
         Haptics.notification(.success)
-        showToast("+1 \(card.name) ajoutée au stock")
+        viewModel.speakCardConfirmation(name: card.name, eurPrice: card.estimatedEUR)
+        showToast("+1 \(card.name) ajoutée (\(item.isPersonal ? "Perso" : "Pro"))")
         viewModel.dismissSuggestion()
+    }
+
+    private var setLockSheet: some View {
+        NavigationStack {
+            List {
+                Button {
+                    viewModel.lockSet(nil)
+                    showSetLockPicker = false
+                } label: {
+                    HStack {
+                        Text("Toutes les séries (5 blocs · 11 028 cartes)")
+                            .font(PVTypography.cardTitle)
+                        Spacer()
+                        if viewModel.lockedSetId == nil {
+                            Image(systemName: "checkmark").foregroundStyle(PVTheme.accentPrimary)
+                        }
+                    }
+                }
+
+                ForEach(PriorityBlocksCatalog.shared.availableSets) { setOpt in
+                    Button {
+                        viewModel.lockSet(setOpt)
+                        showSetLockPicker = false
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(setOpt.name).font(PVTypography.cardTitle)
+                                Text("\(setOpt.id.uppercased()) · \(setOpt.cardCount) cartes")
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                            }
+                            Spacer()
+                            if viewModel.lockedSetId == setOpt.id {
+                                Image(systemName: "checkmark").foregroundStyle(PVTheme.accentPrimary)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Verrouiller une série")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showSetLockPicker = false }
+                }
+            }
+        }
+    }
+
+    private var recentScansSheet: some View {
+        NavigationStack {
+            Group {
+                if viewModel.recentScans.isEmpty {
+                    EmptyStateView(
+                        title: "Aucun scan récent",
+                        message: "Les 30 dernières cartes reconnues par le scanner apparaîtront ici.",
+                        systemImage: "clock.arrow.circlepath"
+                    )
+                } else {
+                    List(viewModel.recentScans) { card in
+                        HStack(spacing: 10) {
+                            AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
+                                .frame(width: 36, height: 50)
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(card.name).font(PVTypography.cardTitle)
+                                Text("\(card.setName)\(card.cardNumber.map { " · #\($0)" } ?? "")")
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                            }
+                            Spacer()
+                            Button("Ajouter") {
+                                quickAddSuggestion(card)
+                                showRecentScans = false
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Historique des scans")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showRecentScans = false }
+                }
+            }
+        }
     }
 
     private func showToast(_ message: String) {

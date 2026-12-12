@@ -122,4 +122,50 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(VintedScriptProvider.psychologicalPrice(from: 20.15, addNegotiationBuffer: false), 20.90, accuracy: 0.01)
         XCTAssertEqual(VintedScriptProvider.psychologicalPrice(from: 20.00, addNegotiationBuffer: true), 22.90, accuracy: 0.01)
     }
+
+    // MARK: - ScannerIntelligenceTests (v4.1.0)
+    func testScannerOCRDigitRepairAndSetCodeExtraction() {
+        XCTAssertEqual(ScannerIntelligenceEngine.repairCardNumberOCR("l99/I65"), "199/165")
+        XCTAssertEqual(ScannerIntelligenceEngine.repairCardNumberOCR("O25/165"), "025/165")
+        XCTAssertEqual(ScannerIntelligenceEngine.repairCardNumberOCR("SVP O85"), "SVP085")
+
+        let parsed = VisionOCRService.parseCardLines(["Dracaufeu ex 330 PV", "MEW FR 199/165"])
+        XCTAssertEqual(parsed.candidateName, "Dracaufeu ex")
+        XCTAssertEqual(parsed.cardNumber, "199/165")
+        XCTAssertEqual(parsed.hp, 330)
+        XCTAssertEqual(parsed.setCode, "sv03.5")
+        XCTAssertEqual(parsed.detectedLanguage, .fr)
+    }
+
+    func testScannerLevenshteinAndMultiFrameConsensus() {
+        let sim = ScannerIntelligenceEngine.levenshteinSimilarity("dracaufev", "dracaufeu")
+        XCTAssertGreaterThan(sim, 0.85)
+
+        var voter = MultiFrameConsensusVoter()
+        let cand = MatchedCardCandidate(
+            id: "sv03.5-199",
+            name: "Dracaufeu ex",
+            setName: "151",
+            setId: "sv03.5",
+            cardNumber: "199",
+            rarity: nil,
+            imageURL: nil,
+            estimatedEUR: 180,
+            confidenceScore: 0.78
+        )
+        // First vote below 0.90 waits for confirmation
+        XCTAssertNil(voter.vote(for: cand))
+        // Second identical vote locks consensus with boosted confidence
+        let winner = voter.vote(for: cand)
+        XCTAssertNotNil(winner)
+        XCTAssertEqual(winner?.id, "sv03.5-199")
+        XCTAssertGreaterThan(winner?.confidenceScore ?? 0, 0.80)
+    }
+
+    func testGradedSlabLabelDetection() {
+        let info = ScannerIntelligenceEngine.extractGradedSlabInfo(from: ["PSA", "GEM MT 10", "84920194"])
+        XCTAssertEqual(info?.company, .psa)
+        XCTAssertEqual(info?.grade, "10")
+        XCTAssertEqual(info?.certNumber, "84920194")
+    }
 }

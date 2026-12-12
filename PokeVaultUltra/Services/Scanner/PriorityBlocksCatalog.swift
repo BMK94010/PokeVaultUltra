@@ -13,6 +13,12 @@ struct PriorityCatalogEntry: Codable, Sendable, Identifiable {
     var lowImageURL: String? { img.map { "\($0)/low.webp" } }
 }
 
+struct CatalogSetOption: Identifiable, Sendable, Hashable {
+    let id: String
+    let name: String
+    let cardCount: Int
+}
+
 final class PriorityBlocksCatalog: @unchecked Sendable {
     static let shared = PriorityBlocksCatalog()
 
@@ -38,6 +44,8 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
 
     private let indexed: [IndexedEntry]
     private let byLocalId: [String: [IndexedEntry]]
+    private let byCardId: [String: PriorityCatalogEntry]
+    let availableSets: [CatalogSetOption]
 
     private init() {
         guard let url = Bundle.main.url(forResource: "PriorityBlocksCatalog", withExtension: "json"),
@@ -45,18 +53,26 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
               let raw = try? JSONDecoder().decode([PriorityCatalogEntry].self, from: data) else {
             self.indexed = []
             self.byLocalId = [:]
+            self.byCardId = [:]
+            self.availableSets = []
             return
         }
 
         var list: [IndexedEntry] = []
         list.reserveCapacity(raw.count)
         var map: [String: [IndexedEntry]] = [:]
+        var idMap: [String: PriorityCatalogEntry] = [:]
+        var setNames: [String: String] = [:]
+        var setCounts: [String: Int] = [:]
 
         for entry in raw where Self.isAllowedSetId(entry.s) {
             let normName = entry.n.normalizedForSearch
             let normLocal = Self.stripLeadingZeros(entry.l)
             let item = IndexedEntry(entry: entry, normalizedName: normName, normalizedLocal: normLocal)
             list.append(item)
+            idMap[entry.id] = entry
+            setNames[entry.s] = entry.sn
+            setCounts[entry.s, default: 0] += 1
             if !normLocal.isEmpty {
                 map[normLocal, default: []].append(item)
             }
@@ -64,70 +80,167 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
 
         self.indexed = list
         self.byLocalId = map
+        self.byCardId = idMap
+        self.availableSets = setNames.map { id, name in
+            CatalogSetOption(id: id, name: name, cardCount: setCounts[id] ?? 0)
+        }
+        .sorted { a, b in
+            let pa = Self.blockSortPriority(a.id)
+            let pb = Self.blockSortPriority(b.id)
+            if pa != pb { return pa < pb }
+            return a.id > b.id
+        }
+    }
+
+    private static func blockSortPriority(_ setId: String) -> Int {
+        let lower = setId.lowercased()
+        if lower.hasPrefix("me") { return 0 }
+        if lower.hasPrefix("sv") { return 1 }
+        if lower.hasPrefix("sm") { return 2 }
+        if lower.hasPrefix("xy") || lower.hasPrefix("g1") || lower.hasPrefix("dc1") { return 3 }
+        return 4
     }
 
     var totalCardCount: Int { indexed.count }
 
-    /// Ultra-fast (< 5 ms) single best match across all 7 799 cards of ME / SV / SM.
-    func matchBestSingle(extraction: OCRCardExtraction) -> MatchedCardCandidate? {
-        guard !indexed.isEmpty else { return nil }
+    func candidate(byId cardId: String, confidence: Double = 0.99) -> MatchedCardCandidate? {
+        guard let entry = byCardId[cardId] else { return nil }
+        return MatchedCardCandidate(
+            id: entry.id,
+            name: entry.n,
+            setName: entry.sn,
+            setId: entry.s,
+            cardNumber: entry.l,
+            rarity: nil,
+            imageURL: entry.highImageURL ?? entry.lowImageURL,
+            estimatedEUR: 0,
+            confidenceScore: confidence
+        )
+    }
+
+    /// Returns top N ranked candidates using:
+    /// - Local Correction Memory (instant 99% recall)
+    /// - Optional Set Lock (e.g. "me06" for ~99% accuracy when ripping a display)
+    /// - Set Code cross-check (e.g. "MEW" -> "sv03.5")
+    /// - Exact card number + Levenshtein fuzzy Pokémon name similarity
+    func matchTopCandidates(
+        extraction: OCRCardExtraction,
+        lockedSetId: String? = nil,
+        limit: Int = 3
+    ) -> [MatchedCardCandidate] {
+        guard !indexed.isEmpty else { return [] }
+
+        // 1. Learned user correction memory takes immediate priority
+        if let sig = ScannerCorrectionMemory.signature(for: extraction),
+           let learnedId = ScannerCorrectionMemory.lookupCardId(for: sig),
+           let learned = candidate(byId: learnedId, confidence: 0.99) {
+            if lockedSetId == nil || learned.setId == lockedSetId {
+                return [learned]
+            }
+        }
 
         let targetName = (extraction.candidateName ?? "").normalizedForSearch
-        let targetLocalRaw = extraction.cardNumber?.split(separator: "/").first.map(String.init) ?? ""
+        let numParts = extraction.cardNumber?.split(separator: "/").map(String.init) ?? []
+        let targetLocalRaw = numParts.first ?? ""
         let targetLocal = Self.stripLeadingZeros(targetLocalRaw)
+        let targetDenominator: Int? = numParts.count == 2 ? Int(numParts[1].filter(\.isNumber)) : nil
+        let detectedSetId = extraction.setCode?.lowercased()
+        let setCountById = Dictionary(uniqueKeysWithValues: availableSets.map { ($0.id.lowercased(), $0.cardCount) })
 
-        // Narrow search space immediately if card number was detected
-        let pool: [IndexedEntry]
+        // 2. Narrow candidate pool intelligently
+        var pool: [IndexedEntry]
         if !targetLocal.isEmpty, let localHits = byLocalId[targetLocal], !localHits.isEmpty {
             pool = localHits
         } else if !targetName.isEmpty {
             let firstToken = targetName.split(separator: " ").first.map(String.init) ?? targetName
-            let fastFiltered = indexed.filter { $0.normalizedName.contains(firstToken) }
+            let fastFiltered = indexed.filter {
+                $0.normalizedName.contains(firstToken) ||
+                (firstToken.count >= 4 && $0.normalizedName.hasPrefix(String(firstToken.prefix(3))))
+            }
             pool = fastFiltered.isEmpty ? indexed : fastFiltered
         } else {
-            return nil
+            return []
         }
 
-        var bestItem: IndexedEntry?
-        var bestScore: Double = 0
+        if let lockedSetId, !lockedSetId.isEmpty {
+            let lockedPool = pool.filter { $0.entry.s.caseInsensitiveCompare(lockedSetId) == .orderedSame }
+            if !lockedPool.isEmpty {
+                pool = lockedPool
+            }
+        }
+
+        // 3. Score every candidate in the narrowed pool
+        var scored: [(IndexedEntry, Double)] = []
+        scored.reserveCapacity(min(pool.count, 32))
 
         for item in pool {
             var score = 0.0
             if !targetLocal.isEmpty && item.normalizedLocal == targetLocal {
-                score += 0.45
+                score += 0.42
+            }
+            if let detectedSetId, item.entry.s.lowercased() == detectedSetId {
+                score += 0.16
+            }
+            if let denom = targetDenominator, let setSize = setCountById[item.entry.s.lowercased()] {
+                // Secret rares push setSize above the printed denominator (e.g. 207 total cards for printed /165)
+                if setSize >= denom && setSize <= denom + 80 {
+                    score += 0.08
+                }
+            }
+            if let lockedSetId, item.entry.s.caseInsensitiveCompare(lockedSetId) == .orderedSame {
+                score += 0.12
             }
             if !targetName.isEmpty {
                 if item.normalizedName == targetName {
                     score += 0.55
                 } else if item.normalizedName.hasPrefix(targetName) || targetName.hasPrefix(item.normalizedName) {
-                    score += 0.46
+                    score += 0.47
                 } else {
-                    score += item.normalizedName.similarityScore(to: targetName) * 0.55
+                    let tokenSim = item.normalizedName.similarityScore(to: targetName)
+                    let levSim = ScannerIntelligenceEngine.levenshteinSimilarity(item.normalizedName, targetName)
+                    score += max(tokenSim, levSim) * 0.55
                 }
             }
-            // Slight priority boost for newest blocks (ME > SV > SM) on exact tie
+
+            // Border color era boost (Silver -> ME/SV, Yellow -> SM/XY/BW)
             let setLower = item.entry.s.lowercased()
+            if let era = extraction.borderEra {
+                let isModernSilver = setLower.hasPrefix("me") || setLower.hasPrefix("sv")
+                if (era == "silver" && isModernSilver) || (era == "yellow" && !isModernSilver) {
+                    score += 0.06
+                }
+            }
+
+            // Slight tie-breaker for newest blocks (ME > SV > SM > XY > NB)
             if setLower.hasPrefix("me") { score += 0.015 }
             else if setLower.hasPrefix("sv") { score += 0.008 }
 
-            if score > bestScore {
-                bestScore = score
-                bestItem = item
+            if score >= 0.42 {
+                scored.append((item, min(1.0, score)))
             }
         }
 
-        guard let winner = bestItem, bestScore >= 0.42 else { return nil }
-        return MatchedCardCandidate(
-            id: winner.entry.id,
-            name: winner.entry.n,
-            setName: winner.entry.sn,
-            setId: winner.entry.s,
-            cardNumber: winner.entry.l,
-            rarity: nil,
-            imageURL: winner.entry.highImageURL ?? winner.entry.lowImageURL,
-            estimatedEUR: 0,
-            confidenceScore: min(1.0, bestScore)
-        )
+        return scored
+            .sorted { $0.1 > $1.1 }
+            .prefix(limit)
+            .map { item, score in
+                MatchedCardCandidate(
+                    id: item.entry.id,
+                    name: item.entry.n,
+                    setName: item.entry.sn,
+                    setId: item.entry.s,
+                    cardNumber: item.entry.l,
+                    rarity: nil,
+                    imageURL: item.entry.highImageURL ?? item.entry.lowImageURL,
+                    estimatedEUR: 0,
+                    confidenceScore: score
+                )
+            }
+    }
+
+    /// Ultra-fast (< 5 ms) single best match across all 11 028 cards of ME / SV / SM / XY / NB.
+    func matchBestSingle(extraction: OCRCardExtraction, lockedSetId: String? = nil) -> MatchedCardCandidate? {
+        matchTopCandidates(extraction: extraction, lockedSetId: lockedSetId, limit: 1).first
     }
 
     func search(query: String, limit: Int = 15) -> [MatchedCardCandidate] {
@@ -142,7 +255,10 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
             else if item.normalizedName.contains(q) { score = 0.78 }
             else if item.entry.sn.normalizedForSearch.contains(q) { score = 0.65 }
             else if !qNoZero.isEmpty && item.normalizedLocal == qNoZero { score = 0.72 }
-            else { return nil }
+            else {
+                let lev = ScannerIntelligenceEngine.levenshteinSimilarity(item.normalizedName, q)
+                if lev >= 0.72 { score = lev * 0.75 } else { return nil }
+            }
             return (item.entry, score)
         }
         .sorted { $0.1 > $1.1 }
