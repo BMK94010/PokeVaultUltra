@@ -6,9 +6,9 @@ struct TopMoversCard: View {
 
     private var ranked: [(item: StockItem, deltaEUR: Double, deltaPct: Double)] {
         items.compactMap { item in
-            guard item.quantity > 0, item.purchasePriceEUR > 0, item.marketPriceEUR > 0 else { return nil }
-            let delta = (item.marketPriceEUR - item.purchasePriceEUR) * Double(item.quantity)
-            let pct = ((item.marketPriceEUR - item.purchasePriceEUR) / item.purchasePriceEUR) * 100.0
+            guard item.quantity > 0, item.purchasePriceUnit > 0, item.marketQuoteUnit > 0 else { return nil }
+            let delta = (item.marketQuoteUnit - item.purchasePriceUnit) * Double(item.quantity)
+            let pct = ((item.marketQuoteUnit - item.purchasePriceUnit) / item.purchasePriceUnit) * 100.0
             return (item, delta, pct)
         }
     }

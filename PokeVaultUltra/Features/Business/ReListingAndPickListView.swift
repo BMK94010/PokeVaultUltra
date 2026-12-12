@@ -18,8 +18,10 @@ struct ReListingAndPickListView: View {
     }
 
     private var pickListGroups: [(location: String, items: [StockItem])] {
-        let active = items.filter { $0.quantity > 0 && ($0.vintedStatus == .listed || $0.isFavorite) }
-        let grouped = Dictionary(grouping: active) { item in
+        let active: [StockItem] = items.filter { item in
+            item.quantity > 0 && (item.isListedOnVinted || item.isListedInShop)
+        }
+        let grouped = Dictionary(grouping: active) { item -> String in
             let loc = item.storageLocation.trimmingCharacters(in: .whitespacesAndNewlines)
             return loc.isEmpty ? "Sans emplacement (\(item.stockBucket.shortLabel))" : loc
         }
@@ -76,7 +78,8 @@ struct ReListingAndPickListView: View {
                             Button("-10%") {
                                 let base = item.effectiveSalePriceUnit
                                 if base > 1 {
-                                    item.salePriceEUR = VintedScriptProvider.psychologicalPrice(from: base * 0.90)
+                                    item.targetSalePriceUnit = VintedScriptProvider.psychologicalPrice(from: base * 0.90)
+                                    item.isManualPriceOverride = true
                                     item.updatedAt = Date()
                                     try? modelContext.save()
                                     Haptics.notification(.success)

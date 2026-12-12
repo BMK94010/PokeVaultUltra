@@ -1,8 +1,15 @@
 import SwiftUI
+import SwiftData
 
 struct RootNavigationView: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Query private var allItems: [StockItem]
+
+    private let autoRefreshKey = "pv.lastAutoQuoteRefresh"
+    private let autoRefreshIntervalSeconds: TimeInterval = 6 * 3600
 
     var body: some View {
         @Bindable var bindableContainer = container
@@ -49,6 +56,24 @@ struct RootNavigationView: View {
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
             QuickCommandSheet()
         }
+        .task {
+            await triggerAutoQuoteRefreshIfNeeded()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                Task { await triggerAutoQuoteRefreshIfNeeded() }
+            }
+        }
+    }
+
+    @MainActor
+    private func triggerAutoQuoteRefreshIfNeeded() async {
+        guard !allItems.isEmpty, !container.pricingService.isSyncing else { return }
+        let last = UserDefaults.standard.double(forKey: autoRefreshKey)
+        let now = Date().timeIntervalSince1970
+        guard now - last >= autoRefreshIntervalSeconds else { return }
+        UserDefaults.standard.set(now, forKey: autoRefreshKey)
+        _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
     }
 
     @ViewBuilder

@@ -305,7 +305,8 @@ struct StocksContainerView: View {
 
                             Button("Arrondir tous les prix au .90 € psychologique") {
                                 for item in filtered where item.effectiveSalePriceUnit > 0 {
-                                    item.salePriceEUR = VintedScriptProvider.psychologicalPrice(from: item.effectiveSalePriceUnit)
+                                    item.targetSalePriceUnit = VintedScriptProvider.psychologicalPrice(from: item.effectiveSalePriceUnit)
+                                    item.isManualPriceOverride = true
                                     item.updatedAt = Date()
                                 }
                                 try? modelContext.save()

@@ -29,7 +29,7 @@ struct ScannerHubView: View {
                 if cameraManager.isRunning {
                     CameraPreviewRepresentable(session: cameraManager.session) {
                         if let best = viewModel.topSuggestion {
-                            quickAddToInventory(best)
+                            quickAddSuggestion(best)
                         } else {
                             showConfirmation = true
                             Haptics.impact(.medium)
