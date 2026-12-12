@@ -124,12 +124,12 @@ struct ReListingAndPickListView: View {
                                 } label: {
                                     HStack(spacing: 10) {
                                         Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
-                                            .foregroundStyle(isPicked ? PVTheme.positive : PVTheme.textTertiary)
+                                            .foregroundStyle(isPicked ? PVTheme.positive : PVTheme.textSecondary)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(item.name)
                                                 .font(PVTypography.bodyBold)
                                                 .strikethrough(isPicked)
-                                                .foregroundStyle(isPicked ? PVTheme.textTertiary : PVTheme.textPrimary)
+                                                .foregroundStyle(isPicked ? PVTheme.textSecondary : PVTheme.textPrimary)
                                             Text("\(item.setName) · Qté \(item.quantity) · \(item.condition.code)")
                                                 .font(PVTypography.caption)
                                                 .foregroundStyle(PVTheme.textSecondary)

@@ -30,7 +30,7 @@ struct TopMoversCard: View {
                     Spacer()
                     Text("vs PRU")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(PVTheme.textTertiary)
+                        .foregroundStyle(PVTheme.textSecondary)
                 }
 
                 if !gainers.isEmpty {
@@ -75,7 +75,7 @@ struct TopMoversCard: View {
                 Text(String(format: "%+.0f %%", entry.deltaPct))
                     .font(.caption2)
                     .monospacedDigit()
-                    .foregroundStyle(PVTheme.textTertiary)
+                    .foregroundStyle(PVTheme.textSecondary)
             }
         }
     }

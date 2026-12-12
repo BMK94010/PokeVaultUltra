@@ -184,7 +184,7 @@ struct LotBuyoutEstimatorView: View {
             Text("Net +\(tier.netAfterURSSAF.formattedEUR())")
                 .font(.system(size: 9, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(PVTheme.textTertiary)
+                .foregroundStyle(PVTheme.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
