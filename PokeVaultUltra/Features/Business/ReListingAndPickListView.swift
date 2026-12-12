@@ -91,7 +91,7 @@ struct ReListingAndPickListView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(PVTypography.bodyBold)
+                    .font(PVTypography.cardTitle)
                     .lineLimit(1)
                 Text("\(item.setName) · \(item.condition.code) · \(item.effectiveSalePriceUnit.formattedEUR())")
                     .font(PVTypography.caption)
@@ -164,7 +164,7 @@ struct ReListingAndPickListView: View {
                     .foregroundStyle(isPicked ? PVTheme.positive : PVTheme.textSecondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
-                        .font(PVTypography.bodyBold)
+                        .font(PVTypography.cardTitle)
                         .strikethrough(isPicked)
                         .foregroundStyle(isPicked ? PVTheme.textSecondary : PVTheme.textPrimary)
                     Text("\(item.setName) · Qté \(item.quantity) · \(item.condition.code)")
@@ -174,7 +174,7 @@ struct ReListingAndPickListView: View {
                 Spacer()
                 Text(item.effectiveSalePriceUnit.formattedEUR())
                     .font(PVTypography.caption.weight(.semibold))
-                    .foregroundStyle(PVTheme.accentSecondary)
+                    .foregroundStyle(PVTheme.accentPrimary)
             }
         }
     }
