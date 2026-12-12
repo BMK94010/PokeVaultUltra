@@ -19,12 +19,21 @@ struct QuickSaleSheet: View {
     @State private var supplyCost: Double = 0.35
     @State private var buyerName: String = ""
     @State private var createParcel: Bool = true
+    @State private var isPersonalSale: Bool = false
     @State private var notes: String = ""
     @State private var doubleSaleWarningPlatforms: [SaleChannel] = []
 
     var body: some View {
         NavigationStack {
             Form {
+                Section("Espace comptable") {
+                    Picker("Type de vente", selection: $isPersonalSale) {
+                        Text("Pro (Micro-Entreprise / URSSAF)").tag(false)
+                        Text("Perso (Collection PC · Hors URSSAF)").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                }
+
                 if !doubleSaleWarningPlatforms.isEmpty {
                     Section {
                         HStack(spacing: 10) {
@@ -113,6 +122,9 @@ struct QuickSaleSheet: View {
                     itemName = item.name
                     setName = item.setName
                     grossAmount = item.effectiveSalePriceUnit
+                    isPersonalSale = item.isPersonal
+                } else {
+                    isPersonalSale = (container.activeWorkspace == .perso)
                 }
             }
         }
@@ -153,6 +165,7 @@ struct QuickSaleSheet: View {
             parcelId: parcelId,
             notes: notes
         )
+        sale.isPersonal = isPersonalSale
         modelContext.insert(sale)
 
         if let item {

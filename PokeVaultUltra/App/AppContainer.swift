@@ -49,6 +49,10 @@ final class AppContainer {
     var deepLinkedItemId: UUID?
     var incomingThermalPDFURL: URL?
 
+    var activeWorkspace: WorkspaceScope {
+        didSet { UserDefaults.standard.set(activeWorkspace.rawValue, forKey: "pv.workspaceScope") }
+    }
+
     var urssafRatePercent: Double {
         didSet { UserDefaults.standard.set(urssafRatePercent, forKey: "pv.urssafRate") }
     }
@@ -58,6 +62,8 @@ final class AppContainer {
     }
 
     init() {
+        let savedScope = UserDefaults.standard.string(forKey: "pv.workspaceScope") ?? WorkspaceScope.all.rawValue
+        self.activeWorkspace = WorkspaceScope(rawValue: savedScope) ?? .all
         let savedURSSAF = UserDefaults.standard.double(forKey: "pv.urssafRate")
         self.urssafRatePercent = savedURSSAF > 0 ? savedURSSAF : MicroEnterpriseCalculator.defaultURSSAFRatePercent
         self.preferredColorSchemeRaw = UserDefaults.standard.string(forKey: "pv.colorScheme") ?? "dark"

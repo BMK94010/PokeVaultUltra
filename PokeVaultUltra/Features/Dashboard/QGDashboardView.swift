@@ -18,11 +18,13 @@ struct QGDashboardView: View {
     @State private var showQuickSale = false
 
     var body: some View {
+        let scopedItems = items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+        let proSales = sales.filter { !$0.isPersonal }
         let microSummary = MicroEnterpriseCalculator.summarize(
-            sales: sales,
+            sales: proSales,
             urssafRatePercent: container.urssafRatePercent
         )
-        let dormantCount = items.reduce(0) { $0 + ($1.isDormant ? 1 : 0) }
+        let dormantCount = scopedItems.reduce(0) { $0 + ($1.isDormant ? 1 : 0) }
         let parcelsPending = parcels.reduce(0) { $0 + ($1.status == .toPrepare ? 1 : 0) }
         let lowSupplies = supplies.reduce(0) { $0 + ($1.isLowStock ? 1 : 0) }
         let wishlistHits = wishlist.reduce(0) { $0 + ($1.isTargetReached ? 1 : 0) }
@@ -30,6 +32,8 @@ struct QGDashboardView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 14) {
+                    WorkspaceScopeBar()
+
                     if container.pricingService.isSyncing {
                         ProgressBanner(
                             title: "Actualisation des cotes TCGdex…",
@@ -40,16 +44,16 @@ struct QGDashboardView: View {
                     }
 
                     PortfolioHeaderCard(
-                        totalValue: viewModel.portfolioValue(items: items),
-                        totalCost: viewModel.portfolioCost(items: items),
-                        unrealizedProfit: viewModel.unrealizedProfit(items: items),
-                        unrealizedPercent: viewModel.unrealizedProfitPercent(items: items),
-                        monthlyNetProfit: microSummary.monthlyNetAfterTaxEUR
+                        totalValue: viewModel.portfolioValue(items: scopedItems),
+                        totalCost: viewModel.portfolioCost(items: scopedItems),
+                        unrealizedProfit: viewModel.unrealizedProfit(items: scopedItems),
+                        unrealizedPercent: viewModel.unrealizedProfitPercent(items: scopedItems),
+                        monthlyNetProfit: container.activeWorkspace == .perso ? 0 : microSummary.monthlyNetAfterTaxEUR
                     )
 
                     quickActionStrip
 
-                    MultiStockSummaryStrip(items: items) { _ in
+                    MultiStockSummaryStrip(items: scopedItems) { _ in
                         withAnimation(PVTheme.snappySpring) {
                             container.selectedTab = .stocks
                         }
@@ -60,9 +64,11 @@ struct QGDashboardView: View {
                         timeframe: $viewModel.selectedTimeframe
                     )
 
-                    TopMoversCard(items: items)
+                    TopMoversCard(items: scopedItems)
 
-                    MicroEnterpriseCockpitCard(summary: microSummary)
+                    if container.activeWorkspace != .perso {
+                        MicroEnterpriseCockpitCard(summary: microSummary)
+                    }
 
                     QuickAlertsSection(
                         parcelsToPrepare: parcelsPending,

@@ -12,6 +12,8 @@ struct MoreHubView: View {
     @State private var showThermalCropper = false
     @State private var showBrocante = false
     @State private var showLotBuyout = false
+    @State private var showLiveSelling = false
+    @State private var showURSSAF = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
@@ -44,6 +46,12 @@ struct MoreHubView: View {
                     }
                     Button { showLotBuyout = true; Haptics.selection() } label: {
                         toolRow(title: "Rachat de Lot Express", subtitle: "Cote totale + offre max 60 / 65 / 70 %", icon: "shippingbox.and.arrow.backward.fill", tint: PVTheme.positive)
+                    }
+                    Button { showLiveSelling = true; Haptics.selection() } label: {
+                        toolRow(title: "Mode Live Selling", subtitle: "Whatnot / TikTok · Regroupement acheteurs & colis", icon: "video.fill", tint: .pink)
+                    }
+                    Button { showURSSAF = true; Haptics.selection() } label: {
+                        toolRow(title: "URSSAF Pro, Facture & Anti-Faux", subtitle: "Export compta Pro, facture PDF & checklist", icon: "building.columns.fill", tint: PVTheme.warning)
                     }
                     Button { showPhotoStudio = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: .teal)
@@ -88,6 +96,8 @@ struct MoreHubView: View {
             .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
             .sheet(isPresented: $showLotBuyout) { LotBuyoutEstimatorView() }
+            .sheet(isPresented: $showLiveSelling) { LiveSellingSessionView() }
+            .sheet(isPresented: $showURSSAF) { URSSAFAndInvoiceView() }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { insurancePDFURL = nil } }

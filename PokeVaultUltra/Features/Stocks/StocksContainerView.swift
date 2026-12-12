@@ -34,12 +34,16 @@ struct StocksContainerView: View {
     }
 
     var body: some View {
-        let filtered = viewModel.filteredItems(from: allItems)
+        let workspaceItems = allItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+        let filtered = viewModel.filteredItems(from: workspaceItems)
         let bucketCounts = computeBucketCounts()
-        let duplicates = viewModel.duplicateGroups(from: allItems)
+        let duplicates = viewModel.duplicateGroups(from: workspaceItems)
 
         NavigationStack {
             VStack(spacing: 8) {
+                WorkspaceScopeBar()
+                    .padding(.horizontal, 16)
+
                 // Row 1: Bucket selector pills (single-pass counts)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -302,6 +306,26 @@ struct StocksContainerView: View {
                                 showBatchEdit = false
                             }
                             .disabled(batchLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && batchCondition == nil)
+
+                            Button("Basculer les articles en Pro (Revente)") {
+                                for item in filtered {
+                                    item.isPersonal = false
+                                    item.updatedAt = Date()
+                                }
+                                try? modelContext.save()
+                                Haptics.notification(.success)
+                                showBatchEdit = false
+                            }
+
+                            Button("Basculer les articles en Perso (Collection PC)") {
+                                for item in filtered {
+                                    item.isPersonal = true
+                                    item.updatedAt = Date()
+                                }
+                                try? modelContext.save()
+                                Haptics.notification(.success)
+                                showBatchEdit = false
+                            }
 
                             Button("Arrondir tous les prix au .90 € psychologique") {
                                 for item in filtered where item.effectiveSalePriceUnit > 0 {

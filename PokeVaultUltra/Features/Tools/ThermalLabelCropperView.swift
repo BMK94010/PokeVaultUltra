@@ -209,6 +209,9 @@ struct ThermalLabelCropperView: View {
                     if let data = try? Data(contentsOf: url) {
                         sourcePDFData = data
                         sourceFilename = url.lastPathComponent
+                        if let detected = ThermalLabelCropperService.detectCarrier(from: data) {
+                            selectedPreset = detected
+                        }
                         refreshPreview()
                     }
                 }

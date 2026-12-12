@@ -10,7 +10,10 @@ struct ReceiptsBookView: View {
     @State private var exportURL: URL?
 
     private var filtered: [SaleRecord] {
-        sales.filter { selectedChannel == nil || $0.channel == selectedChannel }
+        sales.filter {
+            container.activeWorkspace.matches(isPersonal: $0.isPersonal)
+            && (selectedChannel == nil || $0.channel == selectedChannel)
+        }
     }
 
     var body: some View {

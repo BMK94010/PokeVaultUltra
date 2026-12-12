@@ -44,6 +44,8 @@ final class StockItem {
     var cardmarketURL: String?
     var isListedOnLeboncoin: Bool = false
     var leboncoinURL: String?
+    var isPersonal: Bool = false
+    var tagsRaw: String = ""
     var notes: String = ""
 
     var createdAt: Date = Date()

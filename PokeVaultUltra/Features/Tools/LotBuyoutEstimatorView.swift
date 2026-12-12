@@ -22,7 +22,12 @@ struct LotBuyoutEstimatorView: View {
     @State private var lines: [LotLine] = []
     @State private var manualName = ""
     @State private var manualQuoteText = ""
+    @State private var targetPersonal = false
     @State private var savedBanner: String?
+
+    private var totalCardCount: Int {
+        lines.reduce(0) { $0 + $1.quantity }
+    }
 
     private var totalMarketValue: Double {
         lines.reduce(0) { $0 + ($1.marketPriceEUR * Double($1.quantity)) }
@@ -38,126 +43,10 @@ struct LotBuyoutEstimatorView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    // Live buyout recommendation card
-                    VStack(spacing: 10) {
-                        HStack {
-                            Text("Cote totale du lot (\(lines.reduce(0) { $0 + $1.quantity }) cartes)")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
-                            Spacer()
-                            Text(totalMarketValue.formattedEUR())
-                                .font(.title2.bold())
-                                .monospacedDigit()
-                                .foregroundStyle(PVTheme.accentSecondary)
-                        }
-
-                        HStack(spacing: 8) {
-                            tierPill(label: "60 % (Agressif)", percent: 0.60, tint: PVTheme.positive)
-                            tierPill(label: "65 % (Cible)", percent: 0.65, tint: PVTheme.accentPrimary)
-                            tierPill(label: "70 % (Max)", percent: 0.70, tint: PVTheme.warning)
-                        }
-                    }
-                    .pvCardSurface()
-
-                    // Fast 5-block catalog search
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Ajouter une carte (5 blocs ME · EV · SL · XY · NB)")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
-                        TextField("Rechercher (ex: Dracaufeu, Pikachu 151…)", text: $searchQuery)
-                            .textFieldStyle(.roundedBorder)
-                            .onChange(of: searchQuery) { _, q in
-                                searchResults = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
-                            }
-
-                        ForEach(searchResults) { card in
-                            Button {
-                                addCandidate(card)
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(card.name).font(.caption.bold()).foregroundStyle(PVTheme.textPrimary)
-                                        Text("\(card.setName) · #\(card.localId)").font(.caption2).foregroundStyle(PVTheme.textSecondary)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "plus.circle.fill").foregroundStyle(PVTheme.accentPrimary)
-                                }
-                                .padding(.vertical, 4)
-                            }
-                        }
-
-                        Divider().overlay(PVTheme.borderSubtle)
-
-                        HStack(spacing: 8) {
-                            TextField("Ajout rapide libre", text: $manualName)
-                                .textFieldStyle(.roundedBorder)
-                            TextField("Cote €", text: $manualQuoteText)
-                                .keyboardType(.decimalPad)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 82)
-                            Button {
-                                let price = Double(manualQuoteText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                                guard !manualName.isEmpty, price > 0 else { return }
-                                lines.append(LotLine(name: manualName, setName: "Lot brocante", cardId: nil, imageURL: nil, marketPriceEUR: price))
-                                manualName = ""; manualQuoteText = ""
-                                Haptics.impact(.light)
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
-                    }
-                    .pvCardSurface()
-
-                    // Current lot lines
+                    summaryCard
+                    searchCard
                     if !lines.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Cartes du lot")
-                                    .font(PVTypography.sectionTitle)
-                                Spacer()
-                                Button("Vider") { lines.removeAll() }
-                                    .font(.caption)
-                                    .foregroundStyle(PVTheme.negative)
-                            }
-
-                            ForEach($lines) { $line in
-                                HStack(spacing: 8) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(line.name).font(.caption.bold()).lineLimit(1)
-                                        Text(line.setName).font(.caption2).foregroundStyle(PVTheme.textSecondary).lineLimit(1)
-                                    }
-                                    Spacer()
-                                    TextField("€", value: $line.marketPriceEUR, format: .number)
-                                        .keyboardType(.decimalPad)
-                                        .textFieldStyle(.roundedBorder)
-                                        .frame(width: 66)
-                                    Stepper("\(line.quantity)×", value: $line.quantity, in: 1...99)
-                                        .labelsHidden()
-                                    Text("\(line.quantity)×")
-                                        .font(.caption.bold())
-                                        .monospacedDigit()
-                                }
-                            }
-
-                            Button {
-                                saveLotToStock(atPercent: 0.65)
-                            } label: {
-                                Label("Valider l'achat à 65 % → Ajouter au stock", systemImage: "checkmark.seal.fill")
-                                    .font(.subheadline.bold())
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(PVTheme.positive)
-                            .padding(.top, 4)
-
-                            if let savedBanner {
-                                Text(savedBanner)
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.positive)
-                            }
-                        }
-                        .pvCardSurface()
+                        lotLinesCard
                     }
                 }
                 .padding()
@@ -169,6 +58,134 @@ struct LotBuyoutEstimatorView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
         }
+    }
+
+    private var summaryCard: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text("Cote totale (\(totalCardCount) cartes)")
+                    .font(PVTypography.caption)
+                    .foregroundStyle(PVTheme.textSecondary)
+                Spacer()
+                Text(totalMarketValue.formattedEUR())
+                    .font(.title2.bold())
+                    .monospacedDigit()
+                    .foregroundStyle(PVTheme.accentPrimary)
+            }
+
+            HStack(spacing: 8) {
+                tierPill(label: "60 % (Agressif)", percent: 0.60, tint: PVTheme.positive)
+                tierPill(label: "65 % (Cible)", percent: 0.65, tint: PVTheme.accentPrimary)
+                tierPill(label: "70 % (Max)", percent: 0.70, tint: PVTheme.warning)
+            }
+        }
+        .pvCardSurface()
+    }
+
+    private var searchCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Ajouter une carte (5 blocs ME · EV · SL · XY · NB)")
+                .font(PVTypography.caption)
+                .foregroundStyle(PVTheme.textSecondary)
+            TextField("Rechercher (ex: Dracaufeu, Pikachu 151…)", text: $searchQuery)
+                .textFieldStyle(.roundedBorder)
+                .onChange(of: searchQuery) { _, q in
+                    searchResults = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
+                }
+
+            ForEach(searchResults) { card in
+                Button {
+                    addCandidate(card)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(card.name).font(.caption.bold()).foregroundStyle(PVTheme.textPrimary)
+                            Text("\(card.setName)\(card.cardNumber.map { " · #\($0)" } ?? "")")
+                                .font(.caption2)
+                                .foregroundStyle(PVTheme.textSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: "plus.circle.fill").foregroundStyle(PVTheme.accentPrimary)
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            Divider().overlay(PVTheme.borderSubtle)
+
+            HStack(spacing: 8) {
+                TextField("Ajout libre", text: $manualName)
+                    .textFieldStyle(.roundedBorder)
+                TextField("Cote €", text: $manualQuoteText)
+                    .keyboardType(.decimalPad)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 82)
+                Button {
+                    let price = Double(manualQuoteText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                    guard !manualName.isEmpty, price > 0 else { return }
+                    lines.append(LotLine(name: manualName, setName: "Lot brocante", cardId: nil, imageURL: nil, marketPriceEUR: price))
+                    manualName = ""
+                    manualQuoteText = ""
+                    Haptics.impact(.light)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .pvCardSurface()
+    }
+
+    private var lotLinesCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Cartes du lot")
+                    .font(PVTypography.sectionTitle)
+                Spacer()
+                Button("Vider") { lines.removeAll() }
+                    .font(.caption)
+                    .foregroundStyle(PVTheme.negative)
+            }
+
+            ForEach($lines) { $line in
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(line.name).font(.caption.bold()).lineLimit(1)
+                        Text(line.setName).font(.caption2).foregroundStyle(PVTheme.textSecondary).lineLimit(1)
+                    }
+                    Spacer()
+                    TextField("€", value: $line.marketPriceEUR, format: .number)
+                        .keyboardType(.decimalPad)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 66)
+                    Stepper("\(line.quantity)×", value: $line.quantity, in: 1...99)
+                        .labelsHidden()
+                    Text("\(line.quantity)×")
+                        .font(.caption.bold())
+                        .monospacedDigit()
+                }
+            }
+
+            Toggle("Ajouter en Perso (Collection PC) au lieu de Pro", isOn: $targetPersonal)
+                .font(.caption)
+
+            Button {
+                saveLotToStock(atPercent: 0.65)
+            } label: {
+                Label("Valider l'achat à 65 % → Ajouter au stock", systemImage: "checkmark.seal.fill")
+                    .font(.subheadline.bold())
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(PVTheme.positive)
+
+            if let savedBanner {
+                Text(savedBanner)
+                    .font(PVTypography.caption)
+                    .foregroundStyle(PVTheme.positive)
+            }
+        }
+        .pvCardSurface()
     }
 
     private func tierPill(label: String, percent: Double, tint: Color) -> some View {
@@ -198,27 +215,27 @@ struct LotBuyoutEstimatorView: View {
             setName: card.setName,
             cardId: card.id,
             imageURL: card.imageURL,
-            marketPriceEUR: card.marketPriceEUR ?? 10.0
+            marketPriceEUR: card.estimatedEUR > 0 ? card.estimatedEUR : 10.0
         )
         lines.append(line)
         searchQuery = ""
         searchResults = []
         Haptics.impact(.light)
 
-        // Fetch live price in background and update line automatically
         Task {
             let enriched = await CardMatcherService(tcgdex: container.tcgdexService).enrichWithLivePrice(card)
-            if let price = enriched.marketPriceEUR, price > 0,
+            if enriched.estimatedEUR > 0,
                let idx = lines.firstIndex(where: { $0.id == line.id }) {
-                lines[idx].marketPriceEUR = price
+                lines[idx].marketPriceEUR = enriched.estimatedEUR
             }
         }
     }
 
     private func saveLotToStock(atPercent pct: Double) {
+        let count = lines.count
         for line in lines {
             let item = StockItem(
-                stockBucket: .binderFR,
+                stockBucket: targetPersonal ? .collectionPerso : .binderFR,
                 itemType: .singleCard,
                 apiCardId: line.cardId,
                 name: line.name,
@@ -231,10 +248,11 @@ struct LotBuyoutEstimatorView: View {
                 purchaseSource: "Rachat Lot Express",
                 marketQuoteUnit: line.marketPriceEUR
             )
+            item.isPersonal = targetPersonal
             modelContext.insert(item)
         }
         try? modelContext.save()
-        savedBanner = "\(lines.count) références ajoutées au stock !"
+        savedBanner = "\(count) références ajoutées (\(targetPersonal ? "Perso PC" : "Pro Revente")) !"
         lines.removeAll()
         Haptics.notification(.success)
     }

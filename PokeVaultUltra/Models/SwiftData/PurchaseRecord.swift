@@ -11,6 +11,7 @@ final class PurchaseRecord {
     var itemCount: Int = 1
     var paymentMethod: String = "Carte bancaire"
     var receiptImageFilename: String?
+    var isPersonal: Bool = false
     var notes: String = ""
 
     init(

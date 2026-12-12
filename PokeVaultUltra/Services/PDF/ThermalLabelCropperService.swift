@@ -56,6 +56,18 @@ enum ThermalLabelCropperService {
     static let thermalPageSize = CGSize(width: 288, height: 432)
 
     /// Crops every page of a Vinted A4 PDF down to ONLY the shipping label and outputs a crisp 100×150 mm thermal PDF.
+    /// Auto-detects the carrier from the PDF text content (Mondial Relay, Shop2Shop, Vinted Go, Colissimo, Relais Colis).
+    static func detectCarrier(from sourceData: Data) -> ThermalCarrierPreset? {
+        guard let doc = PDFDocument(data: sourceData),
+              let text = doc.string?.lowercased() else { return nil }
+        if text.contains("mondial relay") || text.contains("point relais") { return .mondialRelay }
+        if text.contains("shop2shop") || text.contains("chronopost") { return .shop2Shop }
+        if text.contains("vinted go") { return .vintedGo }
+        if text.contains("colissimo") || text.contains("la poste") { return .colissimo }
+        if text.contains("relais colis") { return .relaisColis }
+        return nil
+    }
+
     static func cropPDFToThermal(
         sourceData: Data,
         preset: ThermalCarrierPreset,

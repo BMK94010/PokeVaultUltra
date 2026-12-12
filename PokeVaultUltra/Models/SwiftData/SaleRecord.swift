@@ -19,6 +19,7 @@ final class SaleRecord {
     var buyerName: String = ""
     var clientId: UUID?
     var parcelId: UUID?
+    var isPersonal: Bool = false
     var notes: String = ""
 
     init(

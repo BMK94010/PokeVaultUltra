@@ -28,6 +28,9 @@ struct SalesHubView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 10) {
+                WorkspaceScopeBar()
+                    .padding(.horizontal, 16)
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(sections, id: \.id) { sec in

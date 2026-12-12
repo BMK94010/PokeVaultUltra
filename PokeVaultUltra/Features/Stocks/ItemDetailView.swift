@@ -169,6 +169,28 @@ struct ItemDetailView: View {
                     }
 
                     Button {
+                        item.isPersonal.toggle()
+                        item.updatedAt = Date()
+                        try? modelContext.save()
+                        Haptics.selection()
+                    } label: {
+                        HStack {
+                            Image(systemName: item.isPersonal ? "heart.fill" : "briefcase.fill")
+                            Text(item.isPersonal ? "Espace : Perso (Collection PC) · Passer en Pro" : "Espace : Pro (Revente) · Passer en Perso")
+                                .font(.caption.weight(.semibold))
+                            Spacer()
+                            Image(systemName: "arrow.left.arrow.right")
+                                .font(.caption2)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(item.isPersonal ? Color.cyan : Color.orange)
+                        .background(PVTheme.bgSurface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PVTheme.borderSubtle, lineWidth: 1))
+                    }
+
+                    Button {
                         exportShowcaseImage()
                     } label: {
                         Label("Exporter Fiche Vitrine (Story)", systemImage: "sparkles.rectangle.stack")

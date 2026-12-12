@@ -2,67 +2,67 @@ import SwiftUI
 import UIKit
 
 enum PVTheme {
-    // Semantic Colors (Dark default + Light adaptive)
+    // Sleek, sober OLED Apple-Pro palette (pure obsidian + subtle hairline surfaces)
     static let bgPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x09090D) : UIColor(hex: 0xF4F5F8)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x06070A) : UIColor(hex: 0xF5F6F8)
     })
 
     static let bgSurface = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x14141C) : UIColor(hex: 0xFFFFFF)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x101217) : UIColor(hex: 0xFFFFFF)
     })
 
     static let bgElevated = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x1D1D28) : UIColor(hex: 0xEEEEF4)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x181B22) : UIColor(hex: 0xECEEF2)
     })
 
     static let borderSubtle = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x292938) : UIColor(hex: 0xE4E4EC)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x222631) : UIColor(hex: 0xE2E5EC)
     })
 
     static let borderHighlight = Color(UIColor { tc in
         tc.userInterfaceStyle == .dark
-            ? UIColor(white: 1.0, alpha: 0.11)
-            : UIColor(white: 0.0, alpha: 0.06)
+            ? UIColor(white: 1.0, alpha: 0.08)
+            : UIColor(white: 0.0, alpha: 0.05)
     })
 
     static let textPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF6F6FA) : UIColor(hex: 0x101016)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF4F5F7) : UIColor(hex: 0x0E1015)
     })
 
     static let textSecondary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8F90A0) : UIColor(hex: 0x6B6C78)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8A8F9E) : UIColor(hex: 0x626775)
     })
 
     static let accentPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x3B82F6) : UIColor(hex: 0x2563EB)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x5E8BFF) : UIColor(hex: 0x2563EB)
     })
 
     static let accentViolet = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8B5CF6) : UIColor(hex: 0x7C3AED)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8E7CFF) : UIColor(hex: 0x6D28D9)
     })
 
     static let positive = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x22C55E) : UIColor(hex: 0x16A34A)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x34D399) : UIColor(hex: 0x15803D)
     })
 
     static let negative = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xEF4444) : UIColor(hex: 0xDC2626)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF87171) : UIColor(hex: 0xDC2626)
     })
 
     static let warning = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF59E0B) : UIColor(hex: 0xD97706)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0xD97706)
     })
 
     static let holoGradient = LinearGradient(
-        colors: [accentPrimary, accentViolet],
+        colors: [accentPrimary, accentPrimary.opacity(0.82)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
 
     static let heroGlowGradient = LinearGradient(
         colors: [
-            accentPrimary.opacity(0.18),
-            accentViolet.opacity(0.10),
+            Color.white.opacity(0.045),
+            accentPrimary.opacity(0.05),
             Color.clear
         ],
         startPoint: .topLeading,
