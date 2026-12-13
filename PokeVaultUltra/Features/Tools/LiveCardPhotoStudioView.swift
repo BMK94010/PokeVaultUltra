@@ -43,11 +43,12 @@ final class VaultPhotoGalleryStore: ObservableObject {
         }
     }
 
+    @MainActor
     @discardableResult
-    func addPhoto(_ image: UIImage, linkedItem: StockItem? = nil, note: String = "") -> VaultGalleryPhoto? {
+    func addPhoto(_ image: UIImage, linkedItem: StockItem? = nil, note: String = "") async -> VaultGalleryPhoto? {
         let id = UUID()
         let filename = "gallery_\(id.uuidString).jpg"
-        guard let saved = try? ImageCacheManager.shared.saveLocalImage(image, filename: filename) else {
+        guard let saved = try? await ImageCacheManager.shared.saveLocalImage(image, filename: filename) else {
             return nil
         }
         let entry = VaultGalleryPhoto(
@@ -288,26 +289,28 @@ struct LiveCardPhotoStudioView: View {
             }
             .fullScreenCover(isPresented: $showCamera) {
                 NativeCameraCaptureView(sourceType: .camera) { img in
-                    if let saved = gallery.addPhoto(img, linkedItem: preselectedItem) {
-                        if let pre = preselectedItem {
-                            gallery.link(photoId: saved.id, to: pre, context: modelContext)
-                            statusBanner = "Photo enregistrée et associée à « \(pre.name) » !"
-                        } else {
-                            statusBanner = "Photo ajoutée à ta galerie dédiée — tape dessus pour l'associer."
+                    Task { @MainActor in
+                        if let saved = await gallery.addPhoto(img, linkedItem: preselectedItem) {
+                            if let pre = preselectedItem {
+                                gallery.link(photoId: saved.id, to: pre, context: modelContext)
+                                statusBanner = "Photo enregistrée et associée à « \(pre.name) » !"
+                            } else {
+                                statusBanner = "Photo ajoutée à ta galerie dédiée — tape dessus pour l'associer."
+                            }
+                            Haptics.notification(.success)
                         }
-                        Haptics.notification(.success)
                     }
                 }
                 .ignoresSafeArea()
             }
             .onChange(of: pickerItems) { _, items in
                 guard !items.isEmpty else { return }
-                Task {
+                Task { @MainActor in
                     var imported = 0
                     for item in items {
                         if let data = try? await item.loadTransferable(type: Data.self),
                            let img = UIImage(data: data),
-                           let saved = gallery.addPhoto(img, linkedItem: preselectedItem) {
+                           let saved = await gallery.addPhoto(img, linkedItem: preselectedItem) {
                             if let pre = preselectedItem {
                                 gallery.link(photoId: saved.id, to: pre, context: modelContext)
                             }
