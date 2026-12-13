@@ -174,4 +174,23 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("30th-c"))
         XCTAssertEqual(ScannerIntelligenceEngine.extractSetCode(from: ["30TH FR 025/128"]), "30th")
     }
+
+    func testCardByteTrackerCooldownAndIoU() {
+        var tracker = CardByteTracker()
+        let box = CGRect(x: 0.2, y: 0.2, width: 0.5, height: 0.6)
+        let t1 = tracker.update(detectedBox: box)
+        XCTAssertNotNil(t1)
+        let t2 = tracker.update(detectedBox: CGRect(x: 0.21, y: 0.21, width: 0.5, height: 0.6))
+        XCTAssertEqual(t1?.id, t2?.id)
+        if let id = t1?.id {
+            tracker.markCooldown(trackId: id, cardId: "sv03.5-199")
+            XCTAssertTrue(tracker.isInCooldown(trackId: id, cardId: "sv03.5-199"))
+        }
+    }
+
+    func testThermalGovernorProfileIsValid() {
+        let profile = ThermalGovernor.shared.currentProfile
+        XCTAssertGreaterThan(profile.minFrameInterval, 0)
+        XCTAssertFalse(profile.label.isEmpty)
+    }
 }

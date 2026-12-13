@@ -23,6 +23,9 @@ struct ScannerHubView: View {
     @State private var showRecentScans = false
     @State private var showManualSearch = false
     @State private var manualSearchQuery = ""
+    @State private var showBinderPageScanner = false
+    @State private var showAIPreGrading = false
+    @State private var aiPreGradingReport: AIPreGradingReport? = nil
     @State private var showAISetupSheet = false
     @State private var aiKeyInput = ""
     @State private var aiProvider: AIVisionProvider = AIScannerVisionService.selectedProvider
@@ -170,6 +173,40 @@ struct ScannerHubView: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
                                 .background(Color.black.opacity(0.62))
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
+                            Button { showBinderPageScanner = true } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "square.grid.3x3.fill")
+                                    Text("Page 3×3")
+                                }
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.indigo.opacity(0.85))
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
+                            Button {
+                                if let cg = viewModel.lastFrameCGImage {
+                                    aiPreGradingReport = AIPreGradingEngine.analyze(frontImage: cg)
+                                    showAIPreGrading = true
+                                    Haptics.impact(.medium)
+                                } else {
+                                    showToast("Vise une carte devant la caméra pour lancer la Pré-Gradation IA.")
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "checkmark.seal.fill")
+                                    Text("Pré-Grade IA")
+                                }
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.teal.opacity(0.85))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -367,6 +404,8 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showSetLockPicker) { setLockSheet }
             .sheet(isPresented: $showRecentScans) { recentScansSheet }
             .sheet(isPresented: $showManualSearch) { manualCatalogSearchSheet }
+            .sheet(isPresented: $showBinderPageScanner) { BinderPageScannerView() }
+            .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet }
             .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
         }
@@ -734,6 +773,54 @@ struct ScannerHubView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { showManualSearch = false }
+                }
+            }
+        }
+    }
+
+    private var aiPreGradingSheet: some View {
+        NavigationStack {
+            List {
+                if let report = aiPreGradingReport {
+                    Section("Verdict Gradation IA (On-Device 0 €)") {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("\(report.estimatedPSA) · \(report.estimatedPCA)")
+                                    .font(PVTypography.sectionTitle)
+                                    .foregroundStyle(report.isGradingRecommended ? PVTheme.positive : PVTheme.warning)
+                                Text(report.verdict)
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                            }
+                            Spacer()
+                            Text(String(format: "%.1f/10", report.overallScore))
+                                .font(.title2.bold().monospacedDigit())
+                                .foregroundStyle(PVTheme.accentPrimary)
+                        }
+                    }
+
+                    Section("Sous-notes 4 critères") {
+                        LabeledContent("Centrage (G/D · H/B)") {
+                            Text("\(report.leftRightRatio) · \(report.topBottomRatio) (\(String(format: "%.1f", report.centeringScore)))")
+                                .monospacedDigit()
+                        }
+                        LabeledContent("Coins (Whitening)") {
+                            Text(String(format: "%.1f / 10", report.cornersScore)).monospacedDigit()
+                        }
+                        LabeledContent("Bords (Blanchiment \(String(format: "%.1f", report.whiteningPercent))%)") {
+                            Text(String(format: "%.1f / 10", report.edgesScore)).monospacedDigit()
+                        }
+                        LabeledContent("Surface (Rayures / Print lines)") {
+                            Text(String(format: "%.1f / 10", report.surfaceScore)).monospacedDigit()
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Pré-Gradation IA SOTA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showAIPreGrading = false }
                 }
             }
         }

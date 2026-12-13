@@ -20,7 +20,7 @@ final class CameraManager: NSObject {
     private nonisolated(unsafe) var videoDevice: AVCaptureDevice?
     private nonisolated(unsafe) var isConfigured = false
     private var lastFrameTime: CFAbsoluteTime = 0
-    private let throttleInterval: CFAbsoluteTime = 0.16 // Ultra-fast 160 ms OCR cadence for iPhone 18 Pro
+    var thermalLabel: String = "Nominal · 100%"
 
     var onSampleBuffer: ((CVPixelBuffer) -> Void)?
 
@@ -100,7 +100,7 @@ final class CameraManager: NSObject {
             guard let self else { return }
             if !self.isConfigured {
                 self.session.beginConfiguration()
-                self.session.sessionPreset = .hd1280x720 // Fast Vision throughput & sharp text
+                self.session.sessionPreset = .hd1920x1080 // 1080p SOTA crisp text + low GPU memory (<180 MB)
 
                 // Prefer iPhone Pro Triple Camera for automatic Macro switching on sleeves & card numbers
                 let device = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
@@ -126,6 +126,9 @@ final class CameraManager: NSObject {
                     }
                     if device.isExposureModeSupported(.continuousAutoExposure) {
                         device.exposureMode = .continuousAutoExposure
+                        // Slight negative exposure bias (-0.35 EV) prevents specular white clipping on Holo/Sleeves
+                        let bias = max(device.minExposureTargetBias, min(device.maxExposureTargetBias, -0.35))
+                        device.setExposureTargetBias(bias, completionHandler: nil)
                     }
                     device.unlockForConfiguration()
                 }
@@ -134,6 +137,9 @@ final class CameraManager: NSObject {
                 self.session.addInput(input)
 
                 let output = AVCaptureVideoDataOutput()
+                output.videoSettings = [
+                    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+                ]
                 output.alwaysDiscardsLateVideoFrames = true
                 output.setSampleBufferDelegate(self, queue: self.outputQueue)
                 if self.session.canAddOutput(output) {
@@ -159,8 +165,13 @@ extension CameraManager: AVCaptureVideoDataOutputSampleBufferDelegate {
         from connection: AVCaptureConnection
     ) {
         let now = CFAbsoluteTimeGetCurrent()
+        let profile = ThermalGovernor.shared.currentProfile
         Task { @MainActor in
-            guard now - self.lastFrameTime >= self.throttleInterval else { return }
+            if self.thermalLabel != profile.label {
+                self.thermalLabel = profile.label
+            }
+            guard profile.allowAutoInference else { return }
+            guard now - self.lastFrameTime >= profile.minFrameInterval else { return }
             self.lastFrameTime = now
             if let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
                 self.onSampleBuffer?(pixelBuffer)

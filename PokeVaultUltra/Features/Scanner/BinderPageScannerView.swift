@@ -1,0 +1,260 @@
+import SwiftUI
+import PhotosUI
+import SwiftData
+
+/// SOTA Binder Page Scanner (3×3 = 9 cards or 4×3 = 12 cards) — batch identifies an entire binder page in 1 photo
+struct BinderPageScannerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
+
+    enum GridLayout: String, CaseIterable, Identifiable {
+        case grid3x3 = "3×3 (9 cartes)"
+        case grid4x3 = "4×3 (12 cartes)"
+        var id: String { rawValue }
+        var cols: Int { self == .grid3x3 ? 3 : 4 }
+        var rows: Int { 3 }
+    }
+
+    struct DetectedSlot: Identifiable {
+        let id: Int
+        let row: Int
+        let col: Int
+        let thumbnail: UIImage
+        var candidate: MatchedCardCandidate?
+        var selected: Bool = true
+    }
+
+    @State private var layout: GridLayout = .grid3x3
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var isScanning = false
+    @State private var slots: [DetectedSlot] = []
+    @State private var binderLocation: String = "Classeur A1"
+    @State private var addedMessage: String?
+
+    private var totalValueEUR: Double {
+        slots.filter(\.selected).compactMap { $0.candidate?.estimatedEUR }.reduce(0, +)
+    }
+
+    private var matchedCount: Int {
+        slots.filter { $0.selected && $0.candidate != nil }.count
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    // Layout & Photo Picker Card
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Scanner une page complète de classeur")
+                            .font(PVTypography.cardTitle)
+                            .foregroundStyle(PVTheme.textPrimary)
+
+                        Picker("Grille", selection: $layout) {
+                            ForEach(GridLayout.allCases) { g in
+                                Text(g.rawValue).tag(g)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        TextField("Emplacement (ex: Classeur B1 · Page 4)", text: $binderLocation)
+                            .textFieldStyle(.roundedBorder)
+
+                        PhotosPicker(selection: $pickedPhoto, matching: .images) {
+                            Label(
+                                isScanning ? "Analyse IA des \(layout.cols * layout.rows) cases…" : "Choisir la photo de la page",
+                                systemImage: "square.grid.3x3.fill"
+                            )
+                            .font(PVTypography.cardTitle)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(.white)
+                        }
+                        .disabled(isScanning)
+                    }
+                    .padding(14)
+                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    if isScanning {
+                        ProgressView("OCR + Neural Engine sur chaque case…")
+                            .padding(.vertical, 24)
+                    }
+
+                    if !slots.isEmpty {
+                        // Summary Banner
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(matchedCount)/\(slots.count) Ultra Rares reconnues")
+                                    .font(PVTypography.cardTitle)
+                                    .foregroundStyle(PVTheme.textPrimary)
+                                Text("Total estimé : \(totalValueEUR.formattedEUR()) · Rachat 65% : \((totalValueEUR * 0.65).formattedEUR())")
+                                    .font(PVTypography.caption)
+                                    .foregroundStyle(PVTheme.positive)
+                            }
+                            Spacer()
+                        }
+                        .padding(12)
+                        .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                        // Grid Results
+                        LazyVGrid(
+                            columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: layout.cols),
+                            spacing: 8
+                        ) {
+                            ForEach($slots) { $slot in
+                                Button {
+                                    slot.selected.toggle()
+                                    Haptics.selection()
+                                } label: {
+                                    VStack(spacing: 4) {
+                                        ZStack(alignment: .topTrailing) {
+                                            Image(uiImage: slot.thumbnail)
+                                                .resizable()
+                                                .scaledToFill()
+                                                .frame(height: 92)
+                                                .clipped()
+                                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                            Image(systemName: slot.selected && slot.candidate != nil ? "checkmark.circle.fill" : "circle")
+                                                .font(.caption)
+                                                .foregroundStyle(slot.selected && slot.candidate != nil ? PVTheme.positive : .white.opacity(0.6))
+                                                .padding(4)
+                                        }
+                                        if let c = slot.candidate {
+                                            Text(c.name)
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundStyle(PVTheme.textPrimary)
+                                                .lineLimit(1)
+                                            Text(c.estimatedEUR > 0 ? c.estimatedEUR.formattedEUR() : c.setName)
+                                                .font(.system(size: 9))
+                                                .foregroundStyle(PVTheme.positive)
+                                                .lineLimit(1)
+                                        } else {
+                                            Text("Non reconnue")
+                                                .font(.system(size: 9))
+                                                .foregroundStyle(PVTheme.textSecondary)
+                                        }
+                                    }
+                                    .padding(6)
+                                    .background(
+                                        slot.selected && slot.candidate != nil ? PVTheme.bgElevated : PVTheme.bgSurface.opacity(0.6),
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+
+                        if matchedCount > 0 {
+                            Button {
+                                addAllSelectedToStock()
+                            } label: {
+                                Label("Ajouter les \(matchedCount) cartes au stock", systemImage: "tray.and.arrow.down.fill")
+                                    .font(PVTypography.cardTitle)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                    }
+
+                    if let msg = addedMessage {
+                        Text(msg)
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.positive)
+                    }
+                }
+                .padding(16)
+            }
+            .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .navigationTitle("Scan Page Classeur")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                Task { await scanBinderPage(item: item) }
+            }
+        }
+    }
+
+    private func scanBinderPage(item: PhotosPickerItem) async {
+        isScanning = true
+        slots = []
+        addedMessage = nil
+        defer { isScanning = false }
+
+        guard let data = try? await item.loadTransferable(type: Data.self),
+              let uiImage = UIImage(data: data),
+              let cg = uiImage.cgImage else { return }
+
+        let cols = layout.cols
+        let rows = layout.rows
+        let cellW = cg.width / cols
+        let cellH = cg.height / rows
+        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+
+        var built: [DetectedSlot] = []
+        var idx = 0
+        for r in 0..<rows {
+            for c in 0..<cols {
+                let rect = CGRect(x: c * cellW, y: r * cellH, width: cellW, height: cellH)
+                guard let cropped = cg.cropping(to: rect) else { continue }
+                let thumb = UIImage(cgImage: cropped)
+                let smart = await VisionOCRService.recognizeCardSmart(in: cropped, fastMode: false)
+                var best = await matcher.matchTop5(
+                    extraction: smart.extraction,
+                    rectifiedCard: smart.rectifiedCard ?? cropped,
+                    language: smart.extraction.detectedLanguage
+                ).first
+                if let b = best {
+                    best = await matcher.enrichWithLivePrice(b, language: smart.extraction.detectedLanguage)
+                }
+                built.append(DetectedSlot(
+                    id: idx,
+                    row: r,
+                    col: c,
+                    thumbnail: thumb,
+                    candidate: best,
+                    selected: best != nil
+                ))
+                idx += 1
+            }
+        }
+        slots = built
+        Haptics.notification(.success)
+    }
+
+    private func addAllSelectedToStock() {
+        let bucket = container.activeWorkspace.defaultBucket
+        var count = 0
+        for slot in slots where slot.selected {
+            guard let card = slot.candidate else { continue }
+            let item = StockItem(
+                name: card.name,
+                category: .card,
+                bucket: bucket,
+                setName: card.setName,
+                cardNumber: card.cardNumber,
+                language: .fr,
+                condition: .nearMint,
+                variant: .holo,
+                quantity: 1,
+                unitPurchasePriceEUR: 0,
+                estimatedMarketEUR: card.estimatedEUR,
+                physicalLocation: "\(binderLocation) · R\(slot.row + 1)C\(slot.col + 1)",
+                apiCardId: card.id,
+                imageURL: card.imageURL
+            )
+            modelContext.insert(item)
+            count += 1
+        }
+        try? modelContext.save()
+        Haptics.notification(.success)
+        addedMessage = "\(count) cartes ajoutées dans \(binderLocation) (\(container.activeWorkspace.shortLabel))."
+    }
+}

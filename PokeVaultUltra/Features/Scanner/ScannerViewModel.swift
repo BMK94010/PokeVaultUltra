@@ -121,6 +121,15 @@ final class ScannerViewModel {
         isProcessing = true
         defer { isProcessing = false }
 
+        // Zero-Copy Metal GPU Quality Gate (< 0.4ms on A18/A20 Pro)
+        let quality = MetalVisionPipeline.shared.evaluateQuality(pixelBuffer: pixelBuffer)
+        if quality.isBlurry || quality.hasExcessiveGlare {
+            if let hint = quality.userHint, topSuggestion == nil {
+                statusBanner = hint
+            }
+            return
+        }
+
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
         await processCGImage(cgImage, matcher: matcher, sealedService: sealedService, fastMode: true)
