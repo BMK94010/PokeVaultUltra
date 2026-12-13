@@ -19,11 +19,23 @@ struct MoreHubView: View {
     @State private var showEVSimulator = false
     @State private var showParcelProof = false
     @State private var showRepricing = false
+    @State private var showMisprints = false
+    @State private var showGradingManager = false
+    @State private var showArbitrageCycles = false
+    @State private var showDigitalTwin = false
+    @State private var showLiveOverlayP2P = false
+    @State private var showPhotoStudio = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
         NavigationStack {
             List {
+                Section("Studio Photo & Galerie Dédiée") {
+                    Button { showPhotoStudio = true; Haptics.selection() } label: {
+                        toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: PVTheme.accentPrimary)
+                    }
+                }
+
                 Section("Collection & Master Sets") {
                     Button { showMasterSet3x3 = true; Haptics.selection() } label: {
                         toolRow(title: "Master Set Engine 3×3", subtitle: "30ᵉ Anniversaire & 5 blocs · Progression réelle", icon: "square.grid.3x3.topleft.filled", tint: PVTheme.positive)
@@ -72,6 +84,21 @@ struct MoreHubView: View {
                     }
                     Button { showParcelProof = true; Haptics.selection() } label: {
                         toolRow(title: "Preuve Colis Anti-Litige SHA-256", subtitle: "Empreinte cryptographique photo/vidéo colis", icon: "lock.doc.fill", tint: .cyan)
+                    }
+                    Button { showMisprints = true; Haptics.selection() } label: {
+                        toolRow(title: "Détecteur Misprints & Miscuts", subtitle: "Crimp, Ink Shift, Alignment Dot & prime CGC", icon: "wand.and.stars", tint: .purple)
+                    }
+                    Button { showGradingManager = true; Haptics.selection() } label: {
+                        toolRow(title: "Envois Gradation (CollectAura / PCA / PSA)", subtitle: "Calcul ROI Grade 9 vs 10 & bordereau d'envoi", icon: "rosette", tint: PVTheme.positive)
+                    }
+                    Button { showArbitrageCycles = true; Haptics.selection() } label: {
+                        toolRow(title: "Radar Arbitrage & Cycles Reprint", subtitle: "Risque Reprint 5 blocs + 30 ans & plus-values", icon: "waveform.path.ecg", tint: PVTheme.accentPrimary)
+                    }
+                    Button { showLiveOverlayP2P = true; Haptics.selection() } label: {
+                        toolRow(title: "Overlay Live OBS/TikTok & Sync P2P", subtitle: "Compteur hits ChromaKey + iPhone ↔ iPad 0 €", icon: "dot.radiowaves.left.and.right", tint: .pink)
+                    }
+                    Button { showDigitalTwin = true; Haptics.selection() } label: {
+                        toolRow(title: "Digital Twin QR, CSV & Backup AES-256", subtitle: "Carte QR, export Cardmarket/Collectr & coffre chiffré", icon: "qrcode.viewfinder", tint: .indigo)
                     }
                     Button { showPhotoStudio = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: .teal)
@@ -123,6 +150,12 @@ struct MoreHubView: View {
             .sheet(isPresented: $showEVSimulator) { SealedEVSimulatorView() }
             .sheet(isPresented: $showParcelProof) { ParcelProofHashView() }
             .sheet(isPresented: $showRepricing) { RepricingEngineView() }
+            .sheet(isPresented: $showMisprints) { MisprintDetectorView() }
+            .sheet(isPresented: $showGradingManager) { GradingSubmissionManagerView() }
+            .sheet(isPresented: $showArbitrageCycles) { MarketArbitrageAndCycleView() }
+            .sheet(isPresented: $showDigitalTwin) { DigitalTwinAndMigrationView() }
+            .sheet(isPresented: $showLiveOverlayP2P) { LiveOverlayAndP2PView() }
+            .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView() }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { insurancePDFURL = nil } }

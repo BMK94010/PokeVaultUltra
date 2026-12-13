@@ -193,4 +193,12 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertGreaterThan(profile.minFrameInterval, 0)
         XCTAssertFalse(profile.label.isEmpty)
     }
+
+    func testEncryptedBackupAES256RoundTripAndWrongPassword() throws {
+        let secret = Data("{\"vault\":\"PokeVaultUltra-v6\"}".utf8)
+        let blob = try EncryptedBackupService.encrypt(plaintext: secret, password: "MegaPassword30th!")
+        let restored = try EncryptedBackupService.decrypt(blob: blob, password: "MegaPassword30th!")
+        XCTAssertEqual(restored, secret)
+        XCTAssertThrowsError(try EncryptedBackupService.decrypt(blob: blob, password: "WrongPassword"))
+    }
 }

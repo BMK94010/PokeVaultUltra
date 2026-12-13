@@ -10,6 +10,7 @@ struct ItemDetailView: View {
     @State private var showQuickSale = false
     @State private var showVintedListing = false
     @State private var showVintedBridge = false
+    @State private var showPhotoStudio = false
     @State private var showcaseShareURL: URL?
     @State private var gradingCompany: GradingCompany = .psa
     @State private var estimatedGradedPrice: Double = 0
@@ -191,6 +192,16 @@ struct ItemDetailView: View {
                     }
 
                     Button {
+                        showPhotoStudio = true
+                    } label: {
+                        Label("Photo Live / Associer photo réelle", systemImage: "camera.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(PVTheme.accentPrimary)
+
+                    Button {
                         exportShowcaseImage()
                     } label: {
                         Label("Exporter Fiche Vitrine (Story)", systemImage: "sparkles.rectangle.stack")
@@ -219,6 +230,7 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: item) }
         .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
         .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
+        .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView(preselectedItem: item) }
         .sheet(item: Binding(
             get: { showcaseShareURL.map { ShareableURL(url: $0) } },
             set: { if $0 == nil { showcaseShareURL = nil } }
