@@ -499,7 +499,7 @@ struct LabelScannerTabView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 16)
 
             // Last scanned quick card banner
@@ -539,7 +539,7 @@ struct LabelScannerTabView: View {
                             .background(PVTheme.positive, in: Capsule())
                     }
                     .padding(12)
-                    .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .stroke(PVTheme.positive.opacity(0.45), lineWidth: 1.5)
@@ -562,7 +562,7 @@ struct LabelScannerTabView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 16)
             }
 
@@ -582,7 +582,7 @@ struct LabelScannerTabView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal, 16)
 
             if filteredLinks.isEmpty {
@@ -610,7 +610,7 @@ struct LabelScannerTabView: View {
                                     CardPhotoThumbnailView(item: item, size: 46)
                                 } else {
                                     RoundedRectangle(cornerRadius: 8)
-                                        .fill(PVTheme.bgSecondary)
+                                        .fill(PVTheme.bgSurface)
                                         .frame(width: 46, height: 62)
                                         .overlay(Image(systemName: "tag").foregroundStyle(PVTheme.textSecondary))
                                 }
@@ -800,7 +800,7 @@ struct LabelToCardLinkPickerSheet: View {
                     Spacer()
                 }
                 .padding(14)
-                .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
@@ -811,7 +811,7 @@ struct LabelToCardLinkPickerSheet: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .padding(.horizontal, 16)
 
                 List(filteredItems, id: \.id) { item in
@@ -830,7 +830,7 @@ struct LabelToCardLinkPickerSheet: View {
                                 HStack(spacing: 6) {
                                     Text(item.isPersonal ? "Perso" : "Pro")
                                         .font(.caption2.bold())
-                                        .foregroundStyle(item.isPersonal ? PVTheme.accentSecondary : PVTheme.accentPrimary)
+                                        .foregroundStyle(item.isPersonal ? PVTheme.accentViolet : PVTheme.accentPrimary)
                                     if !item.storageLocation.isEmpty {
                                         Text("• \(item.storageLocation)")
                                             .font(.caption2)
@@ -908,7 +908,7 @@ struct LabelLinkedCardPhotosSheet: View {
 
                                 Text(item.isPersonal ? "Perso" : "Pro")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(item.isPersonal ? PVTheme.accentSecondary : PVTheme.positive)
+                                    .foregroundStyle(item.isPersonal ? PVTheme.accentViolet : PVTheme.positive)
                             }
                             Text(item.name)
                                 .font(.headline)
@@ -920,7 +920,7 @@ struct LabelLinkedCardPhotosSheet: View {
                         Spacer()
                     }
                     .padding(14)
-                    .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                     // Direct Photos Carousel
                     VStack(alignment: .leading, spacing: 10) {
@@ -959,7 +959,7 @@ struct LabelLinkedCardPhotosSheet: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 28)
-                            .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         } else {
                             TabView(selection: $selectedPhotoIndex) {
                                 ForEach(Array(loadedImages.enumerated()), id: \.offset) { idx, entry in
@@ -994,7 +994,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     .foregroundStyle(PVTheme.textPrimary)
                             }
                         }
@@ -1022,7 +1022,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     .foregroundStyle(PVTheme.textPrimary)
                             }
 
@@ -1033,7 +1033,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     .foregroundStyle(PVTheme.textPrimary)
                             }
                         }
@@ -1046,7 +1046,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(PVTheme.bgSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     .foregroundStyle(PVTheme.accentPrimary)
                             }
 
