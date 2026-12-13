@@ -252,7 +252,7 @@ struct BinderPageScannerView: View {
                 targetSalePriceUnit: card.estimatedEUR,
                 marketQuoteUnit: card.estimatedEUR
             )
-            item.workspaceRaw = container.activeWorkspace.rawValue
+            item.isPersonal = (container.activeWorkspace == .perso)
             modelContext.insert(item)
             count += 1
         }
