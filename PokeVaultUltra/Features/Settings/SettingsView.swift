@@ -13,6 +13,10 @@ struct SettingsView: View {
     @State private var showBackupImporter = false
     @State private var importMode: BackupImportMode = .merge
     @State private var statusBanner: String?
+    @State private var sqliteCounts: [CatalogLanguage: Int] = [:]
+    @State private var syncingLanguage: CatalogLanguage? = nil
+    @State private var syncProgress: Double = 0
+    @State private var syncDetailText: String = ""
 
     var body: some View {
         @Bindable var bindableContainer = container
@@ -42,6 +46,38 @@ struct SettingsView: View {
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 70)
+                }
+            }
+
+            Section("Catalogue Local SQLite Multi-Langues (TCGdex 0 €)") {
+                ForEach(CatalogLanguage.allCases) { lang in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(lang.displayName).font(PVTypography.body)
+                            Text("\(sqliteCounts[lang] ?? 0) cartes en cache SQLite")
+                                .font(PVTypography.caption)
+                                .foregroundStyle(PVTheme.textSecondary)
+                        }
+                        Spacer()
+                        if syncingLanguage == lang {
+                            ProgressView()
+                        } else {
+                            Button(sqliteCounts[lang, default: 0] > 0 ? "Mettre à jour" : "Télécharger") {
+                                startCatalogSync(lang)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .disabled(syncingLanguage != nil)
+                        }
+                    }
+                }
+                if syncingLanguage != nil {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: syncProgress)
+                        Text(syncDetailText)
+                            .font(PVTypography.caption)
+                            .foregroundStyle(PVTheme.textSecondary)
+                    }
                 }
             }
 
@@ -93,7 +129,10 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Réglages")
-        .task { cacheSizeMB = await ImageCacheManager.shared.cacheSizeMB() }
+        .task {
+            cacheSizeMB = await ImageCacheManager.shared.cacheSizeMB()
+            sqliteCounts = await SQLiteCatalogService.shared.countsByLanguage()
+        }
         .sheet(isPresented: $showPokepokaSheet) { PokePokaSyncSheet() }
         .sheet(item: Binding(
             get: { backupShareURL.map { ShareableURL(url: $0) } },
@@ -112,6 +151,28 @@ struct SettingsView: View {
                     statusBanner = error.localizedDescription
                 }
             }
+        }
+    }
+
+    private func startCatalogSync(_ lang: CatalogLanguage) {
+        syncingLanguage = lang
+        syncProgress = 0
+        syncDetailText = "Connexion à TCGdex (\(lang.shortBadge))…"
+        Task {
+            do {
+                let total = try await SQLiteCatalogService.shared.syncLanguage(lang) { pct, label in
+                    Task { @MainActor in
+                        self.syncProgress = pct
+                        self.syncDetailText = label
+                    }
+                }
+                sqliteCounts = await SQLiteCatalogService.shared.countsByLanguage()
+                statusBanner = "Catalogue \(lang.shortBadge) synchronisé : \(total) cartes indexées en SQLite."
+                Haptics.notification(.success)
+            } catch {
+                statusBanner = "Erreur sync \(lang.shortBadge) : \(error.localizedDescription)"
+            }
+            syncingLanguage = nil
         }
     }
 }

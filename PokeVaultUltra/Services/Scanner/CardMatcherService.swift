@@ -29,13 +29,32 @@ actor CardMatcherService {
         extraction: OCRCardExtraction,
         lockedSetId: String? = nil,
         rectifiedCard: CGImage? = nil,
-        language: CardLanguage = .fr
+        language: CardLanguage = .fr,
+        explicitCatalogLanguage: CatalogLanguage? = nil
     ) async -> [MatchedCardCandidate] {
         var localTop = PriorityBlocksCatalog.shared.matchTopCandidates(
             extraction: extraction,
             lockedSetId: lockedSetId,
             limit: 5
         )
+
+        // Merge with offline SQLite3 multi-language catalog (FR / EN / JA / KO) when populated
+        let sqliteHits = await SQLiteCatalogService.shared.matchCandidates(
+            rawNumber: extraction.cardNumber,
+            candidateName: extraction.candidateName,
+            hp: extraction.hp,
+            setCode: extraction.setCode,
+            language: explicitCatalogLanguage,
+            limit: 5
+        )
+        if !sqliteHits.isEmpty {
+            let existingIds = Set(localTop.map(\.id))
+            for hit in sqliteHits where !existingIds.contains(hit.id) {
+                localTop.append(hit)
+            }
+            localTop.sort { $0.confidenceScore > $1.confidenceScore }
+            localTop = Array(localTop.prefix(5))
+        }
         if !localTop.isEmpty {
             // Visually re-rank top 3 with Apple Neural Engine FeaturePrint if close
             if localTop.count > 1,

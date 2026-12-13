@@ -3,6 +3,7 @@ import SwiftUI
 import Observation
 import CoreImage
 import AVFoundation
+import AudioToolbox
 
 enum ScannerMode: String, CaseIterable, Identifiable {
     case cardToInventory = "Carte"
@@ -47,8 +48,11 @@ final class ScannerViewModel {
     var lastFrameCGImage: CGImage? = nil
     var isRunningAIVision: Bool = false
     var aiStatusError: String? = nil
+    /// Quick Language selector (nil = Auto, or explicit FR / KR / JP / EN)
+    var selectedCatalogLanguage: CatalogLanguage? = nil
     var detectedLanguage: CardLanguage = .fr
     var detectedVariant: CardVariant = .normal
+    var quickCondition: CardCondition = .nearMint
     var lastOCRSignature: String? = nil
     var recentScans: [MatchedCardCandidate] = []
 
@@ -227,7 +231,8 @@ final class ScannerViewModel {
             let extraction = smart.extraction
             guard extraction.candidateName != nil || extraction.cardNumber != nil else { return }
 
-            detectedLanguage = extraction.detectedLanguage
+            let effectiveLang = selectedCatalogLanguage?.cardLanguage ?? extraction.detectedLanguage
+            detectedLanguage = effectiveLang
             detectedVariant = extraction.detectedVariant
             lastOCRSignature = ScannerCorrectionMemory.signature(for: extraction)
 
@@ -235,7 +240,8 @@ final class ScannerViewModel {
                 extraction: extraction,
                 lockedSetId: lockedSetId,
                 rectifiedCard: smart.rectifiedCard,
-                language: extraction.detectedLanguage
+                language: effectiveLang,
+                explicitCatalogLanguage: selectedCatalogLanguage
             )
             if let rawBest = top5.first {
                 // In live camera mode, require multi-frame consensus (or >= 90% direct confidence)
@@ -252,12 +258,16 @@ final class ScannerViewModel {
                     return
                 }
 
-                // Hands-free Auto-Add mode with 3.5s anti-double-scan cooldown
-                if isHandsFreeAutoAdd && best.confidenceScore >= 0.92 {
-                    let cooledDown = (best.id != lastAutoAddedCardId) || (Date().timeIntervalSince(lastAutoAddedAt) >= 3.5)
+                // Burst Mode (1.5s interval) or Hands-Free Auto-Add (>= 90% confidence) with confirmation beep + haptics
+                let burstInterval: TimeInterval = isBurstMode ? 1.5 : 3.5
+                let threshold: Double = isBurstMode ? 0.88 : 0.92
+                if (isBurstMode || isHandsFreeAutoAdd) && best.confidenceScore >= threshold {
+                    let cooledDown = (best.id != lastAutoAddedCardId) || (Date().timeIntervalSince(lastAutoAddedAt) >= burstInterval)
                     if cooledDown {
                         lastAutoAddedCardId = best.id
                         lastAutoAddedAt = Date()
+                        AudioServicesPlaySystemSound(1108)
+                        Haptics.notification(.success)
                         recordInHistory(best)
                         onHandsFreeAutoAdd?(best)
                         return

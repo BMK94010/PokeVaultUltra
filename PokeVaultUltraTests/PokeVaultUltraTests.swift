@@ -201,4 +201,25 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(restored, secret)
         XCTAssertThrowsError(try EncryptedBackupService.decrypt(blob: blob, password: "WrongPassword"))
     }
+
+    func testSQLiteCatalogNormalizationAndDisambiguation() async {
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("025/198").localId, "25")
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("025/198").setTotal, "198")
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("215/165").localId, "215")
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("TG05/TG30").localId, "TG05")
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("GG01/GG70").localId, "GG01")
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("SV12/SV122").localId, "SV12")
+        XCTAssertEqual(SQLiteCatalogService.normalizeCardNumber("SVP 085").localId, "SVP085")
+        XCTAssertTrue(SQLiteCatalogService.normalizeCardNumber("SWSH260").isPromo)
+        XCTAssertTrue(SQLiteCatalogService.normalizeCardNumber("SV-P").isPromo)
+
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("test_catalog_\(UUID().uuidString).sqlite")
+        let catalog = SQLiteCatalogService(databaseURL: tempURL)
+        await catalog.upsertBatch([
+            .init(cardId: "base1-4", localId: "4", setId: "base1", setCode: "BS", setName: "Set de Base", setTotal: 102, name: "Dracaufeu", hp: 120, rarity: "Holo", language: "fr", imageURL: ""),
+            .init(cardId: "sv03-4", localId: "4", setId: "sv03", setCode: "OBF", setName: "Flammes Obsidiennes", setTotal: 197, name: "Mystherbe", hp: 60, rarity: "Common", language: "fr", imageURL: "")
+        ])
+        let hits = await catalog.matchCandidates(rawNumber: "004/102", candidateName: "Dracaufeu", hp: 120, setCode: nil, language: .fr, limit: 3)
+        XCTAssertEqual(hits.first?.id, "base1-4")
+    }
 }

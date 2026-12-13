@@ -211,6 +211,31 @@ struct ScannerHubView: View {
                                 .clipShape(Capsule())
                             }
 
+                            Menu {
+                                Button("Auto (Toutes langues)") {
+                                    viewModel.selectedCatalogLanguage = nil
+                                    Haptics.selection()
+                                }
+                                ForEach(CatalogLanguage.allCases) { lang in
+                                    Button(lang.displayName) {
+                                        viewModel.selectedCatalogLanguage = lang
+                                        viewModel.detectedLanguage = lang.cardLanguage
+                                        Haptics.selection()
+                                    }
+                                }
+                            } label: {
+                                Label(
+                                    viewModel.selectedCatalogLanguage?.shortBadge ?? "Auto",
+                                    systemImage: "globe"
+                                )
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(viewModel.selectedCatalogLanguage == nil ? Color.black.opacity(0.62) : PVTheme.accentPrimary)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
                             Button { showSetLockPicker = true } label: {
                                 Label(
                                     viewModel.lockedSetName ?? "Série : Toutes",
