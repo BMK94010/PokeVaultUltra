@@ -24,14 +24,14 @@ struct MoreHubView: View {
     @State private var showArbitrageCycles = false
     @State private var showDigitalTwin = false
     @State private var showLiveOverlayP2P = false
-    @State private var showPhotoStudio = false
+    @State private var showLivePhotoGallery = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
         NavigationStack {
             List {
                 Section("Studio Photo & Galerie Dédiée") {
-                    Button { showPhotoStudio = true; Haptics.selection() } label: {
+                    Button { showLivePhotoGallery = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: PVTheme.accentPrimary)
                     }
                 }
@@ -155,7 +155,7 @@ struct MoreHubView: View {
             .sheet(isPresented: $showArbitrageCycles) { MarketArbitrageAndCycleView() }
             .sheet(isPresented: $showDigitalTwin) { DigitalTwinAndMigrationView() }
             .sheet(isPresented: $showLiveOverlayP2P) { LiveOverlayAndP2PView() }
-            .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView() }
+            .sheet(isPresented: $showLivePhotoGallery) { LiveCardPhotoStudioView() }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { insurancePDFURL = nil } }
