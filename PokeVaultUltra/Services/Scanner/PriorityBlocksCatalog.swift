@@ -152,6 +152,20 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
 
     var totalCardCount: Int { indexed.count }
 
+    /// Returns all catalog entries belonging to a specific set, sorted by card number.
+    func entries(inSet setId: String) -> [PriorityCatalogEntry] {
+        let lower = setId.lowercased()
+        return indexed
+            .filter { $0.entry.s.lowercased() == lower }
+            .map(\.entry)
+            .sorted { a, b in
+                let na = Int(a.l.filter(\.isNumber)) ?? Int.max
+                let nb = Int(b.l.filter(\.isNumber)) ?? Int.max
+                if na != nb { return na < nb }
+                return a.l < b.l
+            }
+    }
+
     func candidate(byId cardId: String, confidence: Double = 0.99) -> MatchedCardCandidate? {
         guard let entry = byCardId[cardId] else { return nil }
         return MatchedCardCandidate(

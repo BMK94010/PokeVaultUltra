@@ -14,12 +14,20 @@ struct MoreHubView: View {
     @State private var showLotBuyout = false
     @State private var showLiveSelling = false
     @State private var showURSSAF = false
+    @State private var showAuthenticity = false
+    @State private var showMasterSet3x3 = false
+    @State private var showEVSimulator = false
+    @State private var showParcelProof = false
+    @State private var showRepricing = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
         NavigationStack {
             List {
                 Section("Collection & Master Sets") {
+                    Button { showMasterSet3x3 = true; Haptics.selection() } label: {
+                        toolRow(title: "Master Set Engine 3×3", subtitle: "30ᵉ Anniversaire & 5 blocs · Progression réelle", icon: "square.grid.3x3.topleft.filled", tint: PVTheme.positive)
+                    }
                     NavigationLink { BinderListView() } label: {
                         toolRow(title: "Classeurs & Master Sets", subtitle: "Suivi visuel de complétion", icon: "books.vertical.fill", tint: PVTheme.accentPrimary)
                     }
@@ -52,6 +60,18 @@ struct MoreHubView: View {
                     }
                     Button { showURSSAF = true; Haptics.selection() } label: {
                         toolRow(title: "URSSAF Pro, Facture & Anti-Faux", subtitle: "Export compta Pro, facture PDF & checklist", icon: "building.columns.fill", tint: PVTheme.warning)
+                    }
+                    Button { showAuthenticity = true; Haptics.selection() } label: {
+                        toolRow(title: "Anti-Faux Raw & Anti-Reseal Scellé", subtitle: "Analyse optique photo CMJN + checklist pro", icon: "checkmark.shield.fill", tint: PVTheme.negative)
+                    }
+                    Button { showEVSimulator = true; Haptics.selection() } label: {
+                        toolRow(title: "Simulateur EV : Scellé vs Ouverture", subtitle: "Espérance de gain hits vs CAGR scellé", icon: "chart.line.uptrend.xyaxis", tint: PVTheme.accentViolet)
+                    }
+                    Button { showRepricing = true; Haptics.selection() } label: {
+                        toolRow(title: "Moteur de Repricing Pro", subtitle: "Stock dormant > 21j & réalignement cote 1-tap", icon: "arrow.triangle.2.circlepath.circle.fill", tint: .orange)
+                    }
+                    Button { showParcelProof = true; Haptics.selection() } label: {
+                        toolRow(title: "Preuve Colis Anti-Litige SHA-256", subtitle: "Empreinte cryptographique photo/vidéo colis", icon: "lock.doc.fill", tint: .cyan)
                     }
                     Button { showPhotoStudio = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: .teal)
@@ -98,6 +118,11 @@ struct MoreHubView: View {
             .sheet(isPresented: $showLotBuyout) { LotBuyoutEstimatorView() }
             .sheet(isPresented: $showLiveSelling) { LiveSellingSessionView() }
             .sheet(isPresented: $showURSSAF) { URSSAFAndInvoiceView() }
+            .sheet(isPresented: $showAuthenticity) { AuthenticityInspectorView() }
+            .sheet(isPresented: $showMasterSet3x3) { MasterSetTrackerView() }
+            .sheet(isPresented: $showEVSimulator) { SealedEVSimulatorView() }
+            .sheet(isPresented: $showParcelProof) { ParcelProofHashView() }
+            .sheet(isPresented: $showRepricing) { RepricingEngineView() }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { insurancePDFURL = nil } }
