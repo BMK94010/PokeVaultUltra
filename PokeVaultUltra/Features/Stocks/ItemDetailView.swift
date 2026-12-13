@@ -170,6 +170,16 @@ struct ItemDetailView: View {
                     }
 
                     Button {
+                        QoLClipboardHelper.launchDirectInVintedApp(item: item)
+                    } label: {
+                        Label("Ouvrir direct dans l'app Vinted (texte + photo prêts)", systemImage: "arrow.up.forward.app.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 0.0, green: 0.47, blue: 0.51))
+
+                    Button {
                         item.isPersonal.toggle()
                         item.updatedAt = Date()
                         try? modelContext.save()

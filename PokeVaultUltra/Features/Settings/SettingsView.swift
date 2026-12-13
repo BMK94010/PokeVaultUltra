@@ -17,6 +17,11 @@ struct SettingsView: View {
     @State private var syncingLanguage: CatalogLanguage? = nil
     @State private var syncProgress: Double = 0
     @State private var syncDetailText: String = ""
+    @State private var autoTargetPrice: Bool = QoLPreferences.autoTargetPriceEnabled
+    @State private var autoCrop63x88: Bool = QoLPreferences.autoCrop63x88Enabled
+    @State private var watermarkEnabled: Bool = QoLPreferences.watermarkEnabled
+    @State private var watermarkHandle: String = QoLPreferences.watermarkHandle
+    @State private var lastStorageLoc: String = QoLPreferences.lastStorageLocation
 
     var body: some View {
         @Bindable var bindableContainer = container
@@ -46,6 +51,31 @@ struct SettingsView: View {
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 70)
+                }
+            }
+
+            Section("Confort & QoL (Scanner, Vinted & Studio Photo)") {
+                Toggle("Auto-prix cible au scan (+5 % arrondi .90 €)", isOn: $autoTargetPrice)
+                    .onChange(of: autoTargetPrice) { _, v in QoLPreferences.autoTargetPriceEnabled = v }
+                Toggle("Recadrage auto 63×88 dans Studio Photo", isOn: $autoCrop63x88)
+                    .onChange(of: autoCrop63x88) { _, v in QoLPreferences.autoCrop63x88Enabled = v }
+                Toggle("Watermark discret sur photos Vinted", isOn: $watermarkEnabled)
+                    .onChange(of: watermarkEnabled) { _, v in QoLPreferences.watermarkEnabled = v }
+                if watermarkEnabled {
+                    TextField("@TonPseudoVinted", text: $watermarkHandle)
+                        .onChange(of: watermarkHandle) { _, v in QoLPreferences.watermarkHandle = v }
+                }
+                HStack {
+                    Text("Emplacement par défaut")
+                    Spacer()
+                    TextField("Classeur B1", text: $lastStorageLoc)
+                        .multilineTextAlignment(.trailing)
+                        .onChange(of: lastStorageLoc) { _, v in QoLPreferences.lastStorageLocation = v }
+                }
+                if QoLPreferences.needsWeeklyBackupReminder {
+                    Label("Rappel : aucune sauvegarde depuis > 7 jours.", systemImage: "exclamationmark.shield.fill")
+                        .font(PVTypography.caption)
+                        .foregroundStyle(PVTheme.warning)
                 }
             }
 
@@ -89,6 +119,7 @@ struct SettingsView: View {
                         let data = try JSONBackupManager.exportBackupData(context: modelContext)
                         let url = FileManager.default.temporaryDirectory.appendingPathComponent("PokeVault_Backup.json")
                         try data.write(to: url, options: .atomic)
+                        QoLPreferences.markBackupCompleted()
                         backupShareURL = url
                         Haptics.notification(.success)
                     } catch {

@@ -31,6 +31,10 @@ struct ScannerHubView: View {
     @State private var aiProvider: AIVisionProvider = AIScannerVisionService.selectedProvider
     @State private var expressSaleItem: StockItem?
     @State private var feedbackToast: String?
+    @State private var showExposureSlider = false
+    @State private var sessionDuplicatesCount = 0
+    @State private var undoMessage: String? = nil
+    @State private var undoAction: (() -> Void)? = nil
 
     var body: some View {
         NavigationStack {
@@ -102,13 +106,20 @@ struct ScannerHubView: View {
                         Spacer()
 
                         if viewModel.burstSessionCount > 0 {
-                            Text("\(viewModel.burstSessionCount) · \(viewModel.burstSessionValueEUR.formattedEUR())")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(PVTheme.positive.opacity(0.9))
-                                .foregroundStyle(.white)
-                                .clipShape(Capsule())
+                            Button {
+                                viewModel.burstSessionCount = 0
+                                viewModel.burstSessionValueEUR = 0
+                                sessionDuplicatesCount = 0
+                                Haptics.selection()
+                            } label: {
+                                Text("\(viewModel.burstSessionCount) · \(viewModel.burstSessionValueEUR.formattedEUR())\(sessionDuplicatesCount > 0 ? " · ↺\(sessionDuplicatesCount)" : "") ✕")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(PVTheme.positive.opacity(0.9))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
                         }
 
                         Toggle("Rafale", isOn: $viewModel.isBurstMode)
@@ -236,6 +247,19 @@ struct ScannerHubView: View {
                                 .clipShape(Capsule())
                             }
 
+                            Button {
+                                showExposureSlider.toggle()
+                                Haptics.selection()
+                            } label: {
+                                Label(String(format: "%+.1f EV", cameraManager.exposureBias), systemImage: "sun.max.fill")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(showExposureSlider ? PVTheme.warning : Color.black.opacity(0.55))
+                                    .foregroundStyle(showExposureSlider ? .black : .white)
+                                    .clipShape(Capsule())
+                            }
+
                             Button { showSetLockPicker = true } label: {
                                 Label(
                                     viewModel.lockedSetName ?? "Série : Toutes",
@@ -276,6 +300,38 @@ struct ScannerHubView: View {
                             }
                         }
                         .padding(.horizontal)
+                    }
+
+                    if showExposureSlider {
+                        HStack(spacing: 10) {
+                            Image(systemName: "sun.min.fill").foregroundStyle(.white.opacity(0.8))
+                            Slider(
+                                value: Binding(
+                                    get: { Double(cameraManager.exposureBias) },
+                                    set: { cameraManager.setExposureBias(Float($0)) }
+                                ),
+                                in: -2.0...1.0,
+                                step: 0.1
+                            )
+                            .tint(PVTheme.warning)
+                            Text(String(format: "%+.1f", cameraManager.exposureBias))
+                                .font(.caption2.bold().monospacedDigit())
+                                .foregroundStyle(.white)
+                                .frame(width: 34)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.68), in: Capsule())
+                        .padding(.horizontal, 20)
+                    }
+
+                    if let undoMessage, let undoAction {
+                        QoLUndoBanner(message: undoMessage) {
+                            undoAction()
+                            self.undoMessage = nil
+                            self.undoAction = nil
+                        }
+                        .transition(.move(edge: .top).combined(with: .opacity))
                     }
 
                     if let feedbackToast {
@@ -374,7 +430,16 @@ struct ScannerHubView: View {
                 }
                 await cameraManager.start()
             }
-            .onDisappear { cameraManager.stop() }
+            .onAppear {
+                UIApplication.shared.isIdleTimerDisabled = true
+                if viewModel.lastBurstLocation.isEmpty {
+                    viewModel.lastBurstLocation = QoLPreferences.lastStorageLocation
+                }
+            }
+            .onDisappear {
+                UIApplication.shared.isIdleTimerDisabled = false
+                cameraManager.stop()
+            }
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
                 if let uuid, let item = allItems.first(where: { $0.id == uuid }) {
                     expressSaleItem = item
@@ -572,6 +637,21 @@ struct ScannerHubView: View {
         )
     }
 
+    private func showUndo(message: String, action: @escaping () -> Void) {
+        withAnimation(PVTheme.snappySpring) {
+            undoMessage = message
+            undoAction = action
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+            if self.undoMessage == message {
+                withAnimation {
+                    self.undoMessage = nil
+                    self.undoAction = nil
+                }
+            }
+        }
+    }
+
     private func quickAddSuggestion(_ card: MatchedCardCandidate) {
         // Smart anti-duplicate: if exact same card already exists in the active workspace, increment quantity!
         if let existing = existingStockMatch(for: card) {
@@ -582,13 +662,23 @@ struct ScannerHubView: View {
             existing.updatedAt = Date()
             try? modelContext.save()
             viewModel.burstSessionCount += 1
+            sessionDuplicatesCount += 1
             viewModel.burstSessionValueEUR += card.estimatedEUR
-            Haptics.notification(.success)
+            Haptics.duplicateWarning()
             viewModel.speakCardConfirmation(name: card.name, eurPrice: card.estimatedEUR)
-            showToast("\(card.name) : quantité portée à ×\(existing.quantity)")
+            showUndo(message: "\(card.name) → ×\(existing.quantity)") {
+                existing.quantity = max(0, existing.quantity - 1)
+                try? modelContext.save()
+            }
             viewModel.dismissSuggestion()
             return
         }
+
+        let resolvedLocation = viewModel.lastBurstLocation.isEmpty ? QoLPreferences.lastStorageLocation : viewModel.lastBurstLocation
+        QoLPreferences.lastStorageLocation = resolvedLocation
+        let targetPrice = QoLPreferences.autoTargetPriceEnabled
+            ? QoLPreferences.autoTargetPrice(from: card.estimatedEUR)
+            : card.estimatedEUR
 
         let item = StockItem(
             stockBucket: .binderFR,
@@ -603,10 +693,10 @@ struct ScannerHubView: View {
             language: viewModel.detectedLanguage,
             condition: viewModel.lastBurstCondition,
             variant: viewModel.detectedVariant,
-            storageLocation: viewModel.lastBurstLocation,
+            storageLocation: resolvedLocation,
             quantity: 1,
             purchasePriceUnit: 0,
-            targetSalePriceUnit: card.estimatedEUR,
+            targetSalePriceUnit: targetPrice,
             marketQuoteUnit: card.estimatedEUR
         )
         item.isPersonal = (container.activeWorkspace == .perso)
@@ -615,9 +705,16 @@ struct ScannerHubView: View {
         SpotlightIndexer.index(item: item)
         viewModel.burstSessionCount += 1
         viewModel.burstSessionValueEUR += card.estimatedEUR
-        Haptics.notification(.success)
+        if card.estimatedEUR >= 50 {
+            Haptics.hitJackpot()
+        } else {
+            Haptics.notification(.success)
+        }
         viewModel.speakCardConfirmation(name: card.name, eurPrice: card.estimatedEUR)
-        showToast("+1 \(card.name) ajoutée (\(item.isPersonal ? "Perso" : "Pro"))")
+        showUndo(message: "+1 \(card.name) (\(item.isPersonal ? "Perso" : "Pro"))") {
+            modelContext.delete(item)
+            try? modelContext.save()
+        }
         viewModel.dismissSuggestion()
     }
 

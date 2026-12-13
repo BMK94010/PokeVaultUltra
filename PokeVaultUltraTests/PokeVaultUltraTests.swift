@@ -222,4 +222,12 @@ final class PokeVaultUltraTests: XCTestCase {
         let hits = await catalog.matchCandidates(rawNumber: "004/102", candidateName: "Dracaufeu", hp: 120, setCode: nil, language: .fr, limit: 3)
         XCTAssertEqual(hits.first?.id, "base1-4")
     }
+
+    func testQoLAutoTargetPriceAndClipboardTemplates() {
+        XCTAssertEqual(QoLPreferences.autoTargetPrice(from: 20.0, markupPercent: 5.0), 21.90, accuracy: 0.01)
+        XCTAssertEqual(QoLPreferences.autoTargetPrice(from: 3.0, markupPercent: 5.0), 3.0, accuracy: 0.5)
+        let msg = QoLClipboardHelper.buyerShippedMessage(buyerName: "Lucas", trackingNumber: "MR123456")
+        XCTAssertTrue(msg.contains("Lucas"))
+        XCTAssertTrue(msg.contains("MR123456"))
+    }
 }

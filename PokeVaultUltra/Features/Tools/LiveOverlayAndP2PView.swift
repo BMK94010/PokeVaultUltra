@@ -100,6 +100,8 @@ struct LiveOverlayAndP2PView: View {
     @State private var newHitValue: Double = 25
     @State private var chromaKeyGreen: Bool = false
     @State private var showPhotoStudio: Bool = false
+    @State private var sessionTitle: String = "Display 30ᵉ Anniversaire"
+    @ObservedObject private var liveHistory = LiveSessionHistoryStore.shared
 
     @StateObject private var p2p = P2PVaultSyncManager()
 
@@ -134,6 +136,8 @@ struct LiveOverlayAndP2PView: View {
                     }
                 }
             }
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .sheet(isPresented: $showPhotoStudio) {
                 LiveCardPhotoStudioView()
             }
@@ -204,6 +208,22 @@ struct LiveOverlayAndP2PView: View {
                         }
                     }
 
+                    // #23 1-Tap Quick Hit Buttons (+5, +15, +50, +100 €)
+                    HStack(spacing: 8) {
+                        ForEach([5.0, 15.0, 50.0, 100.0], id: \.self) { amount in
+                            Button("+\(Int(amount)) €") {
+                                hitsTotalEUR += amount
+                                lastHitName = "Hit +\(Int(amount)) €"
+                                if amount >= 50 { Haptics.hitJackpot() } else { Haptics.notification(.success) }
+                            }
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background(amount >= 50 ? PVTheme.positive.opacity(0.22) : PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10))
+                            .foregroundStyle(amount >= 50 ? PVTheme.positive : PVTheme.textPrimary)
+                        }
+                    }
+
                     HStack {
                         TextField("Nom du Hit (ex: Dracaufeu SIR)", text: $newHitName)
                             .textFieldStyle(.roundedBorder)
@@ -215,9 +235,44 @@ struct LiveOverlayAndP2PView: View {
                             hitsTotalEUR += newHitValue
                             lastHitName = "\(newHitName.isEmpty ? "Ultra Rare" : newHitName) (\(newHitValue.formattedEUR()))"
                             newHitName = ""
-                            Haptics.notification(.success)
+                            if newHitValue >= 50 { Haptics.hitJackpot() } else { Haptics.notification(.success) }
                         }
                         .buttonStyle(.borderedProminent)
+                    }
+
+                    // #24 Save Live Session to History
+                    HStack {
+                        TextField("Titre session (ex: Display 30 ans)", text: $sessionTitle)
+                            .textFieldStyle(.roundedBorder)
+                        Button("Archiver") {
+                            liveHistory.saveSession(
+                                boxTitle: sessionTitle,
+                                boxCostEUR: boxCostEUR,
+                                boostersOpened: boostersOpened,
+                                hitsTotalEUR: hitsTotalEUR,
+                                bestHitName: lastHitName
+                            )
+                            Haptics.notification(.success)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+
+                    if !liveHistory.sessions.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Historique des lives (\(liveHistory.sessions.count))")
+                                .font(PVTypography.caption.bold())
+                                .foregroundStyle(PVTheme.textSecondary)
+                            ForEach(liveHistory.sessions.prefix(4)) { s in
+                                HStack {
+                                    Text(s.boxTitle).font(PVTypography.caption).lineLimit(1)
+                                    Spacer()
+                                    Text("\(s.hitsTotalEUR.formattedEUR()) (\(String(format: "%+.0f%%", s.roiPercent)))")
+                                        .font(.caption2.bold().monospacedDigit())
+                                        .foregroundStyle(s.roiPercent >= 0 ? PVTheme.positive : PVTheme.negative)
+                                }
+                            }
+                        }
+                        .padding(.top, 4)
                     }
 
                     Toggle("Fond Vert ChromaKey (OBS / TikTok Studio)", isOn: $chromaKeyGreen)

@@ -46,9 +46,16 @@ final class VaultPhotoGalleryStore: ObservableObject {
     @MainActor
     @discardableResult
     func addPhoto(_ image: UIImage, linkedItem: StockItem? = nil, note: String = "") async -> VaultGalleryPhoto? {
+        var processed = image
+        if QoLPreferences.autoCrop63x88Enabled {
+            processed = QoLImageProcessor.cropToCard63x88(processed)
+        }
+        if QoLPreferences.watermarkEnabled && !QoLPreferences.watermarkHandle.isEmpty {
+            processed = QoLImageProcessor.applyWatermark(processed, handle: QoLPreferences.watermarkHandle)
+        }
         let id = UUID()
         let filename = "gallery_\(id.uuidString).jpg"
-        guard let saved = try? await ImageCacheManager.shared.saveLocalImage(image, filename: filename) else {
+        guard let saved = try? await ImageCacheManager.shared.saveLocalImage(processed, filename: filename) else {
             return nil
         }
         let entry = VaultGalleryPhoto(
@@ -151,6 +158,11 @@ struct LiveCardPhotoStudioView: View {
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var selectedPhotoForLinking: VaultGalleryPhoto?
     @State private var statusBanner: String?
+    @State private var rectoVersoStep: Int = 0 // 0 = off, 1 = capturing recto, 2 = capturing verso
+    @State private var isMultiSelectMode: Bool = false
+    @State private var selectedPhotoIds: Set<UUID> = []
+    @State private var multiShareImages: [UIImage] = []
+    @State private var showMultiShare = false
 
     private var filteredPhotos: [VaultGalleryPhoto] {
         switch filter {
@@ -186,13 +198,49 @@ struct LiveCardPhotoStudioView: View {
                     PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .images) {
                         Label("Importer", systemImage: "photo.on.rectangle.angled")
                             .font(PVTypography.cardTitle)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(PVTheme.textPrimary)
                     }
+
+                    // #19 Guided Recto -> Verso burst button
+                    Button {
+                        rectoVersoStep = 1
+                        showCamera = true
+                        Haptics.impact(.medium)
+                    } label: {
+                        Label("R/V", systemImage: "rectangle.portrait.on.rectangle.portrait.angled.fill")
+                            .font(PVTypography.cardTitle)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 12)
+                            .background(PVTheme.accentViolet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(.white)
+                    }
                 }
                 .padding(.horizontal, 16)
+
+                if isMultiSelectMode && !selectedPhotoIds.isEmpty {
+                    HStack {
+                        Text("\(selectedPhotoIds.count) sélectionnée(s)").font(PVTypography.caption.bold())
+                        Spacer()
+                        Button("Partager / Enregistrer Photos") {
+                            Task {
+                                var imgs: [UIImage] = []
+                                for p in gallery.photos where selectedPhotoIds.contains(p.id) {
+                                    if let img = await ImageCacheManager.shared.loadLocalImage(filename: p.filename) {
+                                        imgs.append(img)
+                                    }
+                                }
+                                multiShareImages = imgs
+                                showMultiShare = !imgs.isEmpty
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+                    .padding(.horizontal, 16)
+                }
 
                 if let pre = preselectedItem {
                     HStack(spacing: 8) {
@@ -240,7 +288,15 @@ struct LiveCardPhotoStudioView: View {
                         LazyVGrid(columns: columns, spacing: 8) {
                             ForEach(filteredPhotos) { photo in
                                 Button {
-                                    selectedPhotoForLinking = photo
+                                    if isMultiSelectMode {
+                                        if selectedPhotoIds.contains(photo.id) {
+                                            selectedPhotoIds.remove(photo.id)
+                                        } else {
+                                            selectedPhotoIds.insert(photo.id)
+                                        }
+                                    } else {
+                                        selectedPhotoForLinking = photo
+                                    }
                                     Haptics.selection()
                                 } label: {
                                     ZStack(alignment: .bottomLeading) {
@@ -286,16 +342,37 @@ struct LiveCardPhotoStudioView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(isMultiSelectMode ? "OK" : "Sélect.") {
+                        isMultiSelectMode.toggle()
+                        if !isMultiSelectMode { selectedPhotoIds.removeAll() }
+                    }
+                }
+            }
+            .sheet(isPresented: $showMultiShare) {
+                ShareSheet(activityItems: multiShareImages)
             }
             .fullScreenCover(isPresented: $showCamera) {
                 NativeCameraCaptureView(sourceType: .camera) { img in
                     Task { @MainActor in
-                        if let saved = await gallery.addPhoto(img, linkedItem: preselectedItem) {
-                            if let pre = preselectedItem {
+                        let note = rectoVersoStep == 1 ? "Recto" : (rectoVersoStep == 2 ? "Verso" : "")
+                        if let saved = await gallery.addPhoto(img, linkedItem: preselectedItem, note: note) {
+                            if let pre = preselectedItem, rectoVersoStep != 2 {
                                 gallery.link(photoId: saved.id, to: pre, context: modelContext)
-                                statusBanner = "Photo enregistrée et associée à « \(pre.name) » !"
+                            }
+                            if rectoVersoStep == 1 {
+                                rectoVersoStep = 2
+                                statusBanner = "Recto capturé ! Prends maintenant le Verso…"
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                                    showCamera = true
+                                }
+                            } else if rectoVersoStep == 2 {
+                                rectoVersoStep = 0
+                                statusBanner = "Recto + Verso enregistrés dans ta galerie dédiée !"
                             } else {
-                                statusBanner = "Photo ajoutée à ta galerie dédiée — tape dessus pour l'associer."
+                                statusBanner = preselectedItem != nil
+                                    ? "Photo enregistrée et associée à « \(preselectedItem!.name) » !"
+                                    : "Photo ajoutée à ta galerie dédiée — tape dessus pour l'associer."
                             }
                             Haptics.notification(.success)
                         }

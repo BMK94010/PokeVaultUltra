@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "6.1.0"
-    CURRENT_PROJECT_VERSION: "18"
+    MARKETING_VERSION: "6.2.0"
+    CURRENT_PROJECT_VERSION: "19"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -56,6 +56,18 @@ targets:
             LSItemContentTypes:
               - com.adobe.pdf
         LSSupportsOpeningDocumentsInPlace: true
+        LSApplicationQueriesSchemes:
+          - vinted
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.scanner"
+            UIApplicationShortcutItemTitle: "Scanner une carte"
+            UIApplicationShortcutItemIconSymbolName: "camera.viewfinder"
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.photo"
+            UIApplicationShortcutItemTitle: "Studio Photo Live"
+            UIApplicationShortcutItemIconSymbolName: "camera.on.rectangle.fill"
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.brocante"
+            UIApplicationShortcutItemTitle: "Mode Brocante"
+            UIApplicationShortcutItemIconSymbolName: "tag.fill"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pokevault.ultra

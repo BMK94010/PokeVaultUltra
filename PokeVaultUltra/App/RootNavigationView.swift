@@ -7,6 +7,14 @@ struct RootNavigationView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var allItems: [StockItem]
+    @Query private var allParcels: [Parcel]
+
+    private var overdueParcelsCount: Int {
+        let cutoff = Date().addingTimeInterval(-86400)
+        return allParcels.filter {
+            $0.status == .toPrepare && $0.trackingNumber.trimmingCharacters(in: .whitespaces).isEmpty && $0.createdAt < cutoff
+        }.count
+    }
 
     private let autoRefreshKey = "pv.lastAutoQuoteRefresh"
     private let autoRefreshIntervalSeconds: TimeInterval = 6 * 3600
@@ -44,6 +52,7 @@ struct RootNavigationView: View {
 
                     SalesHubView()
                         .tabItem { Label(MainTab.sales.title, systemImage: MainTab.sales.icon) }
+                        .badge(overdueParcelsCount)
                         .tag(MainTab.sales)
 
                     MoreHubView()

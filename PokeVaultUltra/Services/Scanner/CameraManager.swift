@@ -12,6 +12,7 @@ final class CameraManager: NSObject {
     var torchLevelStep: Int = 0
     var isTorchOn: Bool { torchLevelStep > 0 }
     var zoomFactor: CGFloat = 1.0
+    var exposureBias: Float = -0.35
     var permissionDenied: Bool = false
     var errorMessage: String?
 
@@ -93,6 +94,38 @@ final class CameraManager: NSObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// #5 Live Exposure Bias slider (-2.0 EV to +1.0 EV) for shiny sleeves & bright overhead LEDs
+    func setExposureBias(_ bias: Float) {
+        guard let device = videoDevice else { return }
+        let clamped = max(device.minExposureTargetBias, min(device.maxExposureTargetBias, bias))
+        do {
+            try device.lockForConfiguration()
+            device.setExposureTargetBias(clamped, completionHandler: nil)
+            device.unlockForConfiguration()
+            exposureBias = clamped
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// #5 Tap-to-Focus at normalized device point
+    func focus(at point: CGPoint) {
+        guard let device = videoDevice else { return }
+        do {
+            try device.lockForConfiguration()
+            if device.isFocusPointOfInterestSupported {
+                device.focusPointOfInterest = point
+                device.focusMode = .autoFocus
+            }
+            if device.isExposurePointOfInterestSupported {
+                device.exposurePointOfInterest = point
+                device.exposureMode = .continuousAutoExposure
+            }
+            device.unlockForConfiguration()
+            Haptics.selection()
+        } catch {}
     }
 
     private func configureAndRun() {
