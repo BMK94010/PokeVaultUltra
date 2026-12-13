@@ -230,26 +230,29 @@ struct BinderPageScannerView: View {
     }
 
     private func addAllSelectedToStock() {
-        let bucket = container.activeWorkspace.defaultBucket
         var count = 0
         for slot in slots where slot.selected {
             guard let card = slot.candidate else { continue }
             let item = StockItem(
+                stockBucket: .binderFR,
+                itemType: .singleCard,
+                apiCardId: card.id,
                 name: card.name,
-                category: .card,
-                bucket: bucket,
+                setId: card.setId,
                 setName: card.setName,
                 cardNumber: card.cardNumber,
+                rarity: card.rarity,
+                imageURLString: card.imageURL,
                 language: .fr,
                 condition: .nearMint,
                 variant: .holo,
+                storageLocation: "\(binderLocation) · R\(slot.row + 1)C\(slot.col + 1)",
                 quantity: 1,
-                unitPurchasePriceEUR: 0,
-                estimatedMarketEUR: card.estimatedEUR,
-                physicalLocation: "\(binderLocation) · R\(slot.row + 1)C\(slot.col + 1)",
-                apiCardId: card.id,
-                imageURL: card.imageURL
+                purchasePriceUnit: 0,
+                targetSalePriceUnit: card.estimatedEUR,
+                marketQuoteUnit: card.estimatedEUR
             )
+            item.workspaceRaw = container.activeWorkspace.rawValue
             modelContext.insert(item)
             count += 1
         }
