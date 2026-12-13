@@ -244,4 +244,38 @@ final class PokeVaultUltraTests: XCTestCase {
         store.unlink(code: testCode)
         XCTAssertNil(store.findLink(for: testCode))
     }
+
+    func testScannerTurboEngineProrataAutoLockAndBurst() {
+        let prus = LotPRUProrataCalculator.allocate(totalCostEUR: 100.0, marketValues: [150.0, 50.0])
+        XCTAssertEqual(prus.count, 2)
+        XCTAssertEqual(prus[0], 75.0, accuracy: 0.01)
+        XCTAssertEqual(prus[1], 25.0, accuracy: 0.01)
+
+        var tracker = AutoSetLockTracker()
+        XCTAssertNil(tracker.record(setId: "30th", setName: "30e Anniversaire"))
+        let locked = tracker.record(setId: "30th", setName: "30e Anniversaire")
+        XCTAssertEqual(locked?.id, "30th")
+
+        let now = Date()
+        XCTAssertTrue(TurboBurstEvaluator.shouldAutoAdd(
+            candidateId: "card-B",
+            confidence: 0.87,
+            isTurboMode: true,
+            isBurstMode: true,
+            isHandsFree: false,
+            lastCardId: "card-A",
+            lastAddedAt: now.addingTimeInterval(-0.6),
+            now: now
+        ))
+        XCTAssertFalse(TurboBurstEvaluator.shouldAutoAdd(
+            candidateId: "card-A",
+            confidence: 0.90,
+            isTurboMode: true,
+            isBurstMode: true,
+            isHandsFree: false,
+            lastCardId: "card-A",
+            lastAddedAt: now.addingTimeInterval(-1.0),
+            now: now
+        ))
+    }
 }

@@ -32,8 +32,15 @@ enum ScannerMode: String, CaseIterable, Identifiable {
 final class ScannerViewModel {
     var mode: ScannerMode = .cardToInventory
     var isBurstMode: Bool = false
+    var isTurboBurstMode: Bool = false
     var isHandsFreeAutoAdd: Bool = false
     var isVoiceFeedbackEnabled: Bool = false
+    var isAutoSetLockEnabled: Bool = true
+    var autoCapturePhotoAndLabel: Bool = false
+    var defaultBurstPurchasePrice: Double = 0.0
+    var isLotBudgetMode: Bool = false
+    var lotBudgetTotalEUR: Double = 0.0
+    var lotScannedItemIds: [UUID] = []
     var isAligned: Bool = false
     var isProcessing: Bool = false
     var statusBanner: String = "Vise une carte (ME · EV · SL · XY · NB)…"
@@ -72,6 +79,7 @@ final class ScannerViewModel {
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
     private let speechSynthesizer = AVSpeechSynthesizer()
     private var consensusVoter = MultiFrameConsensusVoter()
+    private var autoSetLockTracker = AutoSetLockTracker()
     private var lastDismissedCardId: String?
     private var lastDismissedAt: Date = .distantPast
     private var lastAutoAddedCardId: String?
@@ -81,8 +89,19 @@ final class ScannerViewModel {
         lockedSetId = option?.id
         lockedSetName = option?.name
         consensusVoter.reset()
+        autoSetLockTracker.reset()
         statusBanner = option.map { "Série verrouillée : \($0.name)" } ?? "Vise une carte (ME · EV · SL · XY · NB)…"
         Haptics.selection()
+    }
+
+    func recordSetForAutoLock(setId: String, setName: String) {
+        guard isAutoSetLockEnabled, lockedSetId == nil else { return }
+        if let autoLocked = autoSetLockTracker.record(setId: setId, setName: setName) {
+            lockedSetId = autoLocked.id
+            lockedSetName = autoLocked.name
+            statusBanner = "Auto-verrouillage : \(autoLocked.name)"
+            Haptics.selection()
+        }
     }
 
     func dismissSuggestion() {
@@ -258,20 +277,23 @@ final class ScannerViewModel {
                     return
                 }
 
-                // Burst Mode (1.5s interval) or Hands-Free Auto-Add (>= 90% confidence) with confirmation beep + haptics
-                let burstInterval: TimeInterval = isBurstMode ? 1.5 : 3.5
-                let threshold: Double = isBurstMode ? 0.88 : 0.92
-                if (isBurstMode || isHandsFreeAutoAdd) && best.confidenceScore >= threshold {
-                    let cooledDown = (best.id != lastAutoAddedCardId) || (Date().timeIntervalSince(lastAutoAddedAt) >= burstInterval)
-                    if cooledDown {
-                        lastAutoAddedCardId = best.id
-                        lastAutoAddedAt = Date()
-                        AudioServicesPlaySystemSound(1108)
-                        Haptics.notification(.success)
-                        recordInHistory(best)
-                        onHandsFreeAutoAdd?(best)
-                        return
-                    }
+                // Turbo Burst (<0.6s on card change) / Burst Mode / Hands-Free Auto-Add with beep + haptics
+                if TurboBurstEvaluator.shouldAutoAdd(
+                    candidateId: best.id,
+                    confidence: best.confidenceScore,
+                    isTurboMode: isTurboBurstMode,
+                    isBurstMode: isBurstMode,
+                    isHandsFree: isHandsFreeAutoAdd,
+                    lastCardId: lastAutoAddedCardId,
+                    lastAddedAt: lastAutoAddedAt
+                ) {
+                    lastAutoAddedCardId = best.id
+                    lastAutoAddedAt = Date()
+                    AudioServicesPlaySystemSound(1108)
+                    Haptics.notification(.success)
+                    recordInHistory(best)
+                    onHandsFreeAutoAdd?(best)
+                    return
                 }
 
                 if topSuggestion?.id != best.id {

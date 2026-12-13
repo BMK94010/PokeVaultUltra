@@ -36,6 +36,11 @@ struct ScannerHubView: View {
     @State private var undoMessage: String? = nil
     @State private var undoAction: (() -> Void)? = nil
     @State private var showLabelScannerTab = false
+    @State private var showExpressNumpad = false
+    @State private var showLotBudgetSheet = false
+    @State private var lotBudgetInput = ""
+    @State private var showTurboPresetsBar = true
+    @State private var volumeMonitor = VolumeButtonTriggerMonitor()
 
     var body: some View {
         NavigationStack {
@@ -301,6 +306,66 @@ struct ScannerHubView: View {
                             }
 
                             Button {
+                                viewModel.isTurboBurstMode.toggle()
+                                if viewModel.isTurboBurstMode {
+                                    viewModel.isBurstMode = true
+                                }
+                                Haptics.selection()
+                            } label: {
+                                Label("Turbo 0.6s", systemImage: "bolt.circle.fill")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(viewModel.isTurboBurstMode ? Color.orange : Color.black.opacity(0.55))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+
+                            Button {
+                                showExpressNumpad.toggle()
+                                Haptics.selection()
+                            } label: {
+                                Label("Pavé n°", systemImage: "number.square.fill")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(showExpressNumpad ? PVTheme.accentPrimary : Color.black.opacity(0.55))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+
+                            Button {
+                                showLotBudgetSheet = true
+                                Haptics.selection()
+                            } label: {
+                                Label(
+                                    viewModel.isLotBudgetMode
+                                        ? "Lot \(Int(viewModel.lotBudgetTotalEUR))€ (\(viewModel.lotScannedItemIds.count))"
+                                        : "Lot €",
+                                    systemImage: "tray.full.fill"
+                                )
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(viewModel.isLotBudgetMode ? PVTheme.positive : Color.black.opacity(0.55))
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
+                            Button {
+                                viewModel.autoCapturePhotoAndLabel.toggle()
+                                Haptics.selection()
+                            } label: {
+                                Label("Auto Photo+QR", systemImage: "camera.badge.ellipsis")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(viewModel.autoCapturePhotoAndLabel ? PVTheme.accentViolet : Color.black.opacity(0.55))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+
+                            Button {
                                 viewModel.isVoiceFeedbackEnabled.toggle()
                                 Haptics.selection()
                             } label: {
@@ -360,6 +425,89 @@ struct ScannerHubView: View {
                     }
 
                     Spacer()
+
+                    if showExpressNumpad {
+                        ExpressNumpadOverlayView(
+                            lockedSetId: viewModel.lockedSetId,
+                            lockedSetName: viewModel.lockedSetName,
+                            onSelectCard: { card in
+                                quickAddSuggestion(card)
+                            },
+                            onClose: {
+                                withAnimation { showExpressNumpad = false }
+                            }
+                        )
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+
+                    // 1-Thumb Persistent Preset Bar (Pro/Perso · Condition · Variant · Default PRU)
+                    if showTurboPresetsBar && !showExpressNumpad {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                Button {
+                                    container.activeWorkspace = (container.activeWorkspace == .perso) ? .pro : .perso
+                                    Haptics.selection()
+                                } label: {
+                                    Text(container.activeWorkspace == .perso ? "Perso" : "Pro")
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(container.activeWorkspace == .perso ? PVTheme.accentViolet : PVTheme.accentPrimary, in: Capsule())
+                                        .foregroundStyle(.white)
+                                }
+
+                                Menu {
+                                    ForEach(CardCondition.allCases, id: \.self) { cond in
+                                        Button(cond.label) {
+                                            viewModel.lastBurstCondition = cond
+                                            viewModel.quickCondition = cond
+                                            Haptics.selection()
+                                        }
+                                    }
+                                } label: {
+                                    Text(viewModel.lastBurstCondition.code)
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(Color.black.opacity(0.65), in: Capsule())
+                                        .foregroundStyle(.white)
+                                }
+
+                                Menu {
+                                    ForEach(CardVariant.allCases, id: \.self) { v in
+                                        Button(v.label) {
+                                            viewModel.detectedVariant = v
+                                            Haptics.selection()
+                                        }
+                                    }
+                                } label: {
+                                    Text(viewModel.detectedVariant.label)
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(Color.black.opacity(0.65), in: Capsule())
+                                        .foregroundStyle(.white)
+                                }
+
+                                Menu {
+                                    ForEach([0.0, 0.5, 1.0, 2.0, 5.0, 10.0], id: \.self) { pru in
+                                        Button(pru == 0 ? "PRU : 0 €" : String(format: "PRU : %.2f €", pru)) {
+                                            viewModel.defaultBurstPurchasePrice = pru
+                                            Haptics.selection()
+                                        }
+                                    }
+                                } label: {
+                                    Text(viewModel.defaultBurstPurchasePrice > 0 ? String(format: "PRU %.1f€", viewModel.defaultBurstPurchasePrice) : "PRU 0€")
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(viewModel.defaultBurstPurchasePrice > 0 ? PVTheme.warning : Color.black.opacity(0.65), in: Capsule())
+                                        .foregroundStyle(viewModel.defaultBurstPurchasePrice > 0 ? .black : .white)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                    }
 
                     // INSTANT TOP 5 INTERACTIVE SELECTION (Zero modal wait!)
                     if let suggestion = viewModel.topSuggestion {
@@ -449,9 +597,16 @@ struct ScannerHubView: View {
                 if viewModel.lastBurstLocation.isEmpty {
                     viewModel.lastBurstLocation = QoLPreferences.lastStorageLocation
                 }
+                volumeMonitor.onTrigger = {
+                    if let best = viewModel.topSuggestion {
+                        quickAddSuggestion(best)
+                    }
+                }
+                volumeMonitor.start()
             }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
+                volumeMonitor.stop()
                 cameraManager.stop()
             }
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
@@ -512,6 +667,9 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet }
             .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
+            .sheet(isPresented: $showLotBudgetSheet) {
+                lotBudgetConfigSheet
+            }
                 }
             }
             .onChange(of: showLabelScannerTab) { _, isLabelTab in
@@ -718,7 +876,7 @@ struct ScannerHubView: View {
             variant: viewModel.detectedVariant,
             storageLocation: resolvedLocation,
             quantity: 1,
-            purchasePriceUnit: 0,
+            purchasePriceUnit: viewModel.defaultBurstPurchasePrice,
             targetSalePriceUnit: targetPrice,
             marketQuoteUnit: card.estimatedEUR
         )
@@ -726,6 +884,24 @@ struct ScannerHubView: View {
         modelContext.insert(item)
         try? modelContext.save()
         SpotlightIndexer.index(item: item)
+        viewModel.recordSetForAutoLock(setId: card.setId ?? "", setName: card.setName)
+        if viewModel.isLotBudgetMode {
+            viewModel.lotScannedItemIds.append(item.id)
+        }
+        if viewModel.autoCapturePhotoAndLabel {
+            let autoCode = "PV-\(item.id.uuidString.prefix(6).uppercased())"
+            CardLabelLinkStore.shared.link(code: autoCode, to: item)
+            if let cg = viewModel.lastFrameCGImage {
+                let uiImg = UIImage(cgImage: cg)
+                Task {
+                    if let saved = await VaultPhotoGalleryStore.shared.addPhoto(uiImg, linkedItem: item, note: "Auto-Scan \(autoCode)") {
+                        item.localImageFilename = saved.filename
+                        item.updatedAt = Date()
+                        try? modelContext.save()
+                    }
+                }
+            }
+        }
         viewModel.burstSessionCount += 1
         viewModel.burstSessionValueEUR += card.estimatedEUR
         if card.estimatedEUR >= 50 {
@@ -739,6 +915,67 @@ struct ScannerHubView: View {
             try? modelContext.save()
         }
         viewModel.dismissSuggestion()
+    }
+
+    private var lotBudgetConfigSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Mode Lot à prix global (PRU au prorata)") {
+                    TextField("Coût total payé pour le lot (€)", text: $lotBudgetInput)
+                        .keyboardType(.decimalPad)
+                    if viewModel.isLotBudgetMode {
+                        Text("Lot actif : \(String(format: "%.2f €", viewModel.lotBudgetTotalEUR)) • \(viewModel.lotScannedItemIds.count) carte(s) scannée(s)")
+                            .font(.caption)
+                            .foregroundStyle(PVTheme.positive)
+                    }
+                }
+
+                Section {
+                    Button {
+                        let parsed = Double(lotBudgetInput.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        if parsed > 0 {
+                            viewModel.lotBudgetTotalEUR = parsed
+                            viewModel.isLotBudgetMode = true
+                            viewModel.lotScannedItemIds = []
+                            showToast("Mode Lot \(String(format: "%.0f €", parsed)) activé")
+                            showLotBudgetSheet = false
+                        }
+                    } label: {
+                        Label("Démarrer la pile de scan Lot", systemImage: "play.fill")
+                    }
+
+                    if viewModel.isLotBudgetMode && !viewModel.lotScannedItemIds.isEmpty {
+                        Button {
+                            let scanned = allItems.filter { viewModel.lotScannedItemIds.contains($0.id) }
+                            let prus = LotPRUProrataCalculator.allocate(
+                                totalCostEUR: viewModel.lotBudgetTotalEUR,
+                                marketValues: scanned.map { $0.marketQuoteUnit }
+                            )
+                            for (idx, it) in scanned.enumerated() where idx < prus.count {
+                                it.purchasePriceUnit = prus[idx]
+                                it.updatedAt = Date()
+                            }
+                            try? modelContext.save()
+                            viewModel.isLotBudgetMode = false
+                            viewModel.lotScannedItemIds = []
+                            Haptics.notification(.success)
+                            showToast("PRU réparti au prorata sur \(scanned.count) cartes")
+                            showLotBudgetSheet = false
+                        } label: {
+                            Label("Terminer & répartir le PRU sur \(viewModel.lotScannedItemIds.count) cartes", systemImage: "checkmark.seal.fill")
+                                .foregroundStyle(PVTheme.positive)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Lot à prix global")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { showLotBudgetSheet = false }
+                }
+            }
+        }
     }
 
     private var setLockSheet: some View {
