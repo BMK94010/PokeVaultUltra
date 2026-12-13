@@ -11,6 +11,8 @@ struct ItemDetailView: View {
     @State private var showVintedListing = false
     @State private var showVintedBridge = false
     @State private var showPhotoStudio = false
+    @State private var showLabelPhotosSheet = false
+    @StateObject private var labelStore = CardLabelLinkStore.shared
     @State private var showcaseShareURL: URL?
     @State private var gradingCompany: GradingCompany = .psa
     @State private var estimatedGradedPrice: Double = 0
@@ -211,6 +213,27 @@ struct ItemDetailView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(PVTheme.accentPrimary)
 
+                    let linkedLabels = labelStore.links(for: item.id)
+                    Button {
+                        if linkedLabels.isEmpty {
+                            let autoCode = "PV-\(item.id.uuidString.prefix(6).uppercased())"
+                            labelStore.link(code: autoCode, to: item)
+                        }
+                        showLabelPhotosSheet = true
+                        Haptics.selection()
+                    } label: {
+                        Label(
+                            linkedLabels.isEmpty
+                                ? "Créer / Relier une étiquette QR → Photos"
+                                : "Étiquette \(linkedLabels.first?.code ?? "") → Photos & QR",
+                            systemImage: "qrcode.viewfinder"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.indigo)
+
                     Button {
                         exportShowcaseImage()
                     } label: {
@@ -241,6 +264,13 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
         .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
         .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView(preselectedItem: item) }
+        .sheet(isPresented: $showLabelPhotosSheet) {
+            LabelLinkedCardPhotosSheet(
+                item: item,
+                scannedCode: labelStore.links(for: item.id).first?.code ?? "PV-\(item.id.uuidString.prefix(6).uppercased())",
+                onRelinkOtherCard: {}
+            )
+        }
         .sheet(item: Binding(
             get: { showcaseShareURL.map { ShareableURL(url: $0) } },
             set: { if $0 == nil { showcaseShareURL = nil } }

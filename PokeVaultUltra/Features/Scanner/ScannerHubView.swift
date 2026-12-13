@@ -35,9 +35,23 @@ struct ScannerHubView: View {
     @State private var sessionDuplicatesCount = 0
     @State private var undoMessage: String? = nil
     @State private var undoAction: (() -> Void)? = nil
+    @State private var showLabelScannerTab = false
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+                Picker("Onglet Scanner", selection: $showLabelScannerTab) {
+                    Text("📷 Cartes").tag(false)
+                    Text("🏷️ Scan Étiquette").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(PVTheme.bgPrimary)
+
+                if showLabelScannerTab {
+                    LabelScannerTabView()
+                } else {
             ZStack {
                 Color.black.ignoresSafeArea()
 
@@ -498,6 +512,15 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet }
             .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
+                }
+            }
+            .onChange(of: showLabelScannerTab) { _, isLabelTab in
+                if isLabelTab {
+                    cameraManager.stop()
+                } else {
+                    Task { await cameraManager.start() }
+                }
+            }
         }
     }
 

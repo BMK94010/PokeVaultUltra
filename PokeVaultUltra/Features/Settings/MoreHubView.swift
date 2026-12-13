@@ -25,6 +25,7 @@ struct MoreHubView: View {
     @State private var showDigitalTwin = false
     @State private var showLiveOverlayP2P = false
     @State private var showLivePhotoGallery = false
+    @State private var showLabelScannerSheet = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
@@ -33,6 +34,9 @@ struct MoreHubView: View {
                 Section("Studio Photo & Galerie Dédiée") {
                     Button { showLivePhotoGallery = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: PVTheme.accentPrimary)
+                    }
+                    Button { showLabelScannerSheet = true; Haptics.selection() } label: {
+                        toolRow(title: "Scan Étiquette → Carte & Photos", subtitle: "Scanner un QR / code-barres / texte d'étiquette pour relier à la carte et ses photos", icon: "qrcode.viewfinder", tint: .indigo)
                     }
                 }
 
@@ -156,6 +160,18 @@ struct MoreHubView: View {
             .sheet(isPresented: $showDigitalTwin) { DigitalTwinAndMigrationView() }
             .sheet(isPresented: $showLiveOverlayP2P) { LiveOverlayAndP2PView() }
             .sheet(isPresented: $showLivePhotoGallery) { LiveCardPhotoStudioView() }
+            .sheet(isPresented: $showLabelScannerSheet) {
+                NavigationStack {
+                    LabelScannerTabView()
+                        .navigationTitle("Scan Étiquette")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Fermer") { showLabelScannerSheet = false }
+                            }
+                        }
+                }
+            }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { insurancePDFURL = nil } }

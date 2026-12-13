@@ -230,4 +230,18 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertTrue(msg.contains("Lucas"))
         XCTAssertTrue(msg.contains("MR123456"))
     }
+
+    func testCardLabelLinkNormalizationAndLookup() {
+        XCTAssertEqual(CardLabelLinkStore.normalizeCode("  pv-042 \n"), "PV-042")
+        let id = UUID()
+        XCTAssertEqual(CardLabelLinkStore.extractCardUUID(from: "pokevault://card/\(id.uuidString)"), id)
+
+        let item = StockItem(id: id, name: "Pikachu 30e", setName: "30e Anniversaire")
+        let store = CardLabelLinkStore.shared
+        let testCode = "TEST-PV-\(id.uuidString.prefix(6))"
+        store.link(code: testCode, to: item)
+        XCTAssertEqual(store.findItem(for: testCode.lowercased(), in: [item])?.id, id)
+        store.unlink(code: testCode)
+        XCTAssertNil(store.findLink(for: testCode))
+    }
 }
