@@ -21,6 +21,7 @@ struct OBSLiveOverlayState: Codable, Equatable {
     var boosterStartPriceEUR: Double = 5.50
     var boostersCount: Int = 1
     var hits: [OBSLiveHit] = []
+    var soundEnabled: Bool = true
     var updatedAt: Date = Date()
 
     var totalCostEUR: Double {
@@ -42,6 +43,34 @@ struct OBSLiveOverlayState: Codable, Equatable {
     var roiPercent: Double {
         guard totalCostEUR > 0 else { return 0 }
         return (netProfitEUR / totalCostEUR) * 100.0
+    }
+
+    var progressToBreakEven: Double {
+        guard totalCostEUR > 0 else { return totalQuotesEUR > 0 ? 1.0 : 0.0 }
+        return min(1.0, max(0.0, totalQuotesEUR / totalCostEUR))
+    }
+
+    var topHits: [OBSLiveHit] {
+        Array(hits.sorted { $0.quoteEUR > $1.quoteEUR }.prefix(3))
+    }
+
+    var recapText: String {
+        let sign = netProfitEUR >= 0 ? "+" : ""
+        let verdict = isProfitable ? "RENTABLE" : "PAS RENTABLE"
+        let topStr = topHits.isEmpty
+            ? "Aucun hit majeur"
+            : topHits.map { "• \($0.cardName) : \(String(format: "%.2f €", $0.quoteEUR))" }.joined(separator: "\n")
+        return """
+        RECAP OUVERTURE POKEPOKA — \(boosterTitle) ×\(boostersCount)
+        Coût départ : \(String(format: "%.2f €", totalCostEUR))
+        Total cotes : \(String(format: "%.2f €", totalQuotesEUR))
+        Bilan : \(sign)\(String(format: "%.2f €", netProfitEUR)) (\(String(format: "%.0f%%", roiPercent))) — \(verdict)
+
+        Top Hits :
+        \(topStr)
+
+        pokepoka.com · FR · KR · Scellés
+        """
     }
 }
 
@@ -65,6 +94,10 @@ final class OBSLocalHTTPServer: ObservableObject {
         "http://\(localIPAddress):\(port)/overlay"
     }
 
+    var tiktokOverlayURLString: String {
+        "http://\(localIPAddress):\(port)/tiktok"
+    }
+
     var jsonURLString: String {
         "http://\(localIPAddress):\(port)/api/state.json"
     }
@@ -77,8 +110,6 @@ final class OBSLocalHTTPServer: ObservableObject {
     }
 
     private func syncPayload() {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
         let payload: [String: Any] = [
             "boosterTitle": state.boosterTitle,
             "boosterStartPriceEUR": state.boosterStartPriceEUR,
@@ -87,11 +118,21 @@ final class OBSLocalHTTPServer: ObservableObject {
             "totalQuotesEUR": state.totalQuotesEUR,
             "netProfitEUR": state.netProfitEUR,
             "roiPercent": state.roiPercent,
+            "progressToBreakEven": state.progressToBreakEven,
             "isProfitable": state.isProfitable,
+            "soundEnabled": state.soundEnabled,
             "hitsCount": state.hits.count,
+            "latestHitId": state.hits.first?.id.uuidString ?? "",
             "lastHitName": state.hits.first?.cardName ?? "",
             "lastHitQuoteEUR": state.hits.first?.quoteEUR ?? 0.0,
-            "hits": state.hits.prefix(5).map { [
+            "topHits": state.topHits.map { [
+                "id": $0.id.uuidString,
+                "name": $0.cardName,
+                "set": $0.setName,
+                "quoteEUR": $0.quoteEUR
+            ] },
+            "hits": state.hits.prefix(8).map { [
+                "id": $0.id.uuidString,
                 "name": $0.cardName,
                 "set": $0.setName,
                 "quoteEUR": $0.quoteEUR
@@ -161,8 +202,14 @@ final class OBSLocalHTTPServer: ObservableObject {
                     contentType: "application/json; charset=utf-8",
                     body: self.latestJSONPayload
                 )
+            } else if path.hasPrefix("/tiktok") {
+                let html = Self.verticalOBSOverlayHTML(tiktokMode: true)
+                responseData = Self.httpResponse(
+                    contentType: "text/html; charset=utf-8",
+                    body: Data(html.utf8)
+                )
             } else {
-                let html = Self.verticalOBSOverlayHTML()
+                let html = Self.verticalOBSOverlayHTML(tiktokMode: false)
                 responseData = Self.httpResponse(
                     contentType: "text/html; charset=utf-8",
                     body: Data(html.utf8)
@@ -192,8 +239,10 @@ final class OBSLocalHTTPServer: ObservableObject {
     }
 
     /// Compact Top-Right 9:16 Transparent HTML Overlay for OBS Studio Browser Source (1080x1920)
-    nonisolated static func verticalOBSOverlayHTML() -> String {
-        """
+    /// Includes Profitability Gauge, Right-side Card Quotes, Top 3 Hits, GROS HIT (>20€), MAXI HIT (>50€) & WebAudio Gling/Jackpot sounds!
+    nonisolated static func verticalOBSOverlayHTML(tiktokMode: Bool = false) -> String {
+        let modeFlag = tiktokMode ? "true" : "false"
+        return """
         <!DOCTYPE html>
         <html lang="fr">
         <head>
@@ -208,87 +257,281 @@ final class OBSLocalHTTPServer: ObservableObject {
             overflow: hidden;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
           }
-          .hud {
+          .right-stack {
             position: fixed;
-            top: 42px;
-            right: 34px;
-            width: 340px;
-            background: rgba(10, 12, 18, 0.78);
-            backdrop-filter: blur(12px);
+            top: 44px;
+            right: 32px;
+            width: 356px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+          }
+          .hud {
+            background: rgba(11, 15, 25, 0.84);
+            backdrop-filter: blur(14px);
             border: 1.5px solid rgba(255,255,255,0.16);
-            border-radius: 18px;
-            padding: 14px 16px;
+            border-radius: 20px;
+            padding: 16px 18px;
             color: #F4F5F7;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+            box-shadow: 0 14px 36px rgba(0,0,0,0.5);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+          }
+          .hud.rentable {
+            border-color: rgba(52, 211, 153, 0.85);
+            box-shadow: 0 14px 36px rgba(16, 185, 129, 0.28);
           }
           .brand {
-            font-size: 13px; font-weight: 700; letter-spacing: 1px;
-            color: #8A8F9E; text-transform: uppercase;
+            font-size: 13px; font-weight: 800; letter-spacing: 0.8px;
+            color: #9CA3B8; text-transform: uppercase;
             display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
           }
           .pill {
-            font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+            font-size: 12px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
           }
-          .pill.ok { background: rgba(52, 211, 153, 0.22); color: #34D399; }
-          .pill.ko { background: rgba(248, 113, 113, 0.22); color: #F87171; }
+          .pill.ok { background: rgba(52, 211, 153, 0.24); color: #34D399; }
+          .pill.ko { background: rgba(248, 113, 113, 0.24); color: #F87171; }
           .row {
             display: flex; justify-content: space-between; align-items: baseline;
-            font-size: 17px; margin: 4px 0;
+            font-size: 18px; margin: 4px 0;
           }
-          .label { color: #A0A6B8; font-size: 14px; }
+          .label { color: #A0A6B8; font-size: 14px; font-weight: 600; }
           .val { font-weight: 800; font-variant-numeric: tabular-nums; }
+          .gauge-wrap {
+            margin: 10px 0 6px;
+          }
+          .gauge-head {
+            display: flex; justify-content: space-between; font-size: 12px;
+            color: #94A3B8; font-weight: 700; margin-bottom: 5px;
+          }
+          .gauge-track {
+            width: 100%; height: 12px; border-radius: 999px;
+            background: rgba(255,255,255,0.12); overflow: hidden;
+          }
+          .gauge-fill {
+            height: 100%; width: 0%; border-radius: 999px;
+            background: linear-gradient(90deg, #E11D48, #F59E0B);
+            transition: width 0.35s cubic-bezier(.22,1,.36,1), background 0.3s ease;
+          }
+          .gauge-fill.ok {
+            background: linear-gradient(90deg, #10B981, #34D399, #FACC15);
+          }
           .net {
             margin-top: 8px; padding-top: 8px;
             border-top: 1px solid rgba(255,255,255,0.12);
             display: flex; justify-content: space-between; align-items: baseline;
           }
-          .net .val { font-size: 22px; }
+          .net .val { font-size: 24px; }
           .pos { color: #34D399; }
           .neg { color: #F87171; }
-          .last-hit {
-            margin-top: 8px; font-size: 13px; color: #C5CAE0;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          .card-list {
+            display: flex; flex-direction: column; gap: 7px;
+          }
+          .card-pill {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(11, 15, 25, 0.80);
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 14px;
+            padding: 9px 13px;
+            color: #F8FAFC;
+            font-size: 15px; font-weight: 700;
+            animation: slideIn 0.28s ease-out;
+          }
+          .card-pill.gros {
+            border-color: rgba(250, 204, 21, 0.75);
+            background: rgba(45, 32, 8, 0.88);
+          }
+          .card-pill.maxi {
+            border-color: #FACC15;
+            background: linear-gradient(135deg, rgba(225,29,72,0.92), rgba(245,158,11,0.92));
+            box-shadow: 0 0 24px rgba(250,204,21,0.55);
+          }
+          .card-name {
+            max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          }
+          .card-price {
+            font-weight: 900; color: #FACC15; font-variant-numeric: tabular-nums;
+          }
+          .card-pill.maxi .card-price { color: #FFFFFF; }
+          .alert-banner {
+            position: fixed;
+            top: 420px; left: 50%;
+            transform: translateX(-50%) scale(0.85);
+            opacity: 0; pointer-events: none;
+            padding: 22px 34px; border-radius: 26px;
+            text-align: center; color: #FFFFFF;
+            transition: all 0.3s cubic-bezier(.22,1,.36,1);
+            z-index: 999;
+          }
+          .alert-banner.show {
+            opacity: 1; transform: translateX(-50%) scale(1);
+          }
+          .alert-banner.gros {
+            background: linear-gradient(135deg, #D97706, #FACC15);
+            color: #0B0F19;
+            box-shadow: 0 0 50px rgba(250,204,21,0.65);
+          }
+          .alert-banner.maxi {
+            background: linear-gradient(135deg, #E11D48, #F59E0B, #FACC15);
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 0 70px rgba(250,204,21,0.9);
+          }
+          .alert-tag { font-size: 20px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+          .alert-card { font-size: 38px; font-weight: 900; margin-top: 6px; }
+          .alert-val { font-size: 46px; font-weight: 900; margin-top: 4px; }
+          @keyframes slideIn {
+            from { opacity: 0; transform: translateX(24px); }
+            to { opacity: 1; transform: translateX(0); }
           }
         </style>
         </head>
         <body>
-          <div class="hud">
-            <div class="brand">
-              <span id="title">BOOSTER</span>
-              <span id="badge" class="pill ko">EN COURS</span>
+          <div class="right-stack">
+            <div id="hud" class="hud">
+              <div class="brand">
+                <span id="title">BOOSTER</span>
+                <span id="badge" class="pill ko">EN COURS</span>
+              </div>
+              <div class="row"><span class="label">Prix booster</span><span id="cost" class="val">0,00 €</span></div>
+              <div class="row"><span class="label">Cotes tirées</span><span id="quotes" class="val">0,00 €</span></div>
+              <div class="gauge-wrap">
+                <div class="gauge-head">
+                  <span>JAUGE RENTABILITÉ</span>
+                  <span id="gaugePct">0%</span>
+                </div>
+                <div class="gauge-track"><div id="gaugeFill" class="gauge-fill"></div></div>
+              </div>
+              <div class="net">
+                <span class="label">Bilan</span>
+                <span id="net" class="val neg">0,00 €</span>
+              </div>
             </div>
-            <div class="row"><span class="label">Prix départ</span><span id="cost" class="val">0,00 €</span></div>
-            <div class="row"><span class="label">Cotes hits</span><span id="quotes" class="val">0,00 €</span></div>
-            <div class="net">
-              <span class="label">Bilan</span>
-              <span id="net" class="val neg">0,00 €</span>
-            </div>
-            <div id="lastHit" class="last-hit">En attente d'un hit…</div>
+            <div id="cardList" class="card-list"></div>
           </div>
+
+          <div id="alertBanner" class="alert-banner">
+            <div id="alertTag" class="alert-tag">GROS HIT</div>
+            <div id="alertCard" class="alert-card">Dracaufeu</div>
+            <div id="alertVal" class="alert-val">+50,00 €</div>
+          </div>
+
           <script>
+            const TIKTOK_MODE = \(modeFlag);
+            let lastSeenHitId = null;
+            let initialized = false;
+            let alertTimer = null;
+
             function fmt(v) { return (Number(v) || 0).toFixed(2).replace('.', ',') + ' €'; }
+
+            // Petit son "gling" cristallin à chaque carte (< 50€)
+            function playGling() {
+              try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc2.type = 'triangle';
+                osc.frequency.setValueAtTime(1318.5, now);      // E6
+                osc.frequency.exponentialRampToValueAtTime(1975.5, now + 0.08); // B6
+                osc2.frequency.setValueAtTime(2637.0, now);     // E7 sparkle
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+                osc.connect(gain); osc2.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc2.start(now);
+                osc.stop(now + 0.45); osc2.stop(now + 0.45);
+              } catch (e) {}
+            }
+
+            // Son MAXI HIT (> 50€) différent : arpège Jackpot brillant + sub impact
+            function playMaxiHit50() {
+              try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]; // C5->G6 fanfare
+                notes.forEach((freq, i) => {
+                  const osc = ctx.createOscillator();
+                  const gain = ctx.createGain();
+                  osc.type = i >= 3 ? 'triangle' : 'sawtooth';
+                  const t = now + i * 0.075;
+                  osc.frequency.setValueAtTime(freq, t);
+                  gain.gain.setValueAtTime(0.001, t);
+                  gain.gain.exponentialRampToValueAtTime(0.20, t + 0.02);
+                  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+                  osc.connect(gain); gain.connect(ctx.destination);
+                  osc.start(t); osc.stop(t + 0.6);
+                });
+              } catch (e) {}
+            }
+
+            function triggerHitBanner(name, quote) {
+              const el = document.getElementById('alertBanner');
+              const isMaxi = quote >= 50;
+              document.getElementById('alertTag').textContent = isMaxi ? 'MAXI HIT +50 €' : 'GROS HIT +20 €';
+              document.getElementById('alertCard').textContent = name || 'Carte';
+              document.getElementById('alertVal').textContent = '+' + fmt(quote);
+              el.className = 'alert-banner show ' + (isMaxi ? 'maxi' : 'gros');
+              clearTimeout(alertTimer);
+              alertTimer = setTimeout(() => { el.className = 'alert-banner'; }, isMaxi ? 4500 : 3200);
+            }
+
             async function poll() {
               try {
                 const res = await fetch('/api/state.json', { cache: 'no-store' });
                 const s = await res.json();
-                document.getElementById('title').textContent = (s.boosterTitle || 'BOOSTER') + (s.boostersCount > 1 ? ' ×' + s.boostersCount : '');
+                const boostersLabel = s.boostersCount > 1 ? (' #' + s.boostersCount) : '';
+                document.getElementById('title').textContent = (s.boosterTitle || 'BOOSTER') + boostersLabel;
                 document.getElementById('cost').textContent = fmt(s.totalCostEUR);
                 document.getElementById('quotes').textContent = fmt(s.totalQuotesEUR);
-                const netEl = document.getElementById('net');
-                const badgeEl = document.getElementById('badge');
+
                 const net = Number(s.netProfitEUR) || 0;
+                const isOk = net >= 0;
+                const pct = Math.min(100, Math.max(0, Math.round((Number(s.progressToBreakEven) || 0) * 100)));
+
+                document.getElementById('hud').className = 'hud' + (isOk ? ' rentable' : '');
+                document.getElementById('gaugePct').textContent = pct + '%';
+                const fill = document.getElementById('gaugeFill');
+                fill.style.width = pct + '%';
+                fill.className = 'gauge-fill' + (isOk ? ' ok' : '');
+
+                const netEl = document.getElementById('net');
                 netEl.textContent = (net >= 0 ? '+' : '') + fmt(net);
-                netEl.className = 'val ' + (net >= 0 ? 'pos' : 'neg');
-                badgeEl.textContent = net >= 0 ? 'RENTABLE' : 'EN COURS';
-                badgeEl.className = 'pill ' + (net >= 0 ? 'ok' : 'ko');
-                document.getElementById('lastHit').textContent = s.lastHitName
-                  ? ('Dernier hit : ' + s.lastHitName + ' (' + fmt(s.lastHitQuoteEUR) + ')')
-                  : 'Hits : ' + (s.hitsCount || 0);
+                netEl.className = 'val ' + (isOk ? 'pos' : 'neg');
+
+                const badgeEl = document.getElementById('badge');
+                badgeEl.textContent = isOk ? 'RENTABLE' : 'EN COURS';
+                badgeEl.className = 'pill ' + (isOk ? 'ok' : 'ko');
+
+                // Cotes à droite : toutes les cartes tirées en mode TikTok, ou Top 3 Hits en mode Live
+                const items = TIKTOK_MODE ? (s.hits || []).slice(0, 6) : (s.topHits || []).slice(0, 3);
+                const listEl = document.getElementById('cardList');
+                listEl.innerHTML = items.map((h, idx) => {
+                  const q = Number(h.quoteEUR) || 0;
+                  const cls = q >= 50 ? 'maxi' : (q >= 20 ? 'gros' : '');
+                  const prefix = TIKTOK_MODE ? '' : ('#' + (idx + 1) + ' ');
+                  return '<div class="card-pill ' + cls + '"><span class="card-name">' + prefix + (h.name || 'Carte') + '</span><span class="card-price">+' + fmt(q) + '</span></div>';
+                }).join('');
+
+                // Détection d'une nouvelle carte → son "gling" ou MAXI HIT > 50€ !
+                if (s.latestHitId && s.latestHitId !== lastSeenHitId) {
+                  if (initialized) {
+                    const q = Number(s.lastHitQuoteEUR) || 0;
+                    if (s.soundEnabled !== false) {
+                      if (q >= 50) { playMaxiHit50(); } else { playGling(); }
+                    }
+                    if (q >= 20) {
+                      triggerHitBanner(s.lastHitName, q);
+                    }
+                  }
+                  lastSeenHitId = s.latestHitId;
+                }
+                initialized = true;
               } catch (e) {}
             }
             poll();
-            setInterval(poll, 400);
+            setInterval(poll, 350);
           </script>
         </body>
         </html>
@@ -485,17 +728,36 @@ enum VideoHUDBurnInExporter {
         }
 
         addText(header, yFromTop: 12, fontSize: 15, bold: true, color: UIColor(white: 0.72, alpha: 1))
-        addText(line1, yFromTop: 38, fontSize: 16, bold: false, color: .white)
+        addText(line1, yFromTop: 36, fontSize: 16, bold: false, color: .white)
+
+        // Profitability gauge bar inside burned-in MP4 HUD
+        let gaugeTrack = CALayer()
+        let trackW = hudW - 28 * scale
+        let trackH: CGFloat = 8 * scale
+        gaugeTrack.frame = CGRect(x: 14 * scale, y: hudH - 64 * scale - trackH, width: trackW, height: trackH)
+        gaugeTrack.backgroundColor = UIColor(white: 1.0, alpha: 0.16).cgColor
+        gaugeTrack.cornerRadius = trackH / 2
+        box.addSublayer(gaugeTrack)
+
+        let gaugeFill = CALayer()
+        let fillW = max(trackH, trackW * CGFloat(state.progressToBreakEven))
+        gaugeFill.frame = CGRect(x: 0, y: 0, width: fillW, height: trackH)
+        gaugeFill.backgroundColor = (state.isProfitable
+            ? UIColor(red: 0.20, green: 0.83, blue: 0.60, alpha: 1)
+            : UIColor(red: 0.96, green: 0.62, blue: 0.04, alpha: 1)).cgColor
+        gaugeFill.cornerRadius = trackH / 2
+        gaugeTrack.addSublayer(gaugeFill)
+
         addText(
             line2,
-            yFromTop: 68,
-            fontSize: 21,
+            yFromTop: 76,
+            fontSize: 20,
             bold: true,
             color: state.isProfitable
                 ? UIColor(red: 0.20, green: 0.83, blue: 0.60, alpha: 1)
                 : UIColor(red: 0.97, green: 0.44, blue: 0.44, alpha: 1)
         )
-        addText(line3, yFromTop: 108, fontSize: 14, bold: false, color: UIColor(white: 0.80, alpha: 1))
+        addText(line3, yFromTop: 112, fontSize: 13.5, bold: false, color: UIColor(white: 0.80, alpha: 1))
 
         return box
     }

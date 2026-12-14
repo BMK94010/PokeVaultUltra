@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import AVFoundation
+import AudioToolbox
 import CoreImage
 import UIKit
 
@@ -236,6 +237,7 @@ struct LiveVideoRecorderAndOBSView: View {
     @State private var boosterPriceText: String = "5.50"
     @State private var boostersCount: Int = 1
     @State private var hits: [OBSLiveHit] = []
+    @State private var soundEnabled: Bool = true
     @State private var detectedCardIdsInBooster: Set<String> = []
     @State private var isExportingBurnIn = false
     @State private var exportedMP4URL: URL? = nil
@@ -253,6 +255,7 @@ struct LiveVideoRecorderAndOBSView: View {
             boosterStartPriceEUR: max(0, price),
             boostersCount: boostersCount,
             hits: hits,
+            soundEnabled: soundEnabled,
             updatedAt: Date()
         )
     }
@@ -371,6 +374,7 @@ struct LiveVideoRecorderAndOBSView: View {
             .onChange(of: boosterTitle) { _, _ in obsServer.updateState(currentState) }
             .onChange(of: boostersCount) { _, _ in obsServer.updateState(currentState) }
             .onChange(of: hits) { _, _ in obsServer.updateState(currentState) }
+            .onChange(of: soundEnabled) { _, _ in obsServer.updateState(currentState) }
             .sheet(isPresented: $showOBSConfigSheet) {
                 obsBridgeSetupSheet
             }
@@ -423,6 +427,18 @@ struct LiveVideoRecorderAndOBSView: View {
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
             }
+
+            // Jauge de rentabilité en direct (0% → 100% vert néon)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.16))
+                    Capsule()
+                        .fill(st.isProfitable ? PVTheme.positive : Color.orange)
+                        .frame(width: max(6, geo.size.width * st.progressToBreakEven))
+                }
+            }
+            .frame(height: 5)
+            .padding(.vertical, 2)
 
             Divider().background(.white.opacity(0.2))
 
@@ -635,12 +651,25 @@ struct LiveVideoRecorderAndOBSView: View {
             hits.insert(hit, at: 0)
         }
         obsServer.updateState(currentState)
-        if quote >= 20 {
+        if soundEnabled {
+            if quote >= 50 {
+                // Son MAXI HIT (> 50 €) distinct
+                AudioServicesPlaySystemSound(1025)
+            } else {
+                // Petit son "gling" cristallin pour chaque carte
+                AudioServicesPlaySystemSound(1057)
+            }
+        }
+        if quote >= 50 {
             Haptics.hitJackpot()
+            showToast("MAXI HIT +50€ : \(name) (+\(String(format: "%.2f €", quote)))")
+        } else if quote >= 20 {
+            Haptics.hitJackpot()
+            showToast("GROS HIT : \(name) (+\(String(format: "%.2f €", quote)))")
         } else {
             Haptics.notification(.success)
+            showToast("Cote auto : \(name) (+\(String(format: "%.2f €", quote)))")
         }
-        showToast("Cote auto : \(name) (+\(String(format: "%.2f €", quote)))")
     }
 
     @MainActor
@@ -682,13 +711,32 @@ struct LiveVideoRecorderAndOBSView: View {
 
                     if obsServer.isRunning {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("URL Source Navigateur OBS (1080×1920) :")
+                            Text("URL Live OBS (1080×1920) :")
                                 .font(.caption)
                                 .foregroundStyle(PVTheme.textSecondary)
                             Text(obsServer.overlayURLString)
                                 .font(.footnote.monospaced().bold())
                                 .foregroundStyle(PVTheme.positive)
                                 .textSelection(.enabled)
+
+                            Text("URL Vidéo TikTok 1 Booster (jauge + gling + Maxi Hit >50€) :")
+                                .font(.caption)
+                                .foregroundStyle(PVTheme.textSecondary)
+                                .padding(.top, 4)
+                            Text(obsServer.tiktokOverlayURLString)
+                                .font(.footnote.monospaced().bold())
+                                .foregroundStyle(.yellow)
+                                .textSelection(.enabled)
+                        }
+
+                        Toggle("Sons « gling » & Maxi Hit >50€", isOn: $soundEnabled)
+
+                        Button {
+                            UIPasteboard.general.string = currentState.recapText
+                            Haptics.notification(.success)
+                            showToast("Récap fin de live copié !")
+                        } label: {
+                            Label("Copier le Récap Fin de Live (TikTok/IG)", systemImage: "list.bullet.clipboard.fill")
                         }
 
                         Button {
