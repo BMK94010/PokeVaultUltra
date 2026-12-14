@@ -26,6 +26,7 @@ struct MoreHubView: View {
     @State private var showLiveOverlayP2P = false
     @State private var showLivePhotoGallery = false
     @State private var showLabelScannerSheet = false
+    @State private var showLiveVideoOBSRecorder = false
     @State private var insurancePDFURL: URL?
 
     var body: some View {
@@ -37,6 +38,9 @@ struct MoreHubView: View {
                     }
                     Button { showLabelScannerSheet = true; Haptics.selection() } label: {
                         toolRow(title: "Scan Étiquette → Carte & Photos", subtitle: "Scanner un QR / code-barres / texte d'étiquette pour relier à la carte et ses photos", icon: "qrcode.viewfinder", tint: .indigo)
+                    }
+                    Button { showLiveVideoOBSRecorder = true; Haptics.selection() } label: {
+                        toolRow(title: "Vidéo 9:16 Cotes Auto & Pont OBS PC", subtitle: "Enregistrement vertical avec HUD cotes/rentabilité haut-droit + serveur OBS Wi-Fi", icon: "video.badge.waveform.fill", tint: .red)
                     }
                 }
 
@@ -171,6 +175,9 @@ struct MoreHubView: View {
                             }
                         }
                 }
+            }
+            .fullScreenCover(isPresented: $showLiveVideoOBSRecorder) {
+                LiveVideoRecorderAndOBSView()
             }
             .sheet(item: Binding(
                 get: { insurancePDFURL.map { ShareableURL(url: $0) } },

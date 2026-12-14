@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "6.4.0"
-    CURRENT_PROJECT_VERSION: "22"
+    MARKETING_VERSION: "6.5.0"
+    CURRENT_PROJECT_VERSION: "23"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -43,6 +43,8 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSCameraUsageDescription: "PokéVault Ultra utilise la caméra pour scanner vos cartes Pokémon, codes-barres scellés, QR codes d'étiquettes et bordereaux de colis."
+        NSMicrophoneUsageDescription: "PokéVault Ultra utilise le microphone pour enregistrer vos vidéos d'ouverture de boosters 9:16 avec le filtre cotes & rentabilité."
+        NSLocalNetworkUsageDescription: "PokéVault Ultra utilise votre réseau Wi-Fi local pour diffuser l'overlay de cotes en temps réel vers OBS Studio sur votre PC."
         NSPhotoLibraryUsageDescription: "PokéVault Ultra accède à vos photos pour importer des cartes, justificatifs d'achat et exporter des photos studio Vinted."
         NSPhotoLibraryAddUsageDescription: "PokéVault Ultra enregistre vos photos recadrées dans l'album PokéVault Vinted."
         NSFaceIDUsageDescription: "PokéVault Ultra utilise Face ID pour protéger l'accès à votre coffre et vos données financières."

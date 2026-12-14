@@ -278,4 +278,20 @@ final class PokeVaultUltraTests: XCTestCase {
             now: now
         ))
     }
+
+    func testOBSLiveOverlayProfitabilityAndHTML() {
+        var state = OBSLiveOverlayState(boosterTitle: "30e Anniv", boosterStartPriceEUR: 6.0, boostersCount: 2, hits: [])
+        XCTAssertEqual(state.totalCostEUR, 12.0, accuracy: 0.01)
+        XCTAssertFalse(state.isProfitable)
+
+        state.hits.append(OBSLiveHit(id: UUID(), cardName: "Dracaufeu", setName: "30th", quoteEUR: 25.0, timestamp: Date()))
+        XCTAssertEqual(state.totalQuotesEUR, 25.0, accuracy: 0.01)
+        XCTAssertEqual(state.netProfitEUR, 13.0, accuracy: 0.01)
+        XCTAssertTrue(state.isProfitable)
+
+        let html = OBSLocalHTTPServer.verticalOBSOverlayHTML()
+        XCTAssertTrue(html.contains("1080px"))
+        XCTAssertTrue(html.contains("1920px"))
+        XCTAssertTrue(html.contains("/api/state.json"))
+    }
 }
