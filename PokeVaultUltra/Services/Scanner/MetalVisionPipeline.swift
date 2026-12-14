@@ -88,7 +88,8 @@ final class MetalVisionPipeline: @unchecked Sendable {
         CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, dev, nil, &cache)
         self.textureCache = cache
 
-        if let library = dev.makeDefaultLibrary() {
+        let library = dev.makeDefaultLibrary() ?? (try? dev.makeLibrary(source: Self.runtimeMetalSource, options: nil))
+        if let library {
             if let qFn = library.makeFunction(name: "quality_gate_kernel") {
                 self.qualityGatePipeline = try? dev.makeComputePipelineState(function: qFn)
             } else {
@@ -104,6 +105,36 @@ final class MetalVisionPipeline: @unchecked Sendable {
             self.glareSuppressionPipeline = nil
         }
     }
+
+    private static let runtimeMetalSource = """
+    #include <metal_stdlib>
+    using namespace metal;
+    struct QualityStats { atomic_uint laplacianSum; atomic_uint glarePixels; atomic_uint totalPixels; };
+    kernel void quality_gate_kernel(texture2d<half, access::read> inTexture [[texture(0)]], device QualityStats &stats [[buffer(0)]], uint2 gid [[thread_position_in_grid]]) {
+        uint width = inTexture.get_width(); uint height = inTexture.get_height();
+        uint x = gid.x * 2 + 1; uint y = gid.y * 2 + 1;
+        if (x + 1 >= width || y + 1 >= height) { return; }
+        half4 c = inTexture.read(uint2(x, y)); half4 u = inTexture.read(uint2(x, y - 1));
+        half4 d = inTexture.read(uint2(x, y + 1)); half4 l = inTexture.read(uint2(x - 1, y)); half4 r = inTexture.read(uint2(x + 1, y));
+        half3 k = half3(0.299h, 0.587h, 0.114h);
+        float lap = fabs(float(dot(u.rgb, k) + dot(d.rgb, k) + dot(l.rgb, k) + dot(r.rgb, k) - 4.0h * dot(c.rgb, k)));
+        atomic_fetch_add_explicit(&stats.laplacianSum, uint(clamp(lap * 1000.0f, 0.0f, 65535.0f)), memory_order_relaxed);
+        atomic_fetch_add_explicit(&stats.totalPixels, 1u, memory_order_relaxed);
+        half lumC = dot(c.rgb, k); half maxC = max(c.r, max(c.g, c.b)); half minC = min(c.r, min(c.g, c.b));
+        half sat = (maxC > 0.001h) ? ((maxC - minC) / maxC) : 0.0h;
+        if (lumC > 0.94h && sat < 0.14h) { atomic_fetch_add_explicit(&stats.glarePixels, 1u, memory_order_relaxed); }
+    }
+    kernel void glare_suppression_kernel(texture2d<half, access::read> inTexture [[texture(0)]], texture2d<half, access::write> outTexture [[texture(1)]], uint2 gid [[thread_position_in_grid]]) {
+        if (gid.x >= outTexture.get_width() || gid.y >= outTexture.get_height()) { return; }
+        half4 c = inTexture.read(gid); half lum = dot(c.rgb, half3(0.299h, 0.587h, 0.114h));
+        half maxC = max(c.r, max(c.g, c.b)); half minC = min(c.r, min(c.g, c.b));
+        half sat = (maxC > 0.001h) ? ((maxC - minC) / maxC) : 0.0h;
+        half3 rgb = c.rgb;
+        if (lum > 0.88h && sat < 0.18h) { rgb *= ((0.82h + (lum - 0.88h) * 0.35h) / max(lum, 0.001h)); }
+        else { rgb = clamp((rgb - 0.5h) * 1.12h + 0.5h, 0.0h, 1.0h); }
+        outTexture.write(half4(rgb, c.a), gid);
+    }
+    """
 
     /// Evaluates sharpness and specular glare directly on GPU with Zero-Copy CVMetalTextureCache binding.
     func evaluateQuality(pixelBuffer: CVPixelBuffer) -> GPUFrameQuality {

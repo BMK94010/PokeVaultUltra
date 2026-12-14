@@ -27,6 +27,7 @@ targets:
         excludes:
           - "Extensions/PokeVaultWidgets/**"
           - "Extensions/PokeVaultShareExtension/**"
+          - "Services/Scanner/ScannerShaders.metal"
     info:
       path: PokeVaultUltra/Resources/Info.plist
       properties:
