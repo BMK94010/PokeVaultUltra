@@ -123,7 +123,7 @@ struct SocialStudioHubView: View {
                 schedulePostSheet
             }
             .sheet(item: $shareURL) { item in
-                ShareSheet(items: [item.url])
+                ShareSheet(activityItems: [item.url])
             }
             .onChange(of: pickedPhotoItem) { _, newItem in
                 guard let newItem else { return }

@@ -81,7 +81,7 @@ final class SocialVideoCloudStore: ObservableObject {
     @Published var isUploadingVideoId: UUID? = nil
     @Published var uploadStatusMessage: String? = nil
 
-    static var videosDirectory: URL {
+    nonisolated static var videosDirectory: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let dir = docs.appendingPathComponent("PokeVaultVideos", isDirectory: true)
@@ -146,7 +146,7 @@ final class SocialVideoCloudStore: ObservableObject {
             totalCostEUR: cost,
             totalQuotesEUR: quotes,
             netProfitEUR: net,
-            topHitName: state?.lastHitName ?? ""
+            topHitName: state?.hits.first?.cardName ?? ""
         )
 
         let item = SavedSocialVideo(
