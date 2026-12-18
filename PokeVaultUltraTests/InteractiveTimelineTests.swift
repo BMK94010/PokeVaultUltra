@@ -177,7 +177,7 @@ final class InteractiveTimelineTests: XCTestCase {
     }
 
     func testDevinChannelSessionRoutingAndSHA256CacheKey() {
-        XCTAssertEqual(DevinCardChannel.allCases.count, 2)
+        XCTAssertEqual(DevinCardChannel.allCases.count, 4)
         for ch in DevinCardChannel.allCases {
             XCTAssertFalse(ch.defaultSessionID.isEmpty)
             XCTAssertTrue(ch.sessionWebURL.contains("app.devin.ai/sessions/"))

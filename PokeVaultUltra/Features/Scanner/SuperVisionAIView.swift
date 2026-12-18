@@ -22,7 +22,7 @@ struct SuperVisionAIView: View {
                     // Devin Multi-Session Card Expert (FR / KR / JP / Scellé · Credit-Optimized)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            PVProSectionHeader("Devin Expert Cartes (FR & KR)", subtitle: "Mode Fast · Cache SHA-256 (0 crédit si doublon)")
+                            PVProSectionHeader("Devin Expert (Cartes & Scellé FR / KR)", subtitle: "4 sessions Fast séparées · Cache SHA-256 (0 crédit si doublon)")
                             Spacer()
                             PVProPill(text: devin.hasSavedDevinKey ? "Devin actif ✓" : "Clé Devin", tint: devin.hasSavedDevinKey ? PVTheme.positive : PVTheme.accentGold)
                         }

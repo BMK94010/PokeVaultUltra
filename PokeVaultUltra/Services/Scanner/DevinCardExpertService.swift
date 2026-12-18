@@ -5,8 +5,10 @@ import UIKit
 // MARK: - Devin Multi-Session Card Expert Client (FR / KR / JP / Scellé · Credit-Optimized · v7.4)
 
 enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
-    case fr = "Français (FR)"
-    case kr = "Coréen (KR)"
+    case fr = "Cartes FR"
+    case kr = "Cartes KR"
+    case sealedFR = "Scellé FR"
+    case sealedKR = "Scellé KR"
 
     var id: String { rawValue }
 
@@ -14,6 +16,8 @@ enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .fr: return "flag.fill"
         case .kr: return "globe.asia.australia.fill"
+        case .sealedFR: return "shippingbox.fill"
+        case .sealedKR: return "cube.box.fill"
         }
     }
 
@@ -21,6 +25,8 @@ enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .fr: return "ddb0e7cacbfd4582bcbc975be52809d4"
         case .kr: return "8c7c6477489242baab7109bf3d9b6612"
+        case .sealedFR: return "37f4a10cf9324c96b8e3fa9261401215"
+        case .sealedKR: return "625ec7864a63472d98b4be900de3a74f"
         }
     }
 
