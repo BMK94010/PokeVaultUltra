@@ -24,10 +24,10 @@ struct SocialStudioHubView: View {
     @State private var showProCameraSheet = false
     @State private var proSettings = ProCameraSettings.load()
 
-    // AI Auto-Edit State
+    // AI Auto-Edit State (Default: ASMR / Sans Voix — keeps booster sound + visual Hook/Outro!)
     @State private var selectedVideoForEdit: SavedSocialVideo? = nil
-    @State private var autoCutSilences = true
-    @State private var autoSubtitlesFR = true
+    @State private var autoCutSilences = false
+    @State private var autoSubtitlesFR = false
     @State private var addHookAndOutro = true
     @State private var hookText = "Ce booster à 5,50 € est-il rentable ?"
     @State private var outroText = "pokepoka.com · Abonne-toi !"
@@ -321,12 +321,12 @@ struct SocialStudioHubView: View {
 
                 Divider()
 
-                // AI Auto-Edit Toggles
-                Toggle("Auto-Cut des silences (rythme TikTok / Shorts)", isOn: $autoCutSilences)
+                // AI Auto-Edit Toggles (ASMR / Sans Voix ready by default!)
+                Toggle("Hook visuel d'accroche + Outro PokéPoka (sans voix)", isOn: $addHookAndOutro)
                     .font(.subheadline)
-                Toggle("Sous-titres FR dynamiques (on-device 0 €)", isOn: $autoSubtitlesFR)
+                Toggle("Couper les temps morts longs (optionnel si tu parles)", isOn: $autoCutSilences)
                     .font(.subheadline)
-                Toggle("Hook d'accroche + Outro PokéPoka", isOn: $addHookAndOutro)
+                Toggle("Sous-titres vocaux FR (uniquement si tu parles)", isOn: $autoSubtitlesFR)
                     .font(.subheadline)
 
                 if addHookAndOutro {

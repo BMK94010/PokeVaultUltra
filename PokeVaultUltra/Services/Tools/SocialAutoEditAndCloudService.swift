@@ -386,10 +386,10 @@ enum ViralSocialCopyGenerator {
 // MARK: - On-Device AI Auto Video Editor (0€ AVFoundation Auto-Cut Silences + Speech Subtitles + Hook/Outro)
 
 struct AutoEditOptions {
-    var autoCutSilences: Bool = true
-    var autoSubtitlesFR: Bool = true
+    var autoCutSilences: Bool = false
+    var autoSubtitlesFR: Bool = false
     var addHookAndOutro: Bool = true
-    var hookText: String = "Ce booster est-il rentable ?"
+    var hookText: String = "Ce booster à 5,50 € est-il rentable ?"
     var outroSummary: String = "pokepoka.com · Abonne-toi !"
 }
 
