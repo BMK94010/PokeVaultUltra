@@ -24,6 +24,7 @@ struct SocialStudioHubView: View {
     @State private var showInteractiveEditor = false
     @State private var editorVideoURL: URL? = nil
     @State private var showLiveBuyerCart = false
+    @State private var showSocialAPIHub = false
     @State private var showProCameraSheet = false
     @State private var proSettings = ProCameraSettings.load()
 
@@ -89,6 +90,13 @@ struct SocialStudioHubView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
+                        showSocialAPIHub = true
+                        Haptics.selection()
+                    } label: {
+                        Image(systemName: "chart.bar.xaxis")
+                            .font(.subheadline.bold())
+                    }
+                    Button {
                         showLiveBuyerCart = true
                         Haptics.selection()
                     } label: {
@@ -143,6 +151,9 @@ struct SocialStudioHubView: View {
             }
             .sheet(isPresented: $showLiveBuyerCart) {
                 LiveBuyerCartView()
+            }
+            .sheet(isPresented: $showSocialAPIHub) {
+                SocialAPIConnectionsAndAnalyticsView()
             }
             .onChange(of: pickedPhotoItem) { _, newItem in
                 guard let newItem else { return }

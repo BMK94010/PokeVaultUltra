@@ -135,4 +135,26 @@ final class InteractiveTimelineTests: XCTestCase {
         let cartFree = LiveBuyerCart(buyerHandle: "@vip", items: [LiveBuyerCartItem(cardTitle: "SAR", priceEUR: 120.0)])
         XCTAssertEqual(cartFree.shippingEUR, 0.0, accuracy: 0.001)
     }
+
+    func testOAuthPKCEAndSocialEngagementMetrics() {
+        let verifier = OAuthPKCEHelper.generateCodeVerifier()
+        let challenge = OAuthPKCEHelper.codeChallenge(for: verifier)
+        XCTAssertGreaterThanOrEqual(verifier.count, 43)
+        XCTAssertFalse(verifier.contains("+"))
+        XCTAssertFalse(verifier.contains("/"))
+        XCTAssertFalse(verifier.contains("="))
+        XCTAssertFalse(challenge.contains("="))
+
+        let metric = SocialRemoteVideoMetric(
+            id: "vid1",
+            platform: .youtubeShorts,
+            title: "Booster ASMR #Shorts",
+            publishedAt: Date(),
+            views: 2000,
+            likes: 180,
+            comments: 15,
+            shares: 5
+        )
+        XCTAssertEqual(metric.engagementRatePercent, 10.0, accuracy: 0.01)
+    }
 }

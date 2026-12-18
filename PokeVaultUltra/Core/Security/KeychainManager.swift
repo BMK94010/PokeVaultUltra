@@ -7,6 +7,11 @@ enum KeychainKey: String, Sendable {
     case pokepokaEmail = "com.pokevault.pokepokaEmail"
     case vintedSessionState = "com.pokevault.vintedSession"
     case aiVisionAPIKey = "com.pokevault.aiVisionAPIKey"
+    case youtubeClientID = "com.pokevault.youtube.clientID"
+    case youtubeOAuthTokens = "com.pokevault.youtube.oauthTokens"
+    case tiktokClientKey = "com.pokevault.tiktok.clientKey"
+    case tiktokClientSecret = "com.pokevault.tiktok.clientSecret"
+    case tiktokOAuthTokens = "com.pokevault.tiktok.oauthTokens"
 }
 
 actor KeychainManager {
