@@ -86,7 +86,14 @@ final class OBSLocalHTTPServer: ObservableObject {
     @Published var state: OBSLiveOverlayState = OBSLiveOverlayState()
     @Published var lastError: String? = nil
 
+    // Cloud 4G/5G Relay (0€, zero-config HTTPS via ntfy.sh SSE — works without Wi-Fi or local IP!)
+    @Published var isCloudRelayEnabled: Bool = true
+    @Published var cloudChannel: String = "pokepoka-live-94010-bmk"
+    @Published var lastCloudSyncAt: Date? = nil
+    @Published var cloudRelayError: String? = nil
+
     private var listener: NWListener?
+    private var cloudPushTask: Task<Void, Never>?
     private let queue = DispatchQueue(label: "com.pokevault.obs.httpserver")
     private nonisolated(unsafe) var latestJSONPayload: Data = Data("{}".utf8)
 
@@ -102,11 +109,57 @@ final class OBSLocalHTTPServer: ObservableObject {
         "http://\(localIPAddress):\(port)/api/state.json"
     }
 
+    var cloudEndpointURLString: String {
+        let safe = cloudChannel
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "-")
+        return "https://ntfy.sh/\(safe.isEmpty ? "pokepoka-live-94010-bmk" : safe)"
+    }
+
     func updateState(_ newState: OBSLiveOverlayState) {
         var copy = newState
         copy.updatedAt = Date()
         state = copy
         syncPayload()
+        if isCloudRelayEnabled {
+            scheduleCloudPush()
+        }
+    }
+
+    func pushToCloudNow() {
+        syncPayload()
+        scheduleCloudPush(immediate: true)
+    }
+
+    private func scheduleCloudPush(immediate: Bool = false) {
+        cloudPushTask?.cancel()
+        let payloadData = latestJSONPayload
+        let urlStr = cloudEndpointURLString
+        cloudPushTask = Task { [weak self] in
+            if !immediate {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+            }
+            guard !Task.isCancelled, let url = URL(string: urlStr) else { return }
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            req.setValue("yes", forHTTPHeaderField: "Cache")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = payloadData
+            req.timeoutInterval = 8
+            do {
+                let (_, resp) = try await URLSession.shared.data(for: req)
+                if let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) {
+                    self?.lastCloudSyncAt = Date()
+                    self?.cloudRelayError = nil
+                } else {
+                    self?.cloudRelayError = "Relais Cloud occupé"
+                }
+            } catch {
+                if !Task.isCancelled {
+                    self?.cloudRelayError = error.localizedDescription
+                }
+            }
+        }
     }
 
     private func syncPayload() {

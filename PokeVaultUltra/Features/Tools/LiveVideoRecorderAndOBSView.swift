@@ -298,12 +298,13 @@ struct LiveVideoRecorderAndOBSView: View {
                                 Button {
                                     showOBSConfigSheet = true
                                 } label: {
-                                    Label(obsServer.isRunning ? "OBS ON" : "OBS", systemImage: "dot.radiowaves.left.and.right")
+                                    let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
+                                    Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
                                         .font(.caption2.bold())
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(obsServer.isRunning ? PVTheme.positive : Color.black.opacity(0.65), in: Capsule())
+                                        .background(obsActive ? PVTheme.positive : Color.black.opacity(0.65), in: Capsule())
                                 }
                             }
 
@@ -696,7 +697,32 @@ struct LiveVideoRecorderAndOBSView: View {
     private var obsBridgeSetupSheet: some View {
         NavigationStack {
             Form {
-                Section("Serveur Wi-Fi OBS Studio (0 €, temps réel)") {
+                Section("Relais Cloud 4G/5G (0 €, sans Wi-Fi ni IP)") {
+                    Toggle("Activer la synchro Cloud 4G/5G vers OBS", isOn: $obsServer.isCloudRelayEnabled)
+                    TextField("Canal privé OBS", text: $obsServer.cloudChannel)
+                        .font(.footnote.monospaced())
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    Button {
+                        obsServer.pushToCloudNow()
+                        Haptics.notification(.success)
+                        showToast("Synchro Cloud OBS envoyée !")
+                    } label: {
+                        Label("Tester la synchro Cloud vers OBS PC", systemImage: "icloud.and.arrow.up.fill")
+                    }
+
+                    if let synced = obsServer.lastCloudSyncAt {
+                        Text("Dernière synchro OBS : \(synced.formatted(date: .omitted, time: .standard))")
+                            .font(.caption2)
+                            .foregroundStyle(PVTheme.positive)
+                    }
+                    if let cerr = obsServer.cloudRelayError {
+                        Text(cerr).font(.caption2).foregroundStyle(.red)
+                    }
+                }
+
+                Section("Serveur Wi-Fi OBS Studio (optionnel, port 8787)") {
                     Toggle("Activer le serveur OBS (port 8787)", isOn: Binding(
                         get: { obsServer.isRunning },
                         set: { on in
