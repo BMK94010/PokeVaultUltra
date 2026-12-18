@@ -143,7 +143,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
 
     static let callbackScheme = "pokevault"
     static let defaultYouTubeClientID = "1004935933514-u2ct3d6jg3gfeusqm0irquv54ps59eb2.apps.googleusercontent.com"
-    static let tiktokRedirectURI = "pokevault://oauth/tiktok"
+    static let tiktokRedirectURI = "https://bmk94010.github.io/PokeVaultUltra/tiktok-callback.html"
 
     nonisolated static func youtubeCallbackScheme(for clientID: String) -> String {
         let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)

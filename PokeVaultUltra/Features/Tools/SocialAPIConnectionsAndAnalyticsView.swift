@@ -419,7 +419,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                     Spacer()
                     PVProPill(text: api.isTikTokConnected ? "Connecté ✓" : "Déconnecté", tint: api.isTikTokConnected ? PVTheme.positive : PVTheme.textSecondary)
                 }
-                Text("1. Crée une app gratuite sur developers.tiktok.com → ajoute Login Kit, Display API & Content Posting API.\n2. Ajoute l'URI de redirection : pokevault://oauth/tiktok")
+                Text("1. Crée une Sandbox gratuite sur developers.tiktok.com → ajoute Login Kit, Display API & Content Posting API.\n2. Mets l'URI de redirection HTTPS : https://bmk94010.github.io/PokeVaultUltra/tiktok-callback.html")
                     .font(.caption2)
                     .foregroundStyle(PVTheme.textSecondary)
 
