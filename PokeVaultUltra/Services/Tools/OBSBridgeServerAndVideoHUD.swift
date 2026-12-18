@@ -95,7 +95,55 @@ final class OBSLocalHTTPServer: ObservableObject {
     private var listener: NWListener?
     private var cloudPushTask: Task<Void, Never>?
     private let queue = DispatchQueue(label: "com.pokevault.obs.httpserver")
+    private let mjpegLock = NSLock()
+    private nonisolated(unsafe) var mjpegClients: [ObjectIdentifier: NWConnection] = [:]
+    private nonisolated(unsafe) var mjpegBusyClients: Set<ObjectIdentifier> = []
     private nonisolated(unsafe) var latestJSONPayload: Data = Data("{}".utf8)
+
+    nonisolated var hasActiveVideoClients: Bool {
+        mjpegLock.lock()
+        let active = !mjpegClients.isEmpty
+        mjpegLock.unlock()
+        return active
+    }
+
+    var cameraStreamURLString: String {
+        "http://\(localIPAddress):\(port)/camera"
+    }
+
+    /// Broadcasts a live 9:16 JPEG camera frame (~25 FPS) directly to OBS Studio MJPEG clients.
+    nonisolated func pushLiveCameraJPEG(_ jpegData: Data) {
+        mjpegLock.lock()
+        let snapshot = mjpegClients
+        mjpegLock.unlock()
+        guard !snapshot.isEmpty else { return }
+
+        let header = "--pokevaultframe\r\nContent-Type: image/jpeg\r\nContent-Length: \(jpegData.count)\r\n\r\n"
+        var chunk = Data(header.utf8)
+        chunk.append(jpegData)
+        chunk.append(Data("\r\n".utf8))
+
+        for (id, conn) in snapshot {
+            mjpegLock.lock()
+            let busy = mjpegBusyClients.contains(id)
+            if !busy { mjpegBusyClients.insert(id) }
+            mjpegLock.unlock()
+            if busy { continue }
+
+            conn.send(content: chunk, completion: .contentProcessed { [weak self] err in
+                guard let self else { return }
+                self.mjpegLock.lock()
+                self.mjpegBusyClients.remove(id)
+                if err != nil {
+                    self.mjpegClients.removeValue(forKey: id)
+                }
+                self.mjpegLock.unlock()
+                if err != nil {
+                    conn.cancel()
+                }
+            })
+        }
+    }
 
     var overlayURLString: String {
         "http://\(localIPAddress):\(port)/overlay"
@@ -235,6 +283,14 @@ final class OBSLocalHTTPServer: ObservableObject {
     func stop() {
         listener?.cancel()
         listener = nil
+        mjpegLock.lock()
+        let clients = mjpegClients.values
+        mjpegClients.removeAll()
+        mjpegBusyClients.removeAll()
+        mjpegLock.unlock()
+        for conn in clients {
+            conn.cancel()
+        }
         isRunning = false
     }
 
@@ -250,7 +306,36 @@ final class OBSLocalHTTPServer: ObservableObject {
             let path = firstLine.components(separatedBy: " ").dropFirst().first ?? "/overlay"
 
             let responseData: Data
-            if path.hasPrefix("/api/state") {
+            if path.hasPrefix("/stream.mjpg") {
+                let header = [
+                    "HTTP/1.1 200 OK",
+                    "Content-Type: multipart/x-mixed-replace; boundary=pokevaultframe",
+                    "Cache-Control: no-cache, no-store, must-revalidate",
+                    "Pragma: no-cache",
+                    "Access-Control-Allow-Origin: *",
+                    "Connection: keep-alive",
+                    "",
+                    ""
+                ].joined(separator: "\r\n")
+                let clientId = ObjectIdentifier(connection)
+                connection.send(content: Data(header.utf8), completion: .contentProcessed { [weak self] err in
+                    guard let self else { return }
+                    if err != nil {
+                        connection.cancel()
+                        return
+                    }
+                    self.mjpegLock.lock()
+                    self.mjpegClients[clientId] = connection
+                    self.mjpegLock.unlock()
+                })
+                return
+            } else if path.hasPrefix("/camera") {
+                let html = Self.liveCameraOBSHTML()
+                responseData = Self.httpResponse(
+                    contentType: "text/html; charset=utf-8",
+                    body: Data(html.utf8)
+                )
+            } else if path.hasPrefix("/api/state") {
                 responseData = Self.httpResponse(
                     contentType: "application/json; charset=utf-8",
                     body: self.latestJSONPayload
@@ -289,6 +374,34 @@ final class OBSLocalHTTPServer: ObservableObject {
         var data = Data(headers.utf8)
         data.append(body)
         return data
+    }
+
+    /// Full-bleed 9:16 Live Camera HTML wrapper for OBS Browser Source (auto-reconnects if iPhone is replugged)
+    nonisolated static func liveCameraOBSHTML() -> String {
+        """
+        <!DOCTYPE html>
+        <html lang="fr">
+        <head>
+        <meta charset="utf-8" />
+        <title>PokéVault Live Camera 9:16</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          html, body { width: 1080px; height: 1920px; background: #070B14; overflow: hidden; }
+          img { width: 1080px; height: 1920px; object-fit: cover; display: block; }
+        </style>
+        </head>
+        <body>
+          <img id="cam" src="/stream.mjpg" alt="PokéVault Camera" />
+          <script>
+            const img = document.getElementById('cam');
+            function reconnect() {
+              img.src = '/stream.mjpg?t=' + Date.now();
+            }
+            img.onerror = () => setTimeout(reconnect, 1000);
+          </script>
+        </body>
+        </html>
+        """
     }
 
     /// Compact Top-Right 9:16 Transparent HTML Overlay for OBS Studio Browser Source (1080x1920)

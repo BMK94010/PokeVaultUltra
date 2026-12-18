@@ -26,7 +26,9 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
     private var isConfigured = false
     private var recordingTimer: Timer?
     private var lastFrameAnalysisDate: Date = .distantPast
+    private var lastStreamFrameDate: Date = .distantPast
     private var isAnalyzingFrame = false
+    private let srgbColorSpace = CGColorSpaceCreateDeviceRGB()
 
     /// Called on MainActor when a CGImage frame is ready for live OCR/card matching
     var onSampleFrameForAutoQuote: ((CGImage) -> Void)?
@@ -179,10 +181,30 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        guard isAutoScanEnabled, !isAnalyzingFrame else { return }
-        let now = Date()
-        guard now.timeIntervalSince(lastFrameAnalysisDate) >= 0.95 else { return }
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let now = Date()
+
+        // 1. Live 9:16 HD MJPEG Camera Stream directly to OBS Studio (~25 FPS over USB or Wi-Fi)
+        if OBSLocalHTTPServer.shared.hasActiveVideoClients,
+           now.timeIntervalSince(lastStreamFrameDate) >= 0.04 {
+            lastStreamFrameDate = now
+            let oriented = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
+            let scale = min(1.0, 720.0 / max(1.0, oriented.extent.width))
+            let resized = scale < 0.99
+                ? oriented.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+                : oriented
+            if let jpeg = ciContext.jpegRepresentation(
+                of: resized,
+                colorSpace: srgbColorSpace,
+                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.62]
+            ) {
+                OBSLocalHTTPServer.shared.pushLiveCameraJPEG(jpeg)
+            }
+        }
+
+        // 2. Live Auto Card Quote Recognition (~1 FPS, zero conflict with streaming!)
+        guard isAutoScanEnabled, !isAnalyzingFrame else { return }
+        guard now.timeIntervalSince(lastFrameAnalysisDate) >= 0.95 else { return }
 
         lastFrameAnalysisDate = now
         isAnalyzingFrame = true
@@ -358,6 +380,9 @@ struct LiveVideoRecorderAndOBSView: View {
             }
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
+                if !obsServer.isRunning {
+                    obsServer.start(port: 8787)
+                }
                 obsServer.updateState(currentState)
                 camera.onSampleFrameForAutoQuote = { cgImage in
                     Task { await analyzeLiveFrameForCardQuote(cgImage) }
