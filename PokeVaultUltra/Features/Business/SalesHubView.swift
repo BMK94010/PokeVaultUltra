@@ -82,7 +82,7 @@ struct SalesHubView: View {
                 }
                 .transition(.opacity)
             }
-            .background(PVTheme.bgPrimary)
+            .background(PVProAmbientBackdrop(accent: PVTheme.accentGold))
             .navigationTitle("Ventes & Business")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {

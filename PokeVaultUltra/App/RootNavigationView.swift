@@ -8,6 +8,7 @@ struct RootNavigationView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var allItems: [StockItem]
     @Query private var allParcels: [Parcel]
+    @Namespace private var dockNamespace
 
     private var overdueParcelsCount: Int {
         let cutoff = Date().addingTimeInterval(-86400)
@@ -42,7 +43,7 @@ struct RootNavigationView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    customBottomTabBar
+                    floatingProDockBar
                 }
             }
         }
@@ -76,49 +77,82 @@ struct RootNavigationView: View {
         _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
     }
 
+    // MARK: - v7.0 Floating Apple-Pro Glass Dock Bar
+
     @ViewBuilder
-    private var customBottomTabBar: some View {
-        HStack(spacing: 0) {
+    private var floatingProDockBar: some View {
+        HStack(spacing: 2) {
             ForEach(MainTab.allCases) { tab in
                 let isSelected = container.selectedTab == tab
                 Button {
                     if container.selectedTab != tab {
-                        container.selectedTab = tab
+                        withAnimation(PVTheme.snappySpring) {
+                            container.selectedTab = tab
+                        }
                         Haptics.selection()
                     }
                 } label: {
                     VStack(spacing: 3) {
                         ZStack(alignment: .topTrailing) {
                             Image(systemName: tab.icon)
-                                .font(.system(size: 19, weight: isSelected ? .bold : .medium))
-                                .scaleEffect(isSelected ? 1.06 : 1.0)
+                                .font(.system(size: 18, weight: isSelected ? .bold : .medium))
+                                .symbolRenderingMode(.hierarchical)
+                                .scaleEffect(isSelected ? 1.08 : 1.0)
                             if tab == .sales && overdueParcelsCount > 0 {
                                 Text("\(min(overdueParcelsCount, 99))")
-                                    .font(.system(size: 9, weight: .black))
+                                    .font(.system(size: 8.5, weight: .black))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 1)
-                                    .background(Color.red, in: Capsule())
+                                    .background(PVTheme.accentCrimson, in: Capsule())
                                     .offset(x: 9, y: -5)
                             }
                         }
                         Text(tab.title)
-                            .font(.system(size: 10, weight: isSelected ? .bold : .medium))
+                            .font(.system(size: 9.5, weight: isSelected ? .bold : .medium))
                             .lineLimit(1)
                     }
-                    .foregroundStyle(isSelected ? PVTheme.accentPrimary : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.white : PVTheme.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
+                    .background {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [PVTheme.accentPrimary, PVTheme.accentViolet.opacity(0.9)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .matchedGeometryEffect(id: "pv_dock_active", in: dockNamespace)
+                                .shadow(color: PVTheme.accentPrimary.opacity(0.42), radius: 10, y: 4)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 4)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .top) {
-            Divider().opacity(0.35)
-        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(PVTheme.bgSurface.opacity(0.76), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.05)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: .black.opacity(0.42), radius: 20, y: 8)
+        .padding(.horizontal, 10)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
     }
 
     @ViewBuilder

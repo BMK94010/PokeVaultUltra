@@ -109,7 +109,7 @@ struct QGDashboardView: View {
                 _ = await container.pricingService.refreshAllQuotes(items: items, context: modelContext)
                 Haptics.notification(.success)
             }
-            .background(PVTheme.bgPrimary)
+            .background(PVProAmbientBackdrop(accent: PVTheme.accentPrimary))
             .navigationTitle("QG PokéVault")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {

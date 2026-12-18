@@ -387,7 +387,7 @@ struct StocksContainerView: View {
                     }
                 }
             }
-            .background(PVTheme.bgPrimary)
+            .background(PVProAmbientBackdrop(accent: PVTheme.positive))
             .navigationTitle("Stocks")
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
             .toolbar {

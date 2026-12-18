@@ -2,67 +2,92 @@ import SwiftUI
 import UIKit
 
 enum PVTheme {
-    // Sleek, sober OLED Apple-Pro palette (pure obsidian + subtle hairline surfaces)
+    // v7.0 Quiet Luxury OLED FinTech & Creator Studio Palette
     static let bgPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x06070A) : UIColor(hex: 0xF5F6F8)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x05070B) : UIColor(hex: 0xF4F6FA)
     })
 
     static let bgSurface = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x101217) : UIColor(hex: 0xFFFFFF)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x0E121B) : UIColor(hex: 0xFFFFFF)
     })
 
     static let bgElevated = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x181B22) : UIColor(hex: 0xECEEF2)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x161C29) : UIColor(hex: 0xEBF0F7)
+    })
+
+    static let bgInteractive = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x1E2638) : UIColor(hex: 0xE0E7F3)
     })
 
     static let borderSubtle = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x222631) : UIColor(hex: 0xE2E5EC)
+        tc.userInterfaceStyle == .dark
+            ? UIColor(white: 1.0, alpha: 0.075)
+            : UIColor(hex: 0xDDE3EE)
     })
 
     static let borderHighlight = Color(UIColor { tc in
         tc.userInterfaceStyle == .dark
-            ? UIColor(white: 1.0, alpha: 0.08)
-            : UIColor(white: 0.0, alpha: 0.05)
+            ? UIColor(white: 1.0, alpha: 0.16)
+            : UIColor(white: 0.0, alpha: 0.07)
     })
 
     static let textPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF4F5F7) : UIColor(hex: 0x0E1015)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF7F9FC) : UIColor(hex: 0x0B0E14)
     })
 
     static let textSecondary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8A8F9E) : UIColor(hex: 0x626775)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8F99AD) : UIColor(hex: 0x5B6476)
     })
 
+    static let textTertiary = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x616B80) : UIColor(hex: 0x8892A4)
+    })
+
+    // Signature Accents
     static let accentPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x5E8BFF) : UIColor(hex: 0x2563EB)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x4F8CFF) : UIColor(hex: 0x2563EB)
     })
 
     static let accentViolet = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8E7CFF) : UIColor(hex: 0x6D28D9)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x9B87FF) : UIColor(hex: 0x6D28D9)
+    })
+
+    static let accentCrimson = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF43F5E) : UIColor(hex: 0xE11D48)
+    })
+
+    static let accentGold = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF5B73B) : UIColor(hex: 0xD97706)
     })
 
     static let positive = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x34D399) : UIColor(hex: 0x15803D)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x22D37A) : UIColor(hex: 0x15803D)
     })
 
     static let negative = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF87171) : UIColor(hex: 0xDC2626)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xFB5A73) : UIColor(hex: 0xDC2626)
     })
 
     static let warning = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0xD97706)
+        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF59E0B) : UIColor(hex: 0xD97706)
     })
 
     static let holoGradient = LinearGradient(
-        colors: [accentPrimary, accentPrimary.opacity(0.82)],
+        colors: [accentPrimary, accentViolet],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let crimsonGoldGradient = LinearGradient(
+        colors: [Color(red: 0.86, green: 0.14, blue: 0.24), Color(red: 0.96, green: 0.62, blue: 0.12)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
 
     static let heroGlowGradient = LinearGradient(
         colors: [
-            Color.white.opacity(0.045),
-            accentPrimary.opacity(0.05),
+            accentPrimary.opacity(0.14),
+            accentViolet.opacity(0.08),
             Color.clear
         ],
         startPoint: .topLeading,
@@ -70,17 +95,18 @@ enum PVTheme {
     )
 
     // Radii & Spacing
-    static let cornerSmall: CGFloat = 10
-    static let cornerMedium: CGFloat = 16
-    static let cornerLarge: CGFloat = 22
+    static let cornerSmall: CGFloat = 12
+    static let cornerMedium: CGFloat = 18
+    static let cornerLarge: CGFloat = 24
     static let spacingXS: CGFloat = 6
     static let spacingSM: CGFloat = 10
     static let spacingMD: CGFloat = 16
     static let spacingLG: CGFloat = 24
     static let cardAspectRatio: CGFloat = 63.0 / 88.0
 
-    // Motion
-    static let snappySpring: Animation = .snappy(duration: 0.24, extraBounce: 0.04)
+    // Motion (120 Hz calibrated)
+    static let snappySpring: Animation = .spring(response: 0.30, dampingFraction: 0.82)
+    static let bouncySpring: Animation = .spring(response: 0.38, dampingFraction: 0.68)
 }
 
 private extension UIColor {
@@ -99,31 +125,46 @@ struct PVCardSurfaceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(PVTheme.bgSurface)
+            .background(
+                ZStack {
+                    PVTheme.bgSurface
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.03), Color.clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+            )
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: [PVTheme.borderHighlight, PVTheme.borderSubtle],
-                            startPoint: .top,
-                            endPoint: .bottom
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         ),
                         lineWidth: 1
                     )
             )
-            .shadow(color: .black.opacity(0.08), radius: 10, x: 0, y: 4)
+            .shadow(color: .black.opacity(0.22), radius: 14, x: 0, y: 6)
     }
 }
 
 struct PVHeroSurfaceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .padding(18)
+            .padding(20)
             .background(
                 ZStack {
                     PVTheme.bgSurface
                     PVTheme.heroGlowGradient
+                    RadialGradient(
+                        colors: [PVTheme.accentPrimary.opacity(0.14), Color.clear],
+                        center: .topTrailing,
+                        startRadius: 10,
+                        endRadius: 240
+                    )
                 }
             )
             .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerLarge, style: .continuous))
@@ -132,8 +173,8 @@ struct PVHeroSurfaceModifier: ViewModifier {
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                PVTheme.accentPrimary.opacity(0.35),
-                                PVTheme.accentViolet.opacity(0.20),
+                                Color.white.opacity(0.20),
+                                PVTheme.accentPrimary.opacity(0.32),
                                 PVTheme.borderSubtle
                             ],
                             startPoint: .topLeading,
@@ -142,17 +183,17 @@ struct PVHeroSurfaceModifier: ViewModifier {
                         lineWidth: 1
                     )
             )
-            .shadow(color: PVTheme.accentPrimary.opacity(0.10), radius: 18, x: 0, y: 8)
+            .shadow(color: PVTheme.accentPrimary.opacity(0.14), radius: 22, x: 0, y: 10)
     }
 }
 
 struct PVScaleButtonStyle: ButtonStyle {
-    var scale: CGFloat = 0.97
+    var scale: CGFloat = 0.96
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1.0)
-            .opacity(configuration.isPressed ? 0.92 : 1.0)
+            .opacity(configuration.isPressed ? 0.90 : 1.0)
             .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
     }
 }

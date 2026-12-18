@@ -20,6 +20,12 @@ enum Haptics {
         generator.notificationOccurred(type)
     }
 
+    static func light() { impact(.light) }
+    static func medium() { impact(.medium) }
+    static func heavy() { impact(.heavy) }
+    static func success() { notification(.success) }
+    static func error() { notification(.error) }
+
     /// #29 Nuanced Apple Taptic Engine pattern for > 50 € Jackpot hits
     static func hitJackpot() {
         let heavy = UIImpactFeedbackGenerator(style: .heavy)

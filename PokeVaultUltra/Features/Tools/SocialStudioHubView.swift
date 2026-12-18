@@ -21,6 +21,8 @@ struct SocialStudioHubView: View {
 
     @State private var selectedSection: StudioSection = .studio
     @State private var showLiveCamera = false
+    @State private var showInteractiveEditor = false
+    @State private var editorVideoURL: URL? = nil
     @State private var showProCameraSheet = false
     @State private var proSettings = ProCameraSettings.load()
 
@@ -57,13 +59,12 @@ struct SocialStudioHubView: View {
                     // 1. Hero Creator Studio Card
                     heroCreatorCard
 
-                    // 2. Clean Segmented Switcher
-                    Picker("Section", selection: $selectedSection) {
-                        ForEach(StudioSection.allCases) { sec in
-                            Text(sec.rawValue).tag(sec)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    // 2. Clean 120 Hz Pro Segmented Switcher
+                    PVProSegmentedBar(
+                        items: StudioSection.allCases,
+                        selection: $selectedSection,
+                        title: { $0.rawValue }
+                    )
 
                     // 3. Active Section Content
                     switch selectedSection {
@@ -81,7 +82,7 @@ struct SocialStudioHubView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
-            .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .background(PVProAmbientBackdrop(accent: PVTheme.accentViolet))
             .navigationTitle("Réseaux · PokéPoka")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -110,6 +111,9 @@ struct SocialStudioHubView: View {
             }
             .fullScreenCover(isPresented: $showLiveCamera) {
                 LiveVideoRecorderAndOBSView()
+            }
+            .fullScreenCover(isPresented: $showInteractiveEditor) {
+                InteractiveVideoEditorView(initialVideoURL: editorVideoURL)
             }
             .sheet(isPresented: $showProCameraSheet) {
                 ProCameraSettingsSheet(settings: Binding(
@@ -192,15 +196,15 @@ struct SocialStudioHubView: View {
                 )
             }
 
-            // Primary Launch Actions
+            // Primary Launch Actions (v7.0 Filmer + Monter & Jauge +XX €)
             HStack(spacing: 10) {
                 Button {
                     Haptics.impact(.medium)
                     showLiveCamera = true
                 } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Image(systemName: "video.fill")
-                        Text("Caméra 9:16 & OBS Live")
+                        Text("Filmer 9:16")
                             .fontWeight(.bold)
                     }
                     .font(.subheadline)
@@ -209,9 +213,31 @@ struct SocialStudioHubView: View {
                     .padding(.vertical, 12)
                     .background(
                         LinearGradient(colors: [Color(red: 1.0, green: 0.85, blue: 0.15), Color(red: 0.98, green: 0.65, blue: 0.10)], startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 14)
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                     )
                 }
+                .buttonStyle(PVScaleButtonStyle())
+
+                Button {
+                    Haptics.impact(.medium)
+                    editorVideoURL = store.videos.first?.localURL
+                    showInteractiveEditor = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "wand.and.stars")
+                        Text("Monter & Jauge")
+                            .fontWeight(.bold)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        PVTheme.crimsonGoldGradient,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
+                }
+                .buttonStyle(PVScaleButtonStyle())
 
                 Button {
                     Haptics.selection()
@@ -645,6 +671,20 @@ struct SocialStudioHubView: View {
                                 Text("\(vid.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(vid.durationSeconds))s · \(vid.hitsCount) hit(s)")
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
+
+                                Button {
+                                    editorVideoURL = vid.localURL
+                                    showInteractiveEditor = true
+                                    Haptics.selection()
+                                } label: {
+                                    Label("Monter & Jauge +XX €", systemImage: "wand.and.stars")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(PVTheme.crimsonGoldGradient, in: Capsule())
+                                }
+                                .padding(.top, 4)
                             }
                             Spacer()
                             Text(String(format: "%+.2f €", vid.netProfitEUR))
