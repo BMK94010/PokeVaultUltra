@@ -169,35 +169,23 @@ struct ScannerHubView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             Button {
-                                if AIScannerVisionService.hasAPIKey {
-                                    Task {
-                                        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
-                                        await viewModel.runCloudAIVisionBoost(matcher: matcher)
-                                        if let err = viewModel.aiStatusError {
-                                            showToast(err)
-                                        }
-                                    }
-                                } else {
-                                    showAISetupSheet = true
-                                }
+                                showSuperAI = true
+                                Haptics.selection()
                             } label: {
                                 HStack(spacing: 4) {
-                                    if viewModel.isRunningAIVision {
+                                    if DevinCardExpertService.shared.isRunning {
                                         ProgressView().tint(.white).scaleEffect(0.7)
                                     } else {
                                         Image(systemName: "sparkles")
                                     }
-                                    Text(AIScannerVisionService.hasAPIKey ? "Boost IA" : "IA Vision")
+                                    Text("Devin IA")
                                 }
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(AIScannerVisionService.hasAPIKey ? Color.purple : Color.purple.opacity(0.65))
+                                .background(DevinCardExpertService.shared.hasSavedDevinKey ? PVTheme.accentViolet : PVTheme.accentViolet.opacity(0.75))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
-                            }
-                            .contextMenu {
-                                Button("Configurer clé IA (Gemini / OpenAI)") { showAISetupSheet = true }
                             }
 
                             Button { showManualSearch = true } label: {
