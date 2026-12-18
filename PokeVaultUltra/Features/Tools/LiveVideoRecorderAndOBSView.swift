@@ -5,6 +5,137 @@ import AudioToolbox
 import CoreImage
 import UIKit
 
+// MARK: - Pro Camera Settings for TikTok 9:16, Live OBS USB & Photo Vinted HD
+
+enum ProCameraPreset: String, CaseIterable, Identifiable, Codable {
+    case tiktok1Booster = "TikTok 1 Booster"
+    case liveOBSUSB = "Live OBS USB"
+    case photoVintedHD = "Photo Vinted HD"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .tiktok1Booster: return "music.note.tv.fill"
+        case .liveOBSUSB: return "dot.radiowaves.left.and.right"
+        case .photoVintedHD: return "camera.aperture"
+        }
+    }
+}
+
+enum ProWhiteBalancePreset: String, CaseIterable, Identifiable, Codable {
+    case auto = "Auto"
+    case studio5500K = "Studio 5500K"
+    case coolLED6500K = "LED 6500K"
+    case warm4000K = "Chaude 4000K"
+
+    var id: String { rawValue }
+
+    var kelvin: Float? {
+        switch self {
+        case .auto: return nil
+        case .studio5500K: return 5500
+        case .coolLED6500K: return 6500
+        case .warm4000K: return 4000
+        }
+    }
+}
+
+enum ProColorLook: String, CaseIterable, Identifiable, Codable {
+    case natural = "Naturel"
+    case studioPokePoka = "Studio PokéPoka"
+    case holoPop = "Holo Pop"
+
+    var id: String { rawValue }
+}
+
+enum ProStabilizationMode: String, CaseIterable, Identifiable, Codable {
+    case off = "Off"
+    case standard = "Standard"
+    case cinematic = "Cinématique"
+
+    var id: String { rawValue }
+
+    var avMode: AVCaptureVideoStabilizationMode {
+        switch self {
+        case .off: return .off
+        case .standard: return .standard
+        case .cinematic: return .cinematic
+        }
+    }
+}
+
+struct ProCameraSettings: Codable, Equatable {
+    var preset: ProCameraPreset = .tiktok1Booster
+    var lockAFAE: Bool = false
+    var exposureEV: Float = 0.0
+    var whiteBalance: ProWhiteBalancePreset = .auto
+    var zoomFactor: Double = 1.0
+    var torchLevel: Float = 0.0
+    var targetFPS: Int = 60
+    var stabilization: ProStabilizationMode = .cinematic
+    var colorLook: ProColorLook = .studioPokePoka
+    var showGrid3x3: Bool = false
+    var showTikTokSafeZone: Bool = true
+    var obsStream1080p: Bool = false
+    var obsJPEGQuality: Double = 0.70
+
+    private static let storageKey = "pv.proCameraSettings.v1"
+
+    static func load() -> ProCameraSettings {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+              let decoded = try? JSONDecoder().decode(ProCameraSettings.self, from: data) else {
+            return ProCameraSettings()
+        }
+        return decoded
+    }
+
+    func save() {
+        if let data = try? JSONEncoder().encode(self) {
+            UserDefaults.standard.set(data, forKey: Self.storageKey)
+        }
+    }
+
+    mutating func applyPreset(_ p: ProCameraPreset) {
+        preset = p
+        switch p {
+        case .tiktok1Booster:
+            targetFPS = 60
+            stabilization = .cinematic
+            colorLook = .studioPokePoka
+            whiteBalance = .auto
+            exposureEV = -0.1
+            lockAFAE = false
+            showTikTokSafeZone = true
+            showGrid3x3 = false
+            obsStream1080p = false
+            obsJPEGQuality = 0.72
+        case .liveOBSUSB:
+            targetFPS = 30
+            stabilization = .standard
+            colorLook = .studioPokePoka
+            whiteBalance = .studio5500K
+            exposureEV = -0.2
+            lockAFAE = true
+            showTikTokSafeZone = false
+            showGrid3x3 = false
+            obsStream1080p = true
+            obsJPEGQuality = 0.75
+        case .photoVintedHD:
+            targetFPS = 30
+            stabilization = .off
+            colorLook = .natural
+            whiteBalance = .studio5500K
+            exposureEV = 0.0
+            lockAFAE = false
+            showTikTokSafeZone = false
+            showGrid3x3 = true
+            obsStream1080p = true
+            obsJPEGQuality = 0.85
+        }
+    }
+}
+
 // MARK: - Live 9:16 Booster Video Recorder + Auto Card Quote Recognition Controller
 
 final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFileOutputRecordingDelegate, AVCaptureVideoDataOutputSampleBufferDelegate {
@@ -15,6 +146,7 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
     @Published var recordingSeconds: Int = 0
     @Published var lastRecordedURL: URL? = nil
     @Published var statusText: String = "Prêt · Montre une carte pour mettre à jour la cote auto"
+    @Published var proSettings: ProCameraSettings = ProCameraSettings.load()
 
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "com.pokevault.livevideo.session")
@@ -86,6 +218,7 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
             if !self.session.isRunning {
                 self.session.startRunning()
             }
+            self.applyProSettingsInternal(self.proSettings)
             DispatchQueue.main.async {
                 self.isRunning = self.session.isRunning
             }
@@ -106,6 +239,78 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
                 self.isRecording = false
                 self.recordingTimer?.invalidate()
             }
+        }
+    }
+
+    func updateProSettings(_ newSettings: ProCameraSettings) {
+        proSettings = newSettings
+        newSettings.save()
+        sessionQueue.async { [weak self] in
+            self?.applyProSettingsInternal(newSettings)
+        }
+    }
+
+    private func applyProSettingsInternal(_ s: ProCameraSettings) {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else { return }
+        do {
+            try device.lockForConfiguration()
+            // Focus & Exposure Lock
+            let focusMode: AVCaptureDevice.FocusMode = s.lockAFAE ? .locked : .continuousAutoFocus
+            if device.isFocusModeSupported(focusMode) {
+                device.focusMode = focusMode
+            }
+            let expMode: AVCaptureDevice.ExposureMode = s.lockAFAE ? .locked : .continuousAutoExposure
+            if device.isExposureModeSupported(expMode) {
+                device.exposureMode = expMode
+            }
+            // Exposure EV bias
+            let clampedEV = max(device.minExposureTargetBias, min(device.maxExposureTargetBias, s.exposureEV))
+            device.setExposureTargetBias(clampedEV, completionHandler: nil)
+
+            // White Balance
+            if let kelvin = s.whiteBalance.kelvin, device.isWhiteBalanceModeSupported(.locked) {
+                let tt = AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: kelvin, tint: 0)
+                var gains = device.deviceWhiteBalanceGains(for: tt)
+                let maxGain = device.maxWhiteBalanceGain
+                gains.redGain = max(1.0, min(maxGain, gains.redGain))
+                gains.greenGain = max(1.0, min(maxGain, gains.greenGain))
+                gains.blueGain = max(1.0, min(maxGain, gains.blueGain))
+                device.setWhiteBalanceModeLocked(with: gains, completionHandler: nil)
+            } else if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                device.whiteBalanceMode = .continuousAutoWhiteBalance
+            }
+
+            // Zoom
+            let maxZoom = min(6.0, device.activeFormat.videoMaxZoomFactor)
+            device.videoZoomFactor = max(1.0, min(maxZoom, CGFloat(s.zoomFactor)))
+
+            // Graduated Torch
+            if device.hasTorch {
+                if s.torchLevel > 0.02 {
+                    try? device.setTorchModeOn(level: max(0.05, min(1.0, s.torchLevel)))
+                    DispatchQueue.main.async { self.isTorchOn = true }
+                } else if device.torchMode != .off {
+                    device.torchMode = .off
+                    DispatchQueue.main.async { self.isTorchOn = false }
+                }
+            }
+
+            // Target FPS (30 or 60)
+            let desiredFPS = Double(s.targetFPS)
+            let supported = device.activeFormat.videoSupportedFrameRateRanges.contains {
+                $0.minFrameRate <= desiredFPS && desiredFPS <= $0.maxFrameRate
+            }
+            if supported {
+                let frameDur = CMTime(value: 1, timescale: CMTimeScale(s.targetFPS))
+                device.activeVideoMinFrameDuration = frameDur
+                device.activeVideoMaxFrameDuration = frameDur
+            }
+
+            device.unlockForConfiguration()
+        } catch {}
+
+        if let conn = self.movieOutput.connection(with: .video), conn.isVideoStabilizationSupported {
+            conn.preferredVideoStabilizationMode = s.stabilization.avMode
         }
     }
 
@@ -188,15 +393,34 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
         if OBSLocalHTTPServer.shared.hasActiveVideoClients,
            now.timeIntervalSince(lastStreamFrameDate) >= 0.04 {
             lastStreamFrameDate = now
-            let oriented = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
-            let scale = min(1.0, 720.0 / max(1.0, oriented.extent.width))
+            var oriented = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
+            // Apply real-time CoreImage color look if selected
+            switch proSettings.colorLook {
+            case .natural:
+                break
+            case .studioPokePoka:
+                oriented = oriented.applyingFilter("CIColorControls", parameters: [
+                    kCIInputContrastKey: 1.07,
+                    kCIInputSaturationKey: 1.12,
+                    kCIInputBrightnessKey: 0.02
+                ])
+            case .holoPop:
+                oriented = oriented.applyingFilter("CIColorControls", parameters: [
+                    kCIInputContrastKey: 1.15,
+                    kCIInputSaturationKey: 1.24,
+                    kCIInputBrightnessKey: 0.03
+                ])
+            }
+            let targetW: CGFloat = proSettings.obsStream1080p ? 1080.0 : 720.0
+            let scale = min(1.0, targetW / max(1.0, oriented.extent.width))
             let resized = scale < 0.99
                 ? oriented.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
                 : oriented
+            let q = max(0.45, min(0.92, proSettings.obsJPEGQuality))
             if let jpeg = ciContext.jpegRepresentation(
                 of: resized,
                 colorSpace: srgbColorSpace,
-                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.62]
+                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: q]
             ) {
                 OBSLocalHTTPServer.shared.pushLiveCameraJPEG(jpeg)
             }
@@ -265,6 +489,7 @@ struct LiveVideoRecorderAndOBSView: View {
     @State private var exportedMP4URL: URL? = nil
     @State private var showShareExportedVideo = false
     @State private var showOBSConfigSheet = false
+    @State private var showProCameraSettingsSheet = false
     @State private var showManualHitSheet = false
     @State private var manualHitName = ""
     @State private var manualHitPrice = ""
@@ -291,6 +516,18 @@ struct LiveVideoRecorderAndOBSView: View {
                 LiveBoosterPreviewLayerView(session: camera.session)
                     .ignoresSafeArea()
 
+                // Optional Rule-of-Thirds Grid & TikTok Safe Zone (visual guide only, never burned into MP4!)
+                if camera.proSettings.showGrid3x3 {
+                    CameraGrid3x3Overlay()
+                        .allowsHitTesting(false)
+                        .ignoresSafeArea()
+                }
+                if camera.proSettings.showTikTokSafeZone {
+                    TikTokSafeZoneOverlay()
+                        .allowsHitTesting(false)
+                        .ignoresSafeArea()
+                }
+
                 // TOP-RIGHT COMPACT QUOTES & PROFITABILITY HUD (Matches Burn-In & OBS Overlay!)
                 VStack {
                     HStack(alignment: .top) {
@@ -315,6 +552,17 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .foregroundStyle(camera.isTorchOn ? .black : .white)
                                         .padding(9)
                                         .background(camera.isTorchOn ? Color.yellow : Color.black.opacity(0.6), in: Circle())
+                                }
+
+                                Button {
+                                    showProCameraSettingsSheet = true
+                                    Haptics.selection()
+                                } label: {
+                                    Image(systemName: "slider.horizontal.3")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(9)
+                                        .background(.black.opacity(0.65), in: Circle())
                                 }
 
                                 Button {
@@ -403,6 +651,14 @@ struct LiveVideoRecorderAndOBSView: View {
             .onChange(of: soundEnabled) { _, _ in obsServer.updateState(currentState) }
             .sheet(isPresented: $showOBSConfigSheet) {
                 obsBridgeSetupSheet
+            }
+            .sheet(isPresented: $showProCameraSettingsSheet) {
+                ProCameraSettingsSheet(
+                    settings: Binding(
+                        get: { camera.proSettings },
+                        set: { camera.updateProSettings($0) }
+                    )
+                )
             }
             .sheet(isPresented: $showManualHitSheet) {
                 manualHitInputSheet
@@ -708,9 +964,10 @@ struct LiveVideoRecorderAndOBSView: View {
                 state: currentState
             )
             exportedMP4URL = finalURL
+            SocialVideoCloudStore.shared.importVideo(from: finalURL, state: currentState, isEditedWithAI: false)
             let saved = await VideoHUDBurnInExporter.saveVideoToPhotosLibrary(url: finalURL)
             Haptics.notification(.success)
-            showToast(saved ? "Vidéo 9:16 + filtre cotes enregistrée dans Photos !" : "Vidéo prête à partager")
+            showToast(saved ? "Vidéo 9:16 sauvegardée dans Photos & onglet Réseaux !" : "Vidéo ajoutée à l'onglet Réseaux")
         } catch {
             exportedMP4URL = rawURL
             showToast("Vidéo brute prête (incrustation : \(error.localizedDescription))")
@@ -865,6 +1122,200 @@ struct LiveVideoRecorderAndOBSView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
             withAnimation {
                 if toastMessage == msg { toastMessage = nil }
+            }
+        }
+    }
+}
+
+// MARK: - Visual Guides (Rule of Thirds & TikTok/Shorts Safe Zone — Never Burned Into MP4)
+
+struct CameraGrid3x3Overlay: View {
+    var body: some View {
+        GeometryReader { geo in
+            Path { path in
+                let w = geo.size.width
+                let h = geo.size.height
+                path.move(to: CGPoint(x: w / 3, y: 0))
+                path.addLine(to: CGPoint(x: w / 3, y: h))
+                path.move(to: CGPoint(x: 2 * w / 3, y: 0))
+                path.addLine(to: CGPoint(x: 2 * w / 3, y: h))
+                path.move(to: CGPoint(x: 0, y: h / 3))
+                path.addLine(to: CGPoint(x: w, y: h / 3))
+                path.move(to: CGPoint(x: 0, y: 2 * h / 3))
+                path.addLine(to: CGPoint(x: w, y: 2 * h / 3))
+            }
+            .stroke(Color.white.opacity(0.28), lineWidth: 0.8)
+        }
+    }
+}
+
+struct TikTokSafeZoneOverlay: View {
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottomTrailing) {
+                // Safe center rectangle avoiding TikTok/Shorts right icons & bottom caption bar
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(style: StrokeStyle(lineWidth: 1.2, dash: [6, 5]))
+                    .foregroundStyle(Color.yellow.opacity(0.45))
+                    .padding(.top, 95)
+                    .padding(.bottom, 185)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 74)
+
+                Text("ZONE SAFE TIKTOK / SHORTS")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(Color.yellow.opacity(0.65))
+                    .padding(.trailing, 82)
+                    .padding(.bottom, 190)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+}
+
+// MARK: - Pro Camera Settings Sheet
+
+struct ProCameraSettingsSheet: View {
+    @Binding var settings: ProCameraSettings
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Préréglages 1-Tap") {
+                    HStack(spacing: 8) {
+                        ForEach(ProCameraPreset.allCases) { preset in
+                            Button {
+                                var copy = settings
+                                copy.applyPreset(preset)
+                                settings = copy
+                                Haptics.selection()
+                            } label: {
+                                VStack(spacing: 5) {
+                                    Image(systemName: preset.icon)
+                                        .font(.title3)
+                                    Text(preset.rawValue)
+                                        .font(.caption2.bold())
+                                        .multilineTextAlignment(.center)
+                                        .lineLimit(2)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(
+                                    settings.preset == preset
+                                        ? PVTheme.accentPrimary.opacity(0.22)
+                                        : Color.secondary.opacity(0.12),
+                                    in: RoundedRectangle(cornerRadius: 12)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .strokeBorder(settings.preset == preset ? PVTheme.accentPrimary : .clear, lineWidth: 1.5)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Section("Optique, Exposition & Lumière") {
+                    Toggle("Verrouiller Mise au Point & Expo (AF/AE)", isOn: $settings.lockAFAE)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Exposition (anti-reflets holo)")
+                            Spacer()
+                            Text(String(format: "%+.1f EV", settings.exposureEV))
+                                .font(.caption.monospacedDigit().bold())
+                                .foregroundStyle(PVTheme.accentPrimary)
+                        }
+                        Slider(value: $settings.exposureEV, in: -2.0...2.0, step: 0.1)
+                    }
+
+                    Picker("Balance des blancs", selection: $settings.whiteBalance) {
+                        ForEach(ProWhiteBalancePreset.allCases) { wb in
+                            Text(wb.rawValue).tag(wb)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Zoom optique")
+                            Spacer()
+                            Text(String(format: "%.1f×", settings.zoomFactor))
+                                .font(.caption.monospacedDigit().bold())
+                        }
+                        HStack(spacing: 8) {
+                            ForEach([1.0, 1.5, 2.0, 3.0], id: \.self) { z in
+                                Button {
+                                    settings.zoomFactor = z
+                                    Haptics.selection()
+                                } label: {
+                                    Text(String(format: "%.1f×", z))
+                                        .font(.caption.bold())
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 6)
+                                        .background(abs(settings.zoomFactor - z) < 0.05 ? PVTheme.accentPrimary : Color.secondary.opacity(0.15), in: Capsule())
+                                        .foregroundStyle(abs(settings.zoomFactor - z) < 0.05 ? .white : .primary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Torche diffuse graduée")
+                            Spacer()
+                            Text("\(Int(settings.torchLevel * 100)) %")
+                                .font(.caption.monospacedDigit().bold())
+                        }
+                        Slider(value: $settings.torchLevel, in: 0.0...1.0, step: 0.05)
+                    }
+                }
+
+                Section("Vidéo 9:16, Rendu & Cadrage") {
+                    Picker("Fluidité (FPS)", selection: $settings.targetFPS) {
+                        Text("30 FPS (Live / Economie)").tag(30)
+                        Text("60 FPS (TikTok / Shorts fluide)").tag(60)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("Stabilisation", selection: $settings.stabilization) {
+                        ForEach(ProStabilizationMode.allCases) { st in
+                            Text(st.rawValue).tag(st)
+                        }
+                    }
+
+                    Picker("Rendu couleur temps réel", selection: $settings.colorLook) {
+                        ForEach(ProColorLook.allCases) { lk in
+                            Text(lk.rawValue).tag(lk)
+                        }
+                    }
+
+                    Toggle("Zone Safe TikTok / YouTube Shorts", isOn: $settings.showTikTokSafeZone)
+                    Toggle("Grille règle des tiers (3×3)", isOn: $settings.showGrid3x3)
+                }
+
+                Section("Qualité Flux Caméra OBS USB") {
+                    Toggle("Flux OBS 1080p HD (sinon 720p ultra-fluide)", isOn: $settings.obsStream1080p)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Qualité JPEG OBS")
+                            Spacer()
+                            Text("\(Int(settings.obsJPEGQuality * 100)) %")
+                                .font(.caption.monospacedDigit().bold())
+                        }
+                        Slider(value: $settings.obsJPEGQuality, in: 0.50...0.90, step: 0.05)
+                    }
+                }
+            }
+            .navigationTitle("Réglages Caméra Pro")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Terminer") { dismiss() }
+                }
             }
         }
     }

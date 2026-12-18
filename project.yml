@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "6.7.0"
-    CURRENT_PROJECT_VERSION: "31"
+    MARKETING_VERSION: "6.8.0"
+    CURRENT_PROJECT_VERSION: "32"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -49,6 +49,12 @@ targets:
         NSPhotoLibraryUsageDescription: "PokéVault Ultra accède à vos photos pour importer des cartes, justificatifs d'achat et exporter des photos studio Vinted."
         NSPhotoLibraryAddUsageDescription: "PokéVault Ultra enregistre vos photos recadrées dans l'album PokéVault Vinted."
         NSFaceIDUsageDescription: "PokéVault Ultra utilise Face ID pour protéger l'accès à votre coffre et vos données financières."
+        NSSpeechRecognitionUsageDescription: "PokéVault Ultra génère automatiquement les sous-titres français de vos vidéos TikTok et YouTube Shorts sur l'appareil."
+        LSApplicationQueriesSchemes:
+          - tiktok
+          - snssdk1233
+          - youtube
+          - vinted
         CFBundleURLTypes:
           - CFBundleURLName: "com.pokevault.ultra"
             CFBundleURLSchemes:

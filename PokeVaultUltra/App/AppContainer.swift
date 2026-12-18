@@ -5,8 +5,9 @@ enum MainTab: Int, CaseIterable, Identifiable {
     case dashboard = 0
     case stocks = 1
     case scanner = 2
-    case sales = 3
-    case more = 4
+    case social = 3
+    case sales = 4
+    case more = 5
 
     var id: Int { rawValue }
 
@@ -15,6 +16,7 @@ enum MainTab: Int, CaseIterable, Identifiable {
         case .dashboard: return "QG"
         case .stocks: return "Stocks"
         case .scanner: return "Scanner"
+        case .social: return "Réseaux"
         case .sales: return "Ventes"
         case .more: return "Plus"
         }
@@ -25,6 +27,7 @@ enum MainTab: Int, CaseIterable, Identifiable {
         case .dashboard: return "chart.xyaxis.line"
         case .stocks: return "square.grid.2x2.fill"
         case .scanner: return "camera.viewfinder"
+        case .social: return "sparkles.tv.fill"
         case .sales: return "eurosign.circle.fill"
         case .more: return "ellipsis.circle.fill"
         }

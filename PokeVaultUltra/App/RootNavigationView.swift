@@ -37,29 +37,13 @@ struct RootNavigationView: View {
                     tabContent(for: container.selectedTab)
                 }
             } else {
-                TabView(selection: $bindableContainer.selectedTab) {
-                    QGDashboardView()
-                        .tabItem { Label(MainTab.dashboard.title, systemImage: MainTab.dashboard.icon) }
-                        .tag(MainTab.dashboard)
-
-                    StocksContainerView()
-                        .tabItem { Label(MainTab.stocks.title, systemImage: MainTab.stocks.icon) }
-                        .tag(MainTab.stocks)
-
-                    ScannerHubView()
-                        .tabItem { Label(MainTab.scanner.title, systemImage: MainTab.scanner.icon) }
-                        .tag(MainTab.scanner)
-
-                    SalesHubView()
-                        .tabItem { Label(MainTab.sales.title, systemImage: MainTab.sales.icon) }
-                        .badge(overdueParcelsCount)
-                        .tag(MainTab.sales)
-
-                    MoreHubView()
-                        .tabItem { Label(MainTab.more.title, systemImage: MainTab.more.icon) }
-                        .tag(MainTab.more)
+                ZStack {
+                    tabContent(for: container.selectedTab)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .tint(PVTheme.accentPrimary)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    customBottomTabBar
+                }
             }
         }
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
@@ -93,11 +77,57 @@ struct RootNavigationView: View {
     }
 
     @ViewBuilder
+    private var customBottomTabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(MainTab.allCases) { tab in
+                let isSelected = container.selectedTab == tab
+                Button {
+                    if container.selectedTab != tab {
+                        container.selectedTab = tab
+                        Haptics.selection()
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 19, weight: isSelected ? .bold : .medium))
+                                .scaleEffect(isSelected ? 1.06 : 1.0)
+                            if tab == .sales && overdueParcelsCount > 0 {
+                                Text("\(min(overdueParcelsCount, 99))")
+                                    .font(.system(size: 9, weight: .black))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 1)
+                                    .background(Color.red, in: Capsule())
+                                    .offset(x: 9, y: -5)
+                            }
+                        }
+                        Text(tab.title)
+                            .font(.system(size: 10, weight: isSelected ? .bold : .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(isSelected ? PVTheme.accentPrimary : Color.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 4)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .top) {
+            Divider().opacity(0.35)
+        }
+    }
+
+    @ViewBuilder
     private func tabContent(for tab: MainTab) -> some View {
         switch tab {
         case .dashboard: QGDashboardView()
         case .stocks: StocksContainerView()
         case .scanner: ScannerHubView()
+        case .social: SocialStudioHubView()
         case .sales: SalesHubView()
         case .more: MoreHubView()
         }
