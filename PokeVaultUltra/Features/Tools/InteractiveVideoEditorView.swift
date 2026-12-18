@@ -836,6 +836,25 @@ struct InteractiveVideoEditorView: View {
 
                 // Trim Start / End quick markers
                 Menu {
+                    Button("Auto-Détecter les Hits (IA Vision)") {
+                        guard let url = vm.videoURL else { return }
+                        vm.showToast("Analyse Vision des cartes en cours…")
+                        Task {
+                            let found = await VideoTimelineAutoDetector.detectSuggestedHits(in: url)
+                            await MainActor.run {
+                                if found.isEmpty {
+                                    vm.showToast("Aucun hit détecté auto — ajoute-les en direct !")
+                                } else {
+                                    vm.project.events.append(contentsOf: found)
+                                    vm.project.events.sort { $0.timestamp < $1.timestamp }
+                                    vm.project.saveToDisk()
+                                    Haptics.success()
+                                    vm.showToast("\(found.count) hit(s) pré-placés sur la timeline !")
+                                }
+                            }
+                        }
+                    }
+                    Divider()
                     Button("Couper DÉBUT ici (\(formatTimestamp(vm.currentTime)))") {
                         vm.project.trimStartSeconds = vm.currentTime
                         vm.project.saveToDisk()

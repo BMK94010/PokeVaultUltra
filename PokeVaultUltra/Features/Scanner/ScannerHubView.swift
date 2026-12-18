@@ -11,6 +11,8 @@ struct ScannerHubView: View {
     @Query private var wishlistItems: [WishlistItem]
 
     @State private var cameraManager = CameraManager()
+    @StateObject private var quadTracker = LiveCardQuadTracker()
+    @State private var showSuperAI = false
     @State private var viewModel = ScannerViewModel()
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showScanGuide = false
@@ -83,22 +85,26 @@ struct ScannerHubView: View {
                     }
                 }
 
-                // Alignment frame 63/88
+                // Live 4-corner dynamic card tracking frame (follows card in real time!)
                 if viewModel.mode == .cardToInventory || viewModel.mode == .expressSale {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(
-                            viewModel.isAligned ? PVTheme.positive : Color.white.opacity(0.65),
-                            lineWidth: viewModel.isAligned ? 3.5 : 2.5
-                        )
-                        .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
-                        .padding(.horizontal, 52)
-                        .padding(.vertical, 128)
-                        .animation(.easeInOut(duration: 0.16), value: viewModel.isAligned)
+                    LiveCardQuadOverlay(
+                        quad: quadTracker.trackedQuad,
+                        isLocked: viewModel.isAligned || viewModel.topSuggestion != nil
+                    )
+                    .ignoresSafeArea()
                 }
 
                 VStack(spacing: 10) {
                     // Top controls
                     HStack(spacing: 10) {
+                        Button {
+                            showSuperAI = true
+                            Haptics.selection()
+                        } label: {
+                            Image(systemName: "sparkles")
+                                .scannerControlStyle(active: true)
+                        }
+
                         Button { cameraManager.toggleTorch() } label: {
                             Group {
                                 if cameraManager.torchLevelStep == 1 {
@@ -582,6 +588,7 @@ struct ScannerHubView: View {
                     quickAddSuggestion(card)
                 }
                 cameraManager.onSampleBuffer = { buffer in
+                    quadTracker.process(pixelBuffer: buffer)
                     Task {
                         await viewModel.processPixelBuffer(
                             buffer,
@@ -644,6 +651,9 @@ struct ScannerHubView: View {
                 Button("Compris", role: .cancel) {}
             } message: {
                 Text("Redressement 4 coins + OCR par zones + Neural Engine sur 3 815 cartes (100 % 30ᵉ Anniversaire 30th/30th-c + Ultra Rares ME, EV, SL, XY, NB). Active le verrouillage de série ou le Boost IA si besoin.")
+            }
+            .sheet(isPresented: $showSuperAI) {
+                SuperVisionAIView()
             }
             .sheet(isPresented: $showConfirmation) {
                 ScanConfirmationSheet(

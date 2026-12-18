@@ -654,6 +654,32 @@ struct SocialStudioHubView: View {
                         .font(.caption.bold())
                         .foregroundStyle(PVTheme.positive)
                 }
+
+                if !store.videos.isEmpty {
+                    Button {
+                        showToast("Assemblage Best-Of 9:16 (Top 5 Hits) en cours…")
+                        Task {
+                            do {
+                                _ = try await WeeklyBestOfCompilerService.compileTopHits(from: store.videos)
+                                await MainActor.run {
+                                    Haptics.success()
+                                    showToast("Compil' Best-Of 9:16 ajoutée à ta bibliothèque !")
+                                }
+                            } catch {
+                                await MainActor.run {
+                                    showToast("Best-Of : \(error.localizedDescription)")
+                                }
+                            }
+                        }
+                    } label: {
+                        Label("Compil' Best-Of Semaine (Top 5 Hits · 9:16)", systemImage: "sparkles.tv.fill")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(PVTheme.crimsonGoldGradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                }
             }
             .padding(16)
             .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))

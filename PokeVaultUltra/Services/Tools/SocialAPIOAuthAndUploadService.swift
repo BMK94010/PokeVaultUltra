@@ -328,10 +328,13 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         title: String,
         description: String,
         tags: [String],
-        privacy: YouTubePrivacyStatus = .public
+        privacy: YouTubePrivacyStatus = .public,
+        scheduledPublishAt: Date? = nil
     ) async throws -> String {
         isUploading = true
-        uploadStatusText = "Initialisation upload YouTube Shorts…"
+        uploadStatusText = scheduledPublishAt != nil
+            ? "Programmation serveur YouTube Shorts…"
+            : "Initialisation upload YouTube Shorts…"
         defer { isUploading = false }
 
         let token = try await validYouTubeAccessToken()
@@ -340,6 +343,15 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         }
 
         let shortTitle = title.contains("#Shorts") ? title : "\(title) #Shorts"
+        var statusDict: [String: Any] = [
+            "privacyStatus": scheduledPublishAt != nil ? "private" : privacy.rawValue,
+            "selfDeclaredMadeForKids": false
+        ]
+        if let publishDate = scheduledPublishAt {
+            let iso = ISO8601DateFormatter()
+            iso.formatOptions = [.withInternetDateTime]
+            statusDict["publishAt"] = iso.string(from: publishDate)
+        }
         let metadata: [String: Any] = [
             "snippet": [
                 "title": String(shortTitle.prefix(98)),
@@ -347,10 +359,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
                 "tags": tags,
                 "categoryId": "20" // Gaming / TCG
             ],
-            "status": [
-                "privacyStatus": privacy.rawValue,
-                "selfDeclaredMadeForKids": false
-            ]
+            "status": statusDict
         ]
 
         // Step 1: Start resumable upload session

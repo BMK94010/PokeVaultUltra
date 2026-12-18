@@ -157,4 +157,22 @@ final class InteractiveTimelineTests: XCTestCase {
         )
         XCTAssertEqual(metric.engagementRatePercent, 10.0, accuracy: 0.01)
     }
+
+    func testProIntelligenceMathEngines() {
+        let liqFR = ProIntelligenceMath.liquidityScore(language: .fr, marketQuote: 35.0, condition: .nearMint)
+        let liqKR = ProIntelligenceMath.liquidityScore(language: .kr, marketQuote: 3.0, condition: .played)
+        XCTAssertGreaterThan(liqFR, liqKR)
+
+        let floorPro = ProIntelligenceMath.vintedFloorPrice(purchasePrice: 20.0, urssafPercent: 12.3, isPersonal: false)
+        let floorPerso = ProIntelligenceMath.vintedFloorPrice(purchasePrice: 20.0, urssafPercent: 12.3, isPersonal: true)
+        XCTAssertGreaterThan(floorPro, floorPerso)
+
+        let retHigh = ProIntelligenceMath.tiktokRetentionScore(durationSec: 38, firstHitSec: 4.0, hitCount: 5, hasMaxiHit: true)
+        let retLow = ProIntelligenceMath.tiktokRetentionScore(durationSec: 90, firstHitSec: 18.0, hitCount: 0, hasMaxiHit: false)
+        XCTAssertGreaterThan(retHigh, retLow)
+
+        let prus = ProIntelligenceMath.allocatePRUProrata(boxCostEUR: 100.0, hitValuesEUR: [60.0, 40.0])
+        XCTAssertEqual(prus[0], 60.0, accuracy: 0.01)
+        XCTAssertEqual(prus[1], 40.0, accuracy: 0.01)
+    }
 }

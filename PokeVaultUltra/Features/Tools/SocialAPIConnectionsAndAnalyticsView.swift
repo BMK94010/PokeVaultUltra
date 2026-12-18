@@ -25,6 +25,8 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
     @State private var postTitle: String = "Ouverture Booster Pokémon ASMR #Shorts"
     @State private var postCaption: String = "Booster rentable ou flop ? Cotes & jauge en direct · pokepoka.com #pokemon #ouverturebooster #pokepoka #shorts"
     @State private var ytPrivacy: YouTubePrivacyStatus = .public
+    @State private var ytScheduleEnabled: Bool = false
+    @State private var ytScheduleDate: Date = Date().addingTimeInterval(3600 * 3)
     @State private var ttMode: TikTokUploadMode = .inboxDraft
     @State private var bannerMessage: String? = nil
     @State private var isErrorBanner: Bool = false
@@ -270,6 +272,14 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .disabled(ytScheduleEnabled)
+
+                    Toggle("Programmer serveur YouTube (publishAt)", isOn: $ytScheduleEnabled)
+                        .font(.caption.bold())
+                    if ytScheduleEnabled {
+                        DatePicker("Date de publication auto", selection: $ytScheduleDate, in: Date().addingTimeInterval(600)..., displayedComponents: [.date, .hourAndMinute])
+                            .font(.caption)
+                    }
 
                     Button {
                         guard let vid = selectedVideo else { return }
@@ -280,11 +290,14 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                                     title: postTitle,
                                     description: postCaption,
                                     tags: ["pokemon", "ouverturebooster", "pokepoka", "shorts", "asmr"],
-                                    privacy: ytPrivacy
+                                    privacy: ytPrivacy,
+                                    scheduledPublishAt: ytScheduleEnabled ? ytScheduleDate : nil
                                 )
                                 cloudStore.markPublished(videoId: vid.id, platform: .youtubeShorts)
                                 UIPasteboard.general.string = url
-                                showBanner("Publié sur YouTube Shorts ! Lien copié : \(url)", isError: false)
+                                showBanner(ytScheduleEnabled
+                                    ? "Programmé sur serveur YouTube ✓ (\(ytScheduleDate.formatted(date: .abbreviated, time: .shortened)))"
+                                    : "Publié sur YouTube Shorts ! Lien copié : \(url)", isError: false)
                                 Haptics.success()
                             } catch {
                                 showBanner(error.localizedDescription, isError: true)
@@ -294,7 +307,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                     } label: {
                         HStack {
                             if api.isUploading { ProgressView().tint(.white) }
-                            Text(api.isUploading ? api.uploadStatusText : "Uploader directement sur YouTube Shorts")
+                            Text(api.isUploading ? api.uploadStatusText : (ytScheduleEnabled ? "Programmer sur serveur YouTube" : "Uploader directement sur YouTube Shorts"))
                                 .font(.subheadline.bold())
                         }
                         .foregroundStyle(.white)

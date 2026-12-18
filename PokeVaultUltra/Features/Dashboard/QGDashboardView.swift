@@ -16,6 +16,10 @@ struct QGDashboardView: View {
     @State private var viewModel = QGDashboardViewModel()
     @State private var showQuickAdd = false
     @State private var showQuickSale = false
+    @State private var showIntelligenceSuite = false
+    @State private var showSuperAI = false
+    @State private var showListingGen = false
+    @State private var showWishlistRadar = false
 
     var body: some View {
         let scopedItems = items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
@@ -52,6 +56,8 @@ struct QGDashboardView: View {
                     )
 
                     quickActionStrip
+
+                    proPowerToolsStrip
 
                     MultiStockSummaryStrip(items: scopedItems) { _ in
                         withAnimation(PVTheme.snappySpring) {
@@ -143,7 +149,46 @@ struct QGDashboardView: View {
             }
             .sheet(isPresented: $showQuickAdd) { EditItemSheet(existingItem: nil) }
             .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
+            .sheet(isPresented: $showIntelligenceSuite) { ProIntelligenceSuiteView() }
+            .sheet(isPresented: $showSuperAI) { SuperVisionAIView() }
+            .sheet(isPresented: $showListingGen) { ProductListingGeneratorView() }
+            .sheet(isPresented: $showWishlistRadar) { WishlistPriceRadarView() }
         }
+    }
+
+    private var proPowerToolsStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                proChip(title: "Intelligence (10)", icon: "brain.head.profile", tint: PVTheme.accentPrimary) {
+                    showIntelligenceSuite = true
+                }
+                proChip(title: "Super IA Vision", icon: "sparkles", tint: PVTheme.accentViolet) {
+                    showSuperAI = true
+                }
+                proChip(title: "Fiches Pro/Perso", icon: "doc.text.fill", tint: PVTheme.accentGold) {
+                    showListingGen = true
+                }
+                proChip(title: "Radar Prix", icon: "bell.badge.fill", tint: PVTheme.positive) {
+                    showWishlistRadar = true
+                }
+            }
+        }
+    }
+
+    private func proChip(title: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.caption.bold())
+                .foregroundStyle(PVTheme.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(PVTheme.bgSurface, in: Capsule())
+                .overlay(Capsule().strokeBorder(tint.opacity(0.45), lineWidth: 1))
+        }
+        .buttonStyle(PVScaleButtonStyle())
     }
 
     private var quickActionStrip: some View {
