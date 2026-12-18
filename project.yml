@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "7.2.0"
-    CURRENT_PROJECT_VERSION: "38"
+    MARKETING_VERSION: "7.2.1"
+    CURRENT_PROJECT_VERSION: "39"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -59,6 +59,7 @@ targets:
           - CFBundleURLName: "com.pokevault.ultra"
             CFBundleURLSchemes:
               - pokevault
+              - com.googleusercontent.apps.1004935933514-u2ct3d6jg3gfeusqm0irquv54ps59eb2
         CFBundleDocumentTypes:
           - CFBundleTypeName: "Bordereau PDF Vinted"
             LSHandlerRank: Alternate

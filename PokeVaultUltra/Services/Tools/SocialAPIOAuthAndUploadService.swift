@@ -142,8 +142,22 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
     static let shared = SocialAPIOAuthAndUploadService()
 
     static let callbackScheme = "pokevault"
-    static let youtubeRedirectURI = "pokevault://oauth/youtube"
+    static let defaultYouTubeClientID = "1004935933514-u2ct3d6jg3gfeusqm0irquv54ps59eb2.apps.googleusercontent.com"
     static let tiktokRedirectURI = "pokevault://oauth/tiktok"
+
+    nonisolated static func youtubeCallbackScheme(for clientID: String) -> String {
+        let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasSuffix(".apps.googleusercontent.com") {
+            let prefix = trimmed.replacingOccurrences(of: ".apps.googleusercontent.com", with: "")
+            return "com.googleusercontent.apps.\(prefix)"
+        }
+        return callbackScheme
+    }
+
+    nonisolated static func youtubeRedirectURI(for clientID: String) -> String {
+        let scheme = youtubeCallbackScheme(for: clientID)
+        return scheme == callbackScheme ? "pokevault://oauth/youtube" : "\(scheme):/oauth2redirect"
+    }
 
     @Published var isYouTubeConnected: Bool = false
     @Published var isTikTokConnected: Bool = false
@@ -170,7 +184,8 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
     }
 
     func reloadStoredCredentials() async {
-        youtubeClientID = await KeychainManager.shared.readString(for: .youtubeClientID) ?? ""
+        let storedYT = await KeychainManager.shared.readString(for: .youtubeClientID) ?? ""
+        youtubeClientID = storedYT.isEmpty ? Self.defaultYouTubeClientID : storedYT
         tiktokClientKey = await KeychainManager.shared.readString(for: .tiktokClientKey) ?? ""
         tiktokClientSecret = await KeychainManager.shared.readString(for: .tiktokClientSecret) ?? ""
 
@@ -220,11 +235,13 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         let verifier = OAuthPKCEHelper.generateCodeVerifier()
         let challenge = OAuthPKCEHelper.codeChallenge(for: verifier)
         let state = UUID().uuidString
+        let ytScheme = Self.youtubeCallbackScheme(for: clientID)
+        let ytRedirect = Self.youtubeRedirectURI(for: clientID)
 
         var comps = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
         comps.queryItems = [
             URLQueryItem(name: "client_id", value: clientID),
-            URLQueryItem(name: "redirect_uri", value: Self.youtubeRedirectURI),
+            URLQueryItem(name: "redirect_uri", value: ytRedirect),
             URLQueryItem(name: "response_type", value: "code"),
             URLQueryItem(name: "scope", value: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"),
             URLQueryItem(name: "code_challenge", value: challenge),
@@ -234,7 +251,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
             URLQueryItem(name: "state", value: state)
         ]
 
-        let callbackURL = try await startWebAuth(url: comps.url!, callbackScheme: Self.callbackScheme)
+        let callbackURL = try await startWebAuth(url: comps.url!, callbackScheme: ytScheme)
         guard let code = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?
             .queryItems?.first(where: { $0.name == "code" })?.value else {
             throw SocialAPIError.invalidCallback
@@ -249,7 +266,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
             "code": code,
             "code_verifier": verifier,
             "grant_type": "authorization_code",
-            "redirect_uri": Self.youtubeRedirectURI
+            "redirect_uri": ytRedirect
         ]
         req.httpBody = formEncode(bodyParams)
 
