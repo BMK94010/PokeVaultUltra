@@ -47,6 +47,7 @@ struct SocialStudioHubView: View {
     // Video Import / Share
     @State private var pickedPhotoItem: PhotosPickerItem? = nil
     @State private var shareURL: ShareableURL? = nil
+    @State private var activeCopilotTool: SocialCopilotTool? = nil
     @State private var toastMessage: String? = nil
 
     var body: some View {
@@ -124,6 +125,9 @@ struct SocialStudioHubView: View {
             }
             .sheet(item: $shareURL) { item in
                 ShareSheet(activityItems: [item.url])
+            }
+            .sheet(item: $activeCopilotTool) { tool in
+                SocialCopilotToolDetailView(tool: tool)
             }
             .onChange(of: pickedPhotoItem) { _, newItem in
                 guard let newItem else { return }
@@ -719,6 +723,45 @@ struct SocialStudioHubView: View {
 
     private var growthToolboxSection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // 10-Tool Creator Copilot Grid (TikTok & YouTube Shorts · ASMR Sans Voix)
+            VStack(alignment: .leading, spacing: 10) {
+                Label("10 Outils Copilote TikTok & Shorts", systemImage: "sparkles")
+                    .font(.headline)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(SocialCopilotTool.allCases) { tool in
+                        Button {
+                            activeCopilotTool = tool
+                            Haptics.selection()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Image(systemName: tool.icon)
+                                    .font(.title3)
+                                    .foregroundStyle(PVTheme.accentPrimary)
+                                Text(tool.rawValue)
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                Text(tool.subtitle)
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(11)
+                            .background(PVTheme.bgPrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14)
+                                    .strokeBorder(Color.secondary.opacity(0.16), lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(16)
+            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+
             // Weekly Goal Card
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
