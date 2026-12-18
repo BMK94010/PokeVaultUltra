@@ -7,8 +7,10 @@ import UIKit
 struct SuperVisionAIView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var ai = SuperVisionAIService.shared
+    @ObservedObject private var devin = DevinCardExpertService.shared
 
     @State private var apiKeyInput: String = ""
+    @State private var devinKeyInput: String = ""
     @State private var pickedPhoto: PhotosPickerItem? = nil
     @State private var selectedImage: UIImage? = nil
     @State private var statusBanner: String? = nil
@@ -17,6 +19,83 @@ struct SuperVisionAIView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    // Devin Multi-Session Card Expert (FR / KR / JP / Scellé · Credit-Optimized)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            PVProSectionHeader("Devin Expert Cartes (FR & KR)", subtitle: "Mode Fast · Cache SHA-256 (0 crédit si doublon)")
+                            Spacer()
+                            PVProPill(text: devin.hasSavedDevinKey ? "Devin actif ✓" : "Clé Devin", tint: devin.hasSavedDevinKey ? PVTheme.positive : PVTheme.accentGold)
+                        }
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(DevinCardChannel.allCases) { ch in
+                                    Button {
+                                        devin.selectedChannel = ch
+                                        Haptics.selection()
+                                    } label: {
+                                        Label(ch.rawValue, systemImage: ch.icon)
+                                            .font(.caption.bold())
+                                            .foregroundStyle(devin.selectedChannel == ch ? .white : PVTheme.textSecondary)
+                                            .padding(.horizontal, 11)
+                                            .padding(.vertical, 8)
+                                            .background(devin.selectedChannel == ch ? PVTheme.accentViolet : PVTheme.bgElevated, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
+                        Text("Session dédiée active (\(devin.selectedChannel.rawValue)) : \(devin.sessionID(for: devin.selectedChannel).prefix(12))… · Réutilisation persistante (-90 % ACU)")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(PVTheme.textSecondary)
+
+                        HStack(spacing: 8) {
+                            SecureField("Clé API Devin (app.devin.ai/settings/api-keys)", text: $devinKeyInput)
+                                .textFieldStyle(.roundedBorder)
+                            Button("Sauver") {
+                                Task {
+                                    await devin.saveDevinAPIKey(devinKeyInput)
+                                    devinKeyInput = ""
+                                    Haptics.success()
+                                    statusBanner = "Clé Devin enregistrée dans le Keychain ✓"
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(devinKeyInput.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+
+                        if let img = selectedImage {
+                            Button {
+                                Task {
+                                    do {
+                                        let res = try await devin.analyzeWithDevin(image: img, channel: devin.selectedChannel)
+                                        ai.lastResult = res
+                                        Haptics.success()
+                                        statusBanner = devin.lastCacheHit
+                                            ? "Cache local (0 crédit consommé) ✓"
+                                            : "Reconnu & gradé par Devin (\(devin.selectedChannel.rawValue)) ✓"
+                                    } catch {
+                                        statusBanner = error.localizedDescription
+                                        Haptics.error()
+                                    }
+                                }
+                            } label: {
+                                HStack {
+                                    if devin.isRunning { ProgressView().tint(.white) }
+                                    Text(devin.isRunning ? devin.progressLabel : "Reconnaître & Grader via Devin (\(devin.selectedChannel.rawValue))")
+                                        .font(.subheadline.bold())
+                                }
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(PVTheme.accentViolet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }
+                            .disabled(devin.isRunning)
+                        }
+                    }
+                    .pvCardSurface()
+
                     // Provider & Keychain Card
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {

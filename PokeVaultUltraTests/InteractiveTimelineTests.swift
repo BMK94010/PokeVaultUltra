@@ -175,4 +175,17 @@ final class InteractiveTimelineTests: XCTestCase {
         XCTAssertEqual(prus[0], 60.0, accuracy: 0.01)
         XCTAssertEqual(prus[1], 40.0, accuracy: 0.01)
     }
+
+    func testDevinChannelSessionRoutingAndSHA256CacheKey() {
+        XCTAssertEqual(DevinCardChannel.allCases.count, 2)
+        for ch in DevinCardChannel.allCases {
+            XCTAssertFalse(ch.defaultSessionID.isEmpty)
+            XCTAssertTrue(ch.sessionWebURL.contains("app.devin.ai/sessions/"))
+        }
+        let h1 = DevinCardExpertService.sha256Hex(of: Data("cardA".utf8))
+        let h2 = DevinCardExpertService.sha256Hex(of: Data("cardA".utf8))
+        let h3 = DevinCardExpertService.sha256Hex(of: Data("cardB".utf8))
+        XCTAssertEqual(h1, h2)
+        XCTAssertNotEqual(h1, h3)
+    }
 }
