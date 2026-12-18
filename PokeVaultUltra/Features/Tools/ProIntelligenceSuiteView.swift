@@ -314,8 +314,8 @@ struct ProIntelligenceSuiteView: View {
             .pvCardSurface()
 
         case .resellWindow:
-            let latest = snapshots.last?.totalPortfolioValue ?? 0
-            let prev = snapshots.dropLast().last?.totalPortfolioValue ?? latest
+            let latest = snapshots.last?.valueEUR ?? 0
+            let prev = snapshots.dropLast().last?.valueEUR ?? latest
             let deltaPct = prev > 0 ? ((latest - prev) / prev) * 100.0 : 0
             VStack(alignment: .leading, spacing: 12) {
                 PVProSectionHeader("10. Alerte Fenêtre de Revente", subtitle: "Compare tes snapshots de cotes (Pic de Hype vs Creux)")

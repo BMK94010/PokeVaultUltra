@@ -137,11 +137,13 @@ enum WeeklyBestOfCompilerService {
             throw InteractiveVideoExportError.exportFailed(session.error?.localizedDescription ?? "Best-Of failed")
         }
 
+        let finalTotalQuotes = totalQuotes
+        let clipsCount = candidates.count
         await MainActor.run {
             var state = OBSLiveOverlayState()
-            state.boosterTitle = "Best-Of Semaine (\(candidates.count) Hits)"
+            state.boosterTitle = "Best-Of Semaine (\(clipsCount) Hits)"
             state.boosterStartPriceEUR = 0
-            state.hits = [OBSLiveHit(id: UUID(), cardName: "Top \(candidates.count) Hits", setName: "Best-Of", quoteEUR: totalQuotes, timestamp: Date())]
+            state.hits = [OBSLiveHit(id: UUID(), cardName: "Top \(clipsCount) Hits", setName: "Best-Of", quoteEUR: finalTotalQuotes, timestamp: Date())]
             _ = SocialVideoCloudStore.shared.importVideo(from: outURL, state: state, isEditedWithAI: true)
         }
         return outURL
