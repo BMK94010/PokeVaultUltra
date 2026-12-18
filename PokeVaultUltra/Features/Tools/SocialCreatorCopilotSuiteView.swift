@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import UIKit
 
 // MARK: - 10 Outils Créateur Réseaux Sociaux (TikTok & YouTube Shorts · Mode ASMR / Sans Voix · PokéPoka)
@@ -170,6 +171,9 @@ struct SocialCopilotToolDetailView: View {
     @State private var clipTime = "00:14:20"
     @State private var clipTitle = "Gros Hit +50 €"
     @State private var clipHook = "Ce booster à 5,50 € vient de tout rembourser !"
+    @State private var pickedReplayItem: PhotosPickerItem? = nil
+    @State private var replayVideoURL: URL? = nil
+    @State private var isExportingClip = false
 
     // New series inputs
     @State private var newSeriesName = ""
@@ -203,6 +207,22 @@ struct SocialCopilotToolDetailView: View {
                 .padding(16)
             }
             .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .onChange(of: pickedReplayItem) { _, newItem in
+                guard let newItem else { return }
+                Task {
+                    if let data = try? await newItem.loadTransferable(type: Data.self) {
+                        let dir = SocialVideoCloudStore.videosDirectory.appendingPathComponent("replays", isDirectory: true)
+                        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                        let dest = dir.appendingPathComponent("replay_\(UUID().uuidString.prefix(8)).mp4")
+                        if (try? data.write(to: dest, options: .atomic)) != nil {
+                            await MainActor.run {
+                                replayVideoURL = dest
+                                showToast("Replay Live chargé — prêt à découper !")
+                            }
+                        }
+                    }
+                }
+            }
             .navigationTitle(tool.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -404,12 +424,20 @@ struct SocialCopilotToolDetailView: View {
         }
     }
 
-    // 7. Live → 12 Clips (Marqueurs de Timecodes)
+    // 7. Live → 12 Clips (Marqueurs de Timecodes + Export MP4 Réel)
     private var liveClipsContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             cardBox {
-                Text("Note tes gros hits pendant le live pour les découper en TikToks / Shorts le lendemain :")
+                Text("Importe ton replay de live OBS/TikTok puis découpe chaque marqueur en vrai fichier MP4 (-15 s / +25 s) envoyé dans ta bibliothèque :")
                     .font(.caption).foregroundStyle(.secondary)
+                PhotosPicker(selection: $pickedReplayItem, matching: .videos) {
+                    Label(replayVideoURL == nil ? "Choisir le Replay Live (MP4)" : "Replay Live chargé ✓ (Changer)", systemImage: "film.fill")
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(replayVideoURL == nil ? PVTheme.accentViolet : PVTheme.positive, in: RoundedRectangle(cornerRadius: 10))
+                }
                 HStack {
                     TextField("00:14:20", text: $clipTime).textFieldStyle(.roundedBorder).frame(width: 96)
                     TextField("Moment fort", text: $clipTitle).textFieldStyle(.roundedBorder)
@@ -441,6 +469,37 @@ struct SocialCopilotToolDetailView: View {
                                 .font(.caption.bold())
                                 .strikethrough(clip.isClipped)
                             Text("Hook : \(clip.hookOverlay)").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if let replayURL = replayVideoURL {
+                            Button {
+                                guard !isExportingClip, let sec = LiveClipMP4Exporter.parseTimecodeSeconds(clip.timestampText) else { return }
+                                isExportingClip = true
+                                Task {
+                                    do {
+                                        _ = try await LiveClipMP4Exporter.exportClip(from: replayURL, timecodeSeconds: sec, title: clip.title)
+                                        await MainActor.run {
+                                            if !clip.isClipped { suiteStore.toggleClipDone(clip) }
+                                            isExportingClip = false
+                                            Haptics.success()
+                                            showToast("Clip MP4 exporté dans Cloud Vidéos !")
+                                        }
+                                    } catch {
+                                        await MainActor.run {
+                                            isExportingClip = false
+                                            showToast("Erreur clip : \(error.localizedDescription)")
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Text(isExportingClip ? "…" : "Clip MP4")
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 6)
+                                    .background(PVTheme.crimsonGoldGradient, in: Capsule())
+                            }
+                            .disabled(isExportingClip)
                         }
                         Spacer()
                     }

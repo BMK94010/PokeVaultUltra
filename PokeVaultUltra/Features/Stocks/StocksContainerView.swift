@@ -27,6 +27,7 @@ struct StocksContainerView: View {
     @State private var useCompact3x3Grid = false
     @State private var useSwipeListMode = false
     @State private var photoItem: StockItem?
+    @State private var showKRSourcing = false
     @State private var qolToast: String?
 
     enum StockQuickFilter: String, CaseIterable, Identifiable {
@@ -419,6 +420,9 @@ struct StocksContainerView: View {
                     }
 
                     Menu {
+                        Button("Sourcing Corée (KR) · Import JSON", systemImage: "globe.asia.australia.fill") {
+                            showKRSourcing = true
+                        }
                         Button("Actualiser toutes les cotes", systemImage: "arrow.clockwise") {
                             Task { _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext) }
                         }
@@ -449,6 +453,7 @@ struct StocksContainerView: View {
             .sheet(isPresented: $showFreeSale) { QuickSaleSheet(item: nil) }
             .sheet(item: $vintedItem) { VintedBridgeView(item: $0) }
             .sheet(isPresented: $showFilters) { StockFilterSheet(viewModel: viewModel) }
+            .sheet(isPresented: $showKRSourcing) { KRSourcingHubView() }
             .sheet(isPresented: $showDuplicates) {
                 DuplicatesMergerSheet(groups: duplicates) { group in
                     viewModel.mergeDuplicateGroup(group, context: modelContext)

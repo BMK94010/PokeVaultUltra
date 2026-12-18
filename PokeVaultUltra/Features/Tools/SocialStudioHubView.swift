@@ -23,6 +23,7 @@ struct SocialStudioHubView: View {
     @State private var showLiveCamera = false
     @State private var showInteractiveEditor = false
     @State private var editorVideoURL: URL? = nil
+    @State private var showLiveBuyerCart = false
     @State private var showProCameraSheet = false
     @State private var proSettings = ProCameraSettings.load()
 
@@ -86,7 +87,14 @@ struct SocialStudioHubView: View {
             .navigationTitle("Réseaux · PokéPoka")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        showLiveBuyerCart = true
+                        Haptics.selection()
+                    } label: {
+                        Image(systemName: "cart.fill")
+                            .font(.subheadline.bold())
+                    }
                     Button {
                         showProCameraSheet = true
                         Haptics.selection()
@@ -132,6 +140,9 @@ struct SocialStudioHubView: View {
             }
             .sheet(item: $activeCopilotTool) { tool in
                 SocialCopilotToolDetailView(tool: tool)
+            }
+            .sheet(isPresented: $showLiveBuyerCart) {
+                LiveBuyerCartView()
             }
             .onChange(of: pickedPhotoItem) { _, newItem in
                 guard let newItem else { return }

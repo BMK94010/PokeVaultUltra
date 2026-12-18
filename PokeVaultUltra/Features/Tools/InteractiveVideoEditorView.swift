@@ -162,6 +162,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
             }
             try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
             player.play()
+            player.rate = Float(project.playbackSpeed)
             isPlaying = true
         }
     }
@@ -418,18 +419,25 @@ struct InteractiveVideoEditorView: View {
                 vm.showBoosterSettings = true
                 Haptics.selection()
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "eurosign.circle.fill")
+                HStack(spacing: 5) {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.system(size: 11))
                         .foregroundStyle(PVTheme.accentGold)
-                    Text("Booster : \(formatEUR(vm.project.boosterCostEUR))")
-                        .font(.system(size: 12, weight: .bold))
+                    Text(vm.project.boostersCount > 1
+                         ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · \(vm.project.boosterTitle)"
+                         : vm.project.boosterTitle)
+                        .font(.system(size: 11.5, weight: .bold))
+                        .lineLimit(1)
+                    Text("· \(formatEUR(vm.project.totalBoosterCostEUR))")
+                        .font(.system(size: 11, weight: .semibold))
                         .monospacedDigit()
-                    Image(systemName: "pencil")
-                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(PVTheme.accentGold)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(PVTheme.textSecondary)
                 }
                 .foregroundStyle(PVTheme.textPrimary)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(PVTheme.bgSurface, in: Capsule())
                 .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: 1))
@@ -577,16 +585,32 @@ struct InteractiveVideoEditorView: View {
     }
 
     private func wysiwygGaugeHUD(snapshot: InteractiveGaugeSnapshot, stageWidth: CGFloat) -> some View {
-        let hudW = max(112, stageWidth * 0.35)
+        let hudW = max(116, stageWidth * 0.36)
         let barColor: Color = snapshot.isProfitable
             ? PVTheme.positive
             : (snapshot.progressRatio >= 0.5 ? PVTheme.warning : PVTheme.accentCrimson)
+        let theme = vm.project.hudTheme
+        let bgFill: Color = switch theme {
+        case .pokepoka: Color(red: 0.05, green: 0.06, blue: 0.11).opacity(0.88)
+        case .goldVIP: Color(red: 0.11, green: 0.08, blue: 0.03).opacity(0.90)
+        case .cyberNeon: Color(red: 0.04, green: 0.05, blue: 0.15).opacity(0.90)
+        case .minimalApple: Color(red: 0.07, green: 0.08, blue: 0.10).opacity(0.84)
+        }
+        let borderColor: Color = snapshot.isProfitable
+            ? PVTheme.positive.opacity(0.8)
+            : (theme == .goldVIP ? PVTheme.accentGold.opacity(0.8)
+               : (theme == .cyberNeon ? Color.cyan.opacity(0.8)
+                  : (theme == .pokepoka ? PVTheme.accentCrimson.opacity(0.65) : Color.white.opacity(0.18))))
+        let headerTitle = (vm.project.boostersCount > 1
+            ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · "
+            : "") + vm.project.boosterTitle
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text("POKÉPOKA · JAUGE")
-                .font(.system(size: 7.5, weight: .black))
-                .tracking(0.5)
-                .foregroundStyle(PVTheme.textSecondary)
+            Text(headerTitle.uppercased())
+                .font(.system(size: 7.2, weight: .black))
+                .tracking(0.4)
+                .foregroundStyle(theme == .goldVIP ? PVTheme.accentGold : (theme == .cyberNeon ? .cyan : PVTheme.textSecondary))
+                .lineLimit(1)
 
             Text(formatEUR(snapshot.totalValueEUR))
                 .font(.system(size: 16, weight: .heavy, design: .rounded))
@@ -624,10 +648,10 @@ struct InteractiveVideoEditorView: View {
         }
         .padding(8)
         .frame(width: hudW, alignment: .leading)
-        .background(Color(red: 0.04, green: 0.06, blue: 0.11).opacity(0.86), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(bgFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(snapshot.isProfitable ? PVTheme.positive.opacity(0.7) : Color.white.opacity(0.16), lineWidth: 1)
+                .strokeBorder(borderColor, lineWidth: 1.2)
         )
     }
 
@@ -769,29 +793,70 @@ struct InteractiveVideoEditorView: View {
                 .frame(height: 24)
             }
 
-            // Transport Bar (-1s, Play/Pause, +1s, Undo)
-            HStack(spacing: 10) {
+            // Transport Bar (-1s, Play/Pause, +1s, Speed, Trim, Undo)
+            HStack(spacing: 7) {
                 Button { vm.seekRelative(by: -1.0); Haptics.light() } label: {
-                    Label("-1s", systemImage: "gobackward")
+                    Text("-1s")
                         .font(.caption.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .frame(width: 40, height: 34)
                         .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
                 Button { vm.togglePlayPause(); Haptics.light() } label: {
                     Image(systemName: vm.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
-                        .frame(width: 58, height: 34)
+                        .frame(width: 50, height: 34)
                         .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
 
                 Button { vm.seekRelative(by: 1.0); Haptics.light() } label: {
-                    Label("+1s", systemImage: "goforward")
+                    Text("+1s")
                         .font(.caption.bold())
+                        .frame(width: 40, height: 34)
+                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+
+                // Speed cycle 1× -> 1.25× -> 1.5× -> 2×
+                Button {
+                    let speeds = [1.0, 1.25, 1.5, 2.0]
+                    let nextIdx = ((speeds.firstIndex(of: vm.project.playbackSpeed) ?? 0) + 1) % speeds.count
+                    vm.project.playbackSpeed = speeds[nextIdx]
+                    if vm.isPlaying { vm.player.rate = Float(vm.project.playbackSpeed) }
+                    vm.project.saveToDisk()
+                    Haptics.selection()
+                } label: {
+                    Text(String(format: "×%.2g", vm.project.playbackSpeed))
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(vm.project.playbackSpeed > 1.0 ? PVTheme.accentGold : PVTheme.textPrimary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .frame(height: 34)
+                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+
+                // Trim Start / End quick markers
+                Menu {
+                    Button("Couper DÉBUT ici (\(formatTimestamp(vm.currentTime)))") {
+                        vm.project.trimStartSeconds = vm.currentTime
+                        vm.project.saveToDisk()
+                        vm.showToast("Début vidéo calé à \(formatTimestamp(vm.currentTime))")
+                    }
+                    Button("Couper FIN ici (\(formatTimestamp(vm.currentTime)))") {
+                        vm.project.trimEndSeconds = vm.currentTime
+                        vm.project.saveToDisk()
+                        vm.showToast("Fin vidéo calée à \(formatTimestamp(vm.currentTime))")
+                    }
+                    Button("Réinitialiser Trim", role: .destructive) {
+                        vm.project.trimStartSeconds = 0
+                        vm.project.trimEndSeconds = nil
+                        vm.project.saveToDisk()
+                        vm.showToast("Trim réinitialisé")
+                    }
+                } label: {
+                    Image(systemName: "scissors")
+                        .font(.caption.bold())
+                        .foregroundStyle((vm.project.trimStartSeconds > 0 || vm.project.trimEndSeconds != nil) ? PVTheme.positive : PVTheme.textPrimary)
+                        .frame(width: 38, height: 34)
                         .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
@@ -799,7 +864,7 @@ struct InteractiveVideoEditorView: View {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.caption.bold())
                         .foregroundStyle(vm.project.events.isEmpty ? PVTheme.textTertiary : PVTheme.negative)
-                        .frame(width: 42, height: 34)
+                        .frame(width: 38, height: 34)
                         .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .disabled(vm.project.events.isEmpty)
@@ -958,25 +1023,74 @@ struct InteractiveVideoEditorView: View {
     private var boosterSettingsSheet: some View {
         NavigationStack {
             Form {
-                Section("Coût du Booster (seuil de rentabilité)") {
+                Section("Changer le Booster Ouvert (Catalogue FR / KR)") {
+                    TextField("Nom du booster (ex : 151 FR, Terastal KR…)", text: $vm.project.boosterTitle)
+                        .font(.subheadline.bold())
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(BoosterPreset.catalog) { preset in
+                                Button {
+                                    vm.project.applyBoosterPreset(preset)
+                                    Haptics.selection()
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(preset.languageTag)
+                                            .font(.system(size: 9, weight: .black))
+                                            .foregroundStyle(preset.languageTag == "KR" ? PVTheme.accentGold : PVTheme.accentPrimary)
+                                        Text(preset.name)
+                                            .font(.caption.bold())
+                                            .foregroundStyle(.primary)
+                                            .lineLimit(1)
+                                        Text(formatEUR(preset.defaultPriceEUR))
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                                    .background(
+                                        vm.project.boosterTitle == preset.name
+                                            ? PVTheme.accentPrimary.opacity(0.18)
+                                            : Color.secondary.opacity(0.12),
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
+                Section("Coût & Mode Multi-Boosters") {
                     HStack {
-                        Text("Prix (€)")
+                        Text("Prix unitaire (€)")
                         Spacer()
                         TextField("5,50", value: $vm.project.boosterCostEUR, format: .number)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                     }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach([4.90, 5.50, 6.50, 10.0, 25.0, 50.0], id: \.self) { preset in
-                                Button(formatEUR(preset)) {
-                                    vm.project.boosterCostEUR = preset
-                                    Haptics.selection()
-                                }
-                                .buttonStyle(.bordered)
-                            }
+                    Stepper("Nombre de boosters : \(vm.project.boostersCount)", value: $vm.project.boostersCount, in: 1...36)
+                    if vm.project.boostersCount > 1 {
+                        Stepper("Booster en cours : \(vm.project.currentBoosterIndex) / \(vm.project.boostersCount)", value: $vm.project.currentBoosterIndex, in: 1...vm.project.boostersCount)
+                    }
+                    HStack {
+                        Text("Coût total seuil jauge")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(formatEUR(vm.project.totalBoosterCostEUR))
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(PVTheme.accentGold)
+                    }
+                }
+
+                Section("Thème Visuel de la Jauge (1 Tap)") {
+                    Picker("Style HUD", selection: $vm.project.hudTheme) {
+                        ForEach(GaugeHUDTheme.allCases) { theme in
+                            Text(theme.rawValue).tag(theme)
                         }
                     }
+                    .pickerStyle(.segmented)
                 }
 
                 Section("Textes Visuels ASMR (Sans Voix)") {
@@ -996,7 +1110,7 @@ struct InteractiveVideoEditorView: View {
                     Toggle("Sons « gling » & Maxi Hit (> 50 €)", isOn: $vm.project.includeSoundEffects)
                 }
             }
-            .navigationTitle("Réglages Booster & HUD")
+            .navigationTitle("Booster, Thème & HUD")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1007,7 +1121,7 @@ struct InteractiveVideoEditorView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 
     private var customHitSheet: some View {

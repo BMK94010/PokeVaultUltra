@@ -1,0 +1,250 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Live Selling Buyer Cart Manager (TikTok / OBS Live · v7.1)
+
+struct LiveBuyerCartItem: Codable, Identifiable, Equatable, Sendable {
+    var id: UUID = UUID()
+    var cardTitle: String
+    var priceEUR: Double
+    var addedAt: Date = Date()
+}
+
+struct LiveBuyerCart: Codable, Identifiable, Equatable, Sendable {
+    var id: UUID = UUID()
+    var buyerHandle: String
+    var items: [LiveBuyerCartItem] = []
+    var isPaid: Bool = false
+
+    var subtotalEUR: Double {
+        items.reduce(0) { $0 + $1.priceEUR }
+    }
+
+    /// Shop2Shop relay 3,90 € — FREE over 100 € (PokéPoka rule)
+    var shippingEUR: Double {
+        subtotalEUR >= 100.0 || subtotalEUR <= 0 ? 0.0 : 3.90
+    }
+
+    var grandTotalEUR: Double {
+        subtotalEUR + shippingEUR
+    }
+
+    func formattedRecap() -> String {
+        let lines = items.map { "• \($0.cardTitle) : \(String(format: "%.2f €", $0.priceEUR).replacingOccurrences(of: ".", with: ","))" }
+        let shipStr = shippingEUR == 0 ? "OFFERT (>= 100 €)" : String(format: "%.2f € (Shop2Shop)", shippingEUR).replacingOccurrences(of: ".", with: ",")
+        let totalStr = String(format: "%.2f €", grandTotalEUR).replacingOccurrences(of: ".", with: ",")
+        return """
+        Récap Live PokéPoka — \(buyerHandle)
+        \(lines.joined(separator: "\n"))
+        Sous-total : \(String(format: "%.2f €", subtotalEUR).replacingOccurrences(of: ".", with: ","))
+        Port : \(shipStr)
+        TOTAL : \(totalStr)
+        Paiement / Commande : pokepoka.com
+        """
+    }
+}
+
+@MainActor
+final class LiveBuyerCartStore: ObservableObject {
+    static let shared = LiveBuyerCartStore()
+    @Published var carts: [LiveBuyerCart] = []
+
+    private let fileURL: URL = {
+        SocialVideoCloudStore.videosDirectory.appendingPathComponent("live_buyer_carts.json")
+    }()
+
+    private init() {
+        load()
+    }
+
+    func addPurchase(buyerHandle: String, cardTitle: String, priceEUR: Double) {
+        let cleanHandle = buyerHandle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanHandle.isEmpty, priceEUR > 0 else { return }
+        let item = LiveBuyerCartItem(cardTitle: cardTitle.isEmpty ? "Carte Live" : cardTitle, priceEUR: priceEUR)
+        if let idx = carts.firstIndex(where: { $0.buyerHandle.lowercased() == cleanHandle.lowercased() }) {
+            carts[idx].items.append(item)
+        } else {
+            carts.insert(LiveBuyerCart(buyerHandle: cleanHandle, items: [item]), at: 0)
+        }
+        save()
+    }
+
+    func togglePaid(id: UUID) {
+        guard let idx = carts.firstIndex(where: { $0.id == id }) else { return }
+        carts[idx].isPaid.toggle()
+        save()
+    }
+
+    func deleteCart(id: UUID) {
+        carts.removeAll { $0.id == id }
+        save()
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: fileURL),
+              let decoded = try? JSONDecoder().decode([LiveBuyerCart].self, from: data) else { return }
+        carts = decoded
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(carts) {
+            try? data.write(to: fileURL, options: .atomic)
+        }
+    }
+}
+
+struct LiveBuyerCartView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var store = LiveBuyerCartStore.shared
+
+    @State private var buyerHandle: String = ""
+    @State private var cardTitle: String = ""
+    @State private var priceText: String = ""
+    @State private var toast: String? = nil
+
+    private var totalLiveRevenue: Double {
+        store.carts.reduce(0) { $0 + $1.subtotalEUR }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    HStack(spacing: 10) {
+                        PVProKPITile(label: "Acheteurs", value: "\(store.carts.count)", tint: PVTheme.accentPrimary)
+                        PVProKPITile(
+                            label: "Total Live",
+                            value: String(format: "%.2f €", totalLiveRevenue).replacingOccurrences(of: ".", with: ","),
+                            tint: PVTheme.positive
+                        )
+                    }
+
+                    // Quick Add Purchase during Live
+                    VStack(alignment: .leading, spacing: 10) {
+                        PVProSectionHeader("Attribuer une carte en Live")
+                        TextField("Pseudo acheteur (ex : @lucas_tcg)", text: $buyerHandle)
+                            .textFieldStyle(.roundedBorder)
+                        HStack(spacing: 8) {
+                            TextField("Carte / Booster", text: $cardTitle)
+                                .textFieldStyle(.roundedBorder)
+                            TextField("Prix €", text: $priceText)
+                                .keyboardType(.decimalPad)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 90)
+                        }
+                        Button {
+                            let price = Double(priceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            if price > 0 && !buyerHandle.trimmingCharacters(in: .whitespaces).isEmpty {
+                                store.addPurchase(buyerHandle: buyerHandle, cardTitle: cardTitle, priceEUR: price)
+                                cardTitle = ""
+                                priceText = ""
+                                Haptics.success()
+                                showToast("Ajouté au panier de \(buyerHandle)")
+                            }
+                        } label: {
+                            Label("Ajouter au panier acheteur", systemImage: "cart.badge.plus")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                    }
+                    .pvCardSurface()
+
+                    // Buyer Carts
+                    ForEach(store.carts) { cart in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(cart.buyerHandle)
+                                    .font(.headline)
+                                Spacer()
+                                PVProPill(
+                                    text: cart.isPaid ? "Payé ✓" : String(format: "%.2f €", cart.grandTotalEUR).replacingOccurrences(of: ".", with: ","),
+                                    tint: cart.isPaid ? PVTheme.positive : PVTheme.accentGold
+                                )
+                            }
+                            ForEach(cart.items) { item in
+                                HStack {
+                                    Text("• \(item.cardTitle)")
+                                        .font(.caption)
+                                        .foregroundStyle(PVTheme.textSecondary)
+                                    Spacer()
+                                    Text(String(format: "%.2f €", item.priceEUR).replacingOccurrences(of: ".", with: ","))
+                                        .font(.caption.bold().monospacedDigit())
+                                }
+                            }
+                            Text(cart.shippingEUR == 0 ? "Port Shop2Shop OFFERT (>= 100 €)" : "Port Shop2Shop : 3,90 €")
+                                .font(.caption2)
+                                .foregroundStyle(cart.shippingEUR == 0 ? PVTheme.positive : PVTheme.textSecondary)
+
+                            HStack(spacing: 8) {
+                                Button {
+                                    UIPasteboard.general.string = cart.formattedRecap()
+                                    Haptics.selection()
+                                    showToast("Récap copié pour \(cart.buyerHandle) !")
+                                } label: {
+                                    Label("Copier Récap", systemImage: "doc.on.doc")
+                                        .font(.caption.bold())
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+
+                                Button {
+                                    store.togglePaid(id: cart.id)
+                                    Haptics.selection()
+                                } label: {
+                                    Text(cart.isPaid ? "Non payé" : "Marquer Payé")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(cart.isPaid ? Color.gray : PVTheme.positive, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+
+                                Button(role: .destructive) {
+                                    store.deleteCart(id: cart.id)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.caption)
+                                        .padding(8)
+                                        .background(PVTheme.negative.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+                            }
+                        }
+                        .pvCardSurface(padding: 14, cornerRadius: 16)
+                    }
+                }
+                .padding(16)
+            }
+            .background(PVProAmbientBackdrop(accent: PVTheme.accentCrimson))
+            .navigationTitle("Paniers Acheteurs Live")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+            .overlay(alignment: .top) {
+                if let toast {
+                    Text(toast)
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(PVTheme.positive.opacity(0.95), in: Capsule())
+                        .padding(.top, 8)
+                }
+            }
+        }
+    }
+
+    private func showToast(_ msg: String) {
+        toast = msg
+        Task {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            await MainActor.run { if toast == msg { toast = nil } }
+        }
+    }
+}

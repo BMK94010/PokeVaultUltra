@@ -62,10 +62,25 @@ final class InteractiveGaugeVideoExporter {
     ) async throws -> URL {
         let asset = AVURLAsset(url: sourceURL, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let durationTime = try await asset.load(.duration)
-        let durationSec = CMTimeGetSeconds(durationTime)
-        guard durationSec.isFinite && durationSec > 0.2 else {
+        let rawDurationSec = CMTimeGetSeconds(durationTime)
+        guard rawDurationSec.isFinite && rawDurationSec > 0.2 else {
             throw InteractiveVideoExportError.invalidDuration
         }
+
+        // Trim Start / End & Speed Scaling (v7.1)
+        let trimStart = min(max(0, project.trimStartSeconds), max(0, rawDurationSec - 0.3))
+        let requestedEnd = project.trimEndSeconds ?? rawDurationSec
+        let trimEnd = min(max(trimStart + 0.3, requestedEnd), rawDurationSec)
+        let trimmedSourceSec = max(0.3, trimEnd - trimStart)
+        let speed = min(max(project.playbackSpeed, 0.5), 2.5)
+        let durationSec = trimmedSourceSec / speed
+
+        let sourceTrimRange = CMTimeRange(
+            start: CMTime(seconds: trimStart, preferredTimescale: 600),
+            duration: CMTime(seconds: trimmedSourceSec, preferredTimescale: 600)
+        )
+        let scaledDurationTime = CMTime(seconds: durationSec, preferredTimescale: 600)
+        let fullRange = CMTimeRange(start: .zero, duration: scaledDurationTime)
 
         let videoTracks = try await asset.loadTracks(withMediaType: .video)
         guard let sourceVideoTrack = videoTracks.first else {
@@ -81,23 +96,37 @@ final class InteractiveGaugeVideoExporter {
         guard let compVideoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
             throw InteractiveVideoExportError.missingVideoTrack
         }
-        let fullRange = CMTimeRange(start: .zero, duration: durationTime)
-        try compVideoTrack.insertTimeRange(fullRange, of: sourceVideoTrack, at: .zero)
+        try compVideoTrack.insertTimeRange(sourceTrimRange, of: sourceVideoTrack, at: .zero)
+        if abs(speed - 1.0) > 0.01 {
+            compVideoTrack.scaleTimeRange(CMTimeRange(start: .zero, duration: sourceTrimRange.duration), toDuration: scaledDurationTime)
+        }
 
         // Audio Mix: Original ASMR booster audio + 2 alternating SFX tracks (gling / maxi_hit)
         var audioInputParams: [AVMutableAudioMixInputParameters] = []
 
         if let sourceAudioTrack = try? await asset.loadTracks(withMediaType: .audio).first,
            let compAudioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
-            try? compAudioTrack.insertTimeRange(fullRange, of: sourceAudioTrack, at: .zero)
+            try? compAudioTrack.insertTimeRange(sourceTrimRange, of: sourceAudioTrack, at: .zero)
+            if abs(speed - 1.0) > 0.01 {
+                compAudioTrack.scaleTimeRange(CMTimeRange(start: .zero, duration: sourceTrimRange.duration), toDuration: scaledDurationTime)
+            }
             let origParams = AVMutableAudioMixInputParameters(track: compAudioTrack)
             origParams.setVolume(project.originalAudioVolume, at: .zero)
             audioInputParams.append(origParams)
         }
 
-        let sortedEvents = project.events
-            .filter { $0.amountEUR > 0 && $0.timestamp >= 0 && $0.timestamp < durationSec }
+        // Remap hit timestamps into trimmed + speed-scaled output timeline
+        let sortedEvents: [TimedHitEvent] = project.events
+            .filter { $0.amountEUR > 0 && $0.timestamp >= trimStart && $0.timestamp <= trimEnd }
             .sorted { $0.timestamp < $1.timestamp }
+            .map { ev in
+                var mapped = ev
+                mapped.timestamp = min(max(0.05, (ev.timestamp - trimStart) / speed), max(0.06, durationSec - 0.1))
+                return mapped
+            }
+
+        var mappedProject = project
+        mappedProject.events = sortedEvents
 
         if project.includeSoundEffects && !sortedEvents.isEmpty {
             let sfxTrackA = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
@@ -151,7 +180,7 @@ final class InteractiveGaugeVideoExporter {
 
         buildOverlayLayers(
             into: overlayLayer,
-            project: project,
+            project: mappedProject,
             sortedEvents: sortedEvents,
             videoDuration: durationSec,
             canvasSize: renderSize
@@ -295,38 +324,60 @@ final class InteractiveGaugeVideoExporter {
         videoDuration: Double,
         canvasSize: CGSize
     ) -> CALayer {
-        let hudW: CGFloat = 356
-        let hudH: CGFloat = 296
+        let hudW: CGFloat = 368
+        let hudH: CGFloat = 310
         let hud = CALayer()
         hud.frame = caRect(x: canvasSize.width - hudW - 28, topY: 132, width: hudW, height: hudH, canvasHeight: canvasSize.height)
-        hud.backgroundColor = UIColor(red: 0.04, green: 0.06, blue: 0.11, alpha: 0.86).cgColor
         hud.cornerRadius = 26
-        hud.borderWidth = 2.0
-        hud.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
+        hud.borderWidth = 2.2
+        switch project.hudTheme {
+        case .pokepoka:
+            hud.backgroundColor = UIColor(red: 0.05, green: 0.06, blue: 0.11, alpha: 0.88).cgColor
+            hud.borderColor = UIColor(red: 0.94, green: 0.25, blue: 0.35, alpha: 0.72).cgColor
+        case .goldVIP:
+            hud.backgroundColor = UIColor(red: 0.10, green: 0.08, blue: 0.03, alpha: 0.90).cgColor
+            hud.borderColor = UIColor(red: 0.96, green: 0.74, blue: 0.23, alpha: 0.88).cgColor
+        case .cyberNeon:
+            hud.backgroundColor = UIColor(red: 0.04, green: 0.05, blue: 0.14, alpha: 0.90).cgColor
+            hud.borderColor = UIColor(red: 0.24, green: 0.86, blue: 0.98, alpha: 0.88).cgColor
+        case .minimalApple:
+            hud.backgroundColor = UIColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 0.84).cgColor
+            hud.borderColor = UIColor.white.withAlphaComponent(0.20).cgColor
+        }
         hud.shadowColor = UIColor.black.cgColor
         hud.shadowOpacity = 0.45
         hud.shadowRadius = 18
         hud.shadowOffset = CGSize(width: 0, height: -6)
 
-        // Header
+        // Header: Selected Booster Name + Multi-Booster counter
         let header = CATextLayer()
-        header.string = "POKÉPOKA · JAUGE"
-        header.font = UIFont.systemFont(ofSize: 18, weight: .black)
-        header.fontSize = 18
+        let boosterPrefix = project.boostersCount > 1
+            ? "B\(project.currentBoosterIndex)/\(project.boostersCount) · "
+            : ""
+        header.string = (boosterPrefix + project.boosterTitle).uppercased()
+        header.font = UIFont.systemFont(ofSize: 16, weight: .black)
+        header.fontSize = 16
+        header.truncationMode = .end
         header.contentsScale = 2.0
-        header.foregroundColor = UIColor(red: 0.60, green: 0.68, blue: 0.84, alpha: 1.0).cgColor
-        header.frame = CGRect(x: 20, y: hudH - 38, width: hudW - 40, height: 24)
+        header.foregroundColor = (project.hudTheme == .goldVIP
+            ? UIColor(red: 0.99, green: 0.88, blue: 0.48, alpha: 1.0)
+            : (project.hudTheme == .cyberNeon
+                ? UIColor(red: 0.35, green: 0.92, blue: 1.0, alpha: 1.0)
+                : UIColor(red: 0.72, green: 0.78, blue: 0.90, alpha: 1.0))).cgColor
+        header.frame = CGRect(x: 20, y: hudH - 38, width: hudW - 40, height: 22)
         hud.addSublayer(header)
 
         // Cost subtitle
         let costLabel = CATextLayer()
-        let costStr = String(format: "%.2f €", project.boosterCostEUR).replacingOccurrences(of: ".", with: ",")
-        costLabel.string = "Booster : \(costStr)"
-        costLabel.font = UIFont.systemFont(ofSize: 19, weight: .semibold)
-        costLabel.fontSize = 19
+        let costStr = String(format: "%.2f €", project.totalBoosterCostEUR).replacingOccurrences(of: ".", with: ",")
+        costLabel.string = project.boostersCount > 1
+            ? "Coût (\(project.boostersCount) boosters) : \(costStr)"
+            : "Coût booster : \(costStr)"
+        costLabel.font = UIFont.systemFont(ofSize: 18, weight: .semibold)
+        costLabel.fontSize = 18
         costLabel.contentsScale = 2.0
         costLabel.foregroundColor = UIColor.white.withAlphaComponent(0.75).cgColor
-        costLabel.frame = CGRect(x: 20, y: hudH - 66, width: hudW - 40, height: 24)
+        costLabel.frame = CGRect(x: 20, y: hudH - 64, width: hudW - 40, height: 22)
         hud.addSublayer(costLabel)
 
         // Progress Bar Track
@@ -355,7 +406,7 @@ final class InteractiveGaugeVideoExporter {
 
         var runningTotal: Double = 0
         var lastKey: Double = 0.0
-        let cost = max(project.boosterCostEUR, 0.01)
+        let cost = max(project.totalBoosterCostEUR, 0.01)
 
         for ev in sortedEvents {
             let tNorm = min(max(ev.timestamp / videoDuration, lastKey + 0.0005), 0.995)

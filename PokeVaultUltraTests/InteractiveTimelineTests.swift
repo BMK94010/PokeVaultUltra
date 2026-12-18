@@ -116,4 +116,23 @@ final class InteractiveTimelineTests: XCTestCase {
         XCTAssertEqual(records.first?.listingId, "462231437")
         XCTAssertEqual(report.skippedNonKR, 1)
     }
+
+    func testBoosterPresetMultiBoosterAndTimecodeParser() {
+        var project = InteractiveVideoTimelineProject(sourceVideoFileName: "multi.mp4")
+        if let preset = BoosterPreset.catalog.first(where: { $0.id == "sv8a_kr" }) {
+            project.applyBoosterPreset(preset)
+        }
+        project.boostersCount = 3
+        XCTAssertEqual(project.boosterTitle, "Terastal Festival KR")
+        XCTAssertEqual(project.totalBoosterCostEUR, 10.50, accuracy: 0.001)
+
+        XCTAssertEqual(LiveClipMP4Exporter.parseTimecodeSeconds("14:20"), 860.0)
+        XCTAssertEqual(LiveClipMP4Exporter.parseTimecodeSeconds("01:02:05"), 3725.0)
+        XCTAssertEqual(LiveClipMP4Exporter.parseTimecodeSeconds("45"), 45.0)
+
+        let cartBelow = LiveBuyerCart(buyerHandle: "@test", items: [LiveBuyerCartItem(cardTitle: "AR", priceEUR: 25.0)])
+        XCTAssertEqual(cartBelow.shippingEUR, 3.90, accuracy: 0.001)
+        let cartFree = LiveBuyerCart(buyerHandle: "@vip", items: [LiveBuyerCartItem(cardTitle: "SAR", priceEUR: 120.0)])
+        XCTAssertEqual(cartFree.shippingEUR, 0.0, accuracy: 0.001)
+    }
 }
