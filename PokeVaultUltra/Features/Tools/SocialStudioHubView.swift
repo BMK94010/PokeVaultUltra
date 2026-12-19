@@ -61,6 +61,22 @@ struct SocialStudioHubView: View {
                     // 1. Hero Creator Studio Card
                     heroCreatorCard
 
+                    // 1b. v8.0 3-Step Creator Pipeline (Capturer -> Jauge & Hits -> Publier API)
+                    HStack(spacing: 6) {
+                        pipelineStepChip(number: "1", title: "Capturer", active: selectedSection == .studio) {
+                            showLiveCamera = true
+                        }
+                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(PVTheme.textSecondary)
+                        pipelineStepChip(number: "2", title: "Jauge +XX€", active: false) {
+                            showInteractiveEditor = true
+                        }
+                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(PVTheme.textSecondary)
+                        pipelineStepChip(number: "3", title: "Publier API", active: false) {
+                            showSocialAPIHub = true
+                        }
+                    }
+                    .pvLiquidSurface(cornerRadius: 14, padding: 10)
+
                     // 2. Clean 120 Hz Pro Segmented Switcher
                     PVProSegmentedBar(
                         items: StudioSection.allCases,
@@ -1062,6 +1078,29 @@ struct SocialStudioHubView: View {
             return cal.date(byAdding: .day, value: 1, to: candidate) ?? candidate
         }
         return candidate
+    }
+
+    private func pipelineStepChip(number: String, title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 5) {
+                Text(number)
+                    .font(.caption2.weight(.black))
+                    .foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(active ? PVTheme.accentCrimson : PVTheme.accentPrimary, in: Circle())
+                Text(title)
+                    .font(.caption2.bold())
+                    .foregroundStyle(PVTheme.textPrimary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .background(PVLiquidTokens.bgLayer2, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func showToast(_ msg: String) {

@@ -188,4 +188,21 @@ final class InteractiveTimelineTests: XCTestCase {
         XCTAssertEqual(h1, h2)
         XCTAssertNotEqual(h1, h3)
     }
+
+    func testV8RevolutionEngines() {
+        // 1. Predictive Command Bar chips
+        let chips = PredictiveChipEngine.topChips(pendingParcels: 2, underpricedCount: 3, latestUneditedVideoID: UUID(), preferKoreanChannel: true)
+        XCTAssertEqual(chips.count, 3)
+
+        // 2. Devin Auto-Router (Hangul vs FR, Card vs Sealed)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "카푸브루루 GX", isSealedProduct: false), .kr)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "테라스탈 페스티벌", isSealedProduct: true), .sealedKR)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Dracaufeu ex 199/165", isSealedProduct: false), .fr)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Display EV08 Étincelles", isSealedProduct: true), .sealedFR)
+
+        // 3. Pinch-to-Zoom column count (1...4)
+        XCTAssertEqual(PinchZoomColumnMath.nextColumnCount(current: 3, magnification: 1.3), 2)
+        XCTAssertEqual(PinchZoomColumnMath.nextColumnCount(current: 2, magnification: 0.7), 3)
+        XCTAssertEqual(PinchZoomColumnMath.nextColumnCount(current: 1, magnification: 1.5), 1)
+    }
 }

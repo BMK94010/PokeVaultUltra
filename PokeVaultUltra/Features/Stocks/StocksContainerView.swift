@@ -7,6 +7,7 @@ struct StocksContainerView: View {
     @Query private var allItems: [StockItem]
 
     @State private var viewModel = StocksViewModel()
+    @State private var gridColumnsCount: Int = 2
     @State private var showAddItem = false
     @State private var editingItem: StockItem?
     @State private var sellingItem: StockItem?
@@ -323,11 +324,10 @@ struct StocksContainerView: View {
                 } else {
                     ScrollView {
                         if viewModel.displayMode == .grid {
+                            let activeCols = useCompact3x3Grid ? 3 : gridColumnsCount
                             LazyVGrid(
-                                columns: useCompact3x3Grid
-                                    ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-                                    : [GridItem(.adaptive(minimum: 162), spacing: 12)],
-                                spacing: useCompact3x3Grid ? 8 : 12
+                                columns: Array(repeating: GridItem(.flexible(), spacing: activeCols >= 3 ? 8 : 12), count: activeCols),
+                                spacing: activeCols >= 3 ? 8 : 12
                             ) {
                                 ForEach(filtered) { item in
                                     StockGridCell(
@@ -362,10 +362,24 @@ struct StocksContainerView: View {
                                             }
                                         }
                                     )
+                                    .pvHoloCard3D(enabled: item.marketQuoteUnit >= 20)
                                     .contentShape(Rectangle())
                                     .onTapGesture { selectedDetailItem = item }
                                 }
                             }
+                            .gesture(
+                                MagnificationGesture()
+                                    .onEnded { scale in
+                                        let next = PinchZoomColumnMath.nextColumnCount(current: gridColumnsCount, magnification: scale)
+                                        if next != gridColumnsCount {
+                                            withAnimation(PVLiquidTokens.spatialSpring) {
+                                                useCompact3x3Grid = (next == 3)
+                                                gridColumnsCount = next
+                                            }
+                                            Haptics.selection()
+                                        }
+                                    }
+                            )
                             .padding(.horizontal, 16)
                             .padding(.top, 4)
                             .padding(.bottom, 24)

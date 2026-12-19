@@ -48,7 +48,7 @@ struct RootNavigationView: View {
             }
         }
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
-            QuickCommandSheet()
+            DynamicCommandBarSheet()
         }
         .sheet(item: Binding(
             get: { container.incomingThermalPDFURL.map { ShareableURL(url: $0) } },
@@ -117,16 +117,17 @@ struct RootNavigationView: View {
                     .padding(.vertical, 8)
                     .background {
                         if isSelected {
+                            let wsAccent = PVLiquidTokens.accent(for: container.activeWorkspace)
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(
                                     LinearGradient(
-                                        colors: [PVTheme.accentPrimary, PVTheme.accentViolet.opacity(0.9)],
+                                        colors: [wsAccent, PVTheme.accentViolet.opacity(0.88)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
                                 )
                                 .matchedGeometryEffect(id: "pv_dock_active", in: dockNamespace)
-                                .shadow(color: PVTheme.accentPrimary.opacity(0.42), radius: 10, y: 4)
+                                .shadow(color: wsAccent.opacity(0.42), radius: 10, y: 4)
                         }
                     }
                     .contentShape(Rectangle())
@@ -153,6 +154,15 @@ struct RootNavigationView: View {
         .padding(.horizontal, 10)
         .padding(.top, 4)
         .padding(.bottom, 6)
+        .gesture(
+            DragGesture(minimumDistance: 18)
+                .onEnded { val in
+                    if val.translation.height < -24 {
+                        Haptics.impact(.light)
+                        container.showQuickCommand = true
+                    }
+                }
+        )
     }
 
     @ViewBuilder

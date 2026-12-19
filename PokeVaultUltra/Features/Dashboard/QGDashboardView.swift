@@ -13,13 +13,23 @@ struct QGDashboardView: View {
     @Query private var wishlist: [WishlistItem]
     @Query(sort: \PriceSnapshot.date) private var snapshots: [PriceSnapshot]
 
+    enum CockpitMode: String, CaseIterable, Identifiable {
+        case business = "Business"
+        case creator = "Tournage"
+        case sourcing = "Sourcing"
+        var id: String { rawValue }
+    }
+
     @State private var viewModel = QGDashboardViewModel()
+    @State private var cockpitMode: CockpitMode = .business
     @State private var showQuickAdd = false
     @State private var showQuickSale = false
     @State private var showIntelligenceSuite = false
     @State private var showSuperAI = false
     @State private var showListingGen = false
     @State private var showWishlistRadar = false
+    @State private var showMarketPulse = false
+    @State private var showBrocanteStealth = false
 
     var body: some View {
         let scopedItems = items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
@@ -37,6 +47,15 @@ struct QGDashboardView: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     WorkspaceScopeBar()
+
+                    // v8.0 Adaptive 3-Mode Cockpit Switcher (Business / Tournage / Sourcing)
+                    PVProSegmentedBar(items: CockpitMode.allCases, selection: $cockpitMode, title: { $0.rawValue })
+
+                    if cockpitMode == .creator {
+                        creatorModeHeroCard
+                    } else if cockpitMode == .sourcing {
+                        sourcingModeHeroCard
+                    }
 
                     if container.pricingService.isSyncing {
                         ProgressBanner(
@@ -88,6 +107,8 @@ struct QGDashboardView: View {
                             withAnimation(PVTheme.snappySpring) { container.selectedTab = .stocks }
                         }
                     )
+
+                    SystemPulseHealthBar()
 
                     if items.isEmpty {
                         Button {
@@ -153,16 +174,54 @@ struct QGDashboardView: View {
             .sheet(isPresented: $showSuperAI) { SuperVisionAIView() }
             .sheet(isPresented: $showListingGen) { ProductListingGeneratorView() }
             .sheet(isPresented: $showWishlistRadar) { WishlistPriceRadarView() }
+            .sheet(isPresented: $showMarketPulse) { MarketPulseTreemapView() }
+            .sheet(isPresented: $showBrocanteStealth) { BrocanteStealthCounterView() }
         }
+    }
+
+    private var creatorModeHeroCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PVProSectionHeader("Mode Tournage · ASMR & API", subtitle: "Accès 1-tap Monteur 9:16, OBS & Stats YouTube/TikTok")
+            HStack(spacing: 8) {
+                proChip(title: "Ouvrir Studio 9:16", icon: "wand.and.stars", tint: PVTheme.accentCrimson) {
+                    container.selectedTab = .social
+                }
+                proChip(title: "Command Bar", icon: "command", tint: PVTheme.accentViolet) {
+                    container.showQuickCommand = true
+                }
+            }
+        }
+        .pvLiquidSurface(cornerRadius: 18, padding: 14, accentGlow: PVTheme.accentCrimson)
+    }
+
+    private var sourcingModeHeroCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PVProSectionHeader("Mode Sourcing · Terrain & Corée", subtitle: "Devin FR/KR, Comptoir Brocante Discret & Radar Prix")
+            HStack(spacing: 8) {
+                proChip(title: "Devin FR/KR", icon: "sparkles", tint: PVTheme.accentViolet) {
+                    showSuperAI = true
+                }
+                proChip(title: "Comptoir Brocante", icon: "banknote.fill", tint: PVLiquidTokens.proAccent) {
+                    showBrocanteStealth = true
+                }
+            }
+        }
+        .pvLiquidSurface(cornerRadius: 18, padding: 14, accentGlow: PVLiquidTokens.proAccent)
     }
 
     private var proPowerToolsStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                proChip(title: "Treemap Marché", icon: "square.grid.2x2.fill", tint: PVLiquidTokens.proAccent) {
+                    showMarketPulse = true
+                }
+                proChip(title: "Comptoir Brocante", icon: "banknote.fill", tint: PVTheme.warning) {
+                    showBrocanteStealth = true
+                }
                 proChip(title: "Intelligence (10)", icon: "brain.head.profile", tint: PVTheme.accentPrimary) {
                     showIntelligenceSuite = true
                 }
-                proChip(title: "Super IA Vision", icon: "sparkles", tint: PVTheme.accentViolet) {
+                proChip(title: "Devin IA FR/KR", icon: "sparkles", tint: PVTheme.accentViolet) {
                     showSuperAI = true
                 }
                 proChip(title: "Fiches Pro/Perso", icon: "doc.text.fill", tint: PVTheme.accentGold) {
