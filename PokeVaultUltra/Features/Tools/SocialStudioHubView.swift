@@ -100,9 +100,9 @@ struct SocialStudioHubView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentViolet))
-            .navigationTitle("Réseaux · PokéPoka")
-            .navigationBarTitleDisplayMode(.large)
+            .background(PVObsidian.canvas.ignoresSafeArea())
+            .navigationTitle("STUDIO")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -178,81 +178,51 @@ struct SocialStudioHubView: View {
         }
     }
 
-    // MARK: - 1. Hero Creator Studio Card
+    // MARK: - 1. v9.0 Obsidian Director's Deck (2-Giant-Bento Hero)
 
     private var heroCreatorCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "sparkles.tv.fill")
-                            .foregroundStyle(.yellow)
-                        Text("STUDIO TIKTOK & YOUTUBE SHORTS")
-                            .font(.caption2.weight(.black))
-                            .tracking(0.8)
-                            .foregroundStyle(.white.opacity(0.82))
-                    }
-                    Text("Filmer, Monter & Publier")
-                        .font(.title2.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    PVMicroLabel(text: "DIRECTOR'S DECK · ASMR 9:16")
+                    Text("Studio Créateur")
+                        .font(.system(size: 28, weight: .black, design: .rounded))
                         .foregroundStyle(.white)
                 }
                 Spacer()
-                // Consistency Streak Pill
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .foregroundStyle(.orange)
-                        Text("\(store.currentStreakDays)j")
-                            .font(.headline.bold())
-                            .foregroundStyle(.white)
-                    }
-                    Text("\(store.publishedThisWeekCount)/\(store.weeklyGoalPosts) sem.")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white.opacity(0.75))
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill").foregroundStyle(PVObsidian.proLime)
+                    Text("\(store.currentStreakDays)j · \(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(.white)
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 11)
                 .padding(.vertical, 6)
-                .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+                .background(PVObsidian.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
             }
 
-            // Live status pills
-            HStack(spacing: 8) {
-                statusPill(
-                    icon: "dot.radiowaves.left.and.right",
-                    label: obsServer.isCloudRelayEnabled ? "OBS Cloud 4G/5G" : "OBS Local",
-                    color: PVTheme.positive
-                )
-                statusPill(
-                    icon: "film.stack.fill",
-                    label: "\(store.videos.count) vidéo\(store.videos.count > 1 ? "s" : "")",
-                    color: .blue
-                )
-                statusPill(
-                    icon: "calendar.badge.clock",
-                    label: "\(store.scheduledPosts.filter { !$0.isPublished }.count) planifié(s)",
-                    color: .orange
-                )
-            }
-
-            // Primary Launch Actions (v7.0 Filmer + Monter & Jauge +XX €)
-            HStack(spacing: 10) {
+            // 2 Giant Asymmetric Bento Launch Cards
+            HStack(spacing: 12) {
                 Button {
                     Haptics.impact(.medium)
                     showLiveCamera = true
                 } label: {
-                    HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "video.fill")
+                            .font(.system(size: 22, weight: .black))
+                            .foregroundStyle(.black)
+                            .frame(width: 42, height: 42)
+                            .background(Color.black.opacity(0.12), in: Circle())
+                        Spacer(minLength: 8)
+                        PVMicroLabel(text: "CAMÉRA & OBS", color: .black.opacity(0.7))
                         Text("Filmer 9:16")
-                            .fontWeight(.bold)
+                            .font(.system(size: 18, weight: .black, design: .rounded))
+                            .foregroundStyle(.black)
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(
-                        LinearGradient(colors: [Color(red: 1.0, green: 0.85, blue: 0.15), Color(red: 0.98, green: 0.65, blue: 0.10)], startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+                    .padding(16)
+                    .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 }
                 .buttonStyle(PVScaleButtonStyle())
 
@@ -261,51 +231,24 @@ struct SocialStudioHubView: View {
                     editorVideoURL = store.videos.first?.localURL
                     showInteractiveEditor = true
                 } label: {
-                    HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "wand.and.stars")
-                        Text("Monter & Jauge")
-                            .fontWeight(.bold)
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(PVObsidian.persoCyan)
+                            .frame(width: 42, height: 42)
+                            .background(PVObsidian.persoCyan.opacity(0.15), in: Circle())
+                        Spacer(minLength: 8)
+                        PVMicroLabel(text: "TIMELINE & SFX")
+                        Text("Jauge +XX €")
+                            .font(.system(size: 18, weight: .black, design: .rounded))
+                            .foregroundStyle(.white)
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(
-                        PVTheme.crimsonGoldGradient,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+                    .pvBento(radius: 24, padding: 16, borderTint: PVObsidian.persoCyan)
                 }
                 .buttonStyle(PVScaleButtonStyle())
-
-                Button {
-                    Haptics.selection()
-                    showScheduleSheet = true
-                } label: {
-                    Image(systemName: "calendar.badge.plus")
-                        .font(.title3.bold())
-                        .foregroundStyle(.white)
-                        .frame(width: 48, height: 44)
-                        .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14))
-                }
             }
         }
-        .padding(18)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.08, green: 0.10, blue: 0.19),
-                    Color(red: 0.25, green: 0.06, blue: 0.15),
-                    Color(red: 0.09, green: 0.11, blue: 0.20)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 22)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22)
-                .strokeBorder(.white.opacity(0.14), lineWidth: 1)
-        )
     }
 
     private func statusPill(icon: String, label: String, color: Color) -> some View {

@@ -1,6 +1,8 @@
 import SwiftUI
 import SwiftData
 
+// MARK: - v9.0 Obsidian Floating Navigation Shell (4 Pillars + Detached Glowing Center SCAN Orb)
+
 struct RootNavigationView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.modelContext) private var modelContext
@@ -39,11 +41,12 @@ struct RootNavigationView: View {
                 }
             } else {
                 ZStack {
+                    PVObsidian.canvas.ignoresSafeArea()
                     tabContent(for: container.selectedTab)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    floatingProDockBar
+                    obsidianFloatingDeck
                 }
             }
         }
@@ -77,83 +80,54 @@ struct RootNavigationView: View {
         _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
     }
 
-    // MARK: - v7.0 Floating Apple-Pro Glass Dock Bar
+    // MARK: - v9.0 Unrecognizable Floating Deck (Left Pair · Center SCAN Orb · Right Pair)
 
-    @ViewBuilder
-    private var floatingProDockBar: some View {
-        HStack(spacing: 2) {
-            ForEach(MainTab.allCases) { tab in
-                let isSelected = container.selectedTab == tab
-                Button {
-                    if container.selectedTab != tab {
-                        withAnimation(PVTheme.snappySpring) {
-                            container.selectedTab = tab
-                        }
-                        Haptics.selection()
-                    }
-                } label: {
-                    VStack(spacing: 3) {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 18, weight: isSelected ? .bold : .medium))
-                                .symbolRenderingMode(.hierarchical)
-                                .scaleEffect(isSelected ? 1.08 : 1.0)
-                            if tab == .sales && overdueParcelsCount > 0 {
-                                Text("\(min(overdueParcelsCount, 99))")
-                                    .font(.system(size: 8.5, weight: .black))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 4)
-                                    .padding(.vertical, 1)
-                                    .background(PVTheme.accentCrimson, in: Capsule())
-                                    .offset(x: 9, y: -5)
-                            }
-                        }
-                        Text(tab.title)
-                            .font(.system(size: 9.5, weight: isSelected ? .bold : .medium))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(isSelected ? Color.white : PVTheme.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background {
-                        if isSelected {
-                            let wsAccent = PVLiquidTokens.accent(for: container.activeWorkspace)
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [wsAccent, PVTheme.accentViolet.opacity(0.88)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .matchedGeometryEffect(id: "pv_dock_active", in: dockNamespace)
-                                .shadow(color: wsAccent.opacity(0.42), radius: 10, y: 4)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+    private var obsidianFloatingDeck: some View {
+        let accent = PVObsidian.accent(for: container.activeWorkspace)
+        let isScannerActive = container.selectedTab == .scanner
+
+        return HStack(spacing: 10) {
+            // Left capsule: HOME + VAULT
+            HStack(spacing: 2) {
+                deckTabButton(tab: .dashboard, label: "HOME", icon: "square.grid.2x2.fill", accent: accent)
+                deckTabButton(tab: .stocks, label: "VAULT", icon: "rectangle.stack.fill", accent: accent)
             }
+            .padding(5)
+            .background(PVObsidian.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
+
+            // Detached Glowing Center SCAN Orb
+            Button {
+                withAnimation(PVLiquidTokens.spatialSpring) {
+                    container.selectedTab = .scanner
+                }
+                Haptics.impact(.medium)
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(isScannerActive ? accent : Color.white)
+                        .frame(width: 56, height: 56)
+                        .shadow(color: (isScannerActive ? accent : Color.white).opacity(0.45), radius: 14, y: 4)
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 22, weight: .black))
+                        .foregroundStyle(.black)
+                }
+            }
+            .buttonStyle(PVScaleButtonStyle())
+            .accessibilityLabel("Scanner")
+
+            // Right capsule: STUDIO + DESK
+            HStack(spacing: 2) {
+                deckTabButton(tab: .social, label: "STUDIO", icon: "play.rectangle.fill", accent: accent)
+                deckTabButton(tab: .sales, label: "DESK", icon: "chart.bar.fill", accent: accent, badge: overdueParcelsCount)
+            }
+            .padding(5)
+            .background(PVObsidian.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .background(PVTheme.bgSurface.opacity(0.76), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.05)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: .black.opacity(0.42), radius: 20, y: 8)
-        .padding(.horizontal, 10)
-        .padding(.top, 4)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
         .gesture(
             DragGesture(minimumDistance: 18)
                 .onEnded { val in
@@ -163,6 +137,49 @@ struct RootNavigationView: View {
                     }
                 }
         )
+    }
+
+    private func deckTabButton(tab: MainTab, label: String, icon: String, accent: Color, badge: Int = 0) -> some View {
+        let isSelected = container.selectedTab == tab
+        return Button {
+            if container.selectedTab != tab {
+                withAnimation(PVLiquidTokens.spatialSpring) {
+                    container.selectedTab = tab
+                }
+                Haptics.selection()
+            }
+        } label: {
+            VStack(spacing: 2) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: isSelected ? .bold : .medium))
+                    if badge > 0 {
+                        Text("\(min(badge, 99))")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(PVObsidian.signalRed, in: Capsule())
+                            .offset(x: 9, y: -5)
+                    }
+                }
+                Text(label)
+                    .font(.system(size: 8.5, weight: .black, design: .rounded))
+                    .tracking(0.8)
+            }
+            .foregroundStyle(isSelected ? .black : PVObsidian.textMuted)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background {
+                if isSelected {
+                    Capsule()
+                        .fill(accent)
+                        .matchedGeometryEffect(id: "pv_v9_dock_pill", in: dockNamespace)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder

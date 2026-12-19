@@ -402,8 +402,9 @@ struct StocksContainerView: View {
                     }
                 }
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.positive))
-            .navigationTitle("Stocks")
+            .background(PVObsidian.canvas.ignoresSafeArea())
+            .navigationTitle("VAULT")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
