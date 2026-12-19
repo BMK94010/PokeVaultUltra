@@ -128,9 +128,9 @@ enum MultiBoosterEpisodeSplitter {
             }
 
             let url = try await InteractiveGaugeVideoExporter.export(
-                sourceVideoURL: sourceVideoURL,
+                sourceURL: sourceVideoURL,
                 project: epProject,
-                progressHandler: { p in
+                onProgress: { p in
                     onProgress(idx + 1, episodes.count, p)
                 }
             )
