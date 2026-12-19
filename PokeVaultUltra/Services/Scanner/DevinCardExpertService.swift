@@ -145,7 +145,7 @@ final class DevinCardExpertService: ObservableObject {
         progressLabel = "Analyse par session Devin \(channel.rawValue)…"
 
         let shortPrompt = """
-        Analyse cette carte (\(channel.rawValue)) et renvoie uniquement `provide_structured_output` (nom, série, numéro, langue, rareté, état MT-PO, défauts, cote EUR, authenticité, hook TikTok, titre SEO) puis attends. \(extraNote)
+        Analyse cette carte (\(channel.rawValue)) et renvoie uniquement `provide_structured_output` (nom, série, numéro, langue, rareté, état MT-PO, défauts, cote EUR marché réelle, authenticité, hook TikTok, titre SEO, et cardImageURL = URL du scan officiel haute qualité si dispo) puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)

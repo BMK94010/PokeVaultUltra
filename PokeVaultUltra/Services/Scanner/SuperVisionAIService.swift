@@ -24,6 +24,7 @@ struct SuperAICardAnalysis: Codable, Equatable, Sendable {
     var authenticityNote: String
     var viralTikTokHook: String
     var listingTitleSEO: String
+    var cardImageURL: String? = nil
 }
 
 enum SuperAIError: LocalizedError {

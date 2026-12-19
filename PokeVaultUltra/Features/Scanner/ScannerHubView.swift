@@ -12,6 +12,7 @@ struct ScannerHubView: View {
 
     @State private var cameraManager = CameraManager()
     @StateObject private var quadTracker = LiveCardQuadTracker()
+    @StateObject private var devinAuto = LiveScannerDevinAutoPipeline()
     @State private var showSuperAI = false
     @State private var viewModel = ScannerViewModel()
     @State private var selectedPhoto: PhotosPickerItem?
@@ -168,6 +169,27 @@ struct ScannerHubView: View {
                     // Smart AI Controls Row (IA Vision · Set Lock · Hands-Free · Voice)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
+                            Button {
+                                devinAuto.isAutoDevinEnabled.toggle()
+                                Haptics.selection()
+                                showToast(devinAuto.isAutoDevinEnabled ? "Auto-Devin activé (envoi auto photo + prix + scan)" : "Auto-Devin en pause")
+                            } label: {
+                                HStack(spacing: 4) {
+                                    if devinAuto.isProcessing {
+                                        ProgressView().tint(.white).scaleEffect(0.7)
+                                    } else {
+                                        Image(systemName: devinAuto.isAutoDevinEnabled ? "bolt.fill" : "bolt.slash")
+                                    }
+                                    Text(devinAuto.isAutoDevinEnabled ? "Auto-Devin ON" : "Auto-Devin OFF")
+                                }
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(devinAuto.isAutoDevinEnabled ? PVObsidian.proLime : PVTheme.bgSurface.opacity(0.85))
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
                             Button {
                                 showSuperAI = true
                                 Haptics.selection()
@@ -577,6 +599,15 @@ struct ScannerHubView: View {
                 }
                 cameraManager.onSampleBuffer = { buffer in
                     quadTracker.process(pixelBuffer: buffer)
+                    Task { @MainActor in
+                        devinAuto.handleLiveFrame(
+                            pixelBuffer: buffer,
+                            hasLockedQuad: quadTracker.trackedQuad != nil,
+                            ocrHint: viewModel.topSuggestion?.name ?? "",
+                            isSealed: viewModel.mode == .sealedEAN,
+                            tcgdex: container.tcgdexService
+                        )
+                    }
                     Task {
                         await viewModel.processPixelBuffer(
                             buffer,
@@ -642,6 +673,70 @@ struct ScannerHubView: View {
             }
             .sheet(isPresented: $showSuperAI) {
                 SuperVisionAIView()
+            }
+            .overlay(alignment: .bottom) {
+                if let res = devinAuto.latestResult {
+                    HStack(spacing: 12) {
+                        if let scanURL = devinAuto.latestOfficialScanURL {
+                            AsyncCachedImage(urlString: scanURL, cornerRadius: 8)
+                                .frame(width: 48, height: 66)
+                        } else if let data = devinAuto.latestCapturedJPEG, let uiImg = UIImage(data: data) {
+                            Image(uiImage: uiImg)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 48, height: 66)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(res.cardName) [\(res.language)]")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Text("\(res.setName) · État \(res.conditionGrade) · \(String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","))")
+                                .font(.caption.bold().monospacedDigit())
+                                .foregroundStyle(PVObsidian.persoCyan)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Button("Ajouter") {
+                            if let saved = devinAuto.saveLatestToStock(
+                                modelContext: modelContext,
+                                isPersonal: container.activeWorkspace == .perso
+                            ) {
+                                showToast("\(saved.name) ajouté (\(String(format: "%.2f €", saved.marketQuoteUnit))) ✓")
+                            }
+                        }
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(PVObsidian.proLime, in: Capsule())
+                        Button {
+                            devinAuto.latestResult = nil
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white.opacity(0.75))
+                        }
+                    }
+                    .padding(12)
+                    .background(PVObsidian.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(PVObsidian.proLime.opacity(0.6), lineWidth: 1))
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 86)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
+                    HStack(spacing: 8) {
+                        ProgressView().tint(.white).scaleEffect(0.8)
+                        Text(devinAuto.statusText)
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(PVObsidian.card.opacity(0.94), in: Capsule())
+                    .padding(.bottom, 86)
+                }
             }
             .sheet(isPresented: $showConfirmation) {
                 ScanConfirmationSheet(
