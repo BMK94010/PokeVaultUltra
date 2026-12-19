@@ -205,4 +205,24 @@ final class InteractiveTimelineTests: XCTestCase {
         XCTAssertEqual(PinchZoomColumnMath.nextColumnCount(current: 2, magnification: 0.7), 3)
         XCTAssertEqual(PinchZoomColumnMath.nextColumnCount(current: 1, magnification: 1.5), 1)
     }
+
+    func testMultiBoosterEpisodeSplitterCutsStrictlyAtBoosterEnds() {
+        // 6 boosters of ~28s each across a 168s video -> should group into 3 clean ~56s episodes
+        // cutting STRICTLY at booster boundaries (56.0 and 112.0), never mid-booster!
+        let boosterEnds = [28.0, 56.0, 84.0, 112.0, 140.0]
+        let episodes = MultiBoosterEpisodeSplitter.computeEpisodes(
+            totalDurationSeconds: 168.0,
+            boosterEndTimestamps: boosterEnds,
+            targetSeconds: 60.0,
+            playbackSpeed: 1.0
+        )
+        XCTAssertEqual(episodes.count, 3)
+        XCTAssertEqual(episodes[0].startSeconds, 0.0, accuracy: 0.01)
+        XCTAssertEqual(episodes[0].endSeconds, 56.0, accuracy: 0.01)
+        XCTAssertEqual(episodes[0].boosterCount, 2)
+        XCTAssertEqual(episodes[1].startSeconds, 56.0, accuracy: 0.01)
+        XCTAssertEqual(episodes[1].endSeconds, 112.0, accuracy: 0.01)
+        XCTAssertEqual(episodes[2].startSeconds, 112.0, accuracy: 0.01)
+        XCTAssertEqual(episodes[2].endSeconds, 168.0, accuracy: 0.01)
+    }
 }

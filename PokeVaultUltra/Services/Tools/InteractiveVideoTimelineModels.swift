@@ -107,6 +107,7 @@ struct InteractiveVideoTimelineProject: Identifiable, Codable, Equatable, Sendab
     var trimStartSeconds: Double = 0.0
     var trimEndSeconds: Double? = nil
     var playbackSpeed: Double = 1.0
+    var boosterEndTimestamps: [Double] = []
     var updatedAt: Date = Date()
 
     var totalBoosterCostEUR: Double {

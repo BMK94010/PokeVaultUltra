@@ -342,6 +342,7 @@ struct InteractiveVideoEditorView: View {
     @State private var customAmountText: String = ""
     @State private var customCardName: String = ""
     @State private var shareURL: ShareableURL? = nil
+    @State private var showEpisodeSplit: Bool = false
 
     init(initialVideoURL: URL? = nil, initialBoosterCost: Double = 5.50) {
         _vm = StateObject(wrappedValue: InteractiveVideoEditorViewModel(
@@ -397,6 +398,15 @@ struct InteractiveVideoEditorView: View {
         .sheet(isPresented: $vm.showExportSheet) { exportSheet }
         .sheet(item: $vm.editingEvent) { ev in editSingleHitSheet(event: ev) }
         .sheet(item: $shareURL) { item in ShareSheet(activityItems: [item.url]) }
+        .sheet(isPresented: $showEpisodeSplit) {
+            if let url = vm.videoURL {
+                MultiBoosterEpisodeSplitSheet(
+                    sourceVideoURL: url,
+                    totalDurationSeconds: vm.duration,
+                    project: $vm.project
+                )
+            }
+        }
     }
 
     // MARK: - 1. Top Toolbar
@@ -834,8 +844,28 @@ struct InteractiveVideoEditorView: View {
                         .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
-                // Trim Start / End quick markers
+                // 1-Tap "Fin Booster" marker for ~1 min Multi-Booster Episode Splitting
+                Button {
+                    let t = vm.currentTime
+                    vm.project.boosterEndTimestamps.append(t)
+                    vm.project.boosterEndTimestamps.sort()
+                    vm.project.saveToDisk()
+                    Haptics.impact(.medium)
+                    vm.showToast("Fin Booster #\(vm.project.boosterEndTimestamps.count) marquée à \(formatTimestamp(t))")
+                } label: {
+                    Image(systemName: "flag.checkered")
+                        .font(.caption.bold())
+                        .foregroundStyle(.black)
+                        .frame(width: 38, height: 34)
+                        .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+
+                // Trim Start / End quick markers + Multi-Booster ~1 min Episode Splitter
                 Menu {
+                    Button("Découper en vidéos ~1 min (\(vm.project.boosterEndTimestamps.count) repères)") {
+                        showEpisodeSplit = true
+                    }
+                    Divider()
                     Button("Auto-Détecter les Hits (IA Vision)") {
                         guard let url = vm.videoURL else { return }
                         vm.showToast("Analyse Vision des cartes en cours…")
