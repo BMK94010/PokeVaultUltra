@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-// MARK: - v9.0 Obsidian Floating Navigation Shell (4 Pillars + Detached Glowing Center SCAN Orb)
+// MARK: - v10.0 Clean Accessible Executive 5-Tab Navigation Bar
 
 struct RootNavigationView: View {
     @Environment(AppContainer.self) private var container
@@ -46,7 +46,7 @@ struct RootNavigationView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    obsidianFloatingDeck
+                    executiveTabBar
                 }
             }
         }
@@ -80,54 +80,26 @@ struct RootNavigationView: View {
         _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
     }
 
-    // MARK: - v9.0 Unrecognizable Floating Deck (Left Pair · Center SCAN Orb · Right Pair)
+    // MARK: - Clean 5-Tab Accessible Bar (Accueil · Stock · Scanner · Studio · Ventes)
 
-    private var obsidianFloatingDeck: some View {
+    private var executiveTabBar: some View {
         let accent = PVObsidian.accent(for: container.activeWorkspace)
-        let isScannerActive = container.selectedTab == .scanner
 
-        return HStack(spacing: 10) {
-            // Left capsule: HOME + VAULT
-            HStack(spacing: 2) {
-                deckTabButton(tab: .dashboard, label: "HOME", icon: "square.grid.2x2.fill", accent: accent)
-                deckTabButton(tab: .stocks, label: "VAULT", icon: "rectangle.stack.fill", accent: accent)
-            }
-            .padding(5)
-            .background(PVObsidian.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
-
-            // Detached Glowing Center SCAN Orb
-            Button {
-                withAnimation(PVLiquidTokens.spatialSpring) {
-                    container.selectedTab = .scanner
-                }
-                Haptics.impact(.medium)
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(isScannerActive ? accent : Color.white)
-                        .frame(width: 56, height: 56)
-                        .shadow(color: (isScannerActive ? accent : Color.white).opacity(0.45), radius: 14, y: 4)
-                    Image(systemName: "viewfinder")
-                        .font(.system(size: 22, weight: .black))
-                        .foregroundStyle(.black)
-                }
-            }
-            .buttonStyle(PVScaleButtonStyle())
-            .accessibilityLabel("Scanner")
-
-            // Right capsule: STUDIO + DESK
-            HStack(spacing: 2) {
-                deckTabButton(tab: .social, label: "STUDIO", icon: "play.rectangle.fill", accent: accent)
-                deckTabButton(tab: .sales, label: "DESK", icon: "chart.bar.fill", accent: accent, badge: overdueParcelsCount)
-            }
-            .padding(5)
-            .background(PVObsidian.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
+        return HStack(spacing: 4) {
+            tabItem(.dashboard, title: "Accueil", icon: "house.fill", accent: accent)
+            tabItem(.stocks, title: "Stock", icon: "square.stack.3d.up.fill", accent: accent)
+            tabItem(.scanner, title: "Scanner", icon: "camera.viewfinder", accent: accent, prominent: true)
+            tabItem(.social, title: "Studio", icon: "play.rectangle.fill", accent: accent)
+            tabItem(.sales, title: "Ventes", icon: "chart.line.uptrend.xyaxis", accent: accent, badge: overdueParcelsCount)
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
         .padding(.bottom, 8)
+        .background(.ultraThinMaterial)
+        .background(PVObsidian.card.opacity(0.88))
+        .overlay(alignment: .top) {
+            Rectangle().fill(PVObsidian.hairline).frame(height: 1)
+        }
         .gesture(
             DragGesture(minimumDistance: 18)
                 .onEnded { val in
@@ -139,7 +111,7 @@ struct RootNavigationView: View {
         )
     }
 
-    private func deckTabButton(tab: MainTab, label: String, icon: String, accent: Color, badge: Int = 0) -> some View {
+    private func tabItem(_ tab: MainTab, title: String, icon: String, accent: Color, prominent: Bool = false, badge: Int = 0) -> some View {
         let isSelected = container.selectedTab == tab
         return Button {
             if container.selectedTab != tab {
@@ -149,37 +121,37 @@ struct RootNavigationView: View {
                 Haptics.selection()
             }
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: isSelected ? .bold : .medium))
+                        .font(.system(size: prominent ? 20 : 18, weight: isSelected ? .semibold : .regular))
                     if badge > 0 {
                         Text("\(min(badge, 99))")
-                            .font(.system(size: 8, weight: .black))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
+                            .padding(.horizontal, 4.5)
                             .padding(.vertical, 1)
                             .background(PVObsidian.signalRed, in: Capsule())
                             .offset(x: 9, y: -5)
                     }
                 }
-                Text(label)
-                    .font(.system(size: 8.5, weight: .black, design: .rounded))
-                    .tracking(0.8)
+                Text(title)
+                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? .black : PVObsidian.textMuted)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .foregroundStyle(isSelected ? accent : PVObsidian.textMuted)
+            .frame(maxWidth: .infinity, minHeight: 48)
             .background {
                 if isSelected {
-                    Capsule()
-                        .fill(accent)
-                        .matchedGeometryEffect(id: "pv_v9_dock_pill", in: dockNamespace)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(accent.opacity(0.14))
+                        .matchedGeometryEffect(id: "pv_v10_tab_bg", in: dockNamespace)
                 }
             }
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     @ViewBuilder

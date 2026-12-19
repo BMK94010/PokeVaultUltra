@@ -210,19 +210,19 @@ struct SocialStudioHubView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "video.fill")
-                            .font(.system(size: 22, weight: .black))
-                            .foregroundStyle(.black)
-                            .frame(width: 42, height: 42)
-                            .background(Color.black.opacity(0.12), in: Circle())
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(Color.white.opacity(0.18), in: Circle())
                         Spacer(minLength: 8)
-                        PVMicroLabel(text: "CAMÉRA & OBS", color: .black.opacity(0.7))
+                        PVMicroLabel(text: "CAMÉRA & OBS", color: .white.opacity(0.8))
                         Text("Filmer 9:16")
-                            .font(.system(size: 18, weight: .black, design: .rounded))
-                            .foregroundStyle(.black)
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                     .padding(16)
-                    .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 .buttonStyle(PVScaleButtonStyle())
 

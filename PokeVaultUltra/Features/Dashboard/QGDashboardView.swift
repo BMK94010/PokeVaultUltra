@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-// MARK: - v9.0 HOME — Completely Rebuilt Obsidian Asymmetric Bento Layout
+// MARK: - v10.0 Executive Apple-Pro Accueil (Interactive Scrubbing Chart · Clean · Accessible)
 
 struct QGDashboardView: View {
     @Environment(AppContainer.self) private var container
@@ -15,6 +15,8 @@ struct QGDashboardView: View {
     @Query(sort: \PriceSnapshot.date) private var snapshots: [PriceSnapshot]
 
     @State private var viewModel = QGDashboardViewModel()
+    @State private var scrubbedIndex: Int? = nil
+    @State private var selectedHolding: StockItem? = nil
     @State private var showQuickAdd = false
     @State private var showQuickSale = false
     @State private var showIntelligenceSuite = false
@@ -40,247 +42,262 @@ struct QGDashboardView: View {
         let parcelsPending = parcels.filter { $0.status == .toPrepare }.count
         let dormantCount = scopedItems.filter { $0.isDormant }.count
         let wishlistHits = wishlist.filter { $0.isTargetReached }.count
+        let filteredSnaps = viewModel.filteredSnapshots(snapshots)
 
-        ZStack {
-            PVObsidian.canvas.ignoresSafeArea()
+        // Live scrubbed value when dragging finger across chart
+        let displayedValue: Double = {
+            if let idx = scrubbedIndex, idx >= 0, idx < filteredSnaps.count {
+                return filteredSnaps[idx].valueEUR
+            }
+            return totalVal
+        }()
+        let displayedSubtitle: String = {
+            if let idx = scrubbedIndex, idx >= 0, idx < filteredSnaps.count {
+                return filteredSnaps[idx].date.formatted(date: .abbreviated, time: .omitted)
+            }
+            return container.activeWorkspace == .perso ? "Collection personnelle" : "Portefeuille PokéPoka Pro"
+        }()
 
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    // 1. Minimal Editorial Top Bar (Workspace Pill + 3 Circular Orbs)
-                    topHeaderBar(accent: accent)
+        NavigationStack {
+            ZStack {
+                PVObsidian.canvas.ignoresSafeArea()
 
-                    // 2. Oversized Editorial Net Worth Hero
-                    VStack(alignment: .leading, spacing: 6) {
-                        PVMicroLabel(text: container.activeWorkspace == .perso ? "COLLECTION PERSO · VALEUR" : "POKÉPOKA PRO · VALEUR DU VAULT")
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            PVNumericText(
-                                value: privacyManager.isBlurred ? "•••• €" : formatCompactEUR(totalVal),
-                                font: .system(size: 46, weight: .black, design: .rounded),
-                                color: .white
-                            )
-                            Spacer()
-                        }
-                        HStack(spacing: 8) {
-                            let isPos = profit >= 0
-                            let deltaColor = isPos ? accent : PVObsidian.signalRed
-                            HStack(spacing: 4) {
-                                Image(systemName: isPos ? "arrow.up.right" : "arrow.down.right")
-                                    .font(.system(size: 10, weight: .black))
-                                Text(privacyManager.isBlurred ? "•••" : String(format: "%+.1f%% (%@)", profitPct, formatSignedEUR(profit)))
-                                    .font(.system(size: 11.5, weight: .bold).monospacedDigit())
-                            }
-                            .foregroundStyle(isPos ? .black : .white)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(deltaColor, in: Capsule())
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        // 1. Clean Top Executive Bar
+                        topExecutiveHeader(accent: accent)
 
-                            Text("\(scopedItems.reduce(0) { $0 + $1.quantity }) cartes")
-                                .font(.caption.bold())
-                                .foregroundStyle(PVObsidian.textMuted)
-                        }
-                    }
-                    .padding(.top, 4)
+                        // 2. Hero Portfolio Value + Interactive Touch-Scrub Chart
+                        VStack(alignment: .leading, spacing: 14) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(displayedSubtitle)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(PVObsidian.textMuted)
 
-                    // 3. Asymmetric 2-Column Bento Matrix
-                    HStack(alignment: .top, spacing: 12) {
-                        // Left Tall Bento: Minimalist Sparkline + Invested Cost
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                PVMicroLabel(text: "COURBE")
-                                Spacer()
-                                Button {
-                                    Task {
-                                        _ = await container.pricingService.refreshAllQuotes(items: items, context: modelContext)
-                                        Haptics.success()
-                                    }
-                                } label: {
-                                    Image(systemName: "arrow.clockwise")
-                                        .font(.caption.bold())
-                                        .foregroundStyle(accent)
-                                }
-                                .disabled(container.pricingService.isSyncing)
-                            }
-
-                            minimalSparkline(snapshots: viewModel.filteredSnapshots(snapshots), accent: accent)
-                                .frame(height: 82)
-
-                            Spacer(minLength: 4)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                PVMicroLabel(text: "INVESTI")
                                 PVNumericText(
-                                    value: privacyManager.isBlurred ? "••••" : formatCompactEUR(totalCost),
-                                    font: .system(size: 18, weight: .black, design: .rounded),
-                                    color: .white
+                                    value: privacyManager.isBlurred ? "•••• €" : formatCleanEUR(displayedValue),
+                                    font: .system(size: 40, weight: .bold, design: .rounded),
+                                    color: PVObsidian.textPrimary
                                 )
+
+                                HStack(spacing: 8) {
+                                    let isPos = profit >= 0
+                                    let badgeColor = isPos ? PVObsidian.persoCyan : PVObsidian.signalRed
+                                    Label(
+                                        privacyManager.isBlurred ? "•••" : String(format: "%+.1f%% · %@", profitPct, formatSignedEUR(profit)),
+                                        systemImage: isPos ? "arrow.up.right" : "arrow.down.right"
+                                    )
+                                    .font(.caption.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(badgeColor)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(badgeColor.opacity(0.14), in: Capsule())
+
+                                    Text("\(scopedItems.reduce(0) { $0 + $1.quantity }) articles")
+                                        .font(.caption)
+                                        .foregroundStyle(PVObsidian.textMuted)
+                                }
+                            }
+
+                            // Interactive Scrubbing Curve (drag finger across chart!)
+                            interactiveScrubChart(snapshots: filteredSnaps, accent: accent)
+                                .frame(height: 112)
+
+                            // Clean Timeframe Pills
+                            HStack(spacing: 6) {
+                                ForEach(ChartTimeframe.allCases) { tf in
+                                    let active = viewModel.selectedTimeframe == tf
+                                    Button {
+                                        withAnimation(PVLiquidTokens.microSpring) {
+                                            viewModel.selectedTimeframe = tf
+                                            scrubbedIndex = nil
+                                        }
+                                        Haptics.selection()
+                                    } label: {
+                                        Text(tf.rawValue)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(active ? .white : PVObsidian.textMuted)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 7)
+                                            .background(active ? accent : PVObsidian.cardElevated, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
-                        .frame(maxWidth: .infinity, minHeight: 192, alignment: .topLeading)
-                        .pvBento(radius: 24, padding: 15, borderTint: accent)
+                        .pvBento(radius: 22, padding: 18)
 
-                        // Right Stacked Column: Net Margin + Live Radar
-                        VStack(spacing: 12) {
-                            // Top Right Card: Monthly Net After URSSAF
+                        // 3. Clean Primary Action Row (2 spacious accessible pills)
+                        HStack(spacing: 12) {
+                            Button {
+                                Haptics.selection()
+                                showQuickAdd = true
+                            } label: {
+                                Label("Ajouter une carte", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity, minHeight: 48)
+                                    .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            }
+                            .buttonStyle(PVScaleButtonStyle())
+
+                            Button {
+                                Haptics.selection()
+                                showQuickSale = true
+                            } label: {
+                                Label("Vendre", systemImage: "eurosign")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(PVObsidian.textPrimary)
+                                    .frame(maxWidth: .infinity, minHeight: 48)
+                                    .background(PVObsidian.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(PVObsidian.hairline, lineWidth: 1))
+                            }
+                            .buttonStyle(PVScaleButtonStyle())
+                        }
+
+                        // 4. Clean 2-Card Executive Summary
+                        HStack(spacing: 12) {
                             Button {
                                 Haptics.selection()
                                 withAnimation(PVLiquidTokens.spatialSpring) { container.selectedTab = .sales }
                             } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    PVMicroLabel(text: container.activeWorkspace == .perso ? "PLUS-VALUE" : "NET MOIS")
+                                    PVMicroLabel(text: container.activeWorkspace == .perso ? "COÛT D'ACHAT" : "NET DU MOIS")
                                     PVNumericText(
-                                        value: privacyManager.isBlurred ? "•••" : formatCompactEUR(container.activeWorkspace == .perso ? profit : microSummary.monthlyNetAfterTaxEUR),
-                                        font: .system(size: 22, weight: .black, design: .rounded),
-                                        color: accent
+                                        value: privacyManager.isBlurred ? "•••" : formatCleanEUR(container.activeWorkspace == .perso ? totalCost : microSummary.monthlyNetAfterTaxEUR),
+                                        font: .title3.weight(.bold),
+                                        color: PVObsidian.textPrimary
                                     )
-                                    Text(container.activeWorkspace == .perso ? "Latente" : "Après URSSAF")
-                                        .font(.caption2)
+                                    Text(container.activeWorkspace == .perso ? "Capital investi" : "Après URSSAF")
+                                        .font(.caption)
                                         .foregroundStyle(PVObsidian.textMuted)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: 90, alignment: .leading)
-                                .pvBento(radius: 22, padding: 14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .pvBento(radius: 18, padding: 15)
                             }
                             .buttonStyle(PVScaleButtonStyle())
 
-                            // Bottom Right Card: Live Alerts / Parcels
                             Button {
                                 Haptics.selection()
                                 showWishlistRadar = true
                             } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    PVMicroLabel(text: "RADAR LIVE")
-                                    HStack(spacing: 10) {
-                                        statMini(value: "\(parcelsPending)", label: "Colis", tint: parcelsPending > 0 ? PVObsidian.signalRed : .white)
-                                        statMini(value: "\(dormantCount)", label: ">30j", tint: dormantCount > 0 ? accent : .white)
-                                        statMini(value: "\(wishlistHits)", label: "Prix", tint: wishlistHits > 0 ? PVObsidian.proLime : .white)
-                                    }
+                                    PVMicroLabel(text: "À SUIVRE")
+                                    Text("\(parcelsPending) colis · \(wishlistHits) alertes")
+                                        .font(.subheadline.weight(.bold))
+                                        .foregroundStyle(parcelsPending > 0 ? PVObsidian.signalRed : PVObsidian.textPrimary)
+                                        .lineLimit(1)
+                                    Text("\(dormantCount) cartes > 30 jours")
+                                        .font(.caption)
+                                        .foregroundStyle(PVObsidian.textMuted)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: 90, alignment: .leading)
-                                .pvBento(radius: 22, padding: 14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .pvBento(radius: 18, padding: 15)
                             }
                             .buttonStyle(PVScaleButtonStyle())
                         }
-                        .frame(maxWidth: .infinity)
-                    }
 
-                    // 4. 4-Square Command Bento Dock
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
-                        PVBentoActionSquare(title: "Devin IA", icon: "sparkles", tint: PVTheme.accentViolet) { showSuperAI = true }
-                        PVBentoActionSquare(title: "Brocante", icon: "banknote.fill", tint: accent) { showBrocanteStealth = true }
-                        PVBentoActionSquare(title: "Treemap", icon: "square.grid.2x2.fill", tint: PVObsidian.persoCyan) { showMarketPulse = true }
-                        PVBentoActionSquare(title: "Fiches", icon: "doc.text.fill", tint: .white) { showListingGen = true }
-                    }
-
-                    // 5. High-Contrast Primary Pill Actions
-                    HStack(spacing: 10) {
-                        Button {
-                            Haptics.selection()
-                            showQuickAdd = true
-                        } label: {
-                            Label("Ajouter", systemImage: "plus")
-                                .font(.system(size: 13, weight: .black))
-                                .foregroundStyle(.black)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .background(accent, in: Capsule())
-                        }
-                        .buttonStyle(PVScaleButtonStyle())
-
-                        Button {
-                            Haptics.selection()
-                            showQuickSale = true
-                        } label: {
-                            Label("Vendre", systemImage: "eurosign")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .background(PVObsidian.cardElevated, in: Capsule())
-                                .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
-                        }
-                        .buttonStyle(PVScaleButtonStyle())
-
-                        Button {
-                            Haptics.selection()
-                            showIntelligenceSuite = true
-                        } label: {
-                            Image(systemName: "brain.head.profile")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(width: 48, height: 44)
-                                .background(PVObsidian.cardElevated, in: Capsule())
-                                .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
-                        }
-                        .buttonStyle(PVScaleButtonStyle())
-                    }
-
-                    // 6. Top Movers FinTech Ticker Feed
-                    let topItems = scopedItems.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(5)
-                    if !topItems.isEmpty {
+                        // 5. Interactive Tools Carousel (Clean readable cards)
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                PVMicroLabel(text: "TOP ACTIFS DU VAULT")
-                                Spacer()
-                                Button("Tout voir") {
-                                    withAnimation(PVLiquidTokens.spatialSpring) { container.selectedTab = .stocks }
+                            PVMicroLabel(text: "OUTILS PRO")
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    toolCard("Devin IA", subtitle: "FR · KR · Scellé", icon: "sparkles", tint: Color.purple) { showSuperAI = true }
+                                    toolCard("Brocante", subtitle: "Offre cash", icon: "banknote.fill", tint: accent) { showBrocanteStealth = true }
+                                    toolCard("Treemap", subtitle: "FR vs KR", icon: "square.grid.2x2.fill", tint: PVObsidian.persoCyan) { showMarketPulse = true }
+                                    toolCard("Fiches SEO", subtitle: "Pro & Perso", icon: "doc.text.fill", tint: Color.orange) { showListingGen = true }
+                                    toolCard("Intelligence", subtitle: "10 moteurs", icon: "brain.head.profile", tint: accent) { showIntelligenceSuite = true }
                                 }
-                                .font(.caption2.bold())
-                                .foregroundStyle(accent)
-                            }
-
-                            ForEach(Array(topItems)) { item in
-                                HStack(spacing: 12) {
-                                    Text(item.language.shortCode)
-                                        .font(.system(size: 10, weight: .black))
-                                        .foregroundStyle(.black)
-                                        .frame(width: 30, height: 30)
-                                        .background(item.language == .kr ? PVObsidian.persoCyan : accent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(item.name)
-                                            .font(.subheadline.bold())
-                                            .foregroundStyle(.white)
-                                            .lineLimit(1)
-                                        Text("\(item.setName) · \(item.condition.code) · ×\(item.quantity)")
-                                            .font(.caption2)
-                                            .foregroundStyle(PVObsidian.textMuted)
-                                            .lineLimit(1)
-                                    }
-                                    Spacer()
-                                    PVNumericText(
-                                        value: privacyManager.isBlurred ? "•••" : formatCompactEUR(item.totalMarketValue),
-                                        font: .subheadline.bold(),
-                                        color: .white
-                                    )
-                                }
-                                .padding(.vertical, 4)
                             }
                         }
-                        .pvBento(radius: 24, padding: 16)
-                    }
 
-                    // 7. System Pulse Health Diodes
-                    SystemPulseHealthBar()
+                        // 6. Interactive Top Holdings (Tap any card -> ItemDetailView)
+                        let topItems = scopedItems.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(5)
+                        if !topItems.isEmpty {
+                            VStack(alignment: .leading, spacing: 12) {
+                                HStack {
+                                    PVMicroLabel(text: "ACTIFS PRINCIPAUX")
+                                    Spacer()
+                                    Button("Voir le stock") {
+                                        withAnimation(PVLiquidTokens.spatialSpring) { container.selectedTab = .stocks }
+                                    }
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(accent)
+                                }
+
+                                VStack(spacing: 0) {
+                                    ForEach(Array(topItems.enumerated()), id: \.element.id) { idx, item in
+                                        Button {
+                                            Haptics.selection()
+                                            selectedHolding = item
+                                        } label: {
+                                            HStack(spacing: 12) {
+                                                Text(item.language.shortCode)
+                                                    .font(.caption2.weight(.bold))
+                                                    .foregroundStyle(.white)
+                                                    .frame(width: 32, height: 32)
+                                                    .background((item.language == .kr ? PVObsidian.persoCyan : accent).opacity(0.22), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    Text(item.name)
+                                                        .font(.subheadline.weight(.semibold))
+                                                        .foregroundStyle(PVObsidian.textPrimary)
+                                                        .lineLimit(1)
+                                                    Text("\(item.setName) · \(item.condition.code) · ×\(item.quantity)")
+                                                        .font(.caption)
+                                                        .foregroundStyle(PVObsidian.textMuted)
+                                                        .lineLimit(1)
+                                                }
+                                                Spacer()
+                                                PVNumericText(
+                                                    value: privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue),
+                                                    font: .subheadline.weight(.semibold),
+                                                    color: PVObsidian.textPrimary
+                                                )
+                                                Image(systemName: "chevron.right")
+                                                    .font(.caption2.weight(.semibold))
+                                                    .foregroundStyle(PVObsidian.textMuted)
+                                            }
+                                            .padding(.vertical, 11)
+                                            .contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+
+                                        if idx < topItems.count - 1 {
+                                            Rectangle().fill(PVObsidian.hairline).frame(height: 1)
+                                        }
+                                    }
+                                }
+                                .pvBento(radius: 20, padding: 14)
+                            }
+                        }
+
+                        // 7. System Pulse Health Diodes
+                        SystemPulseHealthBar()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
             }
+            .navigationDestination(item: $selectedHolding) { item in
+                ItemDetailView(item: item)
+            }
+            .sheet(isPresented: $showQuickAdd) { EditItemSheet(existingItem: nil) }
+            .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
+            .sheet(isPresented: $showIntelligenceSuite) { ProIntelligenceSuiteView() }
+            .sheet(isPresented: $showSuperAI) { SuperVisionAIView() }
+            .sheet(isPresented: $showListingGen) { ProductListingGeneratorView() }
+            .sheet(isPresented: $showWishlistRadar) { WishlistPriceRadarView() }
+            .sheet(isPresented: $showMarketPulse) { MarketPulseTreemapView() }
+            .sheet(isPresented: $showBrocanteStealth) { BrocanteStealthCounterView() }
+            .sheet(isPresented: $showSettingsSheet) { MoreHubView() }
         }
-        .sheet(isPresented: $showQuickAdd) { EditItemSheet(existingItem: nil) }
-        .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
-        .sheet(isPresented: $showIntelligenceSuite) { ProIntelligenceSuiteView() }
-        .sheet(isPresented: $showSuperAI) { SuperVisionAIView() }
-        .sheet(isPresented: $showListingGen) { ProductListingGeneratorView() }
-        .sheet(isPresented: $showWishlistRadar) { WishlistPriceRadarView() }
-        .sheet(isPresented: $showMarketPulse) { MarketPulseTreemapView() }
-        .sheet(isPresented: $showBrocanteStealth) { BrocanteStealthCounterView() }
-        .sheet(isPresented: $showSettingsSheet) { MoreHubView() }
     }
 
-    // MARK: - Editorial Header Bar
+    // MARK: - Top Executive Header
 
-    private func topHeaderBar(accent: Color) -> some View {
-        HStack(spacing: 8) {
-            // Compact PRO / PERSO / TOUT pill switcher
+    private func topExecutiveHeader(accent: Color) -> some View {
+        HStack(spacing: 10) {
             HStack(spacing: 2) {
                 ForEach(WorkspaceScope.allCases) { ws in
                     let active = container.activeWorkspace == ws
@@ -290,11 +307,10 @@ struct QGDashboardView: View {
                         }
                         Haptics.selection()
                     } label: {
-                        Text(ws == .pro ? "PRO" : (ws == .perso ? "PERSO" : "TOUT"))
-                            .font(.system(size: 10.5, weight: .black, design: .rounded))
-                            .tracking(0.8)
-                            .foregroundStyle(active ? .black : PVObsidian.textMuted)
-                            .padding(.horizontal, 11)
+                        Text(ws == .pro ? "Pro" : (ws == .perso ? "Perso" : "Tout"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(active ? .white : PVObsidian.textMuted)
+                            .padding(.horizontal, 13)
                             .padding(.vertical, 7)
                             .background(active ? accent : Color.clear, in: Capsule())
                     }
@@ -307,66 +323,133 @@ struct QGDashboardView: View {
 
             Spacer()
 
-            headerOrb(icon: privacyManager.isBlurred ? "eye.slash.fill" : "eye.fill") {
+            headerCircle(icon: privacyManager.isBlurred ? "eye.slash" : "eye") {
                 withAnimation(PVLiquidTokens.microSpring) { privacyManager.toggleBlur() }
             }
-            headerOrb(icon: "magnifyingglass") {
+            headerCircle(icon: "magnifyingglass") {
                 container.showQuickCommand = true
             }
-            headerOrb(icon: "gearshape.fill") {
+            headerCircle(icon: "gearshape") {
                 showSettingsSheet = true
             }
         }
     }
 
-    private func headerOrb(icon: String, action: @escaping () -> Void) -> some View {
+    private func headerCircle(icon: String, action: @escaping () -> Void) -> some View {
         Button {
             Haptics.selection()
             action()
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(PVObsidian.textPrimary)
+                .frame(width: 38, height: 38)
                 .background(PVObsidian.card, in: Circle())
                 .overlay(Circle().strokeBorder(PVObsidian.hairline, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
 
-    private func statMini(value: String, label: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(value)
-                .font(.system(size: 17, weight: .black, design: .rounded).monospacedDigit())
-                .foregroundStyle(tint)
-            Text(label)
-                .font(.system(size: 9.5, weight: .semibold))
-                .foregroundStyle(PVObsidian.textMuted)
+    private func toolCard(_ title: String, subtitle: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 34, height: 34)
+                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PVObsidian.textPrimary)
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(PVObsidian.textMuted)
+            }
+            .frame(width: 118, alignment: .leading)
+            .pvBento(radius: 18, padding: 13)
         }
+        .buttonStyle(PVScaleButtonStyle())
     }
 
-    private func minimalSparkline(snapshots: [PriceSnapshot], accent: Color) -> some View {
+    // MARK: - Interactive Touch-Scrubbing Chart
+
+    private func interactiveScrubChart(snapshots: [PriceSnapshot], accent: Color) -> some View {
         GeometryReader { geo in
             let vals = snapshots.map { $0.valueEUR }
-            let points: [Double] = vals.count >= 2 ? vals : [10, 14, 13, 18, 22, 20, 26]
+            let points: [Double] = vals.count >= 2 ? vals : [10, 12, 11.5, 14, 15.2, 14.8, 17.5]
             let minV = points.min() ?? 0
             let maxV = max((points.max() ?? 1), minV + 1)
 
-            Path { path in
-                for (idx, v) in points.enumerated() {
+            ZStack {
+                // Soft gradient area under curve
+                Path { path in
+                    for (idx, v) in points.enumerated() {
+                        let x = geo.size.width * CGFloat(idx) / CGFloat(max(points.count - 1, 1))
+                        let normY = (v - minV) / (maxV - minV)
+                        let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
+                        if idx == 0 {
+                            path.move(to: CGPoint(x: x, y: geo.size.height))
+                            path.addLine(to: CGPoint(x: x, y: y))
+                        } else {
+                            path.addLine(to: CGPoint(x: x, y: y))
+                        }
+                    }
+                    path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                    path.closeSubpath()
+                }
+                .fill(LinearGradient(colors: [accent.opacity(0.24), accent.opacity(0.0)], startPoint: .top, endPoint: .bottom))
+
+                // Crisp curve stroke
+                Path { path in
+                    for (idx, v) in points.enumerated() {
+                        let x = geo.size.width * CGFloat(idx) / CGFloat(max(points.count - 1, 1))
+                        let normY = (v - minV) / (maxV - minV)
+                        let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
+                        if idx == 0 { path.move(to: CGPoint(x: x, y: y)) }
+                        else { path.addLine(to: CGPoint(x: x, y: y)) }
+                    }
+                }
+                .stroke(accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                // Live finger-scrub hairline & dot
+                if let idx = scrubbedIndex, idx >= 0, idx < points.count {
                     let x = geo.size.width * CGFloat(idx) / CGFloat(max(points.count - 1, 1))
-                    let normY = (v - minV) / (maxV - minV)
-                    let y = geo.size.height * (1.0 - CGFloat(normY))
-                    if idx == 0 { path.move(to: CGPoint(x: x, y: y)) }
-                    else { path.addLine(to: CGPoint(x: x, y: y)) }
+                    let normY = (points[idx] - minV) / (maxV - minV)
+                    let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
+                    Rectangle()
+                        .fill(Color.white.opacity(0.28))
+                        .frame(width: 1, height: geo.size.height)
+                        .position(x: x, y: geo.size.height / 2)
+                    Circle()
+                        .fill(accent)
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                        .position(x: x, y: y)
                 }
             }
-            .stroke(accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            .shadow(color: accent.opacity(0.45), radius: 6, y: 3)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { val in
+                        guard snapshots.count >= 2 else { return }
+                        let ratio = min(max(val.location.x / max(geo.size.width, 1), 0), 1)
+                        let nextIdx = Int(round(ratio * CGFloat(snapshots.count - 1)))
+                        if nextIdx != scrubbedIndex {
+                            scrubbedIndex = nextIdx
+                            Haptics.selection()
+                        }
+                    }
+                    .onEnded { _ in
+                        withAnimation(PVLiquidTokens.microSpring) { scrubbedIndex = nil }
+                    }
+            )
         }
     }
 
-    private func formatCompactEUR(_ v: Double) -> String {
+    private func formatCleanEUR(_ v: Double) -> String {
         if abs(v) >= 1000 {
             return String(format: "%.0f €", v)
         }
