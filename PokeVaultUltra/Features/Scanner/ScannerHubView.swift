@@ -675,68 +675,7 @@ struct ScannerHubView: View {
                 SuperVisionAIView()
             }
             .overlay(alignment: .bottom) {
-                if let res = devinAuto.latestResult {
-                    HStack(spacing: 12) {
-                        if let scanURL = devinAuto.latestOfficialScanURL {
-                            AsyncCachedImage(urlString: scanURL, cornerRadius: 8)
-                                .frame(width: 48, height: 66)
-                        } else if let data = devinAuto.latestCapturedJPEG, let uiImg = UIImage(data: data) {
-                            Image(uiImage: uiImg)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 48, height: 66)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        }
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(res.cardName) [\(res.language)]")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                            Text("\(res.setName) · État \(res.conditionGrade) · \(String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","))")
-                                .font(.caption.bold().monospacedDigit())
-                                .foregroundStyle(PVObsidian.persoCyan)
-                                .lineLimit(1)
-                        }
-                        Spacer()
-                        Button("Ajouter") {
-                            if let saved = devinAuto.saveLatestToStock(
-                                modelContext: modelContext,
-                                isPersonal: container.activeWorkspace == .perso
-                            ) {
-                                showToast("\(saved.name) ajouté (\(String(format: "%.2f €", saved.marketQuoteUnit))) ✓")
-                            }
-                        }
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(PVObsidian.proLime, in: Capsule())
-                        Button {
-                            devinAuto.latestResult = nil
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption.bold())
-                                .foregroundStyle(.white.opacity(0.75))
-                        }
-                    }
-                    .padding(12)
-                    .background(PVObsidian.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(PVObsidian.proLime.opacity(0.6), lineWidth: 1))
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 86)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(.white).scaleEffect(0.8)
-                        Text(devinAuto.statusText)
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .background(PVObsidian.card.opacity(0.94), in: Capsule())
-                    .padding(.bottom, 86)
-                }
+                devinAutoOverlay
             }
             .sheet(isPresented: $showConfirmation) {
                 ScanConfirmationSheet(
@@ -772,6 +711,73 @@ struct ScannerHubView: View {
                     Task { await cameraManager.start() }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var devinAutoOverlay: some View {
+        if let res = devinAuto.latestResult {
+            let priceText = String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ",")
+            HStack(spacing: 12) {
+                if let scanURL = devinAuto.latestOfficialScanURL {
+                    AsyncCachedImage(urlString: scanURL, localFilename: nil, fallbackText: res.cardName)
+                        .frame(width: 48, height: 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                } else if let data = devinAuto.latestCapturedJPEG, let uiImg = UIImage(data: data) {
+                    Image(uiImage: uiImg)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 48, height: 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(res.cardName) [\(res.language)]")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Text("\(res.setName) · État \(res.conditionGrade) · \(priceText)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(PVObsidian.persoCyan)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Button("Ajouter") {
+                    if let saved = devinAuto.saveLatestToStock(
+                        modelContext: modelContext,
+                        isPersonal: container.activeWorkspace == .perso
+                    ) {
+                        showToast("\(saved.name) ajouté ✓")
+                    }
+                }
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(PVObsidian.proLime, in: Capsule())
+                Button {
+                    devinAuto.latestResult = nil
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.bold())
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+            }
+            .padding(12)
+            .background(PVObsidian.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(PVObsidian.proLime.opacity(0.6), lineWidth: 1))
+            .padding(.horizontal, 14)
+            .padding(.bottom, 86)
+        } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
+            HStack(spacing: 8) {
+                ProgressView().tint(.white).scaleEffect(0.8)
+                Text(devinAuto.statusText)
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(PVObsidian.card.opacity(0.94), in: Capsule())
+            .padding(.bottom, 86)
         }
     }
 
