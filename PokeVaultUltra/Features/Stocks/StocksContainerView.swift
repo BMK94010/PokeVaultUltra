@@ -29,6 +29,7 @@ struct StocksContainerView: View {
     @State private var useSwipeListMode = false
     @State private var photoItem: StockItem?
     @State private var showKRSourcing = false
+    @State private var showClearInventoryConfirm = false
     @State private var qolToast: String?
 
     enum StockQuickFilter: String, CaseIterable, Identifiable {
@@ -448,6 +449,10 @@ struct StocksContainerView: View {
                         Button("Imprimer étiquettes QR", systemImage: "qrcode") {
                             showLabelPrinter = true
                         }
+                        Divider()
+                        Button("Vider l'inventaire…", systemImage: "trash", role: .destructive) {
+                            showClearInventoryConfirm = true
+                        }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
@@ -469,6 +474,24 @@ struct StocksContainerView: View {
             .sheet(item: $vintedItem) { VintedBridgeView(item: $0) }
             .sheet(isPresented: $showFilters) { StockFilterSheet(viewModel: viewModel) }
             .sheet(isPresented: $showKRSourcing) { KRSourcingHubView() }
+            .confirmationDialog(
+                "Vider l'inventaire",
+                isPresented: $showClearInventoryConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Vider Stock PRO uniquement (\(allItems.filter { !$0.isPersonal }.count))", role: .destructive) {
+                    clearInventory(scope: .pro)
+                }
+                Button("Vider Collection PERSO uniquement (\(allItems.filter { $0.isPersonal }.count))", role: .destructive) {
+                    clearInventory(scope: .perso)
+                }
+                Button("Vider TOUT l'inventaire (\(allItems.count))", role: .destructive) {
+                    clearInventory(scope: .all)
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Action irréversible : les cartes sélectionnées seront supprimées de ton inventaire.")
+            }
             .sheet(isPresented: $showDuplicates) {
                 DuplicatesMergerSheet(groups: duplicates) { group in
                     viewModel.mergeDuplicateGroup(group, context: modelContext)
@@ -680,6 +703,23 @@ struct StocksContainerView: View {
                 )
         }
         .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+    }
+
+    private func clearInventory(scope: WorkspaceScope) {
+        let targets = allItems.filter { scope.matches(isPersonal: $0.isPersonal) }
+        let count = targets.count
+        guard count > 0 else {
+            showQoLToast("Aucun article à supprimer.")
+            return
+        }
+        withAnimation(PVLiquidTokens.spatialSpring) {
+            for item in targets {
+                modelContext.delete(item)
+            }
+            try? modelContext.save()
+        }
+        Haptics.notification(.warning)
+        showQoLToast("\(count) article(s) supprimé(s) ✓")
     }
 
     private func duplicate(_ item: StockItem) {
