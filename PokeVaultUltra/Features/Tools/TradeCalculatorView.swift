@@ -55,7 +55,7 @@ struct TradeCalculatorView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Trade Calculator")
+            .navigationTitle("Échange")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

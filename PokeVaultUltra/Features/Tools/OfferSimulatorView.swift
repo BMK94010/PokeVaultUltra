@@ -26,6 +26,7 @@ struct OfferSimulatorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Sélection des cartes (\(selectedItems.count))") {
                     ForEach(items.filter { $0.quantity > 0 }.prefix(30)) { item in
                         Button {
@@ -81,7 +82,10 @@ struct OfferSimulatorView: View {
                         .foregroundStyle(netMargin >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
-            .navigationTitle("Simulateur d'offres")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Simuler une offre")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

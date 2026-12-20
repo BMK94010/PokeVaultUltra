@@ -200,7 +200,7 @@ struct LiveBuyerCartView: View {
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .background(cart.isPaid ? Color.gray : KardsTokens.gain, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(cart.isPaid ? KardsTokens.textSecondary : KardsTokens.gain, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
 
                                 Button(role: .destructive) {
@@ -219,7 +219,7 @@ struct LiveBuyerCartView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.loss))
-            .navigationTitle("Paniers Acheteurs Live")
+            .navigationTitle("Panier de live")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

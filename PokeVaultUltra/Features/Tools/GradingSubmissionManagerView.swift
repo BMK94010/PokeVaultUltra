@@ -88,6 +88,7 @@ struct GradingSubmissionManagerView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section("Société & Tarifs d'Envoi") {
                     Picker("Gradateur", selection: $provider) {
                         ForEach(GradingProvider.allCases) { p in
@@ -167,7 +168,10 @@ struct GradingSubmissionManagerView: View {
                     }
                 }
             }
-            .navigationTitle("Envois Gradation & ROI")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Envois en grading")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -33,6 +33,7 @@ struct SettingsView: View {
         @Bindable var bindableAuth = container.authManager
 
         Form {
+            Group {
             Section("Sécurité & Discrétion") {
                 Toggle("Verrouillage Face ID / Touch ID", isOn: $bindableAuth.isFaceIDEnabled)
                 Toggle("Mode Discrétion (flouter les prix)", isOn: $bindablePrivacy.isBlurred)
@@ -176,6 +177,9 @@ struct SettingsView: View {
                 }
             }
         }
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
         .navigationTitle("Réglages")
         .task {
             cacheSizeMB = await ImageCacheManager.shared.cacheSizeMB()

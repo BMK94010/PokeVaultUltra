@@ -434,7 +434,7 @@ struct KardsSkeleton: View {
                 .clipped()
                 .onAppear {
                     guard !KardsMotion.reduceMotion else { return }
-                    withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1 }
+                    KardsMotion.animate(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1 }
                 }
         }
         .accessibilityHidden(true)

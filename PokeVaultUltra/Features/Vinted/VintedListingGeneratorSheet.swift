@@ -11,6 +11,7 @@ struct VintedListingGeneratorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Titre optimisé") {
                     TextField("Titre", text: $titleText)
                     Button("Copier le titre") {
@@ -36,7 +37,10 @@ struct VintedListingGeneratorSheet: View {
                     }
                 }
             }
-            .navigationTitle("Générateur Annonce")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Annonce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

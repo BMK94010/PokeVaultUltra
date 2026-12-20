@@ -12,6 +12,7 @@ struct BulkDiscountSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Remise globale sur \(itemCount) articles") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 10) {
                         ForEach(presets, id: \.self) { pct in
@@ -40,7 +41,10 @@ struct BulkDiscountSheet: View {
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
-            .navigationTitle("Soldes en masse")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Solder en masse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

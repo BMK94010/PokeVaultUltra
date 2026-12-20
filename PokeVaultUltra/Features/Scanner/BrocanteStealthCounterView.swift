@@ -56,7 +56,7 @@ struct BrocanteStealthCounterView: View {
                     .frame(maxWidth: .infinity)
                     .kardsCard(padding: 18, radius: 20, tint: KardsTokens.accent(.pro))
                     .onLongPressGesture(minimumDuration: 0.2, pressing: { isPressing in
-                        withAnimation(KardsMotion.snappy) { revealSecretMargin = isPressing }
+                        KardsMotion.animate(KardsMotion.snappy) { revealSecretMargin = isPressing }
                         if isPressing { Haptics.impact(.soft) }
                     }, perform: {})
 
@@ -125,7 +125,7 @@ struct BrocanteStealthCounterView: View {
                 .padding(16)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Comptoir Brocante Discret")
+            .navigationTitle("Comptoir brocante")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

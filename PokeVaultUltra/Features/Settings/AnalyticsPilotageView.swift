@@ -75,6 +75,6 @@ struct AnalyticsPilotageView: View {
             .padding()
         }
         .background(KardsTokens.canvas)
-        .navigationTitle("Analytics & Pilotage")
+        .navigationTitle("Pilotage")
     }
 }

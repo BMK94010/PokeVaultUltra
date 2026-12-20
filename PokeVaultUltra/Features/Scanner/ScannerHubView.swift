@@ -252,7 +252,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(Color.indigo.opacity(0.85))
+                                .background(KardsTokens.info.opacity(0.85))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -273,7 +273,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(Color.teal.opacity(0.85))
+                                .background(KardsTokens.info.opacity(0.85))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -353,7 +353,7 @@ struct ScannerHubView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(viewModel.isTurboBurstMode ? Color.orange : Color.black.opacity(0.55))
+                                    .background(viewModel.isTurboBurstMode ? KardsTokens.warning : Color.black.opacity(0.55))
                                     .foregroundStyle(.white)
                                     .clipShape(Capsule())
                             }
@@ -471,7 +471,7 @@ struct ScannerHubView: View {
                                 quickAddSuggestion(card)
                             },
                             onClose: {
-                                withAnimation { showExpressNumpad = false }
+                                KardsMotion.animate { showExpressNumpad = false }
                             }
                         )
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -579,7 +579,7 @@ struct ScannerHubView: View {
                                 .tint(.white)
                             Button("Brocante") { showBrocante = true }
                                 .buttonStyle(KardsQuietStyle())
-                                .tint(.orange)
+                                .tint(KardsTokens.warning)
                         }
                         .font(.caption.weight(.semibold))
 
@@ -855,7 +855,7 @@ struct ScannerHubView: View {
                             .font(.system(size: 9, weight: .bold))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
-                            .background(Color.purple.opacity(0.55))
+                            .background(KardsTokens.info.opacity(0.55))
                             .foregroundStyle(.white)
                             .clipShape(Capsule())
                     }
@@ -871,7 +871,7 @@ struct ScannerHubView: View {
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Color.yellow.opacity(0.92))
+                        .background(KardsTokens.warning.opacity(0.92))
                         .foregroundStyle(.black)
                         .clipShape(Capsule())
                 }
@@ -882,7 +882,7 @@ struct ScannerHubView: View {
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Color.orange.opacity(0.85))
+                        .background(KardsTokens.warning.opacity(0.85))
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                 }
@@ -921,7 +921,7 @@ struct ScannerHubView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                         .foregroundStyle(KardsTokens.onAccent)
-                        .background(existing != nil ? Color.orange : KardsTokens.gain)
+                        .background(existing != nil ? KardsTokens.warning : KardsTokens.gain)
                         .clipShape(Capsule())
                 }
                 .buttonStyle(KardsPressStyle())
@@ -952,13 +952,13 @@ struct ScannerHubView: View {
     }
 
     private func showUndo(message: String, action: @escaping () -> Void) {
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             undoMessage = message
             undoAction = action
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
             if self.undoMessage == message {
-                withAnimation {
+                KardsMotion.animate {
                     self.undoMessage = nil
                     self.undoAction = nil
                 }
@@ -1053,6 +1053,7 @@ struct ScannerHubView: View {
     private var lotBudgetConfigSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Mode Lot à prix global (PRU au prorata)") {
                     TextField("Coût total payé pour le lot (€)", text: $lotBudgetInput)
                         .keyboardType(.decimalPad)
@@ -1101,6 +1102,9 @@ struct ScannerHubView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle("Lot à prix global")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1114,6 +1118,7 @@ struct ScannerHubView: View {
     private var setLockSheet: some View {
         NavigationStack {
             List {
+                Group {
                 Button {
                     viewModel.lockSet(nil)
                     showSetLockPicker = false
@@ -1148,7 +1153,10 @@ struct ScannerHubView: View {
                     }
                 }
             }
-            .navigationTitle("Verrouiller une série")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Verrouiller un set")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1169,6 +1177,7 @@ struct ScannerHubView: View {
                     )
                 } else {
                     List(viewModel.recentScans) { card in
+                        Group {
                         HStack(spacing: 10) {
                             AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
                                 .frame(width: 36, height: 50)
@@ -1188,6 +1197,9 @@ struct ScannerHubView: View {
                             .controlSize(.small)
                         }
                     }
+                        .listRowBackground(KardsTokens.surface)
+                    }
+                    .kardsListStyle()
                 }
             }
             .navigationTitle("Historique des scans")
@@ -1225,7 +1237,7 @@ struct ScannerHubView: View {
                                 if let r = cand.rarity, !r.isEmpty {
                                     Text(r)
                                         .font(.system(size: 8, weight: .semibold))
-                                        .foregroundStyle(Color.yellow)
+                                        .foregroundStyle(KardsTokens.warning)
                                         .lineLimit(1)
                                 }
                             }
@@ -1256,6 +1268,7 @@ struct ScannerHubView: View {
         )
         return NavigationStack {
             List {
+                Group {
                 Section("\(results.count) cartes (Ultra Rares + 100 % 30ᵉ Anniversaire)") {
                     ForEach(results) { card in
                         Button {
@@ -1272,7 +1285,7 @@ struct ScannerHubView: View {
                                     Text("\(card.setName) \(card.cardNumber.map { "#\($0)" } ?? "")")
                                         .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                     if let r = card.rarity, !r.isEmpty {
-                                        Text(r).font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.yellow)
+                                        Text(r).font(.system(size: 10, weight: .semibold)).foregroundStyle(KardsTokens.warning)
                                     }
                                 }
                                 Spacer()
@@ -1282,8 +1295,11 @@ struct ScannerHubView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .searchable(text: $manualSearchQuery, prompt: "Nom, n° (ex: 199), 30th, Pikachu…")
-            .navigationTitle("Base Ultra Rares + 30 ans")
+            .navigationTitle("Base de cartes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1296,6 +1312,7 @@ struct ScannerHubView: View {
     private var aiPreGradingSheet: some View {
         NavigationStack {
             List {
+                Group {
                 if let report = aiPreGradingReport {
                     Section("Verdict Gradation IA (On-Device 0 €)") {
                         HStack {
@@ -1331,7 +1348,10 @@ struct ScannerHubView: View {
                     }
                 }
             }
-            .navigationTitle("Pré-Gradation IA SOTA")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Pré-grading")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1344,6 +1364,7 @@ struct ScannerHubView: View {
     private var aiVisionSetupSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Fournisseur IA Vision") {
                     Picker("Modèle", selection: $aiProvider) {
                         ForEach(AIVisionProvider.allCases) { p in
@@ -1393,7 +1414,10 @@ struct ScannerHubView: View {
                     }
                 }
             }
-            .navigationTitle("Boost IA Vision")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Analyse renforcée")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1404,13 +1428,13 @@ struct ScannerHubView: View {
     }
 
     private func showToast(_ message: String) {
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             feedbackToast = message
         }
         Task {
             try? await Task.sleep(for: .seconds(2.2))
             if feedbackToast == message {
-                withAnimation(KardsMotion.snappy) { feedbackToast = nil }
+                KardsMotion.animate(KardsMotion.snappy) { feedbackToast = nil }
             }
         }
     }
@@ -1421,7 +1445,7 @@ private extension View {
         self
             .foregroundStyle(active ? .black : .white)
             .frame(width: 38, height: 38)
-            .background(active ? Color.yellow : Color.black.opacity(0.55))
+            .background(active ? KardsTokens.warning : Color.black.opacity(0.55))
             .clipShape(Circle())
     }
 }

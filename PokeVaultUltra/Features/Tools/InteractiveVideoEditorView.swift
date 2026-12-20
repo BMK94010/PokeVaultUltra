@@ -186,7 +186,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
         let wasProfitable = currentSnapshot.isProfitable
 
         let event = TimedHitEvent(timestamp: clampedTime, amountEUR: amountEUR, cardName: cardName)
-        withAnimation(KardsMotion.expressive) {
+        KardsMotion.animate(KardsMotion.expressive) {
             project.events.append(event)
             project.events.sort { $0.timestamp < $1.timestamp }
             project.updatedAt = Date()
@@ -212,7 +212,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
 
     func undoLastHit() {
         guard !project.events.isEmpty else { return }
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             project.events.removeLast()
             project.updatedAt = Date()
         }
@@ -223,7 +223,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
 
     func updateEvent(_ updated: TimedHitEvent) {
         guard let idx = project.events.firstIndex(where: { $0.id == updated.id }) else { return }
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             project.events[idx] = updated
             project.events.sort { $0.timestamp < $1.timestamp }
             project.updatedAt = Date()
@@ -232,7 +232,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
     }
 
     func deleteEvent(_ event: TimedHitEvent) {
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             project.events.removeAll { $0.id == event.id }
             project.updatedAt = Date()
         }
@@ -316,14 +316,14 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
     }
 
     func showToast(_ message: String) {
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             toastMessage = message
         }
         Task {
             try? await Task.sleep(nanoseconds: 2_300_000_000)
             await MainActor.run {
                 if self.toastMessage == message {
-                    withAnimation(KardsMotion.snappy) { self.toastMessage = nil }
+                    KardsMotion.animate(KardsMotion.snappy) { self.toastMessage = nil }
                 }
             }
         }
@@ -366,7 +366,7 @@ struct InteractiveVideoEditorView: View {
                             tiktokShortsSafeZonesOverlay
                         }
                         Button {
-                            withAnimation(KardsMotion.snappy) { showSafeZones.toggle() }
+                            KardsMotion.animate(KardsMotion.snappy) { showSafeZones.toggle() }
                             Haptics.selection()
                         } label: {
                             Label(showSafeZones ? "Zones ON" : "Zones TikTok", systemImage: "viewfinder")
@@ -374,7 +374,7 @@ struct InteractiveVideoEditorView: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(showSafeZones ? Color.pink.opacity(0.88) : Color.black.opacity(0.62), in: Capsule())
+                                .background(showSafeZones ? KardsTokens.info.opacity(0.88) : Color.black.opacity(0.62), in: Capsule())
                         }
                         .padding(10)
                     }
@@ -441,7 +441,7 @@ struct InteractiveVideoEditorView: View {
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.7))
                             .frame(width: 30, height: 30)
-                            .background(Color.red.opacity(0.32), in: Circle())
+                            .background(KardsTokens.loss.opacity(0.32), in: Circle())
                     }
                 }
                 .padding(.trailing, 10)
@@ -451,7 +451,7 @@ struct InteractiveVideoEditorView: View {
             VStack {
                 Spacer()
                 Rectangle()
-                    .fill(Color.red.opacity(0.24))
+                    .fill(KardsTokens.loss.opacity(0.24))
                     .frame(height: 76)
                     .overlay(
                         Text("ZONE DESCRIPTION TIKTOK / SHORTS")
@@ -508,7 +508,7 @@ struct InteractiveVideoEditorView: View {
             Spacer()
 
             Button {
-                withAnimation(KardsMotion.snappy) { vm.showSafeZone.toggle() }
+                KardsMotion.animate(KardsMotion.snappy) { vm.showSafeZone.toggle() }
                 Haptics.selection()
             } label: {
                 Image(systemName: vm.showSafeZone ? "viewfinder.circle.fill" : "viewfinder.circle")
@@ -532,7 +532,7 @@ struct InteractiveVideoEditorView: View {
                 .padding(.horizontal, 13)
                 .padding(.vertical, 8)
                 .background(
-                    vm.videoURL == nil ? Color.gray.opacity(0.4) : KardsTokens.gain,
+                    vm.videoURL == nil ? KardsTokens.textSecondary.opacity(0.4) : KardsTokens.gain,
                     in: Capsule()
                 )
             }
@@ -619,13 +619,13 @@ struct InteractiveVideoEditorView: View {
                 // Optional TikTok/Shorts Safe Zone Guide
                 if vm.showSafeZone {
                     VStack(spacing: 0) {
-                        Rectangle().fill(Color.red.opacity(0.14)).frame(height: stageH * 0.065)
+                        Rectangle().fill(KardsTokens.loss.opacity(0.14)).frame(height: stageH * 0.065)
                         Spacer()
                         HStack {
                             Spacer()
-                            Rectangle().fill(Color.red.opacity(0.14)).frame(width: stageW * 0.16, height: stageH * 0.34)
+                            Rectangle().fill(KardsTokens.loss.opacity(0.14)).frame(width: stageW * 0.16, height: stageH * 0.34)
                         }
-                        Rectangle().fill(Color.red.opacity(0.14)).frame(height: stageH * 0.19)
+                        Rectangle().fill(KardsTokens.loss.opacity(0.14)).frame(height: stageH * 0.19)
                     }
                     .frame(width: stageW, height: stageH)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -661,7 +661,7 @@ struct InteractiveVideoEditorView: View {
         let borderColor: Color = snapshot.isProfitable
             ? KardsTokens.gain.opacity(0.8)
             : (theme == .goldVIP ? KardsTokens.warning.opacity(0.8)
-               : (theme == .cyberNeon ? Color.cyan.opacity(0.8)
+               : (theme == .cyberNeon ? KardsTokens.info.opacity(0.8)
                   : (theme == .pokepoka ? KardsTokens.loss.opacity(0.65) : Color.white.opacity(0.18))))
         let headerTitle = (vm.project.boostersCount > 1
             ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · "
@@ -671,7 +671,7 @@ struct InteractiveVideoEditorView: View {
             Text(headerTitle.uppercased())
                 .font(.system(size: 7.2, weight: .black))
                 .tracking(0.4)
-                .foregroundStyle(theme == .goldVIP ? KardsTokens.warning : (theme == .cyberNeon ? .cyan : KardsTokens.textSecondary))
+                .foregroundStyle(theme == .goldVIP ? KardsTokens.warning : (theme == .cyberNeon ? KardsTokens.info : KardsTokens.textSecondary))
                 .lineLimit(1)
 
             Text(formatEUR(snapshot.totalValueEUR))
@@ -691,7 +691,7 @@ struct InteractiveVideoEditorView: View {
                     Capsule()
                         .fill(barColor)
                         .frame(width: barGeo.size.width * CGFloat(snapshot.progressRatio))
-                        .animation(KardsMotion.expressive, value: snapshot.progressRatio)
+                        .kardsAnimation(KardsMotion.expressive, value: snapshot.progressRatio)
                 }
             }
             .frame(height: 6)
@@ -1124,6 +1124,7 @@ struct InteractiveVideoEditorView: View {
     private var boosterSettingsSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Changer le Booster Ouvert (Catalogue FR / KR)") {
                     TextField("Nom du booster (ex : 151 FR, Terastal KR…)", text: $vm.project.boosterTitle)
                         .font(.subheadline.bold())
@@ -1211,7 +1212,10 @@ struct InteractiveVideoEditorView: View {
                     Toggle("Sons « gling » & Maxi Hit (> 50 €)", isOn: $vm.project.includeSoundEffects)
                 }
             }
-            .navigationTitle("Booster, Thème & HUD")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Habillage vidéo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1228,6 +1232,7 @@ struct InteractiveVideoEditorView: View {
     private var customHitSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Ajouter un hit à \(formatTimestamp(vm.currentTime))") {
                     TextField("Montant en € (ex : 14,50)", text: $customAmountText)
                         .keyboardType(.decimalPad)
@@ -1263,7 +1268,10 @@ struct InteractiveVideoEditorView: View {
                     .disabled((Double(customAmountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
                 }
             }
-            .navigationTitle("+ Montant Perso")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Montant libre")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1277,6 +1285,7 @@ struct InteractiveVideoEditorView: View {
     private var hitsListSheet: some View {
         NavigationStack {
             List {
+                Group {
                 if vm.project.events.isEmpty {
                     Text("Aucun hit posé. Lance la lecture et appuie sur les boutons +0,50 € → +50 € au moment de chaque carte !")
                         .foregroundStyle(.secondary)
@@ -1313,6 +1322,9 @@ struct InteractiveVideoEditorView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle("Hits sur la timeline (\(vm.project.events.count))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1442,7 +1454,7 @@ struct InteractiveVideoEditorView: View {
             }
             .padding(16)
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Export Vidéo Finale")
+            .navigationTitle("Exporter la vidéo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1513,6 +1525,7 @@ private struct EditSingleHitView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Calage précis sur la vidéo") {
                     HStack {
                         Button("-0,2 s") { timestamp = max(0.05, timestamp - 0.2) }
@@ -1536,7 +1549,10 @@ private struct EditSingleHitView: View {
                     }
                 }
             }
-            .navigationTitle("Ajuster le Hit")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Ajuster le hit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

@@ -451,7 +451,7 @@ struct LabelScannerTabView: View {
                                 .foregroundStyle(isTorchOn ? .black : .white)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .background(isTorchOn ? Color.yellow : Color.black.opacity(0.65), in: Capsule())
+                                .background(isTorchOn ? KardsTokens.warning : Color.black.opacity(0.65), in: Capsule())
                         }
 
                         Spacer()
@@ -593,6 +593,7 @@ struct LabelScannerTabView: View {
                 )
             } else {
                 List {
+                    Group {
                     ForEach(filteredLinks) { link in
                         let item = allItems.first(where: { $0.id == link.stockItemId })
                         let count = item.map { photosForItem($0).count } ?? 0
@@ -642,6 +643,9 @@ struct LabelScannerTabView: View {
                         }
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
         }
@@ -709,9 +713,9 @@ struct LabelScannerTabView: View {
     }
 
     private func showToast(_ msg: String) {
-        withAnimation { toastMessage = msg }
+        KardsMotion.animate { toastMessage = msg }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
-            withAnimation {
+            KardsMotion.animate {
                 if toastMessage == msg { toastMessage = nil }
             }
         }
@@ -815,6 +819,7 @@ struct LabelToCardLinkPickerSheet: View {
                 .padding(.horizontal, 16)
 
                 List(filteredItems, id: \.id) { item in
+                    Group {
                     Button {
                         onCardLinked(item)
                     } label: {
@@ -844,9 +849,12 @@ struct LabelToCardLinkPickerSheet: View {
                         }
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
-            .navigationTitle("Relier l'étiquette")
+            .navigationTitle("Relier une étiquette")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1010,7 +1018,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                 .font(.subheadline.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(Color.teal, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .foregroundStyle(.white)
                         }
 
@@ -1059,15 +1067,15 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(.red)
+                                    .background(KardsTokens.loss.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .foregroundStyle(KardsTokens.loss)
                             }
                         }
                     }
                 }
                 .padding(16)
             }
-            .navigationTitle("Étiquette → Photos")
+            .navigationTitle("Photos de l'étiquette")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

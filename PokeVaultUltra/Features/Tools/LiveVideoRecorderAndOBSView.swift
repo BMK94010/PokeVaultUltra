@@ -551,7 +551,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .font(.caption.bold())
                                         .foregroundStyle(camera.isTorchOn ? .black : .white)
                                         .padding(9)
-                                        .background(camera.isTorchOn ? Color.yellow : Color.black.opacity(0.6), in: Circle())
+                                        .background(camera.isTorchOn ? KardsTokens.warning : Color.black.opacity(0.6), in: Circle())
                                 }
 
                                 Button {
@@ -580,7 +580,7 @@ struct LiveVideoRecorderAndOBSView: View {
 
                             if camera.isRecording {
                                 HStack(spacing: 6) {
-                                    Circle().fill(.red).frame(width: 8, height: 8)
+                                    Circle().fill(KardsTokens.loss).frame(width: 8, height: 8)
                                     Text(formatDuration(camera.recordingSeconds))
                                         .font(.caption.monospacedDigit().bold())
                                         .foregroundStyle(.white)
@@ -684,10 +684,10 @@ struct LiveVideoRecorderAndOBSView: View {
                 Spacer(minLength: 4)
                 Text(st.isProfitable ? "RENTABLE" : "EN COURS")
                     .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(st.isProfitable ? KardsTokens.gain : Color.red)
+                    .foregroundStyle(st.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
-                    .background((st.isProfitable ? KardsTokens.gain : Color.red).opacity(0.22), in: Capsule())
+                    .background((st.isProfitable ? KardsTokens.gain : KardsTokens.loss).opacity(0.22), in: Capsule())
             }
 
             HStack {
@@ -715,7 +715,7 @@ struct LiveVideoRecorderAndOBSView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.16))
                     Capsule()
-                        .fill(st.isProfitable ? KardsTokens.gain : Color.orange)
+                        .fill(st.isProfitable ? KardsTokens.gain : KardsTokens.warning)
                         .frame(width: max(6, geo.size.width * st.progressToBreakEven))
                 }
             }
@@ -731,7 +731,7 @@ struct LiveVideoRecorderAndOBSView: View {
                 Spacer()
                 Text(String(format: "%@%.2f €", st.netProfitEUR >= 0 ? "+" : "", st.netProfitEUR))
                     .font(.system(size: 12, weight: .black).monospacedDigit())
-                    .foregroundStyle(st.isProfitable ? KardsTokens.gain : Color.red)
+                    .foregroundStyle(st.isProfitable ? KardsTokens.gain : KardsTokens.loss)
             }
 
             if let latest = st.hits.first {
@@ -874,11 +874,11 @@ struct LiveVideoRecorderAndOBSView: View {
                             .frame(width: 68, height: 68)
                         if camera.isRecording {
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(.red)
+                                .fill(KardsTokens.loss)
                                 .frame(width: 28, height: 28)
                         } else {
                             Circle()
-                                .fill(.red)
+                                .fill(KardsTokens.loss)
                                 .frame(width: 54, height: 54)
                         }
                     }
@@ -929,7 +929,7 @@ struct LiveVideoRecorderAndOBSView: View {
             quoteEUR: quote,
             timestamp: Date()
         )
-        withAnimation {
+        KardsMotion.animate {
             hits.insert(hit, at: 0)
         }
         obsServer.updateState(currentState)
@@ -979,6 +979,7 @@ struct LiveVideoRecorderAndOBSView: View {
     private var obsBridgeSetupSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Relais Cloud 4G/5G (0 €, sans Wi-Fi ni IP)") {
                     Toggle("Activer la synchro Cloud 4G/5G vers OBS", isOn: $obsServer.isCloudRelayEnabled)
                     TextField("Canal privé OBS", text: $obsServer.cloudChannel)
@@ -1000,7 +1001,7 @@ struct LiveVideoRecorderAndOBSView: View {
                             .foregroundStyle(KardsTokens.gain)
                     }
                     if let cerr = obsServer.cloudRelayError {
-                        Text(cerr).font(.caption2).foregroundStyle(.red)
+                        Text(cerr).font(.caption2).foregroundStyle(KardsTokens.loss)
                     }
                 }
 
@@ -1033,7 +1034,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                 .padding(.top, 4)
                             Text(obsServer.tiktokOverlayURLString)
                                 .font(.footnote.monospaced().bold())
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(KardsTokens.warning)
                                 .textSelection(.enabled)
                         }
 
@@ -1056,7 +1057,7 @@ struct LiveVideoRecorderAndOBSView: View {
                     }
 
                     if let err = obsServer.lastError {
-                        Text(err).font(.caption).foregroundStyle(.red)
+                        Text(err).font(.caption).foregroundStyle(KardsTokens.loss)
                     }
                 }
 
@@ -1073,7 +1074,10 @@ struct LiveVideoRecorderAndOBSView: View {
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
-            .navigationTitle("Pont OBS Studio PC")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Connexion OBS")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1086,6 +1090,7 @@ struct LiveVideoRecorderAndOBSView: View {
     private var manualHitInputSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Ajouter un hit manuellement") {
                     TextField("Nom de la carte (ex: Dracaufeu ex)", text: $manualHitName)
                     TextField("Cote (€)", text: $manualHitPrice)
@@ -1103,7 +1108,10 @@ struct LiveVideoRecorderAndOBSView: View {
                     }
                 }
             }
-            .navigationTitle("Nouveau Hit")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Nouveau hit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1118,9 +1126,9 @@ struct LiveVideoRecorderAndOBSView: View {
     }
 
     private func showToast(_ msg: String) {
-        withAnimation { toastMessage = msg }
+        KardsMotion.animate { toastMessage = msg }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
-            withAnimation {
+            KardsMotion.animate {
                 if toastMessage == msg { toastMessage = nil }
             }
         }
@@ -1156,7 +1164,7 @@ struct TikTokSafeZoneOverlay: View {
                 // Safe center rectangle avoiding TikTok/Shorts right icons & bottom caption bar
                 RoundedRectangle(cornerRadius: 16)
                     .stroke(style: StrokeStyle(lineWidth: 1.2, dash: [6, 5]))
-                    .foregroundStyle(Color.yellow.opacity(0.45))
+                    .foregroundStyle(KardsTokens.warning.opacity(0.45))
                     .padding(.top, 95)
                     .padding(.bottom, 185)
                     .padding(.leading, 16)
@@ -1164,7 +1172,7 @@ struct TikTokSafeZoneOverlay: View {
 
                 Text("ZONE SAFE TIKTOK / SHORTS")
                     .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(Color.yellow.opacity(0.65))
+                    .foregroundStyle(KardsTokens.warning.opacity(0.65))
                     .padding(.trailing, 82)
                     .padding(.bottom, 190)
             }
@@ -1182,6 +1190,7 @@ struct ProCameraSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Préréglages 1-Tap") {
                     HStack(spacing: 8) {
                         ForEach(ProCameraPreset.allCases) { preset in
@@ -1310,7 +1319,10 @@ struct ProCameraSettingsSheet: View {
                     }
                 }
             }
-            .navigationTitle("Réglages Caméra Pro")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Réglages caméra")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

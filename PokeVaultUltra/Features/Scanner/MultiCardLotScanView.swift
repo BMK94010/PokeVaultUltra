@@ -44,6 +44,7 @@ struct MultiCardLotScanView: View {
                     .padding(.horizontal)
 
                     List(detectedCards) { card in
+                        Group {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(card.name).font(KardsFont.cardTitle)
@@ -56,6 +57,9 @@ struct MultiCardLotScanView: View {
                                 .currencyStyle()
                         }
                     }
+                        .listRowBackground(KardsTokens.surface)
+                    }
+                    .kardsListStyle()
 
                     HStack(spacing: 10) {
                         Button("Tout ajouter") { addAllToStock() }
@@ -74,7 +78,7 @@ struct MultiCardLotScanView: View {
                 }
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Vue Tapis Multi-Cartes")
+            .navigationTitle("Scan de lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

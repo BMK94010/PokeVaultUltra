@@ -159,7 +159,7 @@ struct DynamicCommandBarSheet: View {
                 .padding(16)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Command Bar v8")
+            .navigationTitle("Commande rapide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

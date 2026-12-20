@@ -127,7 +127,7 @@ struct ProductListingGeneratorView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.warning))
-            .navigationTitle("Fiches Produit (Pro & Perso)")
+            .navigationTitle("Fiches produit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

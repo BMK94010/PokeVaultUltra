@@ -124,7 +124,7 @@ struct LiveCardQuadOverlay: View {
                             .position(pt)
                     }
                 }
-                .animation(.linear(duration: 0.06), value: q)
+                .kardsAnimation(.linear(duration: 0.06), value: q)
             } else {
                 // Subtle ghost guide when no card is currently in camera view
                 RoundedRectangle(cornerRadius: 16, style: .continuous)

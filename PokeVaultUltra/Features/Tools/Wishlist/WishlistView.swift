@@ -13,6 +13,7 @@ struct WishlistView: View {
 
     var body: some View {
         List {
+            Group {
             if items.isEmpty {
                 EmptyStateView(
                     title: "Wishlist vide",
@@ -45,6 +46,9 @@ struct WishlistView: View {
                 }
             }
         }
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
         .navigationTitle("Wishlist")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -54,12 +58,16 @@ struct WishlistView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     TextField("Nom de la carte / scellé", text: $name)
                     TextField("Extension", text: $setName)
                     TextField("Prix cible (€)", value: $targetPrice, format: .number).keyboardType(.decimalPad)
                     TextField("Cote actuelle (€)", value: $currentMarket, format: .number).keyboardType(.decimalPad)
                 }
-                .navigationTitle("Nouvel objectif Wishlist")
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
+                .navigationTitle("Nouvel objectif")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }
                     ToolbarItem(placement: .confirmationAction) {

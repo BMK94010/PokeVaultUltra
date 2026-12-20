@@ -215,7 +215,7 @@ struct SuperVisionAIView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.info))
-            .navigationTitle("Devin IA Expert")
+            .navigationTitle("Analyse par Devin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

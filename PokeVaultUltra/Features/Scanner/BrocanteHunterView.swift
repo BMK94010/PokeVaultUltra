@@ -203,7 +203,7 @@ struct BrocanteHunterView: View {
             }
             .background(KardsTokens.canvas)
             .searchable(text: $query, prompt: "Chercher dans ME · EV · SL hors-ligne…")
-            .navigationTitle("Deal Check Brocante")
+            .navigationTitle("Chasse en brocante")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

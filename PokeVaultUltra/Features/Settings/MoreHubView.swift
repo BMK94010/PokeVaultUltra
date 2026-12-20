@@ -32,15 +32,16 @@ struct MoreHubView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section("Studio Photo & Galerie Dédiée") {
                     Button { showLivePhotoGallery = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: KardsTokens.accent())
                     }
                     Button { showLabelScannerSheet = true; Haptics.selection() } label: {
-                        toolRow(title: "Scan Étiquette → Carte & Photos", subtitle: "Scanner un QR / code-barres / texte d'étiquette pour relier à la carte et ses photos", icon: "qrcode.viewfinder", tint: .indigo)
+                        toolRow(title: "Scan Étiquette → Carte & Photos", subtitle: "Scanner un QR / code-barres / texte d'étiquette pour relier à la carte et ses photos", icon: "qrcode.viewfinder", tint: KardsTokens.info)
                     }
                     Button { showLiveVideoOBSRecorder = true; Haptics.selection() } label: {
-                        toolRow(title: "Vidéo 9:16 Cotes Auto & Pont OBS PC", subtitle: "Enregistrement vertical avec HUD cotes/rentabilité haut-droit + serveur OBS Wi-Fi", icon: "video.badge.waveform.fill", tint: .red)
+                        toolRow(title: "Vidéo 9:16 Cotes Auto & Pont OBS PC", subtitle: "Enregistrement vertical avec HUD cotes/rentabilité haut-droit + serveur OBS Wi-Fi", icon: "video.badge.waveform.fill", tint: KardsTokens.loss)
                     }
                 }
 
@@ -64,19 +65,19 @@ struct MoreHubView: View {
                         toolRow(title: "Simulateur d'offres", subtitle: "Lots multi-cartes & marge nette", icon: "function", tint: KardsTokens.gain)
                     }
                     Button { showTrade = true; Haptics.selection() } label: {
-                        toolRow(title: "Trade Calculator", subtitle: "Équilibrage d'échanges en direct", icon: "arrow.left.arrow.right", tint: .cyan)
+                        toolRow(title: "Trade Calculator", subtitle: "Équilibrage d'échanges en direct", icon: "arrow.left.arrow.right", tint: KardsTokens.info)
                     }
                     Button { showLotSplit = true; Haptics.selection() } label: {
-                        toolRow(title: "Dégroupage de lot", subtitle: "Calcul PRU au prorata", icon: "square.split.2x2", tint: .indigo)
+                        toolRow(title: "Dégroupage de lot", subtitle: "Calcul PRU au prorata", icon: "square.split.2x2", tint: KardsTokens.info)
                     }
                     Button { showBrocante = true; Haptics.selection() } label: {
-                        toolRow(title: "Mode Brocante Hors-Ligne", subtitle: "Deal Check & estimation rapide sans réseau", icon: "tag.fill", tint: .orange)
+                        toolRow(title: "Mode Brocante Hors-Ligne", subtitle: "Deal Check & estimation rapide sans réseau", icon: "tag.fill", tint: KardsTokens.warning)
                     }
                     Button { showLotBuyout = true; Haptics.selection() } label: {
                         toolRow(title: "Rachat de Lot Express", subtitle: "Cote totale + offre max 60 / 65 / 70 %", icon: "shippingbox.and.arrow.backward.fill", tint: KardsTokens.gain)
                     }
                     Button { showLiveSelling = true; Haptics.selection() } label: {
-                        toolRow(title: "Mode Live Selling", subtitle: "Whatnot / TikTok · Regroupement acheteurs & colis", icon: "video.fill", tint: .pink)
+                        toolRow(title: "Mode Live Selling", subtitle: "Whatnot / TikTok · Regroupement acheteurs & colis", icon: "video.fill", tint: KardsTokens.info)
                     }
                     Button { showURSSAF = true; Haptics.selection() } label: {
                         toolRow(title: "URSSAF Pro, Facture & Anti-Faux", subtitle: "Export compta Pro, facture PDF & checklist", icon: "building.columns.fill", tint: KardsTokens.warning)
@@ -88,13 +89,13 @@ struct MoreHubView: View {
                         toolRow(title: "Simulateur EV : Scellé vs Ouverture", subtitle: "Espérance de gain hits vs CAGR scellé", icon: "chart.line.uptrend.xyaxis", tint: KardsTokens.info)
                     }
                     Button { showRepricing = true; Haptics.selection() } label: {
-                        toolRow(title: "Moteur de Repricing Pro", subtitle: "Stock dormant > 21j & réalignement cote 1-tap", icon: "arrow.triangle.2.circlepath.circle.fill", tint: .orange)
+                        toolRow(title: "Moteur de Repricing Pro", subtitle: "Stock dormant > 21j & réalignement cote 1-tap", icon: "arrow.triangle.2.circlepath.circle.fill", tint: KardsTokens.warning)
                     }
                     Button { showParcelProof = true; Haptics.selection() } label: {
-                        toolRow(title: "Preuve Colis Anti-Litige SHA-256", subtitle: "Empreinte cryptographique photo/vidéo colis", icon: "lock.doc.fill", tint: .cyan)
+                        toolRow(title: "Preuve Colis Anti-Litige SHA-256", subtitle: "Empreinte cryptographique photo/vidéo colis", icon: "lock.doc.fill", tint: KardsTokens.info)
                     }
                     Button { showMisprints = true; Haptics.selection() } label: {
-                        toolRow(title: "Détecteur Misprints & Miscuts", subtitle: "Crimp, Ink Shift, Alignment Dot & prime CGC", icon: "wand.and.stars", tint: .purple)
+                        toolRow(title: "Détecteur Misprints & Miscuts", subtitle: "Crimp, Ink Shift, Alignment Dot & prime CGC", icon: "wand.and.stars", tint: KardsTokens.info)
                     }
                     Button { showGradingManager = true; Haptics.selection() } label: {
                         toolRow(title: "Envois Gradation (CollectAura / PCA / PSA)", subtitle: "Calcul ROI Grade 9 vs 10 & bordereau d'envoi", icon: "rosette", tint: KardsTokens.gain)
@@ -103,19 +104,19 @@ struct MoreHubView: View {
                         toolRow(title: "Radar Arbitrage & Cycles Reprint", subtitle: "Risque Reprint 5 blocs + 30 ans & plus-values", icon: "waveform.path.ecg", tint: KardsTokens.accent())
                     }
                     Button { showLiveOverlayP2P = true; Haptics.selection() } label: {
-                        toolRow(title: "Overlay Live OBS/TikTok & Sync P2P", subtitle: "Compteur hits ChromaKey + iPhone ↔ iPad 0 €", icon: "dot.radiowaves.left.and.right", tint: .pink)
+                        toolRow(title: "Overlay Live OBS/TikTok & Sync P2P", subtitle: "Compteur hits ChromaKey + iPhone ↔ iPad 0 €", icon: "dot.radiowaves.left.and.right", tint: KardsTokens.info)
                     }
                     Button { showDigitalTwin = true; Haptics.selection() } label: {
-                        toolRow(title: "Digital Twin QR, CSV & Backup AES-256", subtitle: "Carte QR, export Cardmarket/Collectr & coffre chiffré", icon: "qrcode.viewfinder", tint: .indigo)
+                        toolRow(title: "Digital Twin QR, CSV & Backup AES-256", subtitle: "Carte QR, export Cardmarket/Collectr & coffre chiffré", icon: "qrcode.viewfinder", tint: KardsTokens.info)
                     }
                     Button { showPhotoStudio = true; Haptics.selection() } label: {
-                        toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: .teal)
+                        toolRow(title: "Studio Photo Vinted", subtitle: "Recadrage 1:1 et 4:5 propre", icon: "photo.artframe", tint: KardsTokens.info)
                     }
                 }
 
                 Section("PDF & Pilotage") {
                     Button { showThermalCropper = true; Haptics.selection() } label: {
-                        toolRow(title: "Bordereaux Thermiques 100×150", subtitle: "Découpe auto PDF Vinted (Mondial Relay, Shop2Shop…)", icon: "printer.dotmatrix.filled.and.paper", tint: .mint)
+                        toolRow(title: "Bordereaux Thermiques 100×150", subtitle: "Découpe auto PDF Vinted (Mondial Relay, Shop2Shop…)", icon: "printer.dotmatrix.filled.and.paper", tint: KardsTokens.gain)
                     }
                     Button { showLabels = true; Haptics.selection() } label: {
                         toolRow(title: "Étiquettes QR (AirPrint)", subtitle: "Impression rapide pour classeurs", icon: "qrcode", tint: KardsTokens.info)
@@ -127,7 +128,7 @@ struct MoreHubView: View {
                         try? data.write(to: url, options: .atomic)
                         insurancePDFURL = url
                     } label: {
-                        toolRow(title: "Dossier Assurance PDF", subtitle: "Inventaire valorisé exportable", icon: "doc.richtext.fill", tint: .pink)
+                        toolRow(title: "Dossier Assurance PDF", subtitle: "Inventaire valorisé exportable", icon: "doc.richtext.fill", tint: KardsTokens.info)
                     }
                     NavigationLink { AnalyticsPilotageView() } label: {
                         toolRow(title: "Analytics & Pilotage", subtitle: "Marges, canaux et performances", icon: "chart.bar.xaxis", tint: KardsTokens.accent())
@@ -140,9 +141,12 @@ struct MoreHubView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .listStyle(.insetGrouped)
             .scrollIndicators(.hidden)
-            .navigationTitle("Outils & Plus")
+            .navigationTitle("Réglages")
             .sheet(isPresented: $showTrade) { TradeCalculatorView() }
             .sheet(isPresented: $showLotSplit) { LotSplitView() }
             .sheet(isPresented: $showOffer) { OfferSimulatorView() }
@@ -167,7 +171,7 @@ struct MoreHubView: View {
             .sheet(isPresented: $showLabelScannerSheet) {
                 NavigationStack {
                     LabelScannerTabView()
-                        .navigationTitle("Scan Étiquette")
+                        .navigationTitle("Scan d'étiquette")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {

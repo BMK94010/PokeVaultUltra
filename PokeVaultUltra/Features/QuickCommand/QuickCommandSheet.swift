@@ -42,6 +42,7 @@ struct QuickCommandSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section("Actions rapides") {
                     Button {
                         container.selectedTab = .scanner
@@ -131,6 +132,9 @@ struct QuickCommandSheet: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Carte, set, B1-T12, colis, client…")
             .navigationTitle("Commande rapide")
             .navigationBarTitleDisplayMode(.inline)

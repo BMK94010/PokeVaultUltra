@@ -107,7 +107,7 @@ struct KRSourcingHubView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.warning))
-            .navigationTitle("Sourcing Corée (KR)")
+            .navigationTitle("Sourcing Corée")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -188,7 +188,7 @@ struct KRSourcingHubView: View {
                     .foregroundStyle(KardsTokens.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background(isImported ? Color.gray : KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(isImported ? KardsTokens.textSecondary : KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .disabled(isImported)
         }
@@ -211,7 +211,7 @@ struct KRSourcingHubView: View {
 
     private func importIntoProStock(_ card: KRMarketCardRecord) {
         let condition: CardCondition = switch card.conditionGrade.uppercased() {
-        case "MT", "M": .mint
+        case "MT", "M": KardsTokens.gain
         case "NM": .nearMint
         case "EX": .excellent
         case "GD": .good

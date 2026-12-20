@@ -58,7 +58,7 @@ struct PokePokaSyncSheet: View {
                 }
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Sync PokéPoka")
+            .navigationTitle("Synchronisation PokéPoka")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -81,6 +81,7 @@ struct PokePokaSyncSheet: View {
 
     private func previewView(_ payload: PokePokaSyncPayloadDTO) -> some View {
         Form {
+            Group {
             Section("Aperçu des données détectées") {
                 LabeledContent("Articles en stock", value: "\(payload.stockItems.count)")
                 LabeledContent("Ventes / Recettes", value: "\(payload.sales.count)")
@@ -122,6 +123,9 @@ struct PokePokaSyncSheet: View {
                 }
             }
         }
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
     }
 
     private func extractFromWebView() {

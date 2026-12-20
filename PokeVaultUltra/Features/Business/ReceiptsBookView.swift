@@ -47,6 +47,7 @@ struct ReceiptsBookView: View {
                 )
             } else {
                 List {
+                    Group {
                     ForEach(filtered) { sale in
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
@@ -79,6 +80,9 @@ struct ReceiptsBookView: View {
                         try? modelContext.save()
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
         }

@@ -32,6 +32,7 @@ struct DigitalTwinAndMigrationView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 // 1. Digital Twin QR
                 Section("Carte d'Identité Numérique (Digital Twin QR)") {
                     if let card = selectedCard {
@@ -106,7 +107,10 @@ struct DigitalTwinAndMigrationView: View {
                     }
                 }
             }
-            .navigationTitle("Digital Twin & Backup AES")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Export et migration")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

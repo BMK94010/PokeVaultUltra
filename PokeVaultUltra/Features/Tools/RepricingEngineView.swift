@@ -28,6 +28,7 @@ struct RepricingEngineView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section("Paramètres de Repricing") {
                     Stepper("Seuil stock dormant : > \(staleDaysThreshold) jours", value: $staleDaysThreshold, in: 7...90, step: 7)
                     VStack(alignment: .leading) {
@@ -103,7 +104,10 @@ struct RepricingEngineView: View {
                     }
                 }
             }
-            .navigationTitle("Moteur de Repricing")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Ajustement des prix")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

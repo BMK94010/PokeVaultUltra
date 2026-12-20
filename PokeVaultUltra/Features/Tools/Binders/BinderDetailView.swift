@@ -46,12 +46,16 @@ struct BinderDetailView: View {
 
             if tab == 0 {
                 List(binder.items ?? []) { item in
+                    Group {
                     HStack {
                         Text(item.name).font(KardsFont.cardTitle)
                         Spacer()
                         Text(item.cardNumber ?? "").font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             } else {
                 if isLoadingSet {
@@ -65,11 +69,15 @@ struct BinderDetailView: View {
                     )
                 } else {
                     List(missingCards) { card in
+                        Group {
                         HStack {
                             Text("#\(card.localId ?? "?")").font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
                             Text(card.name).font(KardsFont.cardTitle)
                         }
                     }
+                        .listRowBackground(KardsTokens.surface)
+                    }
+                    .kardsListStyle()
                     .listStyle(.plain)
                 }
             }

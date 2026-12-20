@@ -67,6 +67,7 @@ struct MarketArbitrageAndCycleView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section("Cycles de Marché & Risque de Reprint (5 Blocs + 30 ans)") {
                     ForEach(blockInsights) { insight in
                         VStack(alignment: .leading, spacing: 6) {
@@ -117,7 +118,10 @@ struct MarketArbitrageAndCycleView: View {
                     }
                 }
             }
-            .navigationTitle("Arbitrage & Cycles Marché")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Cycles du marché")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

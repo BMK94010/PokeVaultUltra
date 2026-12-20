@@ -55,6 +55,7 @@ struct MisprintDetectorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Analyse Optique de Défaut d'Usine") {
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
                         Label("Analyser une photo (Miscut / Crimp / Décalage)", systemImage: "wand.and.stars")
@@ -116,7 +117,10 @@ struct MisprintDetectorView: View {
                     }
                 }
             }
-            .navigationTitle("Détecteur Misprints & Miscuts")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Erreurs d'impression")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

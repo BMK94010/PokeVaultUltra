@@ -170,7 +170,7 @@ struct LiveOverlayAndP2PView: View {
 
                     Text("Dernier Hit : \(lastHitName)")
                         .font(KardsFont.cardTitle)
-                        .foregroundStyle(Color.yellow)
+                        .foregroundStyle(KardsTokens.warning)
                         .lineLimit(1)
                 }
                 .padding(18)
@@ -299,6 +299,7 @@ struct LiveOverlayAndP2PView: View {
 
     private var p2pSyncBody: some View {
         List {
+            Group {
             Section("Synchronisation Locale 0 € (MultipeerConnectivity)") {
                 Text(p2p.statusText)
                     .font(KardsFont.body)
@@ -326,5 +327,8 @@ struct LiveOverlayAndP2PView: View {
                 }
             }
         }
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
     }
 }

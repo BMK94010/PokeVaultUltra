@@ -30,6 +30,7 @@ struct ParcelProofHashView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Informations Colis") {
                     TextField("Pseudo acheteur Vinted / Cardmarket", text: $buyerHandle)
                     TextField("N° de suivi (Mondial Relay, Shop2Shop…)", text: $trackingNumber)
@@ -67,7 +68,10 @@ struct ParcelProofHashView: View {
                     }
                 }
             }
-            .navigationTitle("Preuve Colis SHA-256")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Preuve de colis")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

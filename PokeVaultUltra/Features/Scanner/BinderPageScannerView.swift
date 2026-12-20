@@ -168,7 +168,7 @@ struct BinderPageScannerView: View {
                 .padding(16)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Scan Page Classeur")
+            .navigationTitle("Scan de page de classeur")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

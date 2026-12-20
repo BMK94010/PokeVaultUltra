@@ -52,7 +52,7 @@ struct LotBuyoutEstimatorView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Rachat de Lot Express")
+            .navigationTitle("Rachat de lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

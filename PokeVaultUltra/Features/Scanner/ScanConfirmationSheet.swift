@@ -149,6 +149,7 @@ struct ScanConfirmationSheet: View {
 
     private var stepTwoView: some View {
         Form {
+            Group {
             Section("Version & Langue") {
                 Picker("Version", selection: $selectedVariant) {
                     ForEach(CardVariant.allCases) { v in Text(v.label).tag(v) }
@@ -196,6 +197,9 @@ struct ScanConfirmationSheet: View {
                 Button("Retour") { step = 1 }
             }
         }
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
     }
 
     private func runAssistedSearch() {

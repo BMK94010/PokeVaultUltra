@@ -56,7 +56,7 @@ struct Kards3DBinderView: View {
                             }
                             Spacer()
                             Button {
-                                withAnimation(KardsMotion.spatial) { museumMode.toggle() }
+                                KardsMotion.animate(KardsMotion.spatial) { museumMode.toggle() }
                                 Haptics.selection()
                             } label: {
                                 Label("Musée", systemImage: "sparkles.tv")
@@ -142,7 +142,7 @@ struct Kards3DBinderView: View {
                         DragGesture()
                             .onChanged { val in dragOffset = val.translation.width }
                             .onEnded { val in
-                                withAnimation(KardsMotion.spatial) {
+                                KardsMotion.animate(KardsMotion.spatial) {
                                     if val.translation.width < -65 && currentPage < totalPages - 1 {
                                         currentPage += 1
                                         KardsSoundHaptics.curveTick()
@@ -158,7 +158,7 @@ struct Kards3DBinderView: View {
                     // Page stepper
                     HStack(spacing: 18) {
                         Button {
-                            withAnimation(KardsMotion.snappy) { currentPage = max(0, currentPage - 1) }
+                            KardsMotion.animate(KardsMotion.snappy) { currentPage = max(0, currentPage - 1) }
                             KardsSoundHaptics.curveTick()
                         } label: {
                             Image(systemName: "chevron.left")
@@ -170,7 +170,7 @@ struct Kards3DBinderView: View {
 
                         if museumMode {
                             Button("Quitter Musée") {
-                                withAnimation(KardsMotion.spatial) { museumMode = false }
+                                KardsMotion.animate(KardsMotion.spatial) { museumMode = false }
                             }
                             .font(.caption.bold())
                             .padding(.horizontal, 14)
@@ -183,7 +183,7 @@ struct Kards3DBinderView: View {
                         }
 
                         Button {
-                            withAnimation(KardsMotion.snappy) { currentPage = min(totalPages - 1, currentPage + 1) }
+                            KardsMotion.animate(KardsMotion.snappy) { currentPage = min(totalPages - 1, currentPage + 1) }
                             KardsSoundHaptics.curveTick()
                         } label: {
                             Image(systemName: "chevron.right")
@@ -199,7 +199,7 @@ struct Kards3DBinderView: View {
                 }
                 .padding(.top, 10)
             }
-            .navigationTitle("Classeur 3D")
+            .navigationTitle("Classeur")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -281,11 +281,11 @@ struct KardsStockTriageSwipeView: View {
 
                             // Decision stamp
                             if offset.width > 45 {
-                                decisionStamp("VINTED / PRO", color: .green)
+                                decisionStamp("VINTED / PRO", color: KardsTokens.gain)
                             } else if offset.width < -45 {
-                                decisionStamp("GARDER PERSO", color: .cyan)
+                                decisionStamp("GARDER PERSO", color: KardsTokens.info)
                             } else if offset.height < -45 {
-                                decisionStamp("À GRADER", color: .orange)
+                                decisionStamp("À GRADER", color: KardsTokens.warning)
                             }
                         }
                         .padding(.horizontal, 22)
@@ -302,20 +302,20 @@ struct KardsStockTriageSwipeView: View {
                                     } else if val.translation.height < -95 {
                                         applyTriage(item: item, mode: .grading)
                                     } else {
-                                        withAnimation(KardsMotion.snappy) { offset = .zero }
+                                        KardsMotion.animate(KardsMotion.snappy) { offset = .zero }
                                     }
                                 }
                         )
 
                         // Accessible 1-tap buttons below card
                         HStack(spacing: 14) {
-                            triageBtn(title: "Perso", icon: "heart.fill", color: .cyan) {
+                            triageBtn(title: "Perso", icon: "heart.fill", color: KardsTokens.info) {
                                 applyTriage(item: item, mode: .perso)
                             }
-                            triageBtn(title: "Grading", icon: "shield.lefthalf.filled", color: .orange) {
+                            triageBtn(title: "Grading", icon: "shield.lefthalf.filled", color: KardsTokens.warning) {
                                 applyTriage(item: item, mode: .grading)
                             }
-                            triageBtn(title: "Vinted", icon: "tag.fill", color: .green) {
+                            triageBtn(title: "Vinted", icon: "tag.fill", color: KardsTokens.gain) {
                                 applyTriage(item: item, mode: .vinted)
                             }
                         }
@@ -347,7 +347,7 @@ struct KardsStockTriageSwipeView: View {
                 }
                 .padding(.top, 12)
             }
-            .navigationTitle("Tri Rapide")
+            .navigationTitle("Tri rapide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -377,7 +377,7 @@ struct KardsStockTriageSwipeView: View {
         item.updatedAt = Date()
         try? modelContext.save()
         KardsSoundHaptics.curveTick()
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             offset = .zero
             index += 1
         }
@@ -500,7 +500,7 @@ struct KardsTerminalWallView: View {
 
                                     Text(String(format: "%+.0f%%", pct))
                                         .kardsFont(11.5, weight: .bold, design: .monospaced)
-                                        .foregroundStyle(pct >= 0 ? Color.green : Color.red)
+                                        .foregroundStyle(pct >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                         .frame(width: 62, alignment: .trailing)
                                 }
                                 .padding(.horizontal, 18)
@@ -513,7 +513,7 @@ struct KardsTerminalWallView: View {
                 .padding(.top, 8)
             }
             .searchable(text: $search, prompt: "Filtrer un actif ou une série…")
-            .navigationTitle("Mur de Cotes")
+            .navigationTitle("Mur de cotes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -674,7 +674,7 @@ struct KardsCardFlipAndCompareView: View {
                         .padding(.horizontal, 28)
                         .rotation3DEffect(.degrees(isFlipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
                         .onTapGesture {
-                            withAnimation(KardsMotion.spatial) { isFlipped.toggle() }
+                            KardsMotion.animate(KardsMotion.spatial) { isFlipped.toggle() }
                             KardsSoundHaptics.curveTick()
                         }
 

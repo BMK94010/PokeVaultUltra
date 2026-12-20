@@ -71,10 +71,14 @@ struct ReListingAndPickListView: View {
             )
         } else {
             List {
+                Group {
                 ForEach(staleVintedItems) { item in
                     reListingRow(for: item)
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .listStyle(.plain)
         }
     }
@@ -112,7 +116,7 @@ struct ReListingAndPickListView: View {
                 Image(systemName: "safari.fill")
             }
             .buttonStyle(KardsProminentStyle())
-            .tint(.teal)
+            .tint(KardsTokens.info)
             .controlSize(.small)
         }
     }
@@ -137,6 +141,7 @@ struct ReListingAndPickListView: View {
             )
         } else {
             List {
+                Group {
                 ForEach(pickListGroups) { group in
                     Section(group.location) {
                         ForEach(group.items) { item in
@@ -145,6 +150,9 @@ struct ReListingAndPickListView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .listStyle(.insetGrouped)
         }
     }

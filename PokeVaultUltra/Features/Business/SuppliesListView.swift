@@ -23,6 +23,7 @@ struct SuppliesListView: View {
                 ) { showAdd = true }
             } else {
                 List {
+                    Group {
                     ForEach(supplies) { sup in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -54,6 +55,9 @@ struct SuppliesListView: View {
                         try? modelContext.save()
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
 
@@ -68,6 +72,7 @@ struct SuppliesListView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     TextField("Nom (ex: Toploaders Ultra Pro)", text: $name)
                     Picker("Catégorie", selection: $category) {
                         ForEach(SupplyCategory.allCases) { c in Text(c.label).tag(c) }
@@ -76,6 +81,9 @@ struct SuppliesListView: View {
                     Stepper("Seuil alerte : \(threshold)", value: $threshold, in: 1...500, step: 5)
                     TextField("Coût unitaire (€)", value: $unitCost, format: .number).keyboardType(.decimalPad)
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .navigationTitle("Nouvelle fourniture")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }

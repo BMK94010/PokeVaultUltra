@@ -54,10 +54,10 @@ struct KardsBusinessCommercialHubView: View {
 
                             VStack(spacing: 8) {
                                 platformRow("pokepoka.com", feePct: 0.02, urssaf: urssaf, theme: theme, accent: accent)
-                                platformRow("Vinted", feePct: 0.00, urssaf: urssaf, theme: theme, accent: .cyan)
-                                platformRow("Cardmarket", feePct: 0.05, urssaf: urssaf, theme: theme, accent: .blue)
-                                platformRow("eBay", feePct: 0.10, urssaf: urssaf, theme: theme, accent: .orange)
-                                platformRow("TikTok Shop", feePct: 0.06, urssaf: urssaf, theme: theme, accent: .pink)
+                                platformRow("Vinted", feePct: 0.00, urssaf: urssaf, theme: theme, accent: KardsTokens.info)
+                                platformRow("Cardmarket", feePct: 0.05, urssaf: urssaf, theme: theme, accent: KardsTokens.info)
+                                platformRow("eBay", feePct: 0.10, urssaf: urssaf, theme: theme, accent: KardsTokens.warning)
+                                platformRow("TikTok Shop", feePct: 0.06, urssaf: urssaf, theme: theme, accent: KardsTokens.info)
                             }
                         }
                         .kardsCard(theme: theme)
@@ -73,13 +73,13 @@ struct KardsBusinessCommercialHubView: View {
                                 Spacer()
                                 Text(String(format: "%.1f %%", ratio * 100))
                                     .kardsFont(12, weight: .bold, design: .monospaced)
-                                    .foregroundStyle(ratio > 0.85 ? .red : accent)
+                                    .foregroundStyle(ratio > 0.85 ? KardsTokens.loss : accent)
                             }
                             Text(String(format: "%.0f € / %.0f €", annualProCA, tvaCeiling))
                                 .font(.title3.bold().monospaced())
                                 .foregroundStyle(theme.textPrimary)
                             ProgressView(value: ratio)
-                                .tint(ratio > 0.85 ? .red : accent)
+                                .tint(ratio > 0.85 ? KardsTokens.loss : accent)
                             Text("Colis en attente : \(parcels.filter { $0.status == .toPrepare }.count) · URSSAF \(String(format: "%.1f", container.urssafRatePercent)) %")
                                 .font(.caption)
                                 .foregroundStyle(theme.textSecondary)
@@ -103,7 +103,7 @@ struct KardsBusinessCommercialHubView: View {
                                 let netDay = salonCashSales - salonCashBuys
                                 Text(String(format: "%+.0f €", netDay))
                                     .font(.headline.bold().monospaced())
-                                    .foregroundStyle(netDay >= 0 ? .green : .red)
+                                    .foregroundStyle(netDay >= 0 ? KardsTokens.gain : KardsTokens.loss)
                             }
                         }
                         .kardsCard(theme: theme)
@@ -135,7 +135,7 @@ struct KardsBusinessCommercialHubView: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Business & Arbitrage Pro")
+            .navigationTitle("Arbitrage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } }
@@ -157,7 +157,7 @@ struct KardsBusinessCommercialHubView: View {
                 .foregroundStyle(theme.textSecondary)
             Text(String(format: "%+.2f €", net))
                 .kardsFont(13.5, weight: .bold, design: .monospaced)
-                .foregroundStyle(net >= 0 ? accent : .red)
+                .foregroundStyle(net >= 0 ? accent : KardsTokens.loss)
                 .frame(width: 78, alignment: .trailing)
         }
     }
@@ -237,14 +237,14 @@ struct KardsCollectorVaultHubView: View {
                         // Pokédex & Collection KPIs
                         HStack(spacing: 12) {
                             kpiBox(title: "POKÉDEX", value: "\(min(1025, Set(persoCards.map(\.name)).count)) / 1025", accent: accent, theme: theme)
-                            kpiBox(title: "SÉRIES", value: "\(uniqueSetCounts.count)", accent: .cyan, theme: theme)
+                            kpiBox(title: "SÉRIES", value: "\(uniqueSetCounts.count)", accent: KardsTokens.info, theme: theme)
                         }
 
                         // Protection Alert (> 50 €)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("AUDIT PROTECTION (CARTES ≥ 50 €)")
                                 .kardsFont(11, weight: .bold, design: .monospaced)
-                                .foregroundStyle(highValueUnprotected.isEmpty ? .green : .orange)
+                                .foregroundStyle(highValueUnprotected.isEmpty ? KardsTokens.gain : KardsTokens.warning)
                             if highValueUnprotected.isEmpty {
                                 Text("Toutes vos pièces ≥ 50 € sont protégées ou gradées.")
                                     .font(.subheadline)
@@ -256,7 +256,7 @@ struct KardsCollectorVaultHubView: View {
                                         Spacer()
                                         Text(String(format: "%.0f €", card.marketQuoteUnit))
                                             .font(.caption.bold().monospaced())
-                                            .foregroundStyle(.orange)
+                                            .foregroundStyle(KardsTokens.warning)
                                     }
                                 }
                             }
@@ -287,7 +287,7 @@ struct KardsCollectorVaultHubView: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Collection & Master Sets")
+            .navigationTitle("Collection")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } }
@@ -333,7 +333,7 @@ struct KardsSystemStudioControlView: View {
                                 ForEach(KardsSurfaceTheme.allCases) { s in
                                     let selected = container.surfaceTheme == s
                                     Button {
-                                        withAnimation(KardsMotion.spatial) {
+                                        KardsMotion.animate(KardsMotion.spatial) {
                                             container.surfaceTheme = s
                                         }
                                         Haptics.selection()
@@ -366,7 +366,7 @@ struct KardsSystemStudioControlView: View {
                                     ForEach(KardsFocusMode.allCases) { mode in
                                         let active = container.focusMode == mode
                                         Button {
-                                            withAnimation(KardsMotion.snappy) { container.focusMode = mode }
+                                            KardsMotion.animate(KardsMotion.snappy) { container.focusMode = mode }
                                             Haptics.selection()
                                         } label: {
                                             Label(mode.rawValue, systemImage: mode.icon)
@@ -427,7 +427,7 @@ struct KardsSystemStudioControlView: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Apparence & Système KARDS")
+            .navigationTitle("Apparence")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } }

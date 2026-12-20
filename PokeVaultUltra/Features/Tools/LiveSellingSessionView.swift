@@ -161,7 +161,7 @@ struct LiveSellingSessionView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Mode Live Selling")
+            .navigationTitle("Vente en live")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

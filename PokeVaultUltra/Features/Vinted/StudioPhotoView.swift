@@ -109,7 +109,7 @@ struct StudioPhotoView: View {
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(KardsProminentStyle())
-                            .tint(.teal)
+                            .tint(KardsTokens.info)
                             .disabled(sourceImage == nil)
                         }
 
@@ -124,7 +124,7 @@ struct StudioPhotoView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Studio Photo Vinted")
+            .navigationTitle("Studio photo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

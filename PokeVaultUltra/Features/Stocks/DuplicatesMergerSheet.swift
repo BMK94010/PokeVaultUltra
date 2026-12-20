@@ -19,6 +19,7 @@ struct DuplicatesMergerSheet: View {
                     )
                 } else {
                     List {
+                        Group {
                         ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                             if let first = group.first {
                                 let totalQty = group.reduce(0) { $0 + $1.quantity }
@@ -54,6 +55,9 @@ struct DuplicatesMergerSheet: View {
                             }
                         }
                     }
+                        .listRowBackground(KardsTokens.surface)
+                    }
+                    .kardsListStyle()
                 }
             }
             .navigationTitle("Doublons (\(groups.count))")

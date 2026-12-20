@@ -108,7 +108,7 @@ final class ScannerViewModel {
         lastDismissedCardId = topSuggestion?.id
         lastDismissedAt = Date()
         consensusVoter.reset()
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             topSuggestion = nil
             matchedCandidates = []
         }
@@ -162,7 +162,7 @@ final class ScannerViewModel {
         if let sig = lastOCRSignature {
             ScannerCorrectionMemory.remember(signature: sig, cardId: card.id)
         }
-        withAnimation(KardsMotion.snappy) {
+        KardsMotion.animate(KardsMotion.snappy) {
             topSuggestion = card
         }
         statusBanner = "\(card.name) · \(card.setName)"
@@ -209,7 +209,7 @@ final class ScannerViewModel {
                 language: extraction.detectedLanguage
             )
             if let first = top5.first {
-                withAnimation(KardsMotion.snappy) {
+                KardsMotion.animate(KardsMotion.snappy) {
                     topSuggestion = first
                     matchedCandidates = top5
                 }
@@ -300,7 +300,7 @@ final class ScannerViewModel {
                     var orderedTop5 = top5
                     orderedTop5.removeAll { $0.id == best.id }
                     orderedTop5.insert(best, at: 0)
-                    withAnimation(KardsMotion.snappy) {
+                    KardsMotion.animate(KardsMotion.snappy) {
                         topSuggestion = best
                         matchedCandidates = Array(orderedTop5.prefix(5))
                     }

@@ -28,6 +28,7 @@ struct PurchasesListView: View {
                 ) { showAdd = true }
             } else {
                 List {
+                    Group {
                     ForEach(purchases) { p in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -47,6 +48,9 @@ struct PurchasesListView: View {
                         try? modelContext.save()
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
 
@@ -61,6 +65,7 @@ struct PurchasesListView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     Picker("Espace", selection: $isPersonalPurchase) {
                         Text("Pro · Revente").tag(false)
                         Text("Perso · Collection").tag(true)
@@ -71,6 +76,9 @@ struct PurchasesListView: View {
                     TextField("Montant total (€)", value: $amount, format: .number).keyboardType(.decimalPad)
                     Stepper("Nombre d'articles : \(itemCount)", value: $itemCount, in: 1...500)
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .onAppear {
                     isPersonalPurchase = (container.activeWorkspace == .perso)
                 }

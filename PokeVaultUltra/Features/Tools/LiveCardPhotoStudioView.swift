@@ -320,7 +320,7 @@ struct LiveCardPhotoStudioView: View {
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 3)
                                         .background(
-                                            (photo.linkedStockItemId != nil ? KardsTokens.gain : Color.orange).opacity(0.9),
+                                            (photo.linkedStockItemId != nil ? KardsTokens.gain : KardsTokens.warning).opacity(0.9),
                                             in: Capsule()
                                         )
                                         .foregroundStyle(.white)
@@ -336,7 +336,7 @@ struct LiveCardPhotoStudioView: View {
                 }
             }
             .padding(.top, 8)
-            .navigationTitle("Studio Photo & Galerie")
+            .navigationTitle("Studio photo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -462,6 +462,7 @@ private struct PhotoCardLinkerSheet: View {
                 }
 
                 List {
+                    Group {
                     Section("Associer cette photo à une carte du stock") {
                         ForEach(matchingItems) { item in
                             Button {
@@ -492,6 +493,9 @@ private struct PhotoCardLinkerSheet: View {
                         }
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .searchable(text: $searchText, prompt: "Chercher une carte (nom, set, n°)…")
             }
             .navigationTitle("Associer la photo")

@@ -18,6 +18,7 @@ struct SealedCatalogSearchView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 if let initialEAN, !initialEAN.isEmpty {
                     Section("Code-barres scanné") {
                         Label("EAN-13 : \(initialEAN)", systemImage: "barcode")
@@ -61,8 +62,11 @@ struct SealedCatalogSearchView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .searchable(text: $query, prompt: "151 Elite Trainer Box, Booster Box… (noms en anglais)")
-            .navigationTitle("Catalogue Scellés")
+            .navigationTitle("Scellés")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -113,7 +117,7 @@ struct SealedCatalogSearchView: View {
             setId: product.setCode,
             setName: product.setName,
             language: product.language,
-            condition: .mint,
+            condition: KardsTokens.gain,
             sealedCategory: product.category,
             quantity: quantity,
             purchasePriceUnit: purchasePrice > 0 ? purchasePrice : product.msrpEUR,

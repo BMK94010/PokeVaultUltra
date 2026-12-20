@@ -15,6 +15,7 @@ struct OpeningTrackerView: View {
 
     var body: some View {
         List {
+            Group {
             if sessions.isEmpty {
                 EmptyStateView(
                     title: "Aucune ouverture enregistrée",
@@ -48,7 +49,10 @@ struct OpeningTrackerView: View {
                 }
             }
         }
-        .navigationTitle("Journal d'Ouvertures")
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
+        .navigationTitle("Journal d'ouvertures")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showAdd = true } label: { Image(systemName: "plus") }
@@ -57,6 +61,7 @@ struct OpeningTrackerView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     TextField("Produit ouvert (ex: ETB 151)", text: $productName)
                     TextField("Extension", text: $setName)
                     Stepper("Boosters ouverts : \(packs)", value: $packs, in: 1...100)
@@ -64,6 +69,9 @@ struct OpeningTrackerView: View {
                     TextField("Hits tirés (ex: Dracaufeu SAR, Mew ex)", text: $hitsSummary)
                     TextField("Valeur totale des hits (€)", value: $hitsValue, format: .number).keyboardType(.decimalPad)
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .navigationTitle("Nouvelle ouverture")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }

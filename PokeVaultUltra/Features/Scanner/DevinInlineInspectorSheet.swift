@@ -117,7 +117,7 @@ struct DevinInlineInspectorSheet: View {
                 .padding(16)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Devin Inline")
+            .navigationTitle("Analyse par Devin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

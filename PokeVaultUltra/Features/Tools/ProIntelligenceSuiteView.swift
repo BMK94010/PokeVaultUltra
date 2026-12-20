@@ -111,7 +111,7 @@ struct ProIntelligenceSuiteView: View {
                         HStack(spacing: 8) {
                             ForEach(ProIntelligenceTool.allCases) { tool in
                                 Button {
-                                    withAnimation(KardsMotion.snappy) { selectedTool = tool }
+                                    KardsMotion.animate(KardsMotion.snappy) { selectedTool = tool }
                                     Haptics.selection()
                                 } label: {
                                     Label(tool.rawValue, systemImage: tool.icon)
@@ -135,7 +135,7 @@ struct ProIntelligenceSuiteView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.accent()))
-            .navigationTitle("Intelligence & Arbitrage (10)")
+            .navigationTitle("Analyses")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

@@ -103,7 +103,7 @@ struct WishlistPriceRadarView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.info))
-            .navigationTitle("Radar Wishlist & Prix Cible")
+            .navigationTitle("Radar wishlist")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

@@ -73,77 +73,7 @@ struct StocksContainerView: View {
             VStack(spacing: KardsMetrics.s3) {
                 stockHeader(filtered: filtered)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: KardsMetrics.s2) {
-                        bucketPill(title: "Tout", count: bucketCounts.total, bucket: nil)
-                        ForEach(StockBucket.allCases) { bucket in
-                            bucketPill(
-                                title: bucket.shortLabel,
-                                count: bucketCounts.byBucket[bucket, default: 0],
-                                bucket: bucket
-                            )
-                        }
-                    }
-                    .padding(.horizontal, KardsMetrics.s5)
-                }
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: KardsMetrics.s2) {
-                        Menu {
-                            ForEach(StockQuickSort.allCases) { sort in
-                                Button {
-                                    quickSort = sort
-                                    Haptics.selection()
-                                } label: {
-                                    Label(sort.rawValue, systemImage: quickSort == sort ? "checkmark" : "")
-                                }
-                            }
-                        } label: {
-                            KardsChip(quickSort.rawValue, icon: "arrow.up.arrow.down")
-                        }
-                        .accessibilityLabel("Tri : \(quickSort.rawValue)")
-
-                        Menu {
-                            Button {
-                                viewModel.selectedCondition = nil
-                            } label: {
-                                Label("Tous les états", systemImage: viewModel.selectedCondition == nil ? "checkmark" : "")
-                            }
-                            Divider()
-                            ForEach(CardCondition.allCases) { condition in
-                                Button {
-                                    viewModel.selectedCondition = condition
-                                } label: {
-                                    Label(condition.code, systemImage: viewModel.selectedCondition == condition ? "checkmark" : "")
-                                }
-                            }
-                        } label: {
-                            KardsChip(viewModel.selectedCondition?.code ?? "État", icon: "chevron.down",
-                                      tint: viewModel.selectedCondition == nil ? nil : KardsTokens.accent())
-                        }
-                        .accessibilityLabel("Filtrer par état")
-
-                        ForEach(StockQuickFilter.allCases.filter { $0 != .none }) { filter in
-                            KardsChip(filter.rawValue, isSelected: quickFilter == filter) {
-                                KardsMotion.animate(KardsMotion.quick) {
-                                    quickFilter = quickFilter == filter ? .none : filter
-                                }
-                            }
-                        }
-
-                        if !duplicates.isEmpty {
-                            KardsChip("Doublons (\(duplicates.count))", icon: "doc.on.doc", tint: KardsTokens.warning) {
-                                showDuplicates = true
-                            }
-                        }
-                        if !viewModel.selectedForLabels.isEmpty {
-                            KardsChip("Étiquettes (\(viewModel.selectedForLabels.count))", icon: "qrcode", tint: KardsTokens.info) {
-                                showLabelPrinter = true
-                            }
-                        }
-                    }
-                    .padding(.horizontal, KardsMetrics.s5)
-                }
+                filterRows(bucketCounts: bucketCounts, duplicateCount: duplicates.count)
 
                 if let qolToast {
                     Text(qolToast)
@@ -176,6 +106,7 @@ struct StocksContainerView: View {
                 } else if useSwipeListMode {
                     // #7 Native Swipe List Mode (+1/-1, Sell, Pro/Perso, Photo Live, 1-tap Copy Vinted, Listed toggle)
                     List {
+                        Group {
                         ForEach(filtered) { item in
                             Button { selectedDetailItem = item } label: {
                                 HStack(spacing: 10) {
@@ -197,7 +128,7 @@ struct StocksContainerView: View {
                                             if item.isListedOnVinted {
                                                 Text("Vinted").kardsFont(9, weight: .bold)
                                                     .padding(.horizontal, 5).padding(.vertical, 1)
-                                                    .background(Color.teal.opacity(0.2), in: Capsule()).foregroundStyle(.teal)
+                                                    .background(KardsTokens.info.opacity(0.2), in: Capsule()).foregroundStyle(KardsTokens.info)
                                             }
                                         }
                                     }
@@ -234,7 +165,7 @@ struct StocksContainerView: View {
                                     try? modelContext.save()
                                     Haptics.selection()
                                 } label: { Label("-1", systemImage: "minus.circle.fill") }
-                                .tint(.orange)
+                                .tint(KardsTokens.warning)
                             }
                             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                 Button {
@@ -244,12 +175,12 @@ struct StocksContainerView: View {
                                     showQoLToast("\(item.name) → \(item.isPersonal ? "Perso" : "Pro")")
                                     Haptics.selection()
                                 } label: { Label(item.isPersonal ? "Pro" : "Perso", systemImage: "arrow.left.arrow.right") }
-                                .tint(.purple)
+                                .tint(KardsTokens.info)
 
                                 Button {
                                     photoItem = item
                                 } label: { Label("Photo", systemImage: "camera.fill") }
-                                .tint(.blue)
+                                .tint(KardsTokens.info)
 
                                 Button {
                                     item.isListedOnVinted.toggle()
@@ -258,10 +189,13 @@ struct StocksContainerView: View {
                                     showQoLToast(item.isListedOnVinted ? "Marquée listée Vinted" : "Retirée de Vinted")
                                     Haptics.selection()
                                 } label: { Label("Vinted", systemImage: "tag.fill") }
-                                .tint(.teal)
+                                .tint(KardsTokens.info)
                             }
                         }
                     }
+                        .listRowBackground(KardsTokens.surface)
+                    }
+                    .kardsListStyle()
                     .listStyle(.plain)
                 } else {
                     ScrollView {
@@ -299,7 +233,7 @@ struct StocksContainerView: View {
                                         },
                                         onDuplicate: { duplicate(item) },
                                         onDelete: {
-                                            withAnimation(KardsMotion.snappy) {
+                                            KardsMotion.animate(KardsMotion.snappy) {
                                                 modelContext.delete(item)
                                                 try? modelContext.save()
                                             }
@@ -314,7 +248,7 @@ struct StocksContainerView: View {
                                     .onEnded { scale in
                                         let next = PinchZoomColumnMath.nextColumnCount(current: gridColumnsCount, magnification: scale)
                                         if next != gridColumnsCount {
-                                            withAnimation(KardsMotion.standard) {
+                                            KardsMotion.animate(KardsMotion.standard) {
                                                 useCompact3x3Grid = (next == 3)
                                                 gridColumnsCount = next
                                             }
@@ -457,6 +391,7 @@ struct StocksContainerView: View {
             .sheet(isPresented: $showBatchEdit) {
                 NavigationStack {
                     Form {
+                        Group {
                         Section("Cible : \(filtered.count) articles filtrés") {
                             TextField("Nouvel emplacement (ex: B1-P3)", text: $batchLocation)
                             Picker("Nouvel état", selection: $batchCondition) {
@@ -540,7 +475,10 @@ struct StocksContainerView: View {
                             }
                         }
                     }
-                    .navigationTitle("Édition en masse")
+                        .listRowBackground(KardsTokens.surface)
+                    }
+                    .kardsListStyle()
+                    .navigationTitle("Modifier en masse")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) { Button("Fermer") { showBatchEdit = false } }
@@ -565,10 +503,10 @@ struct StocksContainerView: View {
     }
 
     private func showQoLToast(_ message: String) {
-        withAnimation { qolToast = message }
+        KardsMotion.animate { qolToast = message }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
             if qolToast == message {
-                withAnimation { qolToast = nil }
+                KardsMotion.animate { qolToast = nil }
             }
         }
     }
@@ -602,6 +540,88 @@ struct StocksContainerView: View {
             return filtered.sorted { $0.createdAt > $1.createdAt }
         case .number:
             return filtered.sorted { ($0.cardNumber ?? "9999") < ($1.cardNumber ?? "9999") }
+        }
+    }
+
+    @ViewBuilder
+    private func filterRows(bucketCounts: (total: Int, byBucket: [StockBucket: Int]), duplicateCount: Int) -> some View {
+        bucketRow(bucketCounts: bucketCounts)
+        sortAndFilterRow(duplicateCount: duplicateCount)
+    }
+
+    private func bucketRow(bucketCounts: (total: Int, byBucket: [StockBucket: Int])) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: KardsMetrics.s2) {
+                bucketPill(title: "Tout", count: bucketCounts.total, bucket: nil)
+                ForEach(StockBucket.allCases) { bucket in
+                    bucketPill(
+                        title: bucket.shortLabel,
+                        count: bucketCounts.byBucket[bucket, default: 0],
+                        bucket: bucket
+                    )
+                }
+            }
+            .padding(.horizontal, KardsMetrics.s5)
+        }
+    }
+
+    private func sortAndFilterRow(duplicateCount: Int) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: KardsMetrics.s2) {
+                Menu {
+                    ForEach(StockQuickSort.allCases) { sort in
+                        Button {
+                            quickSort = sort
+                            Haptics.selection()
+                        } label: {
+                            Label(sort.rawValue, systemImage: quickSort == sort ? "checkmark" : "")
+                        }
+                    }
+                } label: {
+                    KardsChip(quickSort.rawValue, icon: "arrow.up.arrow.down")
+                }
+                .accessibilityLabel("Tri : \(quickSort.rawValue)")
+
+                Menu {
+                    Button {
+                        viewModel.selectedCondition = nil
+                    } label: {
+                        Label("Tous les états", systemImage: viewModel.selectedCondition == nil ? "checkmark" : "")
+                    }
+                    Divider()
+                    ForEach(CardCondition.allCases) { condition in
+                        Button {
+                            viewModel.selectedCondition = condition
+                        } label: {
+                            Label(condition.code, systemImage: viewModel.selectedCondition == condition ? "checkmark" : "")
+                        }
+                    }
+                } label: {
+                    KardsChip(viewModel.selectedCondition?.code ?? "État", icon: "chevron.down",
+                              tint: viewModel.selectedCondition == nil ? nil : KardsTokens.accent())
+                }
+                .accessibilityLabel("Filtrer par état")
+
+                ForEach(StockQuickFilter.allCases.filter { $0 != .none }) { filter in
+                    KardsChip(filter.rawValue, isSelected: quickFilter == filter) {
+                        KardsMotion.animate(KardsMotion.quick) {
+                            quickFilter = quickFilter == filter ? .none : filter
+                        }
+                    }
+                }
+
+                if duplicateCount > 0 {
+                    KardsChip("Doublons (\(duplicateCount))", icon: "doc.on.doc", tint: KardsTokens.warning) {
+                        showDuplicates = true
+                    }
+                }
+                if !viewModel.selectedForLabels.isEmpty {
+                    KardsChip("Étiquettes (\(viewModel.selectedForLabels.count))", icon: "qrcode", tint: KardsTokens.info) {
+                        showLabelPrinter = true
+                    }
+                }
+            }
+            .padding(.horizontal, KardsMetrics.s5)
         }
     }
 
@@ -640,7 +660,7 @@ struct StocksContainerView: View {
             showQoLToast("Aucun article à supprimer.")
             return
         }
-        withAnimation(KardsMotion.standard) {
+        KardsMotion.animate(KardsMotion.standard) {
             for item in targets {
                 modelContext.delete(item)
             }
@@ -676,6 +696,17 @@ struct StocksContainerView: View {
         modelContext.insert(copy)
         try? modelContext.save()
         Haptics.notification(.success)
+    }
+}
+
+enum PinchZoomColumnMath {
+    nonisolated static func nextColumnCount(current: Int, magnification: CGFloat) -> Int {
+        if magnification > 1.18 {
+            return max(1, current - 1)
+        } else if magnification < 0.84 {
+            return min(4, current + 1)
+        }
+        return min(max(current, 1), 4)
     }
 }
 

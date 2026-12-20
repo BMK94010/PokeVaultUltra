@@ -114,7 +114,7 @@ struct KardsSurfacePicker: View {
             }
             if let candidate, candidate != container.surfaceTheme {
                 Button("Appliquer \(candidate.rawValue)") {
-                    withAnimation(KardsMotion.spatial) { container.surfaceTheme = candidate }
+                    KardsMotion.animate(KardsMotion.spatial) { container.surfaceTheme = candidate }
                     self.candidate = nil
                 }
                 .buttonStyle(KardsButtonStyle(workspace: container.activeWorkspace))

@@ -26,6 +26,7 @@ struct QuickSaleSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Espace comptable") {
                     Picker("Type de vente", selection: $isPersonalSale) {
                         Text("Pro (Micro-Entreprise / URSSAF)").tag(false)
@@ -106,6 +107,9 @@ struct QuickSaleSheet: View {
                         .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle(item == nil ? "Vente libre" : "Vente rapide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

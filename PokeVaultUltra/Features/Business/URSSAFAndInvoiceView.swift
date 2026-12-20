@@ -59,7 +59,7 @@ struct URSSAFAndInvoiceView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Compta Pro & Vérif")
+            .navigationTitle("Comptabilité")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

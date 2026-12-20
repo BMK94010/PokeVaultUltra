@@ -131,6 +131,7 @@ struct SalesHubView: View {
     private var emailImportSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Coller un e-mail de vente Vinted / Cardmarket") {
                     TextEditor(text: $pastedEmailText).frame(minHeight: 160)
                     Button("Analyser et enregistrer la vente") {
@@ -160,6 +161,9 @@ struct SalesHubView: View {
                     Section { Text(emailImportResult).font(KardsFont.caption) }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle("Importer un e-mail")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

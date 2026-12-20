@@ -40,6 +40,7 @@ struct SealedEVSimulatorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Produit Scellé") {
                     HStack {
                         Text("Prix d'achat (€)")
@@ -86,7 +87,10 @@ struct SealedEVSimulatorView: View {
                     .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
-            .navigationTitle("Simulateur EV Scellé")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Ouvrir ou garder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

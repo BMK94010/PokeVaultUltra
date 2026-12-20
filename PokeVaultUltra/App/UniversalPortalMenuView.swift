@@ -75,12 +75,12 @@ struct KardsPortalToolItem: Identifiable {
 }
 
 enum KardsPortalUniverse: String, CaseIterable, Identifiable {
-    case iaScan = "IA & Scan"
-    case vault3D = "Vault 3D"
-    case business = "Business Pro"
-    case studio = "Studio 9:16"
-    case sourcing = "KR & Brocante"
-    case system = "Système"
+    case iaScan = "Scan"
+    case vault3D = "Collection"
+    case business = "Vente"
+    case studio = "Studio"
+    case sourcing = "Sourcing"
+    case system = "Réglages"
 
     var id: String { rawValue }
 
@@ -102,67 +102,67 @@ struct UniversalPortalMenuView: View {
 
     @State private var searchText: String = ""
     @AppStorage("kards.portal.recentTools") private var recentToolIdsRaw: String = ""
-    @State private var selectedUniverse: KardsPortalUniverse? = nil
+    @Environment(\.kards) private var k
     @State private var activeSheet: KardsPortalDestination? = nil
 
     private let catalog: [KardsPortalToolItem] = [
         // IA & Scan
-        .init(destination: .devinAI, title: "Devin Vision IA", subtitle: "4 sessions FR / KR / Scellé", icon: "sparkles", universe: .iaScan),
-        .init(destination: .scannerTab, title: "Scanner AR + Photo→Carte", subtitle: "Auto-Devin & association photo", icon: "camera.viewfinder", universe: .iaScan),
-        .init(destination: .authenticity, title: "Authenticité & Contrefaçon", subtitle: "Contrôle texture & re-scellé", icon: "checkmark.shield.fill", universe: .iaScan),
-        .init(destination: .preGrading, title: "Pré-Grading & Centrage", subtitle: "Mesure PSA / PCA", icon: "ruler.fill", universe: .iaScan),
-        .init(destination: .binderPageScan, title: "Scan Page Classeur 3×3", subtitle: "9 cartes en une capture", icon: "square.grid.3x3.fill", universe: .iaScan),
-        .init(destination: .lotScan, title: "Scan Multi-Cartes Lot", subtitle: "Estimation lot rapide", icon: "rectangle.stack.badge.plus", universe: .iaScan),
-        .init(destination: .misprint, title: "Détecteur Misprint & Swirls", subtitle: "Erreurs d'impression rares", icon: "wand.and.stars", universe: .iaScan),
+        .init(destination: .devinAI, title: "Analyse par Devin", subtitle: "Identifier une carte ou un scellé", icon: "sparkles", universe: .iaScan),
+        .init(destination: .scannerTab, title: "Scanner", subtitle: "Ajouter une carte au stock", icon: "camera.viewfinder", universe: .iaScan),
+        .init(destination: .authenticity, title: "Authenticité", subtitle: "Repérer une contrefaçon ou un re-scellage", icon: "checkmark.shield.fill", universe: .iaScan),
+        .init(destination: .preGrading, title: "Pré-grading", subtitle: "Centrage et note estimée", icon: "ruler.fill", universe: .iaScan),
+        .init(destination: .binderPageScan, title: "Scan de page de classeur", subtitle: "9 cartes en une photo", icon: "square.grid.3x3.fill", universe: .iaScan),
+        .init(destination: .lotScan, title: "Scan de lot", subtitle: "Estimer plusieurs cartes d'un coup", icon: "rectangle.stack.badge.plus", universe: .iaScan),
+        .init(destination: .misprint, title: "Erreurs d'impression", subtitle: "Repérer misprints et swirls", icon: "wand.and.stars", universe: .iaScan),
 
         // Vault & Classeur 3D
-        .init(destination: .binder3D, title: "Classeur 3D Feuilletable", subtitle: "Pages 3×3 & Mode Musée", icon: "book.pages.fill", universe: .vault3D),
-        .init(destination: .swipeTinder, title: "Tri Rapide Gestuel", subtitle: "Swipe Vinted / Perso / Grading", icon: "hand.draw.fill", universe: .vault3D),
-        .init(destination: .terminalWall, title: "Mur de Cotes Boursier", subtitle: "Tableau pro temps réel", icon: "tablecells.fill", universe: .vault3D),
-        .init(destination: .collectorHub, title: "Collection & Master Sets", subtitle: "Pokédex 1025 · Audit > 50 €", icon: "crown.fill", universe: .vault3D),
-        .init(destination: .masterSet, title: "Suivi Master Set", subtitle: "Progression par série", icon: "checklist", universe: .vault3D),
-        .init(destination: .bindersClassic, title: "Classeurs Physiques", subtitle: "Adresses B1-P01", icon: "books.vertical.fill", universe: .vault3D),
-        .init(destination: .wishlistRadar, title: "Radar Prix & Wishlist", subtitle: "Alertes seuils FR / KR", icon: "bell.badge.fill", universe: .vault3D),
-        .init(destination: .gradingManager, title: "Suivi Envois Grading", subtitle: "PSA · PCA · CollectAura", icon: "shippingbox.and.arrow.backward.fill", universe: .vault3D),
+        .init(destination: .binder3D, title: "Classeur", subtitle: "Feuilleter le stock par pages de 9", icon: "book.pages.fill", universe: .vault3D),
+        .init(destination: .swipeTinder, title: "Tri rapide", subtitle: "Classer les cartes d'un geste", icon: "hand.draw.fill", universe: .vault3D),
+        .init(destination: .terminalWall, title: "Mur de cotes", subtitle: "Toutes les cotes en un tableau", icon: "tablecells.fill", universe: .vault3D),
+        .init(destination: .collectorHub, title: "Collection", subtitle: "Pokédex et audit des pièces de valeur", icon: "crown.fill", universe: .vault3D),
+        .init(destination: .masterSet, title: "Master set", subtitle: "Progression et coût pour finir un set", icon: "checklist", universe: .vault3D),
+        .init(destination: .bindersClassic, title: "Classeurs physiques", subtitle: "Où chaque carte est rangée", icon: "books.vertical.fill", universe: .vault3D),
+        .init(destination: .wishlistRadar, title: "Radar wishlist", subtitle: "Alerte quand un prix cible est atteint", icon: "bell.badge.fill", universe: .vault3D),
+        .init(destination: .gradingManager, title: "Envois en grading", subtitle: "Suivi des cartes parties", icon: "shippingbox.and.arrow.backward.fill", universe: .vault3D),
 
         // Business Pro
-        .init(destination: .businessProHub, title: "Arbitrage & Pick-List Pro", subtitle: "Marge 5 plateformes · TVA · Salon", icon: "building.columns.fill", universe: .business),
-        .init(destination: .salesTab, title: "Ventes & Expéditions", subtitle: "CA · Marges · Commandes", icon: "eurosign.circle.fill", universe: .business),
-        .init(destination: .intelligenceSuite, title: "Intelligence & 10 Moteurs", subtitle: "Liquidité · Plancher Vinted · ROI", icon: "brain.head.profile", universe: .business),
-        .init(destination: .productListings, title: "Fiches Produit 1-Tap", subtitle: "pokepoka.com & Vinted Pro/Perso", icon: "doc.text.fill", universe: .business),
-        .init(destination: .urssafInvoice, title: "URSSAF & Factures", subtitle: "Livre des recettes légal", icon: "doc.richtext.fill", universe: .business),
-        .init(destination: .parcels, title: "Colis & Suivis", subtitle: "Mondial Relay · La Poste", icon: "shippingbox.fill", universe: .business),
-        .init(destination: .clients, title: "CRM Clients Fidèles", subtitle: "Historique acheteurs", icon: "person.2.fill", universe: .business),
-        .init(destination: .repricing, title: "Moteur Repricing Auto", subtitle: "Ajustement cotes +15 %", icon: "arrow.triangle.2.circlepath", universe: .business),
-        .init(destination: .marketTreemap, title: "Treemap Marché FR/KR", subtitle: "Pulsations du vault", icon: "square.grid.2x2.fill", universe: .business),
-        .init(destination: .sealedEV, title: "Scellé vs Ouvrir EV", subtitle: "Rentabilité display & coffret", icon: "chart.bar.fill", universe: .business),
-        .init(destination: .lotBuyout, title: "Offre Cash Rachat Lot", subtitle: "Estimation 55–70 %", icon: "banknote.fill", universe: .business),
-        .init(destination: .tradeCalc, title: "Calculateur d'Échange", subtitle: "Équité Trade-In", icon: "arrow.left.arrow.right", universe: .business),
-        .init(destination: .consignment, title: "Dépôt-Vente", subtitle: "Commissions & reversements", icon: "person.badge.key.fill", universe: .business),
-        .init(destination: .pdfBackup, title: "Bilan PDF & Backup .kards", subtitle: "Comptable 1 page · Export JSON", icon: "doc.badge.arrow.up.fill", universe: .business),
-        .init(destination: .catalogDatabase, title: "Base Cartes & Scellés", subtitle: "FR · KR · cotes · photos scellés", icon: "cylinder.split.1x2.fill", universe: .business),
-        .init(destination: .carouselMystery, title: "Carrousel 9:16 & Mystery", subtitle: "Slide TikTok HD · EV Packs", icon: "rectangle.on.rectangle.angled", universe: .studio),
+        .init(destination: .businessProHub, title: "Arbitrage", subtitle: "Marge par plateforme et liste de préparation", icon: "building.columns.fill", universe: .business),
+        .init(destination: .salesTab, title: "Ventes", subtitle: "Chiffre d'affaires, colis, clients", icon: "eurosign.circle.fill", universe: .business),
+        .init(destination: .intelligenceSuite, title: "Analyses", subtitle: "Liquidité, prix plancher, rentabilité", icon: "brain.head.profile", universe: .business),
+        .init(destination: .productListings, title: "Fiches produit", subtitle: "Textes d'annonce prêts à coller", icon: "doc.text.fill", universe: .business),
+        .init(destination: .urssafInvoice, title: "URSSAF et factures", subtitle: "Livre des recettes", icon: "doc.richtext.fill", universe: .business),
+        .init(destination: .parcels, title: "Colis", subtitle: "Préparer et suivre les envois", icon: "shippingbox.fill", universe: .business),
+        .init(destination: .clients, title: "Clients", subtitle: "Historique des acheteurs", icon: "person.2.fill", universe: .business),
+        .init(destination: .repricing, title: "Ajustement des prix", subtitle: "Réaligner les prix sur les cotes", icon: "arrow.triangle.2.circlepath", universe: .business),
+        .init(destination: .marketTreemap, title: "Carte du marché", subtitle: "Où se concentre la valeur du stock", icon: "square.grid.2x2.fill", universe: .business),
+        .init(destination: .sealedEV, title: "Ouvrir ou garder", subtitle: "Rentabilité d'un scellé", icon: "chart.bar.fill", universe: .business),
+        .init(destination: .lotBuyout, title: "Rachat de lot", subtitle: "Calculer une offre", icon: "banknote.fill", universe: .business),
+        .init(destination: .tradeCalc, title: "Échange", subtitle: "Comparer deux côtés d'un échange", icon: "arrow.left.arrow.right", universe: .business),
+        .init(destination: .consignment, title: "Dépôt-vente", subtitle: "Commissions et reversements", icon: "person.badge.key.fill", universe: .business),
+        .init(destination: .pdfBackup, title: "Bilan et sauvegarde", subtitle: "PDF comptable et fichier .kards", icon: "doc.badge.arrow.up.fill", universe: .business),
+        .init(destination: .catalogDatabase, title: "Base de cartes et scellés", subtitle: "Cartes FR et KR, scellés, cotes", icon: "cylinder.split.1x2.fill", universe: .business),
+        .init(destination: .carouselMystery, title: "Carrousel et mystery", subtitle: "Images 9:16 et lots mystère", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux
-        .init(destination: .socialHub, title: "Studio Réseaux 9:16", subtitle: "TikTok & YouTube Shorts", icon: "play.rectangle.fill", universe: .studio),
-        .init(destination: .videoEditor, title: "Monteur Jauge +XX €", subtitle: "Multi-Boosters ~1 min · ASMR", icon: "film.stack.fill", universe: .studio),
-        .init(destination: .liveRecorderOBS, title: "Caméra 9:16 & OBS", subtitle: "Overlay cotes Wi-Fi PC", icon: "video.fill", universe: .studio),
-        .init(destination: .socialConnections, title: "API YouTube & TikTok", subtitle: "Upload direct & publishAt", icon: "antenna.radiowaves.left.and.right", universe: .studio),
-        .init(destination: .liveBuyerCart, title: "Box Break / Panier Live", subtitle: "Multi-acheteurs TikTok", icon: "cart.fill", universe: .studio),
-        .init(destination: .photoStudio, title: "Studio Photo Live", subtitle: "Clichés propres Vinted", icon: "camera.aperture", universe: .studio),
-        .init(destination: .thermalCropper, title: "Étiquettes Thermiques", subtitle: "Recadrage PDF 10×15", icon: "printer.fill", universe: .studio),
+        .init(destination: .socialHub, title: "Studio", subtitle: "Préparer TikTok et YouTube Shorts", icon: "play.rectangle.fill", universe: .studio),
+        .init(destination: .videoEditor, title: "Montage vidéo", subtitle: "Jauge de valeur et découpe", icon: "film.stack.fill", universe: .studio),
+        .init(destination: .liveRecorderOBS, title: "Caméra et OBS", subtitle: "Filmer en 9:16 avec incrustations", icon: "video.fill", universe: .studio),
+        .init(destination: .socialConnections, title: "Comptes YouTube et TikTok", subtitle: "Publier directement", icon: "antenna.radiowaves.left.and.right", universe: .studio),
+        .init(destination: .liveBuyerCart, title: "Panier de live", subtitle: "Suivre les achats pendant un live", icon: "cart.fill", universe: .studio),
+        .init(destination: .photoStudio, title: "Studio photo", subtitle: "Photos propres pour les annonces", icon: "camera.aperture", universe: .studio),
+        .init(destination: .thermalCropper, title: "Étiquettes thermiques", subtitle: "Recadrer un bordereau en 10 × 15", icon: "printer.fill", universe: .studio),
 
         // Sourcing KR & Brocante
-        .init(destination: .krSourcing, title: "Sourcing Corée KRW→EUR", subtitle: "Bunjang · Naver · Douane", icon: "globe.asia.australia.fill", universe: .sourcing),
-        .init(destination: .brocanteStealth, title: "Comptoir Brocante Discret", subtitle: "Marge cachée au vendeur", icon: "eye.slash.fill", universe: .sourcing),
-        .init(destination: .brocanteHunter, title: "Chasseur Brocante", subtitle: "Scan rapide terrain", icon: "binoculars.fill", universe: .sourcing),
-        .init(destination: .openings, title: "Journal d'Ouvertures", subtitle: "Suivi tirages & PRU", icon: "gift.fill", universe: .sourcing),
+        .init(destination: .krSourcing, title: "Sourcing Corée", subtitle: "Prix coréens, conversion et frais", icon: "globe.asia.australia.fill", universe: .sourcing),
+        .init(destination: .brocanteStealth, title: "Comptoir brocante", subtitle: "Calculer une marge discrètement", icon: "eye.slash.fill", universe: .sourcing),
+        .init(destination: .brocanteHunter, title: "Chasse en brocante", subtitle: "Scan rapide sur le terrain", icon: "binoculars.fill", universe: .sourcing),
+        .init(destination: .openings, title: "Journal d'ouvertures", subtitle: "Tirages et coût par carte", icon: "gift.fill", universe: .sourcing),
 
         // Système & Apparence
-        .init(destination: .systemControl, title: "Apparence & Surfaces", subtitle: "4 thèmes · Gaucher · Face ID", icon: "paintpalette.fill", universe: .system),
-        .init(destination: .settings, title: "Réglages Complets", subtitle: "URSSAF · Sync · Backup", icon: "gearshape.fill", universe: .system),
-        .init(destination: .analytics, title: "Pilotage & Analytics", subtitle: "KPIs avancés", icon: "chart.pie.fill", universe: .system),
-        .init(destination: .digitalTwin, title: "Export & Migration", subtitle: "Sauvegarde locale", icon: "externaldrive.fill", universe: .system)
+        .init(destination: .systemControl, title: "Apparence", subtitle: "Surfaces, mode gaucher, sons", icon: "paintpalette.fill", universe: .system),
+        .init(destination: .settings, title: "Réglages", subtitle: "Sauvegarde, sécurité, synchronisation", icon: "gearshape.fill", universe: .system),
+        .init(destination: .analytics, title: "Pilotage", subtitle: "Indicateurs du stock et des ventes", icon: "chart.pie.fill", universe: .system),
+        .init(destination: .digitalTwin, title: "Export et migration", subtitle: "Sauvegarde locale complète", icon: "externaldrive.fill", universe: .system)
     ]
 
     /// Everyday words mapped to the wording used in tool titles.
@@ -188,7 +188,6 @@ struct UniversalPortalMenuView: View {
     private var filteredTools: [KardsPortalToolItem] {
         let words = searchText.normalizedForSearch.split(separator: " ").map(String.init)
         return catalog.filter { item in
-            guard selectedUniverse == nil || item.universe == selectedUniverse else { return false }
             let haystack = "\(item.title) \(item.subtitle)".normalizedForSearch
             return words.allSatisfy { word in
                 haystack.contains(word)
@@ -202,142 +201,41 @@ struct UniversalPortalMenuView: View {
     }
 
     var body: some View {
-        let theme = container.surfaceTheme
-        let accent = theme.accent(for: container.activeWorkspace)
-
+        let searching = !searchText.isEmpty
         NavigationStack {
-            ZStack {
-                theme.canvas.ignoresSafeArea()
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        // Top quick theme + workspace switcher strip
-                        HStack(spacing: 10) {
-                            KardsMonogram(size: 26, accent: accent)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("PORTAIL KARDS")
-                                    .kardsFont(13, weight: .bold, design: .monospaced)
-                                    .tracking(2)
-                                    .foregroundStyle(theme.textPrimary)
-                                Text("\(catalog.count) modules · 100 % des fonctions")
-                                    .font(.caption)
-                                    .foregroundStyle(theme.textSecondary)
-                            }
-                            Spacer()
-                            Button {
-                                withAnimation(KardsMotion.snappy) {
-                                    container.surfaceTheme = container.surfaceTheme == .papierMineral ? .obsidianPro : .papierMineral
-                                }
-                                Haptics.selection()
-                            } label: {
-                                Image(systemName: theme.isLight ? "moon.fill" : "sun.max.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(theme.textPrimary)
-                                    .frame(width: 36, height: 36)
-                                    .background(theme.surfaceElevated, in: Circle())
-                            }
-                        }
-                        .padding(.horizontal, 16)
+            KardsScreen("Tous les outils", spacing: KardsMetrics.s5) {
+                KardsSearchField(placeholder: "Rechercher un outil", text: $searchText)
 
-                        // Pinned favorites (when not searching)
-                        if searchText.isEmpty && selectedUniverse == nil && !pinnedTools.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("ÉPINGLÉS")
-                                    .kardsFont(10.5, weight: .bold, design: .monospaced)
-                                    .tracking(1.4)
-                                    .foregroundStyle(theme.textSecondary)
-                                    .padding(.horizontal, 16)
+                if !searching && !pinnedTools.isEmpty {
+                    shortcutStrip("Épinglés", tools: pinnedTools)
+                }
+                if !searching && !recentTools.isEmpty {
+                    shortcutStrip("Récents", tools: recentTools)
+                }
 
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 10) {
-                                        ForEach(pinnedTools) { tool in
-                                            Button { open(tool.destination) } label: {
-                                                HStack(spacing: 8) {
-                                                    Image(systemName: tool.icon)
-                                                        .foregroundStyle(accent)
-                                                    Text(tool.title)
-                                                        .font(.caption.weight(.semibold))
-                                                        .foregroundStyle(theme.textPrimary)
-                                                        .lineLimit(1)
-                                                }
-                                                .padding(.horizontal, 12)
-                                                .padding(.vertical, 9)
-                                                .background(theme.surface, in: Capsule())
-                                                .overlay(Capsule().strokeBorder(accent.opacity(0.35), lineWidth: 0.8))
-                                            }
-                                            .buttonStyle(.plain)
-                                        }
-                                    }
-                                    .padding(.horizontal, 16)
-                                }
-                            }
-                        }
+                if searching && filteredTools.isEmpty {
+                    KardsEmptyState(title: "Aucun outil trouvé", message: "Essaie un autre mot : cote, colis, vidéo, sauvegarde.")
+                }
 
-                        if searchText.isEmpty && selectedUniverse == nil && !recentTools.isEmpty {
-                            recentStrip(theme: theme)
-                        }
-
-                        // Universe filter pills
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                universeChip(title: "Tout", icon: "square.grid.2x2", active: selectedUniverse == nil, accent: accent, theme: theme) {
-                                    selectedUniverse = nil
-                                }
-                                ForEach(KardsPortalUniverse.allCases) { uni in
-                                    universeChip(title: uni.rawValue, icon: uni.icon, active: selectedUniverse == uni, accent: accent, theme: theme) {
-                                        selectedUniverse = uni
+                ForEach(KardsPortalUniverse.allCases) { universe in
+                    let tools = filteredTools.filter { $0.universe == universe }
+                    if !tools.isEmpty {
+                        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                            KardsSection(universe.rawValue)
+                            VStack(spacing: 0) {
+                                ForEach(Array(tools.enumerated()), id: \.element.id) { index, tool in
+                                    toolRow(tool)
+                                    if index < tools.count - 1 {
+                                        Rectangle().fill(k.line).frame(height: 1).padding(.leading, 52)
                                     }
                                 }
                             }
-                            .padding(.horizontal, 16)
+                            .kardsCard(padding: KardsMetrics.s3)
                         }
-
-                        // 2-Column Commercial Tool Grid
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                            ForEach(filteredTools) { tool in
-                                let isPinned = container.pinnedPortalToolIds.contains(tool.id)
-                                Button { open(tool.destination) } label: {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        HStack {
-                                            Image(systemName: tool.icon)
-                                                .kardsFont(16, weight: .semibold)
-                                                .foregroundStyle(accent)
-                                                .frame(width: 34, height: 34)
-                                                .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                            Spacer()
-                                            if isPinned {
-                                                Image(systemName: "pin.fill")
-                                                    .kardsFont(10)
-                                                    .foregroundStyle(theme.textSecondary)
-                                            }
-                                        }
-                                        Text(tool.title)
-                                            .kardsFont(13.5, weight: .semibold)
-                                            .foregroundStyle(theme.textPrimary)
-                                            .lineLimit(1)
-                                        Text(tool.subtitle)
-                                            .kardsFont(11)
-                                            .foregroundStyle(theme.textSecondary)
-                                            .lineLimit(2)
-                                            .multilineTextAlignment(.leading)
-                                    }
-                                    .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
-                                    .kardsCard(theme: theme, radius: 18, padding: 13)
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button(isPinned ? "Retirer des favoris" : "Épingler en haut", systemImage: isPinned ? "pin.slash" : "pin") {
-                                        togglePin(tool.id)
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 16)
                     }
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
                 }
             }
-            .searchable(text: $searchText, prompt: "Rechercher une fonction (Devin, 3D, URSSAF, KR…)")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fermer") { dismiss() }
@@ -346,6 +244,44 @@ struct UniversalPortalMenuView: View {
             .sheet(item: $activeSheet) { dest in
                 destinationView(for: dest)
             }
+        }
+    }
+
+    private func toolRow(_ tool: KardsPortalToolItem) -> some View {
+        let isPinned = container.pinnedPortalToolIds.contains(tool.id)
+        return Button { open(tool.destination) } label: {
+            KardsRow(tool.title, subtitle: tool.subtitle, showsChevron: true) {
+                KardsIconBadge(icon: tool.icon, tint: KardsTokens.accent())
+            } trailing: {
+                if isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.caption)
+                        .foregroundStyle(k.textFaint)
+                        .accessibilityLabel("Épinglé")
+                }
+            }
+        }
+        .buttonStyle(KardsPressStyle(scale: 0.99))
+        .contextMenu {
+            Button(isPinned ? "Retirer des épinglés" : "Épingler", systemImage: isPinned ? "pin.slash" : "pin") {
+                togglePin(tool.id)
+            }
+        }
+        .accessibilityAction(named: isPinned ? "Retirer des épinglés" : "Épingler") { togglePin(tool.id) }
+    }
+
+    private func shortcutStrip(_ title: String, tools: [KardsPortalToolItem]) -> some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            KardsMicroLabel(text: title)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: KardsMetrics.s2) {
+                    ForEach(tools) { tool in
+                        KardsChip(tool.title, icon: tool.icon) { open(tool.destination) }
+                    }
+                }
+                .padding(.horizontal, KardsMetrics.s5)
+            }
+            .padding(.horizontal, -KardsMetrics.s5)
         }
     }
 
@@ -363,34 +299,6 @@ struct UniversalPortalMenuView: View {
 
     private var recentTools: [KardsPortalToolItem] {
         recentToolIdsRaw.split(separator: ",").compactMap { id in catalog.first { $0.id == String(id) } }
-    }
-
-    private func recentStrip(theme: KardsSurfaceTheme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("RÉCENTS")
-                .kardsFont(10.5, weight: .bold, design: .monospaced)
-                .tracking(1.4)
-                .foregroundStyle(theme.textSecondary)
-                .padding(.horizontal, 16)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(recentTools) { tool in
-                        Button { open(tool.destination) } label: {
-                            Label(tool.title, systemImage: tool.icon)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(theme.textPrimary)
-                                .lineLimit(1)
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 40)
-                                .background(theme.surface, in: Capsule())
-                                .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.8))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-        }
     }
 
     private func open(_ dest: KardsPortalDestination) {
@@ -411,22 +319,6 @@ struct UniversalPortalMenuView: View {
         default:
             activeSheet = dest
         }
-    }
-
-    private func universeChip(title: String, icon: String, active: Bool, accent: Color, theme: KardsSurfaceTheme, action: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(KardsMotion.snappy) { action() }
-            Haptics.selection()
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(active ? accent : theme.surface, in: Capsule())
-                .foregroundStyle(active ? KardsTokens.onAccent : theme.textPrimary)
-                .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.7))
-        }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder

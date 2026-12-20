@@ -7,6 +7,7 @@ struct StockFilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Tri") {
                     Picker("Trier par", selection: $viewModel.sortOption) {
                         ForEach(StockSortOption.allCases) { opt in
@@ -49,7 +50,10 @@ struct StockFilterSheet: View {
                     }
                 }
             }
-            .navigationTitle("Filtres avancés")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Filtres")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

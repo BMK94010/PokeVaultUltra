@@ -15,6 +15,7 @@ struct LotSplitView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Coût total du lot / ouverture") {
                     HStack {
                         Text("Prix d'achat total (€)")
@@ -63,6 +64,9 @@ struct LotSplitView: View {
                     }
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle("Dégroupage de lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -101,7 +101,7 @@ struct SocialStudioHubView: View {
                 .padding(.bottom, 28)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("STUDIO")
+            .navigationTitle("Studio")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -299,7 +299,7 @@ struct SocialStudioHubView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Image(systemName: vid.isEditedWithAI ? "sparkles" : "film")
-                                                .foregroundStyle(vid.isEditedWithAI ? .yellow : .secondary)
+                                                .foregroundStyle(vid.isEditedWithAI ? KardsTokens.warning : .secondary)
                                             Spacer()
                                             Text("\(Int(vid.durationSeconds))s")
                                                 .font(.caption2.monospacedDigit())
@@ -311,7 +311,7 @@ struct SocialStudioHubView: View {
                                             .foregroundStyle(.primary)
                                         Text(String(format: "%+.2f €", vid.netProfitEUR))
                                             .font(.caption2.bold())
-                                            .foregroundStyle(vid.isProfitable ? KardsTokens.gain : .red)
+                                            .foregroundStyle(vid.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                                     }
                                     .frame(width: 148, alignment: .leading)
                                     .padding(10)
@@ -447,7 +447,7 @@ struct SocialStudioHubView: View {
                                 .font(.caption.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 9)
-                                .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+                                .background(KardsTokens.warning.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
                         }
                     }
                     .buttonStyle(.plain)
@@ -533,7 +533,7 @@ struct SocialStudioHubView: View {
                                     HStack(spacing: 6) {
                                         Text(post.scheduledAt.formatted(date: .abbreviated, time: .shortened))
                                             .font(.caption2.bold())
-                                            .foregroundStyle(.orange)
+                                            .foregroundStyle(KardsTokens.warning)
                                         ForEach(post.platforms) { p in
                                             Text(p.rawValue)
                                                 .kardsFont(10, weight: .bold)
@@ -672,7 +672,7 @@ struct SocialStudioHubView: View {
                                             .foregroundStyle(.black)
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 2)
-                                            .background(Color.yellow, in: Capsule())
+                                            .background(KardsTokens.warning, in: Capsule())
                                     }
                                 }
                                 Text("\(vid.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(vid.durationSeconds))s · \(vid.hitsCount) hit(s)")
@@ -696,10 +696,10 @@ struct SocialStudioHubView: View {
                             Spacer()
                             Text(String(format: "%+.2f €", vid.netProfitEUR))
                                 .font(.caption.bold())
-                                .foregroundStyle(vid.isProfitable ? KardsTokens.gain : .red)
+                                .foregroundStyle(vid.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background((vid.isProfitable ? KardsTokens.gain : Color.red).opacity(0.16), in: Capsule())
+                                .background((vid.isProfitable ? KardsTokens.gain : KardsTokens.loss).opacity(0.16), in: Capsule())
                         }
 
                         if let urlStr = vid.cloudShareURL {
@@ -733,7 +733,7 @@ struct SocialStudioHubView: View {
                             .font(.caption.bold())
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(Color.blue.opacity(0.18), in: Capsule())
+                            .background(KardsTokens.info.opacity(0.18), in: Capsule())
 
                             Button {
                                 shareURL = ShareableURL(url: vid.localURL)
@@ -753,7 +753,7 @@ struct SocialStudioHubView: View {
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.caption)
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(KardsTokens.loss)
                                     .padding(7)
                             }
                         }
@@ -900,6 +900,7 @@ struct SocialStudioHubView: View {
     private var schedulePostSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Vidéo & Plateformes") {
                     if !store.videos.isEmpty {
                         Picker("Vidéo associée", selection: $scheduleVideoId) {
@@ -922,6 +923,9 @@ struct SocialStudioHubView: View {
                         .font(.caption)
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle("Programmer une vidéo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1047,9 +1051,9 @@ struct SocialStudioHubView: View {
     }
 
     private func showToast(_ msg: String) {
-        withAnimation { toastMessage = msg }
+        KardsMotion.animate { toastMessage = msg }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-            withAnimation {
+            KardsMotion.animate {
                 if toastMessage == msg { toastMessage = nil }
             }
         }

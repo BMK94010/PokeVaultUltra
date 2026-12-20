@@ -14,6 +14,7 @@ struct BinderListView: View {
 
     var body: some View {
         List {
+            Group {
             if binders.isEmpty {
                 EmptyStateView(
                     title: "Aucun classeur / Master Set",
@@ -51,7 +52,10 @@ struct BinderListView: View {
                 }
             }
         }
-        .navigationTitle("Classeurs & Master Sets")
+            .listRowBackground(KardsTokens.surface)
+        }
+        .kardsListStyle()
+        .navigationTitle("Classeurs")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showAdd = true } label: { Image(systemName: "plus") }
@@ -60,12 +64,16 @@ struct BinderListView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     TextField("Nom (ex: Master Set 151)", text: $name)
                     TextField("ID Set TCGdex (ex: sv03.5)", text: $setId)
                     TextField("Nom extension", text: $setName)
                     Stepper("Total cartes du set : \(totalCards)", value: $totalCards, in: 1...500)
                     Toggle("Objectif Master Set", isOn: $isMasterSet)
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .navigationTitle("Nouveau classeur")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }

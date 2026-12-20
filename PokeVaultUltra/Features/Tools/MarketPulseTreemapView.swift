@@ -54,7 +54,7 @@ struct MarketPulseTreemapView: View {
                         ForEach(segments) { seg in
                             let tint: Color = seg.roiPercent >= 15 ? KardsTokens.gain : (seg.roiPercent >= 0 ? KardsTokens.accent(.pro) : KardsTokens.loss)
                             Button {
-                                withAnimation(KardsMotion.standard) {
+                                KardsMotion.animate(KardsMotion.standard) {
                                     selectedSegmentID = (selectedSegmentID == seg.id) ? nil : seg.id
                                 }
                                 Haptics.selection()
@@ -96,7 +96,7 @@ struct MarketPulseTreemapView: View {
                 .padding(16)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Pulsations Marché (Treemap)")
+            .navigationTitle("Carte du marché")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

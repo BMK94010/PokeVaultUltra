@@ -267,3 +267,12 @@ struct KardsBackdrop: View {
         k.canvas.ignoresSafeArea()
     }
 }
+
+extension View {
+    /// Forms and lists sit on the canvas of the active surface instead of the system grouped background.
+    func kardsListStyle() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background(KardsTokens.canvas.ignoresSafeArea())
+    }
+}

@@ -26,6 +26,7 @@ struct ParcelsListView: View {
                 ) { showAdd = true }
             } else {
                 List {
+                    Group {
                     ForEach(parcels) { parcel in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
@@ -62,7 +63,7 @@ struct ParcelsListView: View {
                                         .kardsFont(10, weight: .semibold)
                                 }
                                 .buttonStyle(KardsQuietStyle())
-                                .tint(.teal)
+                                .tint(KardsTokens.info)
 
                                 Button {
                                     let trackPart = parcel.trackingNumber.isEmpty ? "" : " (suivi : \(parcel.trackingNumber))"
@@ -85,6 +86,9 @@ struct ParcelsListView: View {
                         try? modelContext.save()
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
 
@@ -108,7 +112,7 @@ struct ParcelsListView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(KardsProminentStyle())
-                .tint(.teal)
+                .tint(KardsTokens.info)
             }
             .font(.caption.weight(.semibold))
             .padding(.horizontal)
@@ -118,12 +122,16 @@ struct ParcelsListView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     TextField("Destinataire", text: $recipient)
                     TextField("Transporteur (Mondial Relay, La Poste…)", text: $carrier)
                     TextField("Numéro de suivi", text: $tracking)
                     TextField("Contenu (ex: Dracaufeu 151)", text: $summary)
                     Toggle("Déduire auto 1 sleeve + 1 toploader + 1 enveloppe", isOn: $deductSuppliesOnCreate)
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .navigationTitle("Nouveau colis")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }

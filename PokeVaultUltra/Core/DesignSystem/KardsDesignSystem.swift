@@ -175,12 +175,12 @@ struct KardsCinematicSplashOverlay: View {
         .allowsHitTesting(false)
         .task {
             Haptics.impact(.light)
-            withAnimation(.easeOut(duration: 0.34)) {
+            KardsMotion.animate(.easeOut(duration: 0.34)) {
                 sweepOffset = 140
                 scale = 1.0
             }
             try? await Task.sleep(for: .milliseconds(380))
-            withAnimation(.easeOut(duration: 0.18)) {
+            KardsMotion.animate(.easeOut(duration: 0.18)) {
                 opacity = 0
             }
             try? await Task.sleep(for: .milliseconds(190))
@@ -238,7 +238,7 @@ struct KardsMicroLEDPill: View {
         .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.7))
         .onAppear {
             guard pulsing else { return }
-            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+            KardsMotion.animate(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
                 pulse = true
             }
         }

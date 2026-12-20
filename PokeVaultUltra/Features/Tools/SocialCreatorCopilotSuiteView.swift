@@ -659,9 +659,9 @@ struct SocialCopilotToolDetailView: View {
     }
 
     private func showToast(_ msg: String) {
-        withAnimation { toastMsg = msg }
+        KardsMotion.animate { toastMsg = msg }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-            withAnimation { if toastMsg == msg { toastMsg = nil } }
+            KardsMotion.animate { if toastMsg == msg { toastMsg = nil } }
         }
     }
 }

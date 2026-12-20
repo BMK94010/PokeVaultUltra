@@ -65,7 +65,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.accent()))
-            .navigationTitle("API TikTok & YouTube")
+            .navigationTitle("Comptes YouTube et TikTok")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -116,7 +116,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
                     Button("Configurer les API gratuites") {
-                        withAnimation(KardsMotion.snappy) { selectedTab = .connections }
+                        KardsMotion.animate(KardsMotion.snappy) { selectedTab = .connections }
                     }
                     .font(.subheadline.bold())
                     .foregroundStyle(KardsTokens.onAccent)
@@ -313,7 +313,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(api.isYouTubeConnected ? KardsTokens.loss : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(api.isYouTubeConnected ? KardsTokens.loss : KardsTokens.textSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .disabled(!api.isYouTubeConnected || api.isUploading)
                 }
@@ -361,7 +361,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(api.isTikTokConnected ? KardsTokens.info : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(api.isTikTokConnected ? KardsTokens.info : KardsTokens.textSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .disabled(!api.isTikTokConnected || api.isUploading)
                 }

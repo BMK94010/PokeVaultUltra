@@ -22,6 +22,7 @@ struct ClientsListView: View {
                 ) { showAdd = true }
             } else {
                 List {
+                    Group {
                     ForEach(clients) { client in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -41,6 +42,9 @@ struct ClientsListView: View {
                         try? modelContext.save()
                     }
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .listStyle(.plain)
             }
 
@@ -55,6 +59,7 @@ struct ClientsListView: View {
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
+                    Group {
                     TextField("Nom", text: $name)
                     TextField("Pseudo (@vinted / Cardmarket)", text: $handle)
                     Picker("Plateforme", selection: $platform) {
@@ -62,6 +67,9 @@ struct ClientsListView: View {
                     }
                     TextField("Notes", text: $notes)
                 }
+                    .listRowBackground(KardsTokens.surface)
+                }
+                .kardsListStyle()
                 .navigationTitle("Nouveau client")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Annuler") { showAdd = false } }

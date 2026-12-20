@@ -85,7 +85,7 @@ struct PreGradingOverlayView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Pre-Grading & Authenticité")
+            .navigationTitle("Pré-grading")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

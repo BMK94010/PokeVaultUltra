@@ -37,6 +37,7 @@ struct EditItemSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Identification") {
                     TextField("Nom de la carte / produit", text: $name)
                     TextField("Extension (ex: 151, Évolutions Prismatiques)", text: $setName)
@@ -119,6 +120,9 @@ struct EditItemSheet: View {
                         .lineLimit(3...6)
                 }
             }
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
             .navigationTitle(existingItem == nil ? "Nouvel article" : "Modifier l'article")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

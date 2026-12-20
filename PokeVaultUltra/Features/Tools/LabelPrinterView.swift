@@ -37,7 +37,7 @@ struct LabelPrinterView: View {
                 .padding(.bottom)
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Étiquettes QR Code")
+            .navigationTitle("Étiquettes QR")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

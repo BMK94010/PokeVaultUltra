@@ -170,7 +170,7 @@ struct ThermalLabelCropperView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Bordereaux Thermiques")
+            .navigationTitle("Étiquettes thermiques")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

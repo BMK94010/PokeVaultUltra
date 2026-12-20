@@ -91,7 +91,7 @@ struct KardsConsignmentManagerView: View {
                         let totalComm = entries.filter(\.isSold).reduce(0) { $0 + $1.myCommissionEUR }
                         HStack(spacing: 12) {
                             kpiTile("EN COURS", value: "\(active.count)", accent: accent, theme: theme)
-                            kpiTile("COMMISSIONS ENCAISSÉES", value: String(format: "%.2f €", totalComm), accent: .green, theme: theme)
+                            kpiTile("COMMISSIONS ENCAISSÉES", value: String(format: "%.2f €", totalComm), accent: KardsTokens.gain, theme: theme)
                         }
 
                         // List
@@ -112,8 +112,8 @@ struct KardsConsignmentManagerView: View {
                                 .font(.caption.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(entry.isSold ? Color.green.opacity(0.18) : accent.opacity(0.15), in: Capsule())
-                                .foregroundStyle(entry.isSold ? .green : accent)
+                                .background(entry.isSold ? KardsTokens.gain.opacity(0.18) : accent.opacity(0.15), in: Capsule())
+                                .foregroundStyle(entry.isSold ? KardsTokens.gain : accent)
                             }
                             .kardsCard(theme: theme, radius: 16, padding: 13)
                         }
@@ -121,7 +121,7 @@ struct KardsConsignmentManagerView: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Dépôt-Vente")
+            .navigationTitle("Dépôt-vente")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } } }
             .onAppear(perform: load)
@@ -233,7 +233,7 @@ struct KardsFinancialPDFAndBackupView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("SAUVEGARDE PORTABLE .KARDS (1-TAP)")
                                 .kardsFont(11, weight: .bold, design: .monospaced)
-                                .foregroundStyle(.green)
+                                .foregroundStyle(KardsTokens.gain)
                             Text("Exporte \(items.count) articles, \(sales.count) ventes et toutes les photos dans un fichier .kards. La restauration ajoute ce qui manque sans rien effacer. L'historique des prix et les classeurs ne sont pas inclus.")
                                 .font(.subheadline)
                                 .foregroundStyle(theme.textSecondary)
@@ -244,8 +244,8 @@ struct KardsFinancialPDFAndBackupView: View {
                                 Label("Créer la sauvegarde .kards", systemImage: "externaldrive.badge.checkmark")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(Color.green.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
-                                    .foregroundStyle(.green)
+                                    .background(KardsTokens.gain.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+                                    .foregroundStyle(KardsTokens.gain)
                             }
                             .buttonStyle(.plain)
                             .disabled(isWorking)
@@ -290,7 +290,7 @@ struct KardsFinancialPDFAndBackupView: View {
                     Task { await restoreBackup(from: url) }
                 }
             }
-            .navigationTitle("Bilan PDF & Backup .kards")
+            .navigationTitle("Bilan et sauvegarde")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } } }
         }
@@ -470,7 +470,7 @@ struct KardsCarouselAndMysteryPackView: View {
                                     Spacer()
                                     Text(String(format: "%+.2f €", net))
                                         .bold().monospaced()
-                                        .foregroundStyle(net >= 0 ? .green : .red)
+                                        .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                 }
                             }
                             .font(.subheadline)
@@ -481,7 +481,7 @@ struct KardsCarouselAndMysteryPackView: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Carrousel & Mystery Packs")
+            .navigationTitle("Carrousel et mystery")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } } }
         }

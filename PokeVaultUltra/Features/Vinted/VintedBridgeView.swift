@@ -65,7 +65,7 @@ struct VintedBridgeView: View {
                                 Label("Auto-Remplir tout", systemImage: "bolt.fill")
                             }
                             .buttonStyle(KardsProminentStyle())
-                            .tint(.teal)
+                            .tint(KardsTokens.info)
 
                             Button {
                                 UIPasteboard.general.string = VintedScriptProvider.listingTitle(for: item)
@@ -115,7 +115,7 @@ struct VintedBridgeView: View {
                 VintedWebViewRepresentable(webView: webView)
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Pont Vinted Auto-Fill")
+            .navigationTitle("Assistant Vinted")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

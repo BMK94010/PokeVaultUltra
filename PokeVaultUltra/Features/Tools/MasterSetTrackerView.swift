@@ -157,7 +157,7 @@ struct MasterSetTrackerView: View {
                                 if let r = entry.r, !r.isEmpty {
                                     Text(r)
                                         .kardsFont(8)
-                                        .foregroundStyle(Color.yellow)
+                                        .foregroundStyle(KardsTokens.warning)
                                         .lineLimit(1)
                                 }
                             }
@@ -170,7 +170,7 @@ struct MasterSetTrackerView: View {
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
             .task(id: "\(selectedSetId)|\(ownedCount)") { await loadCompletionCost() }
-            .navigationTitle("Master Set 3×3")
+            .navigationTitle("Master set")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

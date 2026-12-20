@@ -8,9 +8,9 @@ struct KardsConfidenceBadge: View {
 
     private var color: Color {
         switch confidence {
-        case .a: return .green
-        case .b: return .blue
-        case .c: return .orange
+        case .a: return KardsTokens.gain
+        case .b: return KardsTokens.info
+        case .c: return KardsTokens.warning
         }
     }
 
@@ -63,10 +63,10 @@ struct KardsPriceBar: View {
                 KardsConfidenceBadge(confidence: quote.confidence)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(quote.explanation)
-                        .font(.caption)
+                        .kardsText(.callout)
                         .foregroundStyle(theme.textPrimary)
                     Text(sourceLine)
-                        .font(.caption2)
+                        .kardsText(.caption)
                         .foregroundStyle(theme.textSecondary)
                     if let reverse = quote.reverseMarketEUR {
                         Text("Reverse : \(euro(reverse))")
@@ -88,11 +88,10 @@ struct KardsPriceBar: View {
     private func cell(_ title: String, _ value: String, emphasized: Bool) -> some View {
         VStack(spacing: 3) {
             Text(title)
-                .font(.caption2)
+                .kardsText(.caption)
                 .foregroundStyle(theme.textSecondary)
             Text(value)
-                .font(emphasized ? .title3.weight(.bold) : .subheadline.weight(.semibold))
-                .monospacedDigit()
+                .kardsText(emphasized ? .amountL : .amountS)
                 .foregroundStyle(theme.textPrimary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
@@ -328,7 +327,7 @@ struct KardsCatalogExplorerView: View {
                 theme.canvas.ignoresSafeArea()
                 content(theme: theme)
             }
-            .navigationTitle("Base de données")
+            .navigationTitle("Base de cartes et scellés")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: scope == .sealed ? "Produit, extension" : "Nom, numéro 199/165, 리자몽")
@@ -513,27 +512,28 @@ struct KardsCatalogCardRow: View {
         HStack(spacing: 12) {
             AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL.replacingOccurrences(of: "/high.webp", with: "/low.webp"),
                              localFilename: nil, fallbackText: card.name, contentMode: .fit)
-                .frame(width: 44, height: 62)
-                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .frame(width: 56, height: 78)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text(card.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(1)
+                Text(card.name).kardsText(.body).fontWeight(.semibold).foregroundStyle(theme.textPrimary).lineLimit(1)
                 if card.language == .kr, !card.nameFR.isEmpty {
-                    Text(card.nameFR).font(.caption).foregroundStyle(theme.textSecondary).lineLimit(1)
+                    Text(card.nameFR).kardsText(.caption).foregroundStyle(theme.textSecondary).lineLimit(1)
                 }
                 Text("\(card.setName) · \(card.numberLabel)")
-                    .font(.caption2).foregroundStyle(theme.textSecondary).lineLimit(1)
+                    .kardsText(.caption).foregroundStyle(theme.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 4)
             if let quote = card.quote {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(quote.marketEUR.formatted(.currency(code: "EUR")))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(theme.textPrimary)
+                        .kardsText(.amountS).foregroundStyle(theme.textPrimary)
                     KardsConfidenceBadge(confidence: quote.confidence)
                 }
             }
         }
-        .frame(minHeight: 62)
-        .kardsCard(theme: theme, padding: 10)
+        .frame(minHeight: 78)
+        .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -589,50 +589,47 @@ struct KardsCatalogCardDetailView: View {
 
     @State private var twins: [KardsCatalogCard] = []
     @State private var added = false
+    @State private var ambient: Color? = nil
 
     var body: some View {
         let theme = container.surfaceTheme
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                artwork(theme: theme)
-                identity(theme: theme)
-                if let own = ownQuote {
-                    KardsPriceBar(quote: own, theme: theme)
-                } else if let quote = card.quote {
-                    KardsPriceBar(quote: quote, theme: theme, footnote: "Référence état NM")
-                } else {
-                    Text("Pas de cote disponible pour cette carte.")
-                        .font(.caption)
-                        .foregroundStyle(theme.textSecondary)
-                }
-                if card.language == .kr {
-                    KardsKoreanPriceHistoryView(priceKey: koreanPriceKey, onChange: { Task { await loadOwnQuote() } })
-                }
-                twinsSection(theme: theme)
+        KardsScreen(ambient: ambient, spacing: KardsMetrics.s5) {
+            artwork(theme: theme)
+            identity(theme: theme)
+            if let own = ownQuote {
+                KardsPriceBar(quote: own, theme: theme)
+            } else if let quote = card.quote {
+                KardsPriceBar(quote: quote, theme: theme, footnote: "Référence : état NM")
+            } else {
+                Text("Pas de cote pour cette carte.")
+                    .kardsText(.callout)
+                    .foregroundStyle(theme.textSecondary)
             }
-            .padding(16)
-            .padding(.bottom, 72)
+            if card.language == .kr {
+                KardsKoreanPriceHistoryView(priceKey: koreanPriceKey, onChange: { Task { await loadOwnQuote() } })
+            }
+            twinsSection(theme: theme)
+        } actionBar: {
+            KardsActionBar(primary: .init(added ? "Ajoutée au stock" : "Ajouter au stock",
+                                          icon: added ? "checkmark" : "plus", isEnabled: !added) { addToStock() })
         }
-        .background(theme.canvas.ignoresSafeArea())
         .navigationTitle(card.name)
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) { addButton(theme: theme) }
         .task {
             twins = await KardsCatalogEngine.shared.twins(of: card)
             await loadOwnQuote()
+            ambient = await KardsAmbient.tint(urlString: card.imageURL.isEmpty ? nil : card.imageURL, localFilename: nil)
         }
     }
 
     private func artwork(theme: KardsSurfaceTheme) -> some View {
-        VStack(spacing: 6) {
-            AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL,
-                             localFilename: nil, fallbackText: card.name, contentMode: .fit)
-                .aspectRatio(63.0 / 88.0, contentMode: .fit)
-                .frame(maxWidth: 260)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+        VStack(spacing: KardsMetrics.s2) {
+            KardsCardImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL, name: card.name, size: .hero)
+                .containerRelativeFrame(.horizontal) { width, _ in width * 0.7 }
+                .padding(.vertical, KardsMetrics.s3)
             if let note = card.imageNote {
                 Text(note)
-                    .font(.caption2)
+                    .kardsText(.caption)
                     .foregroundStyle(theme.textSecondary)
             }
         }
@@ -640,62 +637,47 @@ struct KardsCatalogCardDetailView: View {
     }
 
     private func identity(theme: KardsSurfaceTheme) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(card.name).font(.title3.weight(.bold)).foregroundStyle(theme.textPrimary)
+        VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+            Text(card.name)
+                .kardsText(.display)
+                .foregroundStyle(theme.textPrimary)
+                .lineLimit(3)
+                .minimumScaleFactor(0.7)
             if card.language == .kr {
                 if !card.nameFR.isEmpty {
-                    Text("En français : \(card.nameFR)").font(.subheadline).foregroundStyle(theme.textSecondary)
+                    Text("En français : \(card.nameFR)").kardsText(.body).foregroundStyle(theme.textSecondary)
                 }
                 if !card.hasNativeName {
                     Text("Nom coréen non disponible, nom japonais affiché.")
-                        .font(.caption2).foregroundStyle(theme.textSecondary)
+                        .kardsText(.caption).foregroundStyle(theme.textSecondary)
                 }
             }
             Text("\(card.setName) · \(card.numberLabel) · \(card.language.shortCode)")
-                .font(.subheadline).foregroundStyle(theme.textSecondary)
+                .kardsText(.body).foregroundStyle(theme.textSecondary)
             if !card.rarity.isEmpty {
-                Text(card.rarity).font(.caption).foregroundStyle(theme.textSecondary)
+                Text(card.rarity).kardsText(.callout).foregroundStyle(theme.textSecondary)
             }
             if !card.illustrator.isEmpty {
-                Text("Illustration : \(card.illustrator)").font(.caption).foregroundStyle(theme.textSecondary)
+                Text("Illustration : \(card.illustrator)").kardsText(.callout).foregroundStyle(theme.textSecondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private func twinsSection(theme: KardsSurfaceTheme) -> some View {
         if !twins.isEmpty {
-            Text(card.language == .kr ? "Même Pokémon, même illustrateur en français" : "Même Pokémon, même illustrateur en coréen")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(theme.textPrimary)
-                .padding(.top, 4)
+            KardsSection(card.language == .kr ? "La même en français" : "La même en coréen",
+                         subtitle: "Même Pokémon, même illustrateur")
             ForEach(twins) { twin in
                 NavigationLink {
                     KardsCatalogCardDetailView(card: twin)
                 } label: {
                     KardsCatalogCardRow(card: twin, theme: theme)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KardsPressStyle(scale: 0.99))
             }
         }
-    }
-
-    private func addButton(theme: KardsSurfaceTheme) -> some View {
-        let accent = theme.accent(for: container.activeWorkspace)
-        return Button {
-            addToStock()
-        } label: {
-            Label(added ? "Ajoutée au stock" : "Ajouter au stock", systemImage: added ? "checkmark" : "plus")
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(KardsTokens.onAccent)
-                .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(added)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(theme.canvas)
     }
 
     private func addToStock() {

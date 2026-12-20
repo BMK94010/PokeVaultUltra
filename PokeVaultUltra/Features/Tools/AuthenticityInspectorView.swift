@@ -48,6 +48,7 @@ struct AuthenticityInspectorView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section {
                     Picker("Type de contrôle", selection: $mode) {
                         Text("Carte Raw (CMJN / Faux)").tag(0)
@@ -117,7 +118,10 @@ struct AuthenticityInspectorView: View {
                     }
                 }
             }
-            .navigationTitle("Anti-Faux & Anti-Reseal")
+                .listRowBackground(KardsTokens.surface)
+            }
+            .kardsListStyle()
+            .navigationTitle("Authenticité")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
