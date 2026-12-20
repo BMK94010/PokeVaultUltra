@@ -50,8 +50,8 @@ struct ScannerHubView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("Onglet Scanner", selection: $showLabelScannerTab) {
-                    Text("📷 Cartes").tag(false)
-                    Text("🏷️ Scan Étiquette").tag(true)
+                    Text("Cartes").tag(false)
+                    Text("Étiquettes").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
@@ -79,7 +79,7 @@ struct ScannerHubView: View {
                         Image(systemName: "camera.viewfinder")
                             .kardsFont(48)
                             .foregroundStyle(KardsTokens.accent())
-                        Text(cameraManager.errorMessage ?? "Initialisation de la caméra 18 Pro…")
+                        Text(cameraManager.errorMessage ?? "Ouverture de la caméra…")
                             .font(KardsFont.body)
                             .foregroundStyle(.white.opacity(0.85))
                             .multilineTextAlignment(.center)
