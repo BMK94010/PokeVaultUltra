@@ -3,13 +3,18 @@ import SwiftData
 import WebKit
 import UIKit
 
+/// Unified in-app browser copilot for Vinted & Cardmarket (runs the exact same `kards_overlay.js` as the Safari iOS & Chrome extensions).
 struct VintedBridgeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
+    @Query(sort: \StockItem.updatedAt, order: .reverse) private var allItems: [StockItem]
 
     let item: StockItem?
+    var initialPlatform: KardsResalePlatform = .vinted
 
-    @State private var webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    @State private var platform: KardsResalePlatform = .vinted
+    @State private var coordinator = BridgeWebCoordinator()
     @State private var templateStyle: VintedTemplateStyle = .proCollector
     @State private var usePsychoPrice: Bool = true
     @State private var addNegotiationBuffer: Bool = true
@@ -17,14 +22,27 @@ struct VintedBridgeView: View {
 
     private func computedPrice(for item: StockItem) -> Double {
         let base = item.effectiveSalePriceUnit > 0 ? item.effectiveSalePriceUnit : item.effectiveValuationUnit
-        return usePsychoPrice
+        let vintedP = usePsychoPrice
             ? VintedScriptProvider.psychologicalPrice(from: base, addNegotiationBuffer: addNegotiationBuffer)
             : base
+        return platform == .cardmarket ? CrosslistEngine.cardmarketPriceMatchingVintedNet(vintedP) : vintedP
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                Picker("Plateforme", selection: $platform) {
+                    ForEach(KardsResalePlatform.allCases) { p in
+                        Text(p.label).tag(p)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .onChange(of: platform) { _, newP in
+                    loadStartPage(for: newP)
+                }
+
                 if let item {
                     HStack(spacing: 8) {
                         Picker("Template", selection: $templateStyle) {
@@ -34,26 +52,25 @@ struct VintedBridgeView: View {
                         }
                         .pickerStyle(.segmented)
 
-                        Toggle("+10% négo", isOn: $addNegotiationBuffer)
+                        Toggle("+10 %", isOn: $addNegotiationBuffer)
                             .toggleStyle(.button)
                             .font(.caption.bold())
                             .tint(KardsTokens.accent())
                     }
                     .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .padding(.bottom, 4)
+                    .padding(.top, 6)
 
                     HStack {
-                        Text("Prix auto : \(computedPrice(for: item).formattedEUR())")
+                        Text("\(platform.label) : \(computedPrice(for: item).formattedEUR())")
                             .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.gain)
                         Spacer()
-                        Text("État Vinted : \(item.condition.code)")
+                        Text("SKU \(item.resolvedSKU)")
                             .font(KardsFont.micro)
                             .foregroundStyle(KardsTokens.textSecondary)
                     }
                     .padding(.horizontal, 14)
-                    .padding(.bottom, 4)
+                    .padding(.vertical, 4)
                 }
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -62,28 +79,9 @@ struct VintedBridgeView: View {
                             Button {
                                 runAutoFill(for: item)
                             } label: {
-                                Label("Auto-Remplir tout", systemImage: "bolt.fill")
+                                Label("Auto-Remplir", systemImage: "bolt.fill")
                             }
                             .buttonStyle(KardsProminentStyle())
-                            .tint(KardsTokens.info)
-
-                            Button {
-                                UIPasteboard.general.string = VintedScriptProvider.listingTitle(for: item)
-                                toastMessage = "Titre SEO copié !"
-                                Haptics.selection()
-                            } label: {
-                                Label("Copier Titre", systemImage: "doc.on.doc")
-                            }
-                            .buttonStyle(KardsQuietStyle())
-
-                            Button {
-                                UIPasteboard.general.string = VintedScriptProvider.listingDescription(for: item, style: templateStyle)
-                                toastMessage = "Description copiée !"
-                                Haptics.selection()
-                            } label: {
-                                Label("Copier Desc.", systemImage: "text.alignleft")
-                            }
-                            .buttonStyle(KardsQuietStyle())
 
                             Button {
                                 linkCurrentURL(for: item)
@@ -94,11 +92,22 @@ struct VintedBridgeView: View {
                         }
 
                         Button {
-                            importVisibleSales()
+                            injectOverlayAndSync()
+                            toastMessage = "Copilote K synchronisé (\(allItems.count) cartes)"
+                            Haptics.selection()
                         } label: {
-                            Label("Importer ventes", systemImage: "square.and.arrow.down")
+                            Label("Sync Copilote K", systemImage: "arrow.triangle.2.circlepath")
                         }
                         .buttonStyle(KardsQuietStyle())
+
+                        if platform == .vinted {
+                            Button {
+                                importVisibleSales()
+                            } label: {
+                                Label("Importer ventes", systemImage: "square.and.arrow.down")
+                            }
+                            .buttonStyle(KardsQuietStyle())
+                        }
                     }
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 12)
@@ -109,62 +118,115 @@ struct VintedBridgeView: View {
                     Text(toastMessage)
                         .font(KardsFont.caption)
                         .foregroundStyle(KardsTokens.gain)
+                        .padding(.horizontal, 12)
                         .padding(.bottom, 6)
                 }
 
-                VintedWebViewRepresentable(webView: webView)
+                VintedWebViewRepresentable(webView: coordinator.webView)
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Assistant Vinted")
+            .navigationTitle("Extension \(platform.label)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
             .onAppear {
-                let startURL = item?.vintedListingURL.flatMap(URL.init(string:))
-                    ?? URL(string: "https://www.vinted.fr/items/new")
-                if let startURL {
-                    webView.load(URLRequest(url: startURL))
+                platform = initialPlatform
+                coordinator.onBridgeEvent = { payload in
+                    handleBridgeMessage(payload)
                 }
+                injectOverlayAndSync()
+                loadStartPage(for: platform)
             }
         }
     }
 
-    private func runAutoFill(for item: StockItem) {
-        let title = VintedScriptProvider.listingTitle(for: item)
-        let desc = VintedScriptProvider.listingDescription(for: item, style: templateStyle)
-        let price = computedPrice(for: item)
-        let script = VintedScriptProvider.autoFillScript(title: title, description: desc, priceEUR: price)
+    private func loadStartPage(for p: KardsResalePlatform) {
+        let existing: String? = (p == .vinted) ? item?.vintedListingURL : item?.cardmarketURL
+        let url = existing.flatMap(URL.init(string:)) ?? URL(string: p.newListingURL)
+        if let url {
+            coordinator.webView.load(URLRequest(url: url))
+        }
+    }
 
-        webView.evaluateJavaScript(script) { result, _ in
+    private func injectOverlayAndSync() {
+        _ = KardsBridgeProtocol.syncOutgoing(
+            items: allItems,
+            workspace: container.activeWorkspace,
+            urssafRatePercent: container.urssafRatePercent
+        )
+        let json = KardsBridgeProtocol.outgoingJSONString()
+        coordinator.installOverlay(outgoingJSON: json)
+    }
+
+    private func handleBridgeMessage(_ dict: [String: Any]) {
+        guard let kindStr = dict["kind"] as? String,
+              let kind = KardsBridgeIncomingEvent.Kind(rawValue: kindStr) else { return }
+        let idStr = dict["stockItemId"] as? String
+        let event = KardsBridgeIncomingEvent(
+            kind: kind,
+            platform: dict["platform"] as? String ?? platform.rawValue,
+            stockItemId: idStr.flatMap(UUID.init(uuidString:)) ?? item?.id,
+            url: dict["url"] as? String,
+            title: dict["title"] as? String,
+            amountEUR: dict["amountEUR"] as? Double,
+            buyerName: dict["buyerName"] as? String,
+            orderRef: dict["orderRef"] as? String,
+            viewsCount: dict["viewsCount"] as? Int,
+            favoritesCount: dict["favoritesCount"] as? Int
+        )
+        if let msg = KardsBridgeProtocol.applyIncomingEvent(event, items: allItems, context: modelContext) {
+            toastMessage = msg
+            Haptics.success()
+        }
+    }
+
+    private func runAutoFill(for item: StockItem) {
+        let draft = CrosslistEngine.buildDraft(
+            for: item,
+            platform: platform,
+            templates: KardsSuiteStore.shared.state.customTemplates
+        )
+        let price = computedPrice(for: item)
+        let script = VintedScriptProvider.autoFillScript(title: draft.title, description: draft.body, priceEUR: price)
+        coordinator.webView.evaluateJavaScript(script) { result, _ in
             if let str = result as? String, str.hasPrefix("OK") {
-                toastMessage = "Annonce pré-remplie (\(price.formattedEUR())) ! Vérifiez avant publication."
-                Haptics.notification(.success)
+                toastMessage = "Pré-rempli (\(price.formattedEUR())) ! Vérifie et clique Publier."
+                Haptics.success()
             } else {
-                UIPasteboard.general.string = desc
-                toastMessage = "Ouvrez 'Vendre un article' sur Vinted (description copiée en secours)."
-                Haptics.notification(.warning)
+                UIPasteboard.general.string = "\(draft.title)\n\n\(draft.body)"
+                toastMessage = "Texte copié en secours (ouvre le formulaire \(platform.label))."
+                Haptics.warning()
             }
         }
     }
 
     private func linkCurrentURL(for item: StockItem) {
-        guard let url = webView.url?.absoluteString else { return }
-        item.vintedListingURL = url
-        item.isListedOnVinted = true
+        guard let url = coordinator.webView.url?.absoluteString else { return }
+        if platform == .cardmarket {
+            item.cardmarketURL = url
+            item.cardmarketStatus = .online
+            item.cardmarketListedAt = Date()
+        } else {
+            item.vintedListingURL = url
+            item.vintedStatus = .online
+            item.vintedListedAt = item.vintedListedAt ?? Date()
+            item.vintedLastRefreshAt = Date()
+        }
         item.updatedAt = Date()
-        try? modelContext.save()
-        toastMessage = "Annonce liée au stock."
-        Haptics.notification(.success)
+        KardsPersistence.save(modelContext) { toastMessage = $0 }
+        KardsSuiteStore.shared.recordDailyAction()
+        toastMessage = "Annonce \(platform.label) liée au stock."
+        Haptics.success()
     }
 
     private func importVisibleSales() {
-        webView.evaluateJavaScript(VintedScriptProvider.importVisibleSalesScript) { result, _ in
+        coordinator.webView.evaluateJavaScript(VintedScriptProvider.importVisibleSalesScript) { result, _ in
             guard let json = result as? String,
                   let data = json.data(using: .utf8),
                   let parsed = try? JSONDecoder().decode([ImportedVintedSale].self, from: data),
                   !parsed.isEmpty else {
-                toastMessage = "Ouvrez 'Mes commandes' sur Vinted pour importer."
+                toastMessage = "Ouvre 'Mes commandes' sur Vinted pour importer."
                 return
             }
             let year = Calendar.current.component(.year, from: Date())
@@ -177,15 +239,47 @@ struct VintedBridgeView: View {
                     channel: .vinted
                 ))
             }
-            try? modelContext.save()
+            KardsPersistence.save(modelContext) { toastMessage = $0 }
             toastMessage = "\(parsed.count) vente(s) Vinted importée(s)."
-            Haptics.notification(.success)
+            Haptics.success()
         }
     }
 
     private struct ImportedVintedSale: Codable {
         let title: String
         let price: Double
+    }
+}
+
+@MainActor
+private final class BridgeWebCoordinator: NSObject, WKScriptMessageHandler {
+    let webView: WKWebView
+    var onBridgeEvent: (([String: Any]) -> Void)?
+
+    override init() {
+        let config = WKWebViewConfiguration()
+        self.webView = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        config.userContentController.add(self, name: "kardsBridge")
+    }
+
+    func installOverlay(outgoingJSON: String) {
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+        let bootstrap = "window.__kardsBridgeData = \(outgoingJSON);"
+        ucc.addUserScript(WKUserScript(source: bootstrap, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if let jsURL = Bundle.main.url(forResource: "kards_overlay", withExtension: "js"),
+           let js = try? String(contentsOf: jsURL, encoding: .utf8) {
+            ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            webView.evaluateJavaScript("\(bootstrap) if (window.__kardsRefreshOverlay) window.__kardsRefreshOverlay(\(outgoingJSON));")
+        }
+    }
+
+    nonisolated func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "kardsBridge", let dict = message.body as? [String: Any] else { return }
+        Task { @MainActor in
+            self.onBridgeEvent?(dict)
+        }
     }
 }
 

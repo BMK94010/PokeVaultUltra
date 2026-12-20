@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "KARDS Suite — Vinted & Cardmarket",
+  "version": "16.0.0",
+  "description": "Copilote 1-tap relié à l'app KARDS pour Vinted et Cardmarket (pré-remplissage, réponses rapides, liaison d'annonces).",
+  "permissions": ["activeTab", "storage", "clipboardWrite"],
+  "host_permissions": [
+    "https://www.vinted.fr/*",
+    "https://*.vinted.fr/*",
+    "https://www.cardmarket.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "KARDS Vinted & Cardmarket"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.vinted.fr/*",
+        "https://*.vinted.fr/*",
+        "https://www.cardmarket.com/*"
+      ],
+      "js": ["content.js", "kards_overlay.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

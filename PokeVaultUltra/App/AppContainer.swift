@@ -127,8 +127,11 @@ final class AppContainer {
         guard url.scheme?.lowercased() == "pokevault" else { return }
         if url.host == "scanner" {
             selectedTab = .scanner
-        } else if url.host == "vinted" {
+        } else if url.host == "vinted" || url.host == "bridge" {
             selectedTab = .vinted
+            if let last = url.pathComponents.last, let uuid = UUID(uuidString: last) {
+                deepLinkedItemId = uuid
+            }
         } else if url.host == "item", let uuidString = url.pathComponents.last, let uuid = UUID(uuidString: uuidString) {
             deepLinkedItemId = uuid
             selectedTab = .stocks

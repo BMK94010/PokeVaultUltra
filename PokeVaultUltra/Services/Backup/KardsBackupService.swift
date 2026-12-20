@@ -82,6 +82,7 @@ enum KardsBackupService {
         var sales: [SaleRecordDTO]
         /// Raw content of the photo gallery index file, when there is one.
         var galleryIndex: Data?
+        var suiteData: Data?
         var photoCount: Int
     }
 
@@ -125,12 +126,13 @@ enum KardsBackupService {
         let itemRecords = items.map { itemRecord(from: $0) }
         let saleRecords = sales.map { saleRecord(from: $0) }
         let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let suiteData = KardsSuiteStore.shared.exportRawData()
         return try await Task.detached(priority: .userInitiated) {
-            try write(items: itemRecords, sales: saleRecords, appVersion: appVersion)
+            try write(items: itemRecords, sales: saleRecords, appVersion: appVersion, suiteData: suiteData)
         }.value
     }
 
-    private static func write(items: [ItemRecord], sales: [SaleRecordDTO], appVersion: String) throws -> ExportResult {
+    private static func write(items: [ItemRecord], sales: [SaleRecordDTO], appVersion: String, suiteData: Data?) throws -> ExportResult {
         let fm = FileManager.default
         let photoNames = ((try? fm.contentsOfDirectory(atPath: photosDirectory.path)) ?? [])
             .filter { !$0.hasPrefix(".") }
@@ -143,6 +145,7 @@ enum KardsBackupService {
             items: items,
             sales: sales,
             galleryIndex: try? Data(contentsOf: galleryIndexURL),
+            suiteData: suiteData,
             photoCount: photoNames.count
         )
         let encoder = JSONEncoder()
@@ -224,6 +227,9 @@ enum KardsBackupService {
         if let index = header.galleryIndex, !fm.fileExists(atPath: galleryIndexURL.path) {
             try? index.write(to: galleryIndexURL, options: .atomic)
             VaultPhotoGalleryStore.shared.load()
+        }
+        if let suite = header.suiteData {
+            _ = KardsSuiteStore.shared.importRawData(suite)
         }
         return RestoreResult(itemsAdded: itemsAdded, itemsSkipped: itemsSkipped, salesAdded: salesAdded, photosAdded: photosAdded)
     }

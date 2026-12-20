@@ -42,6 +42,9 @@ struct VintedHubView: View {
     // Sheets
     @State var bridgeItem: StockItem? = nil
     @State var showGeneralBridge = false
+    @State var generalBridgePlatform: KardsResalePlatform = .vinted
+    @State var activeSuiteTool: KardsSuiteTool? = nil
+    @State var suiteStore = KardsSuiteStore.shared
     @State var listingItem: StockItem? = nil
     @State var saleTargetItem: StockItem? = nil
     @State var detailItem: StockItem? = nil
@@ -95,6 +98,23 @@ struct VintedHubView: View {
         NavigationStack {
             KardsScreen("Vinted", spacing: KardsMetrics.s5) {
                 WorkspaceScopeBar()
+                KardsSuiteBannerCard(
+                    todayActions: suiteStore.todayActionCount(),
+                    dailyCap: suiteStore.activeDailyCap,
+                    lifecycleCount: VintedLifecycleEngine.evaluate(
+                        items: allItems,
+                        workspace: container.activeWorkspace,
+                        urssafRatePercent: container.urssafRatePercent,
+                        dailyCap: suiteStore.activeDailyCap
+                    ).count,
+                    onOpenBridge: { platform in
+                        generalBridgePlatform = platform
+                        showGeneralBridge = true
+                    },
+                    onOpenTool: { tool in
+                        activeSuiteTool = tool
+                    }
+                )
                 heroBlock
                 if !doubleSaleItems.isEmpty {
                     doubleSaleBanner
@@ -117,10 +137,25 @@ struct VintedHubView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active, let id = VintedPublishFlow.shared.pendingConfirmItemId,
-                   let found = allItems.first(where: { $0.id == id }) {
-                    publishConfirmItem = found
+                if phase == .active {
+                    if let id = VintedPublishFlow.shared.pendingConfirmItemId,
+                       let found = allItems.first(where: { $0.id == id }) {
+                        publishConfirmItem = found
+                    }
+                    let events = KardsBridgeProtocol.consumeIncomingEvents()
+                    for ev in events {
+                        if let msg = KardsBridgeProtocol.applyIncomingEvent(ev, items: allItems, context: modelContext) {
+                            container.showKardsToast(msg)
+                        }
+                    }
                 }
+            }
+            .onAppear {
+                _ = KardsBridgeProtocol.syncOutgoing(
+                    items: allItems,
+                    workspace: container.activeWorkspace,
+                    urssafRatePercent: container.urssafRatePercent
+                )
             }
             .confirmationDialog(
                 "Tu as publié \(publishConfirmItem?.name ?? "cet article") sur Vinted ?",
@@ -140,7 +175,10 @@ struct VintedHubView: View {
                 }
             }
             .sheet(item: $bridgeItem) { VintedBridgeView(item: $0) }
-            .sheet(isPresented: $showGeneralBridge) { VintedBridgeView(item: nil) }
+            .sheet(isPresented: $showGeneralBridge) { VintedBridgeView(item: nil, initialPlatform: generalBridgePlatform) }
+            .sheet(item: $activeSuiteTool) { tool in
+                KardsSuiteToolSheet(tool: tool, items: allItems, sales: allSales, parcels: allParcels)
+            }
             .sheet(item: $listingItem) { VintedListingGeneratorSheet(item: $0) }
             .sheet(item: $detailItem) { item in
                 NavigationStack {

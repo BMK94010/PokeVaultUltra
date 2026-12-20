@@ -210,6 +210,8 @@ struct RootNavigationView: View {
 
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let isSelected = container.selectedTab == tab
+        let isVintedHighlight = (tab == .vinted)
+        let activeColor = k.accent(container.activeWorkspace)
         return Button {
             guard !isSelected else { return }
             Haptics.selection()
@@ -217,8 +219,8 @@ struct RootNavigationView: View {
         } label: {
             VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: isSelected ? "\(icon).fill" : icon)
-                        .font(.system(size: 20, weight: .medium))
+                    Image(systemName: (isSelected || isVintedHighlight) ? "\(icon).fill" : icon)
+                        .font(.system(size: isVintedHighlight ? 19 : 20, weight: isVintedHighlight ? .bold : .medium))
                         .frame(height: 24)
                     if badge > 0 {
                         Text("\(min(badge, 99))")
@@ -231,11 +233,23 @@ struct RootNavigationView: View {
                     }
                 }
                 Text(title)
-                    .font(.system(size: 10, weight: isSelected ? .semibold : .medium))
+                    .font(.system(size: 10, weight: (isSelected || isVintedHighlight) ? .bold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(isSelected ? k.accent(container.activeWorkspace) : k.textMuted)
+            .foregroundStyle(isSelected ? activeColor : (isVintedHighlight ? k.info : k.textMuted))
+            .padding(.horizontal, isVintedHighlight ? 6 : 0)
+            .padding(.vertical, isVintedHighlight ? 4 : 0)
+            .background {
+                if isVintedHighlight {
+                    Capsule()
+                        .fill((isSelected ? activeColor : k.info).opacity(isSelected ? 0.22 : 0.14))
+                        .overlay(
+                            Capsule()
+                                .strokeBorder((isSelected ? activeColor : k.info).opacity(0.55), lineWidth: 1)
+                        )
+                }
+            }
             .frame(maxWidth: .infinity, minHeight: KardsMetrics.touch)
             .contentShape(Rectangle())
         }

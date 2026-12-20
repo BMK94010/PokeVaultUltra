@@ -49,6 +49,14 @@ final class StockItem {
     var vintedViewsCount: Int = 0
     var vintedPhotoOrderRaw: String = ""
     var vintedExcludedFromQueue: Bool = false
+    var sku: String = ""
+    var shopProfileId: UUID? = nil
+    var scheduledPublishAt: Date? = nil
+    var cardmarketStatusRaw: String? = nil
+    var cardmarketPriceEUR: Double? = nil
+    var cardmarketListedAt: Date? = nil
+    var lifecycleStageRaw: String? = nil
+    var vintedAutoRequeueOnSale: Bool = true
     var isListedOnCardmarket: Bool = false
     var cardmarketURL: String?
     var isListedOnLeboncoin: Bool = false
@@ -274,5 +282,38 @@ final class StockItem {
         } else {
             vintedPriceHistoryRaw += ";\(entry)"
         }
+    }
+
+    var cardmarketStatus: VintedListingStatus? {
+        get {
+            if let raw = cardmarketStatusRaw, let parsed = VintedListingStatus(rawValue: raw) {
+                return parsed
+            }
+            return isListedOnCardmarket ? .online : nil
+        }
+        set {
+            cardmarketStatusRaw = newValue?.rawValue
+            isListedOnCardmarket = newValue?.isActiveOnVinted ?? false
+        }
+    }
+
+    var effectiveCardmarketPriceEUR: Double {
+        if let p = cardmarketPriceEUR, p > 0 { return p }
+        return max(effectiveVintedPriceEUR, effectiveValuationUnit)
+    }
+
+    var resolvedSKU: String {
+        if !sku.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return sku }
+        return Self.generateSKU(language: language, setName: setName, cardNumber: cardNumber, id: id)
+    }
+
+    static func generateSKU(language: CardLanguage, setName: String, cardNumber: String?, id: UUID) -> String {
+        let lang = language.rawValue.uppercased().prefix(2)
+        let setClean = setName.uppercased().filter { $0.isLetter || $0.isNumber }
+        let setCode = setClean.isEmpty ? "GEN" : String(setClean.prefix(4))
+        let numClean = (cardNumber ?? "").uppercased().filter { $0.isLetter || $0.isNumber }
+        let numCode = numClean.isEmpty ? "000" : String(numClean.prefix(4))
+        let suffix = String(id.uuidString.prefix(4)).uppercased()
+        return "KDS-\(lang)-\(setCode)-\(numCode)-\(suffix)"
     }
 }

@@ -47,6 +47,38 @@ struct ImportSaleFromEmailIntent: AppIntent {
     }
 }
 
+struct OpenVintedSuiteIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ouvrir KARDS Vinted & Cardmarket"
+    static var description = IntentDescription("Ouvre directement l'onglet Vinted et Cardmarket dans KARDS.")
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
+}
+
+struct CheckVintedFloorIntent: AppIntent {
+    static var title: LocalizedStringResource = "Calculer mon prix plancher Vinted"
+    static var description = IntentDescription("Calcule le prix minimum acceptable sans vendre à perte.")
+
+    @Parameter(title: "Prix d'achat (€)")
+    var purchasePriceEUR: Double
+
+    @Parameter(title: "Prix affiché (€)")
+    var listPriceEUR: Double
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let v = VintedOfferAdvisor.evaluate(
+            offerEUR: listPriceEUR,
+            listPriceEUR: listPriceEUR,
+            purchaseEUR: purchasePriceEUR,
+            urssafRatePercent: 12.3,
+            isPersonal: false
+        )
+        return .result(dialog: "Prix plancher conseillé : \(v.floorEUR.formattedEUR()).")
+    }
+}
+
 struct PokeVaultShortcutsProvider: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -57,6 +89,15 @@ struct PokeVaultShortcutsProvider: AppShortcutsProvider {
             ],
             shortTitle: "Scanner Rafale 18 Pro",
             systemImageName: "camera.viewfinder"
+        )
+        AppShortcut(
+            intent: OpenVintedSuiteIntent(),
+            phrases: [
+                "Ouvrir Vinted dans \(.applicationName)",
+                "Gérer mon Vinted avec \(.applicationName)"
+            ],
+            shortTitle: "KARDS Vinted",
+            systemImageName: "tag.fill"
         )
         AppShortcut(
             intent: OpenThermalCropperIntent(),

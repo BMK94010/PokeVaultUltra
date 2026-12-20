@@ -13,6 +13,8 @@ final class ClientContact {
     var orderCount: Int = 0
     var isBlocked: Bool = false
     var lastOrderAt: Date? = nil
+    var tagsRaw: String = ""
+    var preferredLanguageCode: String = "fr"
     var notes: String = ""
     var createdAt: Date = Date()
 

@@ -21,6 +21,12 @@ final class SaleRecord {
     var parcelId: UUID?
     var isPersonal: Bool = false
     var vintedOrderRef: String? = nil
+    var invoiceNumber: String? = nil
+    var invoiceIssuedAt: Date? = nil
+    var shopProfileId: UUID? = nil
+    var buyerHandle: String? = nil
+    var payoutStatusRaw: String = "pending"
+    var transferredAt: Date? = nil
     var notes: String = ""
 
     init(

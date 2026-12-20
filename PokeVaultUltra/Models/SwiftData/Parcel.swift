@@ -16,6 +16,8 @@ final class Parcel {
     var shipByDate: Date? = nil
     var proofHash: String? = nil
     var labelPDFFilename: String? = nil
+    var postSaleStageRaw: String = "none"
+    var photoProofFilenamesRaw: String = ""
     var suppliesDeducted: Bool = false
     var notes: String = ""
 
