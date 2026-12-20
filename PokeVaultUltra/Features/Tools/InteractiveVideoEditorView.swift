@@ -476,6 +476,7 @@ struct InteractiveVideoEditorView: View {
                     .background(KardsTokens.surface, in: Circle())
                     .overlay(Circle().strokeBorder(KardsTokens.hairline, lineWidth: 1))
             }
+            .accessibilityLabel("Fermer")
 
             Button {
                 vm.showBoosterSettings = true
@@ -960,6 +961,7 @@ struct InteractiveVideoEditorView: View {
                         .frame(width: 38, height: 34)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                    .accessibilityLabel("Découper")
 
                 Button { vm.undoLastHit() } label: {
                     Image(systemName: "arrow.uturn.backward")

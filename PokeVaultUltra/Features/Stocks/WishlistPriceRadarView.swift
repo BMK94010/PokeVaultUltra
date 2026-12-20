@@ -96,6 +96,7 @@ struct WishlistPriceRadarView: View {
                                     .font(.caption)
                                     .foregroundStyle(KardsTokens.loss)
                             }
+                            .accessibilityLabel("Supprimer")
                         }
                         .kardsCard(padding: 13, radius: 14)
                     }

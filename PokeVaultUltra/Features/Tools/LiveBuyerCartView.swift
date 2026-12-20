@@ -211,6 +211,7 @@ struct LiveBuyerCartView: View {
                                         .padding(8)
                                         .background(KardsTokens.loss.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
+                                .accessibilityLabel("Supprimer")
                             }
                         }
                         .kardsCard(padding: 14, radius: 16)

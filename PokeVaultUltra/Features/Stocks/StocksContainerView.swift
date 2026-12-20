@@ -142,6 +142,7 @@ struct StocksContainerView: View {
                                         Image(systemName: "doc.on.clipboard")
                                             .foregroundStyle(KardsTokens.accent())
                                     }
+                                    .accessibilityLabel("Copier l'annonce")
                                     .buttonStyle(.borderless)
                                 }
                             }

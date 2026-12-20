@@ -77,7 +77,7 @@ struct ScannerHubView: View {
                 } else {
                     VStack(spacing: 12) {
                         Image(systemName: "camera.viewfinder")
-                            .font(.system(size: 48))
+                            .kardsFont(48)
                             .foregroundStyle(KardsTokens.accent())
                         Text(cameraManager.errorMessage ?? "Initialisation de la caméra 18 Pro…")
                             .font(KardsFont.body)
@@ -106,11 +106,12 @@ struct ScannerHubView: View {
                             Image(systemName: "sparkles")
                                 .scannerControlStyle(active: true)
                         }
+                        .accessibilityLabel("Analyser")
 
                         Button { cameraManager.toggleTorch() } label: {
                             Group {
                                 if cameraManager.torchLevelStep == 1 {
-                                    Text("30%").font(.system(size: 10, weight: .bold))
+                                    Text("30%").kardsFont(10, weight: .bold)
                                 } else {
                                     Image(systemName: cameraManager.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
                                 }
@@ -140,7 +141,7 @@ struct ScannerHubView: View {
                                 Haptics.selection()
                             } label: {
                                 Text("\(viewModel.burstSessionCount) · \(viewModel.burstSessionValueEUR.formattedEUR())\(sessionDuplicatesCount > 0 ? " · ↺\(sessionDuplicatesCount)" : "") ✕")
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .kardsFont(11, weight: .bold, design: .rounded)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
                                     .background(KardsTokens.gain.opacity(0.9))
@@ -158,11 +159,13 @@ struct ScannerHubView: View {
                             Image(systemName: "clock.arrow.circlepath")
                                 .scannerControlStyle(active: !viewModel.recentScans.isEmpty)
                         }
+                        .accessibilityLabel("Historique")
 
                         Button { showScanGuide = true } label: {
                             Image(systemName: "info.circle")
                                 .scannerControlStyle(active: false)
                         }
+                        .accessibilityLabel("Informations")
                     }
                     .padding(.horizontal)
                     .padding(.top, 8)
@@ -594,7 +597,7 @@ struct ScannerHubView: View {
                                         if m == .preGrading { showPreGrading = true }
                                     } label: {
                                         VStack(spacing: 4) {
-                                            Image(systemName: m.icon).font(.system(size: 16))
+                                            Image(systemName: m.icon).kardsFont(16)
                                             Text(m.rawValue).font(KardsFont.micro)
                                         }
                                         .padding(.horizontal, 12)
@@ -795,6 +798,7 @@ struct ScannerHubView: View {
                         .font(.caption.bold())
                         .foregroundStyle(.white.opacity(0.75))
                 }
+                .accessibilityLabel("Fermer")
             }
             .padding(12)
             .background(KardsTokens.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -844,7 +848,7 @@ struct ScannerHubView: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(viewModel.detectedLanguage.shortCode)
-                        .font(.system(size: 9, weight: .bold))
+                        .kardsFont(9, weight: .bold)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1.5)
                         .background(Color.white.opacity(0.18))
@@ -852,7 +856,7 @@ struct ScannerHubView: View {
                         .clipShape(Capsule())
                     if viewModel.detectedVariant != .normal {
                         Text(viewModel.detectedVariant.label)
-                            .font(.system(size: 9, weight: .bold))
+                            .kardsFont(9, weight: .bold)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
                             .background(KardsTokens.info.opacity(0.55))
@@ -868,7 +872,7 @@ struct ScannerHubView: View {
 
                 if isWishlisted {
                     Text("★ WISHLIST")
-                        .font(.system(size: 10, weight: .bold))
+                        .kardsFont(10, weight: .bold)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(KardsTokens.warning.opacity(0.92))
@@ -879,7 +883,7 @@ struct ScannerHubView: View {
                 if let existing {
                     let loc = existing.storageLocation.isEmpty ? existing.stockBucket.shortLabel : existing.storageLocation
                     Text("Déjà ×\(existing.quantity) · \(loc)")
-                        .font(.system(size: 10, weight: .bold))
+                        .kardsFont(10, weight: .bold)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(KardsTokens.warning.opacity(0.85))
@@ -893,7 +897,7 @@ struct ScannerHubView: View {
                             .font(.caption.bold())
                             .foregroundStyle(KardsTokens.gain)
                         Text("65%: \(buyout65.formattedEUR())")
-                            .font(.system(size: 10, weight: .semibold))
+                            .kardsFont(10, weight: .semibold)
                             .foregroundStyle(.white.opacity(0.8))
                     } else {
                         Text("Cote en cours…")
@@ -901,7 +905,7 @@ struct ScannerHubView: View {
                             .foregroundStyle(.white.opacity(0.6))
                     }
                     Text("\(Int(card.confidenceScore * 100))%")
-                        .font(.system(size: 10, weight: .bold))
+                        .kardsFont(10, weight: .bold)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(KardsTokens.accent().opacity(0.4))
@@ -940,6 +944,7 @@ struct ScannerHubView: View {
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.7))
                     }
+                    .accessibilityLabel("Fermer")
                 }
             }
         }
@@ -1227,16 +1232,16 @@ struct ScannerHubView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("#\(idx + 1) \(cand.name)")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .kardsFont(10, weight: .bold)
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
                                 Text("\(cand.setName)\(cand.cardNumber.map { " #\($0)" } ?? "") · \(Int((cand.confidenceScore * 100).rounded()))%")
-                                    .font(.system(size: 9))
+                                    .kardsFont(9)
                                     .foregroundStyle(.white.opacity(0.78))
                                     .lineLimit(1)
                                 if let r = cand.rarity, !r.isEmpty {
                                     Text(r)
-                                        .font(.system(size: 8, weight: .semibold))
+                                        .kardsFont(8, weight: .semibold)
                                         .foregroundStyle(KardsTokens.warning)
                                         .lineLimit(1)
                                 }
@@ -1285,7 +1290,7 @@ struct ScannerHubView: View {
                                     Text("\(card.setName) \(card.cardNumber.map { "#\($0)" } ?? "")")
                                         .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                     if let r = card.rarity, !r.isEmpty {
-                                        Text(r).font(.system(size: 10, weight: .semibold)).foregroundStyle(KardsTokens.warning)
+                                        Text(r).kardsFont(10, weight: .semibold).foregroundStyle(KardsTokens.warning)
                                     }
                                 }
                                 Spacer()

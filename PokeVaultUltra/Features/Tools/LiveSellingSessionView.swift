@@ -129,6 +129,7 @@ struct LiveSellingSessionView: View {
                                         } label: {
                                             Image(systemName: "doc.on.doc")
                                         }
+                                        .accessibilityLabel("Copier")
                                         .buttonStyle(KardsQuietStyle())
                                         .controlSize(.mini)
                                     }

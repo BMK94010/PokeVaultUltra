@@ -162,6 +162,7 @@ struct RootNavigationView: View {
                     .overlay(Circle().strokeBorder(k.canvas, lineWidth: scanning ? 0 : 4))
                     .scaleEffect(scanning ? 1.06 : 1)
             }
+            .accessibilityLabel("Scanner")
             .buttonStyle(KardsPressStyle(scale: 0.94))
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.35).onEnded { _ in

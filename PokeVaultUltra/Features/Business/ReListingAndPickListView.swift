@@ -115,6 +115,7 @@ struct ReListingAndPickListView: View {
             } label: {
                 Image(systemName: "safari.fill")
             }
+            .accessibilityLabel("Ouvrir dans le navigateur")
             .buttonStyle(KardsProminentStyle())
             .tint(KardsTokens.info)
             .controlSize(.small)

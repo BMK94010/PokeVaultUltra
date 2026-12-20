@@ -166,6 +166,7 @@ struct Kards3DBinderView: View {
                                 .frame(width: 44, height: 44)
                                 .background(theme.surfaceElevated, in: Circle())
                         }
+                        .accessibilityLabel("Précédent")
                         .disabled(currentPage == 0)
 
                         if museumMode {
@@ -191,6 +192,7 @@ struct Kards3DBinderView: View {
                                 .frame(width: 44, height: 44)
                                 .background(theme.surfaceElevated, in: Circle())
                         }
+                        .accessibilityLabel("Suivant")
                         .disabled(currentPage >= totalPages - 1)
                     }
                     .foregroundStyle(museumMode ? .white : theme.textPrimary)

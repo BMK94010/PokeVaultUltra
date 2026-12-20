@@ -67,11 +67,11 @@ struct SocialStudioHubView: View {
                             showLiveCamera = true
                         }
                         Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(KardsTokens.textSecondary)
-                        pipelineStepChip(number: "2", title: "Jauge +XX€", active: false) {
+                        pipelineStepChip(number: "2", title: "Monter", active: false) {
                             showInteractiveEditor = true
                         }
                         Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(KardsTokens.textSecondary)
-                        pipelineStepChip(number: "3", title: "Publier API", active: false) {
+                        pipelineStepChip(number: "3", title: "Publier", active: false) {
                             showSocialAPIHub = true
                         }
                     }
@@ -96,9 +96,9 @@ struct SocialStudioHubView: View {
                         growthToolboxSection
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
+                .padding(.horizontal, KardsMetrics.s5)
+                .padding(.top, KardsMetrics.s2)
+                .padding(.bottom, KardsMetrics.dockClearance)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Studio")
@@ -112,6 +112,7 @@ struct SocialStudioHubView: View {
                         Image(systemName: "chart.bar.xaxis")
                             .font(.subheadline.bold())
                     }
+                    .accessibilityLabel("Statistiques")
                     Button {
                         showLiveBuyerCart = true
                         Haptics.selection()
@@ -119,6 +120,7 @@ struct SocialStudioHubView: View {
                         Image(systemName: "cart.fill")
                             .font(.subheadline.bold())
                     }
+                    .accessibilityLabel("Panier de live")
                     Button {
                         showProCameraSheet = true
                         Haptics.selection()
@@ -126,6 +128,7 @@ struct SocialStudioHubView: View {
                         Image(systemName: "slider.horizontal.3")
                             .font(.subheadline.bold())
                     }
+                    .accessibilityLabel("Réglages")
                 }
             }
             .overlay(alignment: .top) {
@@ -184,9 +187,9 @@ struct SocialStudioHubView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    KardsMicroLabel(text: "DIRECTOR'S DECK · ASMR 9:16")
-                    Text("Studio Créateur")
-                        .kardsFont(28, weight: .black, design: .rounded)
+                    KardsMicroLabel(text: "Vidéos 9:16 sans voix")
+                    Text("Studio")
+                        .kardsText(.display)
                         .foregroundStyle(KardsTokens.text)
                 }
                 Spacer()
@@ -211,11 +214,11 @@ struct SocialStudioHubView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "video.fill")
                             .kardsFont(20, weight: .semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(width: 40, height: 40)
-                            .background(Color.white.opacity(0.18), in: Circle())
+                            .background(KardsTokens.onAccent.opacity(0.15), in: Circle())
                         Spacer(minLength: 8)
-                        KardsMicroLabel(text: "CAMÉRA & OBS", color: .white.opacity(0.8))
+                        KardsMicroLabel(text: "Caméra", color: KardsTokens.onAccent.opacity(0.8))
                         Text("Filmer 9:16")
                             .kardsFont(18, weight: .bold, design: .rounded)
                             .foregroundStyle(KardsTokens.onAccent)
@@ -238,7 +241,7 @@ struct SocialStudioHubView: View {
                             .frame(width: 42, height: 42)
                             .background(KardsTokens.accent(.perso).opacity(0.15), in: Circle())
                         Spacer(minLength: 8)
-                        KardsMicroLabel(text: "TIMELINE & SFX")
+                        KardsMicroLabel(text: "Montage")
                         Text("Jauge +XX €")
                             .kardsFont(18, weight: .black, design: .rounded)
                             .foregroundStyle(KardsTokens.text)
@@ -551,6 +554,7 @@ struct SocialStudioHubView: View {
                                         .font(.caption)
                                         .foregroundStyle(.red.opacity(0.8))
                                 }
+                                .accessibilityLabel("Supprimer")
                             }
 
                             if !post.isPublished, let vidId = post.videoId,
@@ -756,6 +760,7 @@ struct SocialStudioHubView: View {
                                     .foregroundStyle(KardsTokens.loss)
                                     .padding(7)
                             }
+                            .accessibilityLabel("Supprimer")
                         }
                         .buttonStyle(.plain)
                     }

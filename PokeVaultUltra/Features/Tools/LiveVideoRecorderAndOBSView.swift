@@ -543,6 +543,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .padding(9)
                                         .background(.black.opacity(0.6), in: Circle())
                                 }
+                                .accessibilityLabel("Fermer")
 
                                 Button {
                                     camera.toggleTorch()
@@ -564,6 +565,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .padding(9)
                                         .background(.black.opacity(0.65), in: Circle())
                                 }
+                                .accessibilityLabel("Réglages")
 
                                 Button {
                                     showOBSConfigSheet = true
@@ -811,6 +813,7 @@ struct LiveVideoRecorderAndOBSView: View {
                         .padding(7)
                         .background(.white.opacity(0.18), in: Circle())
                 }
+                .accessibilityLabel("Réinitialiser")
             }
 
             // Quick manual hit buttons (if a card is very shiny or promo)

@@ -63,7 +63,14 @@ struct QGDashboardView: View {
         }
         .sheet(isPresented: $showQuickAdd) { EditItemSheet(existingItem: nil) }
         .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
-        .sheet(isPresented: $showSettingsSheet) { MoreHubView() }
+        .sheet(isPresented: $showSettingsSheet) {
+            NavigationStack {
+                SettingsView()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { showSettingsSheet = false } }
+                    }
+            }
+        }
         .sheet(isPresented: $showBinder) { Kards3DBinderView() }
         .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
     }

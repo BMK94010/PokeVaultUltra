@@ -191,23 +191,8 @@ struct MoreHubView: View {
     }
 
     private func toolRow(title: String, subtitle: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .kardsFont(14, weight: .semibold)
-                .foregroundStyle(KardsTokens.onAccent)
-                .frame(width: 32, height: 32)
-                .background(tint.gradient)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(KardsTokens.text)
-                Text(subtitle)
-                    .font(KardsFont.micro)
-                    .foregroundStyle(KardsTokens.textSecondary)
-            }
+        KardsRow(title, subtitle: subtitle) {
+            KardsIconBadge(icon: icon, tint: tint)
         }
-        .padding(.vertical, 2)
     }
 }

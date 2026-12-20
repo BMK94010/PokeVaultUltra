@@ -130,6 +130,7 @@ struct LotBuyoutEstimatorView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel("Ajouter")
                 .buttonStyle(KardsProminentStyle())
             }
         }

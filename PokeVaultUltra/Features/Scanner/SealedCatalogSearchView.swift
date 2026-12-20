@@ -117,7 +117,7 @@ struct SealedCatalogSearchView: View {
             setId: product.setCode,
             setName: product.setName,
             language: product.language,
-            condition: KardsTokens.gain,
+            condition: .mint,
             sealedCategory: product.category,
             quantity: quantity,
             purchasePriceUnit: purchasePrice > 0 ? purchasePrice : product.msrpEUR,

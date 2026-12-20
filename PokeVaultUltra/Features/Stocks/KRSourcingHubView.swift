@@ -211,7 +211,7 @@ struct KRSourcingHubView: View {
 
     private func importIntoProStock(_ card: KRMarketCardRecord) {
         let condition: CardCondition = switch card.conditionGrade.uppercased() {
-        case "MT", "M": KardsTokens.gain
+        case "MT", "M": .mint
         case "NM": .nearMint
         case "EX": .excellent
         case "GD": .good

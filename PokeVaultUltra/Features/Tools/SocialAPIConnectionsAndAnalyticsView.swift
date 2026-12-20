@@ -78,6 +78,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                             Image(systemName: "arrow.clockwise")
                         }
                     }
+                    .accessibilityLabel("Actualiser")
                     .disabled(!api.isYouTubeConnected && !api.isTikTokConnected)
                 }
                 ToolbarItem(placement: .confirmationAction) {

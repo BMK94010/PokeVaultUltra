@@ -272,7 +272,7 @@ struct LiveCardPhotoStudioView: View {
                     VStack(spacing: 12) {
                         Spacer()
                         Image(systemName: "photo.stack")
-                            .font(.system(size: 46))
+                            .kardsFont(46)
                             .foregroundStyle(KardsTokens.textSecondary.opacity(0.6))
                         Text("Galerie Photo dédiée vide")
                             .font(KardsFont.cardTitle)
@@ -312,9 +312,9 @@ struct LiveCardPhotoStudioView: View {
                                         // Association badge
                                         HStack(spacing: 4) {
                                             Image(systemName: photo.linkedStockItemId != nil ? "checkmark.circle.fill" : "link.badge.plus")
-                                                .font(.system(size: 10, weight: .bold))
+                                                .kardsFont(10, weight: .bold)
                                             Text(photo.linkedCardName ?? "À associer")
-                                                .font(.system(size: 9, weight: .bold))
+                                                .kardsFont(9, weight: .bold)
                                                 .lineLimit(1)
                                         }
                                         .padding(.horizontal, 6)
@@ -510,6 +510,7 @@ private struct PhotoCardLinkerSheet: View {
                     } label: {
                         Image(systemName: "trash")
                     }
+                    .accessibilityLabel("Supprimer")
                 }
             }
         }

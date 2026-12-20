@@ -59,6 +59,7 @@ struct BinderListView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showAdd = true } label: { Image(systemName: "plus") }
+                .accessibilityLabel("Ajouter")
             }
         }
         .sheet(isPresented: $showAdd) {

@@ -41,11 +41,13 @@ struct SuppliesListView: View {
                                     sup.quantity = max(0, sup.quantity - 1)
                                     try? modelContext.save()
                                 } label: { Image(systemName: "minus.circle") }
+                                .accessibilityLabel("Diminuer")
                                 Text("\(sup.quantity)").monospacedDigit().font(.subheadline.bold())
                                 Button {
                                     sup.quantity += 10
                                     try? modelContext.save()
                                 } label: { Image(systemName: "plus.circle") }
+                                .accessibilityLabel("Augmenter")
                             }
                             .buttonStyle(.plain)
                         }
