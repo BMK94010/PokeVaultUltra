@@ -61,5 +61,6 @@ struct MetricCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kardsCard(padding: 13)
+        .accessibilityElement(children: .combine)
     }
 }

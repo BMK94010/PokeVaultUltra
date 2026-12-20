@@ -29,5 +29,6 @@ struct ProgressBanner: View {
             RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
                 .stroke(KardsTokens.accent().opacity(0.4), lineWidth: 1)
         )
+        .accessibilityElement(children: .combine)
     }
 }
