@@ -25,8 +25,9 @@ struct StocksContainerView: View {
     @State private var csvShareURL: URL?
     @State private var quickFilter: StockQuickFilter = .none
     @State private var quickSort: StockQuickSort = .valueDesc
-    @State private var useCompact3x3Grid = false
-    @State private var useSwipeListMode = false
+    @AppStorage("kards.stock.compactGrid") private var useCompact3x3Grid = false
+    @AppStorage("kards.stock.listMode") private var useSwipeListMode = false
+    @State private var show3DBinder = false
     @State private var photoItem: StockItem?
     @State private var showKRSourcing = false
     @State private var showClearInventoryConfirm = false
@@ -409,31 +410,34 @@ struct StocksContainerView: View {
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        withAnimation(PVTheme.snappySpring) {
-                            if useSwipeListMode {
-                                useSwipeListMode = false
-                                viewModel.displayMode = .grid
-                                useCompact3x3Grid = false
-                            } else if viewModel.displayMode == .grid && !useCompact3x3Grid {
-                                useCompact3x3Grid = true
-                            } else if viewModel.displayMode == .grid && useCompact3x3Grid {
-                                useCompact3x3Grid = false
-                                useSwipeListMode = true
-                            } else {
-                                viewModel.displayMode = .grid
-                            }
+                    Menu {
+                        Button("Grille", systemImage: "square.grid.2x2") {
+                            viewModel.displayMode = .grid
+                            useSwipeListMode = false
+                            useCompact3x3Grid = false
                         }
-                        Haptics.selection()
+                        Button("Grille dense", systemImage: "square.grid.3x3") {
+                            viewModel.displayMode = .grid
+                            useSwipeListMode = false
+                            useCompact3x3Grid = true
+                        }
+                        Button("Liste", systemImage: "list.bullet.rectangle") {
+                            useSwipeListMode = true
+                        }
+                        Button("Classeur 3D", systemImage: "book.pages") {
+                            show3DBinder = true
+                        }
                     } label: {
                         Image(systemName: useSwipeListMode ? "list.bullet.rectangle" : (useCompact3x3Grid ? "square.grid.3x3" : "square.grid.2x2"))
                     }
+                    .accessibilityLabel("Affichage du stock")
 
                     Button {
                         showFilters = true
                     } label: {
                         Image(systemName: "line.3.horizontal.decrease.circle")
                     }
+                    .accessibilityLabel("Filtres")
 
                     Menu {
                         Button("Sourcing Corée (KR) · Import JSON", systemImage: "globe.asia.australia.fill") {
@@ -468,6 +472,7 @@ struct StocksContainerView: View {
                 }
             }
             .sheet(isPresented: $showAddItem) { EditItemSheet(existingItem: nil) }
+            .sheet(isPresented: $show3DBinder) { Kards3DBinderView() }
             .sheet(item: $editingItem) { EditItemSheet(existingItem: $0) }
             .sheet(item: $sellingItem) { QuickSaleSheet(item: $0) }
             .sheet(isPresented: $showFreeSale) { QuickSaleSheet(item: nil) }

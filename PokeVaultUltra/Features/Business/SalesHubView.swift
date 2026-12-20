@@ -6,6 +6,7 @@ struct SalesHubView: View {
     @Environment(AppContainer.self) private var container
     @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
     @Query(sort: \Parcel.createdAt, order: .reverse) private var parcels: [Parcel]
+    @Query private var stockItems: [StockItem]
 
     @State private var selectedSection: Int = 0
     @State private var showQuickSale = false
@@ -29,6 +30,9 @@ struct SalesHubView: View {
         NavigationStack {
             VStack(spacing: 10) {
                 WorkspaceScopeBar()
+                    .padding(.horizontal, 16)
+
+                salesFunnel
                     .padding(.horizontal, 16)
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -87,14 +91,48 @@ struct SalesHubView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showVintedBridge = true } label: { Image(systemName: "safari") }
+                        .accessibilityLabel("Ouvrir Vinted")
                     Button { showEmailImport = true } label: { Image(systemName: "envelope.badge") }
+                        .accessibilityLabel("Importer une vente depuis un e-mail")
                     Button { showQuickSale = true } label: { Image(systemName: "plus.circle.fill") }
+                        .accessibilityLabel("Enregistrer une vente")
                 }
             }
             .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
             .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: nil) }
             .sheet(isPresented: $showEmailImport) { emailImportSheet }
         }
+    }
+
+    /// To list → online → sold this month, for the active workspace.
+    private var salesFunnel: some View {
+        let theme = container.surfaceTheme
+        let scoped = stockItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
+        let online = scoped.count - toList
+        let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
+        let soldThisMonth = sales.filter {
+            container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.date >= monthStart
+        }
+        let soldTotal = soldThisMonth.reduce(0) { $0 + $1.grossAmountEUR }
+        return HStack(spacing: 8) {
+            funnelColumn("À lister", value: "\(toList)", detail: "articles", theme: theme)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(theme.textSecondary)
+            funnelColumn("En ligne", value: "\(online)", detail: "articles", theme: theme)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(theme.textSecondary)
+            funnelColumn("Vendu ce mois", value: "\(soldThisMonth.count)", detail: soldTotal.formattedEUR(), theme: theme)
+        }
+    }
+
+    private func funnelColumn(_ title: String, value: String, detail: String, theme: KardsSurfaceTheme) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(theme.textSecondary).lineLimit(1)
+            Text(value).font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(theme.textPrimary)
+            Text(detail).font(.caption2).monospacedDigit().foregroundStyle(theme.textSecondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kardsCard(theme: theme, radius: 14, padding: 10)
+        .accessibilityElement(children: .combine)
     }
 
     private var emailImportSheet: some View {

@@ -77,3 +77,114 @@ extension View {
         modifier(KardsScaledFont(size: size, weight: weight, design: design))
     }
 }
+
+// MARK: - Shared components
+
+/// The 7 text styles of the app. All follow Dynamic Type.
+enum KardsTextStyle {
+    case display, title, section, body, caption, figure, figureLarge
+
+    var font: Font {
+        switch self {
+        case .display: return .largeTitle.weight(.bold)
+        case .title: return .title3.weight(.bold)
+        case .section: return .footnote.weight(.semibold)
+        case .body: return .body
+        case .caption: return .caption
+        case .figure: return .body.weight(.semibold).monospacedDigit()
+        case .figureLarge: return .system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit()
+        }
+    }
+}
+
+extension View {
+    func kardsText(_ style: KardsTextStyle) -> some View { font(style.font) }
+}
+
+/// Primary (filled), secondary (tinted) and destructive buttons with a 48 pt minimum height.
+struct KardsButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, destructive }
+
+    var kind: Kind = .primary
+    var workspace: WorkspaceScope = .pro
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let accent = KardsTokens.accent(workspace)
+        let foreground: Color
+        let background: Color
+        switch kind {
+        case .primary: foreground = KardsTokens.onAccent; background = accent
+        case .secondary: foreground = accent; background = accent.opacity(0.14)
+        case .destructive: foreground = KardsTokens.loss; background = KardsTokens.loss.opacity(0.14)
+        }
+        return configuration.label
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: KardsTokens.minTouch)
+            .foregroundStyle(foreground)
+            .background(background, in: RoundedRectangle(cornerRadius: KardsTokens.controlRadius, style: .continuous))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+    }
+}
+
+/// Live preview of the four surfaces. Tapping a tile previews it; nothing changes until "Appliquer".
+struct KardsSurfacePicker: View {
+    @Environment(AppContainer.self) private var container
+    @State private var candidate: KardsSurfaceTheme?
+
+    var body: some View {
+        let selected = candidate ?? container.surfaceTheme
+        VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                ForEach(KardsSurfaceTheme.allCases) { theme in
+                    Button {
+                        candidate = theme
+                        Haptics.selection()
+                    } label: {
+                        tile(theme, selected: theme == selected)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Surface \(theme.rawValue)")
+                    .accessibilityAddTraits(theme == selected ? .isSelected : [])
+                }
+            }
+            if let candidate, candidate != container.surfaceTheme {
+                Button("Appliquer \(candidate.rawValue)") {
+                    withAnimation(KardsMotion.spatial) { container.surfaceTheme = candidate }
+                    self.candidate = nil
+                }
+                .buttonStyle(KardsButtonStyle(workspace: container.activeWorkspace))
+            }
+        }
+    }
+
+    private func tile(_ theme: KardsSurfaceTheme, selected: Bool) -> some View {
+        let accent = theme.accent(for: container.activeWorkspace)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(theme.rawValue)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.textPrimary)
+            Text("1 248,00 €")
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(theme.textPrimary)
+            HStack(spacing: 6) {
+                Text("+4,2 %")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(accent)
+                Spacer()
+                Capsule().fill(accent).frame(width: 28, height: 10)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(4)
+        .background(theme.canvas, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(selected ? accent : KardsTokens.hairline, lineWidth: selected ? 2 : 1)
+        )
+    }
+}

@@ -8,6 +8,8 @@ struct SettingsView: View {
     @Environment(PrivacyManager.self) private var privacyManager
 
     @State private var cacheSizeMB: Double = 0
+    @State private var catalogManifest: KardsCatalogManifest?
+    @State private var catalogUpdating = false
     @State private var showPokepokaSheet = false
     @State private var backupShareURL: URL?
     @State private var showBackupImporter = false
@@ -36,11 +38,8 @@ struct SettingsView: View {
             }
 
             Section("Apparence") {
-                Picker("Thème", selection: $bindableContainer.preferredColorSchemeRaw) {
-                    Text("Sombre (Défaut)").tag("dark")
-                    Text("Clair").tag("light")
-                    Text("Système").tag("system")
-                }
+                KardsSurfacePicker()
+                    .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             }
 
             Section("Fiscalité Micro-Entreprise") {
@@ -79,37 +78,30 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Catalogue Local SQLite Multi-Langues (TCGdex 0 €)") {
-                ForEach(CatalogLanguage.allCases) { lang in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(lang.displayName).font(PVTypography.body)
-                            Text("\(sqliteCounts[lang] ?? 0) cartes en cache SQLite")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
-                        }
-                        Spacer()
-                        if syncingLanguage == lang {
-                            ProgressView()
-                        } else {
-                            Button(sqliteCounts[lang, default: 0] > 0 ? "Mettre à jour" : "Télécharger") {
-                                startCatalogSync(lang)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .disabled(syncingLanguage != nil)
+            Section("Base cartes, scellés et cotes") {
+                if let manifest = catalogManifest {
+                    LabeledContent("Cartes FR", value: manifest.cardsFR.formatted())
+                    LabeledContent("Cartes KR", value: manifest.cardsKR.formatted())
+                    LabeledContent("Dernière base", value: String(manifest.generatedAt.prefix(10)))
+                } else {
+                    Text("Base non installée.").foregroundStyle(PVTheme.textSecondary)
+                }
+                Button(catalogUpdating ? "Mise à jour…" : "Mettre à jour maintenant") {
+                    Task {
+                        catalogUpdating = true
+                        let outcome = await KardsCatalogEngine.shared.updateIfNeeded()
+                        catalogManifest = await KardsCatalogEngine.shared.installedManifest
+                        catalogUpdating = false
+                        switch outcome {
+                        case .upToDate: statusBanner = "Base déjà à jour."
+                        case .updated: statusBanner = "Base mise à jour."
+                        case .failed(let reason): statusBanner = "Mise à jour impossible : \(reason)"
                         }
                     }
                 }
-                if syncingLanguage != nil {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ProgressView(value: syncProgress)
-                        Text(syncDetailText)
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
-                    }
-                }
+                .disabled(catalogUpdating)
             }
+            .task { catalogManifest = await KardsCatalogEngine.shared.installedManifest }
 
             Section("Synchronisation & Sauvegardes (0 €)") {
                 Button("Synchroniser depuis PokéPoka") { showPokepokaSheet = true }

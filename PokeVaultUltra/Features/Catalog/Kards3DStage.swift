@@ -2,38 +2,16 @@ import SwiftUI
 import SceneKit
 import UIKit
 
-// MARK: - Real 3D viewers (SceneKit): free rotation, pinch zoom, physically based lighting.
+// MARK: - 3D sealed product showcase (SceneKit): free rotation, pinch zoom, physically based lighting.
 
 enum Kards3DSceneFactory {
-    /// Real card proportions: 63 × 88 mm, 0.35 mm thick (drawn slightly thicker so the edge stays visible).
-    static func cardScene(front: UIImage?, title: String, holo: Bool, background: UIColor) -> SCNScene {
-        let scene = baseScene(background: background)
-        let box = SCNBox(width: 6.3, height: 8.8, length: 0.06, chamferRadius: 0.03)
-
-        let frontMaterial = material(contents: front ?? placeholder(title: title, size: CGSize(width: 630, height: 880)))
-        frontMaterial.metalness.contents = holo ? 0.55 : 0.05
-        frontMaterial.roughness.contents = holo ? 0.22 : 0.55
-        let backMaterial = material(contents: cardBack())
-        backMaterial.roughness.contents = 0.5
-        let edge = material(contents: UIColor(white: 0.92, alpha: 1))
-
-        // SCNBox material order: front, right, back, left, top, bottom.
-        box.materials = [frontMaterial, edge, backMaterial, edge, edge, edge]
-        let node = SCNNode(geometry: box)
-        node.name = "subject"
-        node.eulerAngles = SCNVector3(-0.05, 0.35, 0)
-        scene.rootNode.addChildNode(node)
-        addCamera(to: scene, distance: 15)
-        return scene
-    }
-
     /// Sealed product box with real-world proportions per product type.
-    static func sealedScene(name: String, category: SealedCategory, tint: UIColor, background: UIColor) -> SCNScene {
+    static func sealedScene(name: String, category: SealedCategory, tint: UIColor, background: UIColor, photo: UIImage?) -> SCNScene {
         let scene = baseScene(background: background)
         let size = dimensions(for: category)
         let geometry: SCNGeometry
-        let face = label(name: name, category: category, tint: tint,
-                         size: CGSize(width: 600, height: 600 * size.height / size.width))
+        let faceSize = CGSize(width: 600, height: 600 * size.height / size.width)
+        let face = photo.map { fitted($0, in: faceSize) } ?? label(name: name, category: category, tint: tint, size: faceSize)
         let side = material(contents: tint.withAlphaComponent(1))
         side.roughness.contents = 0.35
 
@@ -133,43 +111,17 @@ enum Kards3DSceneFactory {
 
     // MARK: Textures
 
-    private static func placeholder(title: String, size: CGSize) -> UIImage {
-        UIGraphicsImageRenderer(size: size).image { ctx in
-            UIColor(white: 0.14, alpha: 1).setFill()
+    /// Product photo centred on a white panel with the face proportions (product shots have a white background).
+    private static func fitted(_ photo: UIImage, in size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            UIColor.white.setFill()
             ctx.fill(CGRect(origin: .zero, size: size))
-            let style = NSMutableParagraphStyle()
-            style.alignment = .center
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 44, weight: .bold),
-                .foregroundColor: UIColor(white: 0.85, alpha: 1),
-                .paragraphStyle: style
-            ]
-            (title as NSString).draw(in: CGRect(x: 40, y: size.height / 2 - 80, width: size.width - 80, height: 200),
-                                     withAttributes: attributes)
-        }
-    }
-
-    private static func cardBack() -> UIImage {
-        let size = CGSize(width: 630, height: 880)
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            let cg = ctx.cgContext
-            let colors = [UIColor(red: 0.07, green: 0.16, blue: 0.42, alpha: 1).cgColor,
-                          UIColor(red: 0.03, green: 0.07, blue: 0.2, alpha: 1).cgColor] as CFArray
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-                cg.drawRadialGradient(gradient, startCenter: CGPoint(x: 315, y: 440), startRadius: 20,
-                                      endCenter: CGPoint(x: 315, y: 440), endRadius: 560, options: [.drawsAfterEndLocation])
-            }
-            UIColor(white: 1, alpha: 0.16).setStroke()
-            let frame = UIBezierPath(roundedRect: CGRect(x: 28, y: 28, width: 574, height: 824), cornerRadius: 26)
-            frame.lineWidth = 6
-            frame.stroke()
-            let style = NSMutableParagraphStyle()
-            style.alignment = .center
-            ("KARDS" as NSString).draw(
-                in: CGRect(x: 0, y: 392, width: 630, height: 100),
-                withAttributes: [.font: UIFont.systemFont(ofSize: 76, weight: .black),
-                                 .foregroundColor: UIColor(white: 1, alpha: 0.9),
-                                 .kern: 14, .paragraphStyle: style])
+            let scale = min(size.width / photo.size.width, size.height / photo.size.height)
+            let drawn = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+            photo.draw(in: CGRect(x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2,
+                                  width: drawn.width, height: drawn.height))
         }
     }
 
@@ -239,87 +191,15 @@ struct Kards3DStageView: View {
     }
 }
 
-/// Full-screen 3D card viewer. Loads the local photo when there is one, otherwise the official scan.
-struct Kards3DCardViewer: View {
-    @Environment(AppContainer.self) private var container
-    @Environment(\.dismiss) private var dismiss
-
-    let title: String
-    let subtitle: String
-    let rarity: String
-    let imageURLString: String?
-    var localFilename: String? = nil
-
-    @State private var scene: SCNScene?
-    @State private var autoRotate = false
-
-    private var isHolo: Bool {
-        let r = rarity.lowercased()
-        return ["holo", "ultra", "illustration", "secret", "hyper", "double"].contains { r.contains($0) }
-    }
-
-    var body: some View {
-        let theme = container.surfaceTheme
-        NavigationStack {
-            ZStack {
-                theme.canvas.ignoresSafeArea()
-                if let scene {
-                    Kards3DStageView(scene: scene, autoRotate: autoRotate)
-                        .ignoresSafeArea(edges: .bottom)
-                } else {
-                    ProgressView()
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 4) {
-                    Text(title).font(.headline).foregroundStyle(theme.textPrimary)
-                    Text(subtitle).font(.caption).foregroundStyle(theme.textSecondary)
-                    Text("Glisse pour tourner · pince pour zoomer · double tap pour retourner")
-                        .font(.caption2)
-                        .foregroundStyle(theme.textSecondary)
-                }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
-            }
-            .navigationTitle("Vue 3D")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        autoRotate.toggle()
-                    } label: {
-                        Image(systemName: autoRotate ? "pause.circle" : "arrow.triangle.2.circlepath")
-                    }
-                    .accessibilityLabel(autoRotate ? "Arrêter la rotation" : "Rotation automatique")
-                }
-            }
-            .task { await load() }
-        }
-    }
-
-    private func load() async {
-        var image: UIImage?
-        if let localFilename, !localFilename.isEmpty {
-            image = await ImageCacheManager.shared.loadLocalImage(filename: localFilename)
-        }
-        if image == nil, let imageURLString, !imageURLString.isEmpty {
-            image = await ImageCacheManager.shared.image(for: imageURLString)
-        }
-        scene = Kards3DSceneFactory.cardScene(front: image, title: title, holo: isHolo,
-                                              background: UIColor(container.surfaceTheme.canvas))
-    }
-}
-
 /// Inline 3D sealed box (used in the sealed database and on sealed stock items).
+/// Shows the product photo on the front and back faces when one is available, a labelled mock-up otherwise.
 struct Kards3DSealedBoxView: View {
     let name: String
     let category: SealedCategory
     let tint: Color
     let background: Color
+    var imageURLString: String? = nil
+    var localFilename: String? = nil
     var autoRotate: Bool = true
 
     @State private var scene: SCNScene?
@@ -328,11 +208,24 @@ struct Kards3DSealedBoxView: View {
         ZStack {
             if let scene {
                 Kards3DStageView(scene: scene, autoRotate: autoRotate)
+            } else {
+                ProgressView()
             }
         }
-        .task(id: "\(name)|\(category.rawValue)|\(background.description)") {
+        .task(id: "\(name)|\(category.rawValue)|\(background.description)|\(imageURLString ?? "")") {
+            var photo: UIImage?
+            if let localFilename, !localFilename.isEmpty {
+                photo = await ImageCacheManager.shared.loadLocalImage(filename: localFilename)
+            }
+            var remote = imageURLString ?? ""
+            if photo == nil, remote.isEmpty {
+                remote = await KardsCatalogEngine.shared.sealedImageURL(named: name) ?? ""
+            }
+            if photo == nil, !remote.isEmpty {
+                photo = await ImageCacheManager.shared.image(for: remote)
+            }
             scene = Kards3DSceneFactory.sealedScene(name: name, category: category, tint: UIColor(tint),
-                                                    background: UIColor(background))
+                                                    background: UIColor(background), photo: photo)
         }
     }
 }

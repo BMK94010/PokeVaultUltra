@@ -153,13 +153,13 @@ struct RootNavigationView: View {
     // MARK: - Magnetic Floating Capsule Dock + Central KARDS Universal Orb
 
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
-        let leftTabs: [(MainTab, String, String, Int)] = container.leftHandedMode
-            ? [(.social, "Studio", "play.rectangle.fill", 0), (.sales, "Ventes", "chart.line.uptrend.xyaxis", overdueParcelsCount)]
-            : [(.dashboard, "Accueil", "house.fill", 0), (.stocks, "Vault", "square.stack.3d.up.fill", 0)]
-
-        let rightTabs: [(MainTab, String, String, Int)] = container.leftHandedMode
-            ? [(.stocks, "Vault", "square.stack.3d.up.fill", 0), (.dashboard, "Accueil", "house.fill", 0)]
-            : [(.scanner, "Scan", "camera.viewfinder", 0), (.social, "Studio", "play.rectangle.fill", 0)]
+        // Left-handed mode is a strict mirror: same four tabs, reversed order.
+        let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house.fill", 0)
+        let vault: (MainTab, String, String, Int) = (.stocks, "Vault", "square.stack.3d.up.fill", 0)
+        let scan: (MainTab, String, String, Int) = (.scanner, "Scan", "camera.viewfinder", 0)
+        let studio: (MainTab, String, String, Int) = (.social, "Studio", "play.rectangle.fill", 0)
+        let leftTabs = container.leftHandedMode ? [studio, scan] : [home, vault]
+        let rightTabs = container.leftHandedMode ? [vault, home] : [scan, studio]
 
         return HStack(spacing: 4) {
             ForEach(leftTabs, id: \.0) { t in
@@ -241,10 +241,12 @@ struct RootNavigationView: View {
                     .lineLimit(1)
             }
             .foregroundStyle(isSelected ? accent : theme.textSecondary)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: KardsTokens.minTouch)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(badge > 0 ? "\(title), \(badge) en attente" : title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - 5-Action Radial Quick Menu

@@ -14,7 +14,7 @@ API = "https://api.tcgdex.net/v2"
 UA = {"User-Agent": "KARDS-DataEngine/13.0 (+https://github.com/BMK94010/PokeVaultUltra)"}
 FR_PREFIXES = ("30th", "me", "sv", "sm", "xy", "g1", "dc1", "bw", "dv1")
 KR_PREFIXES = ("SM", "SV")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 # Share of the Japanese Cardmarket quote used to ESTIMATE a Korean print (no free KR price feed exists).
 KR_RATIO = {"common": 0.50, "holo": 0.45, "art": 0.42, "chase": 0.52, "promo": 0.60}
@@ -160,7 +160,48 @@ def sealed_category(name, cm_category):
     return cat
 
 
-def load_sealed(now):
+TCGCSV = "https://tcgcsv.com/tcgplayer"
+_IMG_SYNONYMS = [
+    (r"\bbooster pack\b", "booster"), (r"\bbooster box\b", "display"), (r"\bbooster display\b", "display"),
+    (r"\belite trainer box\b", "etb"), (r"\bpokemon center\b", "pc"), (r"\bexclusive\b", ""),
+    (r"\bcollection box\b", "collection"), (r"\bthree\b", "3"), (r"\bblister pack\b", "blister"),
+]
+_IMG_STOP = {"the", "pokemon", "tcg", "of", "and", "a", "box", "pack", "set", "version"}
+
+
+def image_key(name):
+    """Order-insensitive product name key shared by Cardmarket and TCGplayer wording."""
+    n = name.lower().replace("é", "e").replace("&", " and ")
+    n = re.sub(r"[\[\]\(\):,'’\.\-/!]", " ", n)
+    n = re.sub(r"(\d)[ -]pack", r"\1pack", n)
+    for pattern, repl in _IMG_SYNONYMS:
+        n = re.sub(pattern, repl, n)
+    return frozenset(t for t in n.split() if t not in _IMG_STOP)
+
+
+def load_sealed_images(workers):
+    """Product photo URLs from TCGplayer's public catalog (tcgcsv.com mirror): 3 = Pokémon, 85 = Pokémon Japan.
+    Only exact name-key matches are kept, a wrong photo being worse than none."""
+    index = {}
+    for category in (3, 85):
+        groups = (get(f"{TCGCSV}/{category}/groups") or {}).get("results") or []
+
+        def fetch(group, category=category):
+            return (get(f"{TCGCSV}/{category}/{group['groupId']}/products") or {}).get("results") or []
+
+        with ThreadPoolExecutor(max_workers=min(workers, 6)) as pool:
+            for products in pool.map(fetch, groups):
+                for p in products:
+                    fields = {e.get("name") for e in p.get("extendedData") or []}
+                    if "Number" in fields or "Rarity" in fields:
+                        continue  # single card
+                    key = image_key(p.get("cleanName") or p.get("name") or "")
+                    if key and p.get("productId"):
+                        index.setdefault(key, f"https://tcgplayer-cdn.tcgplayer.com/product/{p['productId']}_in_1000x1000.jpg")
+    return index
+
+
+def load_sealed(now, workers=8):
     """Real sealed products and quotes from Cardmarket's public daily catalog files (all languages pooled)."""
     products = get(f"{CM_FILES}/productList/products_nonsingles_6.json")
     guide = get(f"{CM_FILES}/priceGuide/price_guide_6.json")
@@ -182,6 +223,7 @@ def load_sealed(now):
             exp_names[exp] = boosters[0][: -len(" Booster")]
         else:
             exp_names[exp] = os.path.commonprefix([i["name"] for i in items]).strip(" :-") if len(items) > 1 else ""
+    images = load_sealed_images(workers)
     out = []
     for p in products["products"]:
         cat = sealed_category(p["name"], p.get("categoryName"))
@@ -197,6 +239,7 @@ def load_sealed(now):
             "price_low": c and round(c["low"], 2), "price_market": c and round(c["market"], 2),
             "price_mint": c and round(c["mint"], 2), "confidence": g if c else "", "liquidity": liq,
             "price_updated": updated, "date_added": (p.get("dateAdded") or "")[:10],
+            "image_url": images.get(image_key(p["name"]), ""),
         })
     return out
 
@@ -344,13 +387,13 @@ def build(out_dir, workers, limit_sets, priority_json=None):
             product_id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
             expansion_id INTEGER, expansion_name TEXT,
             price_low REAL, price_market REAL, price_mint REAL, confidence TEXT, liquidity INTEGER,
-            price_updated TEXT, date_added TEXT);
+            price_updated TEXT, date_added TEXT, image_url TEXT);
         CREATE INDEX idx_sealed_exp ON sealed(expansion_id);
         CREATE VIRTUAL TABLE sealed_fts USING fts5(
             name, expansion_name, content='sealed', content_rowid='product_id',
             tokenize='unicode61 remove_diacritics 2');
     """)
-    sealed = load_sealed(now)
+    sealed = load_sealed(now, workers)
     if sealed:
         scols = list(sealed[0].keys())
         db.executemany(f"INSERT INTO sealed ({','.join(scols)}) VALUES ({','.join('?' * len(scols))})",
@@ -383,6 +426,7 @@ def build(out_dir, workers, limit_sets, priority_json=None):
         "priced_fr": priced("fr"), "priced_fr_A": priced("fr", "A"), "priced_fr_B": priced("fr", "B"),
         "priced_kr_estimated": priced("kr"),
         "sealed": len(sealed), "priced_sealed": sum(1 for r in sealed if r["price_market"]),
+        "sealed_with_image": sum(1 for r in sealed if r["image_url"]),
     }
     json.dump(manifest, open(os.path.join(out_dir, "manifest.json"), "w"), indent=2)
     print(json.dumps(manifest, indent=2))

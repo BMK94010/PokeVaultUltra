@@ -39,18 +39,12 @@ struct QGDashboardView: View {
         let accent = PVObsidian.accent(for: container.activeWorkspace)
         let scopedItems = items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
         let totalVal = viewModel.portfolioValue(items: scopedItems)
-        let totalCost = viewModel.portfolioCost(items: scopedItems)
         let profit = viewModel.unrealizedProfit(items: scopedItems)
         let profitPct = viewModel.unrealizedProfitPercent(items: scopedItems)
-        let proSales = sales.filter { !$0.isPersonal }
-        let microSummary = MicroEnterpriseCalculator.summarize(
-            sales: proSales,
-            urssafRatePercent: container.urssafRatePercent
-        )
         let parcelsPending = parcels.filter { $0.status == .toPrepare }.count
-        let dormantCount = scopedItems.filter { $0.isDormant }.count
-        let wishlistHits = wishlist.filter { $0.isTargetReached }.count
         let filteredSnaps = viewModel.filteredSnapshots(snapshots)
+        let toListCount = scopedItems.filter { $0.quantity > 0 && $0.activeListedPlatforms.isEmpty }.count
+        let risers = risingItemCount(in: scopedItems)
 
         // Live scrubbed value when dragging finger across chart
         let displayedValue: Double = {
@@ -74,7 +68,6 @@ struct QGDashboardView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         // 1. KARDS Commercial Top Bar + Focus Mode Strip
                         topExecutiveHeader(accent: accent)
-                        kardsFocusAndQuickStrip(accent: accent)
 
                         // 2. Hero Portfolio Value + Interactive Touch-Scrub Chart
                         VStack(alignment: .leading, spacing: 14) {
@@ -168,59 +161,16 @@ struct QGDashboardView: View {
                             .buttonStyle(PVScaleButtonStyle())
                         }
 
-                        // 4. Clean 2-Card Executive Summary
+                        // 4. Three tiles: to sell, to ship, today's risers
                         HStack(spacing: 12) {
-                            Button {
-                                Haptics.selection()
-                                withAnimation(PVLiquidTokens.spatialSpring) { container.selectedTab = .sales }
-                            } label: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    PVMicroLabel(text: container.activeWorkspace == .perso ? "COÛT D'ACHAT" : "NET DU MOIS")
-                                    PVNumericText(
-                                        value: privacyManager.isBlurred ? "•••" : formatCleanEUR(container.activeWorkspace == .perso ? totalCost : microSummary.monthlyNetAfterTaxEUR),
-                                        font: .title3.weight(.bold),
-                                        color: PVObsidian.textPrimary
-                                    )
-                                    Text(container.activeWorkspace == .perso ? "Capital investi" : "Après URSSAF")
-                                        .font(.caption)
-                                        .foregroundStyle(PVObsidian.textMuted)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .pvBento(radius: 18, padding: 15)
+                            dashboardTile("À vendre", value: "\(toListCount)", detail: "pas encore en ligne", alert: false) {
+                                withAnimation(KardsMotion.spatial) { container.selectedTab = .stocks }
                             }
-                            .buttonStyle(PVScaleButtonStyle())
-
-                            Button {
-                                Haptics.selection()
-                                showWishlistRadar = true
-                            } label: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    PVMicroLabel(text: "À SUIVRE")
-                                    Text("\(parcelsPending) colis · \(wishlistHits) alertes")
-                                        .font(.subheadline.weight(.bold))
-                                        .foregroundStyle(parcelsPending > 0 ? PVObsidian.signalRed : PVObsidian.textPrimary)
-                                        .lineLimit(1)
-                                    Text("\(dormantCount) cartes > 30 jours")
-                                        .font(.caption)
-                                        .foregroundStyle(PVObsidian.textMuted)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .pvBento(radius: 18, padding: 15)
+                            dashboardTile("À expédier", value: "\(parcelsPending)", detail: "colis à préparer", alert: parcelsPending > 0) {
+                                withAnimation(KardsMotion.spatial) { container.selectedTab = .sales }
                             }
-                            .buttonStyle(PVScaleButtonStyle())
-                        }
-
-                        // 5. Interactive Tools Carousel (Clean readable cards)
-                        VStack(alignment: .leading, spacing: 10) {
-                            PVMicroLabel(text: "OUTILS PRO")
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 10) {
-                                    toolCard("Devin IA", subtitle: "FR · KR · Scellé", icon: "sparkles", tint: Color.purple) { showSuperAI = true }
-                                    toolCard("Brocante", subtitle: "Offre cash", icon: "banknote.fill", tint: accent) { showBrocanteStealth = true }
-                                    toolCard("Treemap", subtitle: "FR vs KR", icon: "square.grid.2x2.fill", tint: PVObsidian.persoCyan) { showMarketPulse = true }
-                                    toolCard("Fiches SEO", subtitle: "Pro & Perso", icon: "doc.text.fill", tint: Color.orange) { showListingGen = true }
-                                    toolCard("Intelligence", subtitle: "10 moteurs", icon: "brain.head.profile", tint: accent) { showIntelligenceSuite = true }
-                                }
+                            dashboardTile("Hausses", value: "\(risers)", detail: "au dernier relevé", alert: false) {
+                                showTerminalWall = true
                             }
                         }
 
@@ -540,6 +490,46 @@ struct QGDashboardView: View {
                     }
             )
         }
+    }
+
+    private func dashboardTile(_ title: String, value: String, detail: String, alert: Bool, action: @escaping () -> Void) -> some View {
+        let theme = container.surfaceTheme
+        return Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.textSecondary)
+                Text(privacyManager.isBlurred ? "••" : value)
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(alert ? KardsTokens.loss : theme.textPrimary)
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(theme.textSecondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+            .kardsCard(theme: theme, radius: 18, padding: 12)
+        }
+        .buttonStyle(PVScaleButtonStyle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Items whose latest quote is above the one recorded before it.
+    private func risingItemCount(in scoped: [StockItem]) -> Int {
+        let ids = Set(scoped.map(\.id))
+        var lastTwo: [UUID: (previous: Double?, latest: Double)] = [:]
+        for snapshot in snapshots where !snapshot.isGlobalPortfolio {
+            guard let id = snapshot.item?.id, ids.contains(id) else { continue }
+            lastTwo[id] = (lastTwo[id]?.latest, snapshot.valueEUR)
+        }
+        return lastTwo.values.filter { pair in
+            guard let previous = pair.previous else { return false }
+            return pair.latest > previous
+        }.count
     }
 
     /// Compare two dates: turn the mode on, then drag across the chart from the first date to the second.

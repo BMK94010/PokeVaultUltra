@@ -426,7 +426,6 @@ struct KardsCatalogCardDetailView: View {
 
     let card: KardsCatalogCard
     @State private var twins: [KardsCatalogCard] = []
-    @State private var show3D = false
     @State private var added = false
 
     var body: some View {
@@ -451,34 +450,16 @@ struct KardsCatalogCardDetailView: View {
         .navigationTitle(card.name)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { addButton(theme: theme) }
-        .sheet(isPresented: $show3D) {
-            Kards3DCardViewer(title: card.name, subtitle: "\(card.setName) · \(card.numberLabel)",
-                              rarity: card.rarity, imageURLString: card.imageURL.isEmpty ? nil : card.imageURL)
-        }
         .task { twins = await KardsCatalogEngine.shared.twins(of: card) }
     }
 
     private func artwork(theme: KardsSurfaceTheme) -> some View {
-        Button {
-            show3D = true
-        } label: {
-            ZStack(alignment: .bottomTrailing) {
-                AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL,
-                                 localFilename: nil, fallbackText: card.name, contentMode: .fit)
-                    .aspectRatio(63.0 / 88.0, contentMode: .fit)
-                    .frame(maxWidth: 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                Label("3D", systemImage: "rotate.3d")
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 32)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(8)
-            }
+        AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL,
+                         localFilename: nil, fallbackText: card.name, contentMode: .fit)
+            .aspectRatio(63.0 / 88.0, contentMode: .fit)
+            .frame(maxWidth: 260)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
             .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Ouvrir la carte en 3D")
     }
 
     private func identity(theme: KardsSurfaceTheme) -> some View {
@@ -575,11 +556,19 @@ struct KardsSealedRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "shippingbox.fill")
-                .font(.title3)
-                .foregroundStyle(theme.textSecondary)
-                .frame(width: 40, height: 40)
-                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
+            Group {
+                if product.imageURL.isEmpty {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.title3)
+                        .foregroundStyle(theme.textSecondary)
+                } else {
+                    AsyncCachedImage(urlString: product.imageURL.replacingOccurrences(of: "_in_1000x1000", with: "_200w"),
+                                     localFilename: nil, fallbackText: product.name, contentMode: .fit)
+                }
+            }
+            .frame(width: 48, height: 48)
+            .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(product.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(2)
                 Text("\(product.category.label) · \(product.dateAdded.prefix(4))")
@@ -613,10 +602,13 @@ struct KardsSealedDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Kards3DSealedBoxView(name: product.name, category: product.category,
-                                     tint: accent, background: theme.surface)
-                    .frame(height: 300)
+                                     tint: accent, background: theme.surface,
+                                     imageURLString: product.imageURL.isEmpty ? nil : product.imageURL)
+                    .frame(height: 320)
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                Text("Maquette 3D aux proportions du type de produit, pas une photo de la boîte.")
+                Text(product.imageURL.isEmpty
+                     ? "Pas de photo trouvée pour ce produit : maquette aux proportions du type de produit."
+                     : "Photo TCGplayer sur un volume aux proportions du type de produit. Les côtés ne sont pas photographiés.")
                     .font(.caption2)
                     .foregroundStyle(theme.textSecondary)
 
@@ -683,6 +675,7 @@ struct KardsSealedDetailView: View {
                 itemType: .sealedProduct,
                 name: product.name,
                 setName: product.expansionName,
+                imageURLString: product.imageURL.isEmpty ? nil : product.imageURL,
                 sealedCategory: product.category,
                 marketQuoteUnit: product.quote?.marketEUR ?? 0,
                 lastQuoteUpdate: product.quote == nil ? nil : Date(),

@@ -101,6 +101,7 @@ struct UniversalPortalMenuView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
+    @AppStorage("kards.portal.recentTools") private var recentToolIdsRaw: String = ""
     @State private var selectedUniverse: KardsPortalUniverse? = nil
     @State private var activeSheet: KardsPortalDestination? = nil
 
@@ -139,7 +140,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .tradeCalc, title: "Calculateur d'Échange", subtitle: "Équité Trade-In", icon: "arrow.left.arrow.right", universe: .business),
         .init(destination: .consignment, title: "Dépôt-Vente", subtitle: "Commissions & reversements", icon: "person.badge.key.fill", universe: .business),
         .init(destination: .pdfBackup, title: "Bilan PDF & Backup .kards", subtitle: "Comptable 1 page · Export JSON", icon: "doc.badge.arrow.up.fill", universe: .business),
-        .init(destination: .catalogDatabase, title: "Base Cartes & Scellés", subtitle: "FR · KR · cotes · vue 3D", icon: "cylinder.split.1x2.fill", universe: .business),
+        .init(destination: .catalogDatabase, title: "Base Cartes & Scellés", subtitle: "FR · KR · cotes · scellés 3D", icon: "cylinder.split.1x2.fill", universe: .business),
         .init(destination: .carouselMystery, title: "Carrousel 9:16 & Mystery", subtitle: "Slide TikTok HD · EV Packs", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux
@@ -271,6 +272,10 @@ struct UniversalPortalMenuView: View {
                             }
                         }
 
+                        if searchText.isEmpty && selectedUniverse == nil && !recentTools.isEmpty {
+                            recentStrip(theme: theme)
+                        }
+
                         // Universe filter pills
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -356,7 +361,42 @@ struct UniversalPortalMenuView: View {
         Haptics.selection()
     }
 
+    private var recentTools: [KardsPortalToolItem] {
+        recentToolIdsRaw.split(separator: ",").compactMap { id in catalog.first { $0.id == String(id) } }
+    }
+
+    private func recentStrip(theme: KardsSurfaceTheme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("RÉCENTS")
+                .kardsFont(10.5, weight: .bold, design: .monospaced)
+                .tracking(1.4)
+                .foregroundStyle(theme.textSecondary)
+                .padding(.horizontal, 16)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(recentTools) { tool in
+                        Button { open(tool.destination) } label: {
+                            Label(tool.title, systemImage: tool.icon)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.textPrimary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 40)
+                                .background(theme.surface, in: Capsule())
+                                .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+
     private func open(_ dest: KardsPortalDestination) {
+        var recents = recentToolIdsRaw.split(separator: ",").map(String.init).filter { $0 != dest.rawValue }
+        recents.insert(dest.rawValue, at: 0)
+        recentToolIdsRaw = recents.prefix(5).joined(separator: ",")
         Haptics.selection()
         switch dest {
         case .scannerTab:

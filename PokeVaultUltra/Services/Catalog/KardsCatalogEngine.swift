@@ -112,6 +112,8 @@ struct KardsSealedProduct: Identifiable, Sendable, Hashable {
     let expansionName: String
     let quote: KardsQuote?
     let dateAdded: String
+    /// Product photo hosted by TCGplayer. Empty when no exact name match exists.
+    let imageURL: String
 
     var id: Int { productId }
     var cardmarketURL: URL? { URL(string: "https://www.cardmarket.com/fr/Pokemon/Products?idProduct=\(productId)") }
@@ -128,9 +130,9 @@ enum KardsCatalogUpdateOutcome: Sendable, Equatable {
 actor KardsCatalogEngine {
     static let shared = KardsCatalogEngine()
 
-    static let supportedSchemaVersion = 1
+    static let supportedSchemaVersion = 2
     private static let releaseBase = "https://github.com/BMK94010/PokeVaultUltra/releases/download/catalog-latest"
-    private static let manifestDefaultsKey = "kards.catalog.manifest.v1"
+    private static let manifestDefaultsKey = "kards.catalog.manifest.v2"
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     private var db: OpaquePointer?
@@ -156,7 +158,7 @@ actor KardsCatalogEngine {
     @discardableResult
     func ensureReady() -> Bool {
         if db != nil { return true }
-        if !FileManager.default.fileExists(atPath: dbURL.path) {
+        if !FileManager.default.fileExists(atPath: dbURL.path) || installedManifest?.schemaVersion != Self.supportedSchemaVersion {
             guard let packedURL = Bundle.main.url(forResource: "kards_catalog.sqlite", withExtension: "zz"),
                   let packed = try? Data(contentsOf: packedURL),
                   (try? install(packed: packed)) != nil else { return false }
@@ -339,7 +341,7 @@ actor KardsCatalogEngine {
 
     private static let sealedColumns = """
         s.product_id, s.name, s.category, s.expansion_id, s.expansion_name,
-        s.price_low, s.price_market, s.price_mint, s.confidence, s.liquidity, s.price_updated, s.date_added
+        s.price_low, s.price_market, s.price_mint, s.confidence, s.liquidity, s.price_updated, s.date_added, s.image_url
         """
 
     func sealedCount() -> Int {
@@ -404,7 +406,8 @@ actor KardsCatalogEngine {
             expansionId: Int(sqlite3_column_int(stmt, 3)),
             expansionName: text(stmt, 4),
             quote: quote,
-            dateAdded: text(stmt, 11)
+            dateAdded: text(stmt, 11),
+            imageURL: text(stmt, 12)
         )
     }
 
@@ -546,5 +549,13 @@ enum KardsQuoteConsensus {
             source: "cardmarket",
             updatedAt: updated
         )
+    }
+}
+
+extension KardsCatalogEngine {
+    /// Photo of the sealed product whose name matches exactly (used for sealed items already in stock).
+    func sealedImageURL(named name: String) -> String? {
+        guard ensureReady() else { return nil }
+        return sealed(query: name, limit: 5).first { $0.name.caseInsensitiveCompare(name) == .orderedSame && !$0.imageURL.isEmpty }?.imageURL
     }
 }
