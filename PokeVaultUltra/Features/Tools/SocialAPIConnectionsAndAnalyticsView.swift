@@ -1,13 +1,10 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Official YouTube Data API v3 & TikTok API v2 Hub (Direct Upload + Live Analytics · v7.2)
-
 struct SocialAPIConnectionsAndAnalyticsView: View {
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var api = SocialAPIOAuthAndUploadService.shared
-    @ObservedObject private var cloudStore = SocialVideoCloudStore.shared
-
+    @Environment(\.dismiss) var dismiss
+    @ObservedObject var api = SocialAPIOAuthAndUploadService.shared
+    @ObservedObject var cloudStore = SocialVideoCloudStore.shared
     enum HubTab: String, CaseIterable, Identifiable {
         case analytics = "Stats Live"
         case publish = "Publier API"
@@ -15,29 +12,21 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
         var id: String { rawValue }
     }
 
-    @State private var selectedTab: HubTab = .analytics
-    @State private var ytClientInput: String = ""
-    @State private var ttKeyInput: String = ""
-    @State private var ttSecretInput: String = ""
-
+    @State var selectedTab: HubTab = .analytics
+    @State var ytClientInput: String = ""
+    @State var ttKeyInput: String = ""
+    @State var ttSecretInput: String = ""
     // Direct API Publish State
-    @State private var selectedVideoId: UUID? = nil
-    @State private var postTitle: String = "Ouverture Booster Pokémon ASMR #Shorts"
-    @State private var postCaption: String = "Booster rentable ou flop ? Cotes & jauge en direct · pokepoka.com #pokemon #ouverturebooster #pokepoka #shorts"
-    @State private var ytPrivacy: YouTubePrivacyStatus = .public
-    @State private var ytScheduleEnabled: Bool = false
-    @State private var ytScheduleDate: Date = Date().addingTimeInterval(3600 * 3)
-    @State private var ttMode: TikTokUploadMode = .inboxDraft
-    @State private var bannerMessage: String? = nil
-    @State private var isErrorBanner: Bool = false
+    @State var selectedVideoId: UUID? = nil
 
-    private var selectedVideo: SavedSocialVideo? {
-        if let id = selectedVideoId, let v = cloudStore.videos.first(where: { $0.id == id }) {
-            return v
-        }
-        return cloudStore.videos.first
-    }
-
+    @State var postTitle: String = "Ouverture Booster Pokémon ASMR #Shorts"
+    @State var postCaption: String = "Booster rentable ou flop ? Cotes & jauge en direct · pokepoka.com #pokemon #ouverturebooster #pokepoka #shorts"
+    @State var ytPrivacy: YouTubePrivacyStatus = .public
+    @State var ytScheduleEnabled: Bool = false
+    @State var ytScheduleDate: Date = Date().addingTimeInterval(3600 * 3)
+    @State var ttMode: TikTokUploadMode = .inboxDraft
+    @State var bannerMessage: String? = nil
+    @State var isErrorBanner: Bool = false
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -102,8 +91,17 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
     }
 
     // MARK: - 1. Live Analytics Dashboard (Real API Data)
+}
 
-    private var analyticsSection: some View {
+extension SocialAPIConnectionsAndAnalyticsView {
+    var selectedVideo: SavedSocialVideo? {
+        if let id = selectedVideoId, let v = cloudStore.videos.first(where: { $0.id == id }) {
+            return v
+        }
+        return cloudStore.videos.first
+    }
+
+    var analyticsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !api.isYouTubeConnected && !api.isTikTokConnected {
                 VStack(spacing: 10) {
@@ -199,7 +197,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
         }
     }
 
-    private func channelSummaryCard(profile: SocialChannelProfileStats, color: Color, icon: String) -> some View {
+    func channelSummaryCard(profile: SocialChannelProfileStats, color: Color, icon: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
@@ -220,7 +218,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
 
     // MARK: - 2. Direct Official API Video Upload
 
-    private var directPublishSection: some View {
+    var directPublishSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             if cloudStore.videos.isEmpty {
                 Text("Enregistre ou monte d'abord une vidéo 9:16 pour la publier directement via l'API.")
@@ -372,120 +370,4 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
     }
 
     // MARK: - 3. OAuth2 PKCE Connections & Keychain Setup (0 €)
-
-    private var connectionsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // YouTube OAuth Card
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label("YouTube Data API v3 (Gratuit)", systemImage: "play.rectangle.fill")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(KardsTokens.loss)
-                    Spacer()
-                    KardsPill(text: api.isYouTubeConnected ? "Connecté ✓" : "Déconnecté", tint: api.isYouTubeConnected ? KardsTokens.gain : KardsTokens.textSecondary)
-                }
-                Text("1. Crée un projet gratuit sur console.cloud.google.com → active YouTube Data API v3.\n2. Crée un ID client OAuth iOS avec URI de redirection : pokevault://oauth/youtube")
-                    .font(.caption2)
-                    .foregroundStyle(KardsTokens.textSecondary)
-
-                TextField("Google OAuth Client ID (xxx.apps.googleusercontent.com)", text: $ytClientInput)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-
-                HStack(spacing: 8) {
-                    Button {
-                        Task {
-                            await api.saveYouTubeConfig(clientID: ytClientInput)
-                            do {
-                                try await api.connectYouTube()
-                                showBanner("Compte YouTube connecté & stats synchronisées !", isError: false)
-                                Haptics.success()
-                            } catch {
-                                showBanner(error.localizedDescription, isError: true)
-                            }
-                        }
-                    } label: {
-                        Text(api.isYouTubeConnected ? "Reconnecter YouTube" : "Connecter YouTube (OAuth2)")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(KardsTokens.loss, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
-                    if api.isYouTubeConnected {
-                        Button("Déconnecter", role: .destructive) {
-                            Task { await api.disconnectYouTube() }
-                        }
-                        .font(.caption.bold())
-                        .buttonStyle(KardsQuietStyle())
-                    }
-                }
-            }
-            .kardsCard()
-
-            // TikTok OAuth Card
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label("TikTok API v2 (Gratuit)", systemImage: "music.note")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(KardsTokens.info)
-                    Spacer()
-                    KardsPill(text: api.isTikTokConnected ? "Connecté ✓" : "Déconnecté", tint: api.isTikTokConnected ? KardsTokens.gain : KardsTokens.textSecondary)
-                }
-                Text("1. Crée une Sandbox gratuite sur developers.tiktok.com → ajoute Login Kit, Display API & Content Posting API.\n2. Mets l'URI de redirection HTTPS : https://bmk94010.github.io/PokeVaultUltra/tiktok-callback.html")
-                    .font(.caption2)
-                    .foregroundStyle(KardsTokens.textSecondary)
-
-                TextField("TikTok Client Key", text: $ttKeyInput)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-
-                SecureField("TikTok Client Secret (optionnel si PKCE public)", text: $ttSecretInput)
-                    .textFieldStyle(.roundedBorder)
-
-                HStack(spacing: 8) {
-                    Button {
-                        Task {
-                            await api.saveTikTokConfig(clientKey: ttKeyInput, clientSecret: ttSecretInput)
-                            do {
-                                try await api.connectTikTok()
-                                showBanner("Compte TikTok connecté & stats synchronisées !", isError: false)
-                                Haptics.success()
-                            } catch {
-                                showBanner(error.localizedDescription, isError: true)
-                            }
-                        }
-                    } label: {
-                        Text(api.isTikTokConnected ? "Reconnecter TikTok" : "Connecter TikTok (OAuth2)")
-                            .font(.caption.bold())
-                            .foregroundStyle(KardsTokens.onAccent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
-                    if api.isTikTokConnected {
-                        Button("Déconnecter", role: .destructive) {
-                            Task { await api.disconnectTikTok() }
-                        }
-                        .font(.caption.bold())
-                        .buttonStyle(KardsQuietStyle())
-                    }
-                }
-            }
-            .kardsCard()
-        }
-    }
-
-    private func showBanner(_ text: String, isError: Bool) {
-        isErrorBanner = isError
-        bannerMessage = text
-    }
-
-    private func formatCompact(_ n: Int) -> String {
-        if n >= 1_000_000 { return String(format: "%.1fM", Double(n) / 1_000_000) }
-        if n >= 1_000 { return String(format: "%.1fk", Double(n) / 1_000) }
-        return "\(n)"
-    }
 }

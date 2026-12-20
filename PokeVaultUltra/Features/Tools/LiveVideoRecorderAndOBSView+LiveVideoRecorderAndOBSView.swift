@@ -1,0 +1,195 @@
+import SwiftUI
+import SwiftData
+import AVFoundation
+import AudioToolbox
+import CoreImage
+import UIKit
+
+struct LiveVideoRecorderAndOBSView: View {
+    @Environment(AppContainer.self) var container
+    @Environment(\.dismiss) var dismiss
+    @StateObject var camera = LiveBoosterCameraController()
+    @StateObject var obsServer = OBSLocalHTTPServer.shared
+    @State var boosterTitle: String = "Booster 30e Anniversaire"
+    @State var boosterPriceText: String = "5.50"
+    @State var boostersCount: Int = 1
+    @State var hits: [OBSLiveHit] = []
+    @State var soundEnabled: Bool = true
+    @State var detectedCardIdsInBooster: Set<String> = []
+    @State var isExportingBurnIn = false
+    @State var exportedMP4URL: URL? = nil
+    @State var showShareExportedVideo = false
+    @State var showOBSConfigSheet = false
+    @State var showProCameraSettingsSheet = false
+    @State var showManualHitSheet = false
+    @State var manualHitName = ""
+    @State var manualHitPrice = ""
+    @State var toastMessage: String? = nil
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                // Full-screen 9:16 camera preview
+                LiveBoosterPreviewLayerView(session: camera.session)
+                    .ignoresSafeArea()
+
+                // Optional Rule-of-Thirds Grid & TikTok Safe Zone (visual guide only, never burned into MP4!)
+                if camera.proSettings.showGrid3x3 {
+                    CameraGrid3x3Overlay()
+                        .allowsHitTesting(false)
+                        .ignoresSafeArea()
+                }
+                if camera.proSettings.showTikTokSafeZone {
+                    TikTokSafeZoneOverlay()
+                        .allowsHitTesting(false)
+                        .ignoresSafeArea()
+                }
+
+                // TOP-RIGHT COMPACT QUOTES & PROFITABILITY HUD (Matches Burn-In & OBS Overlay!)
+                VStack {
+                    HStack(alignment: .top) {
+                        // Top-left minimal controls
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Button {
+                                    dismiss()
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(9)
+                                        .background(.black.opacity(0.6), in: Circle())
+                                }
+                                .accessibilityLabel("Fermer")
+
+                                Button {
+                                    camera.toggleTorch()
+                                } label: {
+                                    Image(systemName: camera.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(camera.isTorchOn ? .black : .white)
+                                        .padding(9)
+                                        .background(camera.isTorchOn ? KardsTokens.warning : Color.black.opacity(0.6), in: Circle())
+                                }
+
+                                Button {
+                                    showProCameraSettingsSheet = true
+                                    Haptics.selection()
+                                } label: {
+                                    Image(systemName: "slider.horizontal.3")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(9)
+                                        .background(.black.opacity(0.65), in: Circle())
+                                }
+                                .accessibilityLabel("Réglages")
+
+                                Button {
+                                    showOBSConfigSheet = true
+                                } label: {
+                                    let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
+                                    Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(KardsTokens.onAccent)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 7)
+                                        .background(obsActive ? KardsTokens.gain : Color.black.opacity(0.65), in: Capsule())
+                                }
+                            }
+
+                            if camera.isRecording {
+                                HStack(spacing: 6) {
+                                    Circle().fill(KardsTokens.loss).frame(width: 8, height: 8)
+                                    Text(formatDuration(camera.recordingSeconds))
+                                        .font(.caption.monospacedDigit().bold())
+                                        .foregroundStyle(.white)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(.black.opacity(0.7), in: Capsule())
+                            }
+                        }
+
+                        Spacer()
+
+                        // SMALL COMPACT TOP-RIGHT HUD (Cotes & Rentabilité Booster)
+                        compactTopRightHUD
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 10)
+
+                    Spacer()
+
+                    if let toast = toastMessage {
+                        Text(toast)
+                            .font(.caption.bold())
+                            .foregroundStyle(KardsTokens.onAccent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(KardsTokens.accent().opacity(0.92), in: Capsule())
+                    }
+
+                    if isExportingBurnIn {
+                        HStack(spacing: 8) {
+                            ProgressView().tint(.white)
+                            Text("Incrustation du filtre cotes dans la vidéo…")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(.black.opacity(0.8), in: Capsule())
+                    }
+
+                    // Bottom Control Dock: Booster Start Price + Auto-Scan + Quick Hits + Record Button
+                    bottomControlDock
+                }
+            }
+            .onAppear {
+                UIApplication.shared.isIdleTimerDisabled = true
+                if !obsServer.isRunning {
+                    obsServer.start(port: 8787)
+                }
+                obsServer.updateState(currentState)
+                camera.onSampleFrameForAutoQuote = { cgImage in
+                    Task { await analyzeLiveFrameForCardQuote(cgImage) }
+                }
+                camera.onRecordingFinished = { rawURL in
+                    Task { await burnInHUDAndSave(rawURL: rawURL) }
+                }
+                camera.startSession()
+            }
+            .onDisappear {
+                UIApplication.shared.isIdleTimerDisabled = false
+                camera.stopSession()
+            }
+            .onChange(of: boosterPriceText) { _, _ in obsServer.updateState(currentState) }
+            .onChange(of: boosterTitle) { _, _ in obsServer.updateState(currentState) }
+            .onChange(of: boostersCount) { _, _ in obsServer.updateState(currentState) }
+            .onChange(of: hits) { _, _ in obsServer.updateState(currentState) }
+            .onChange(of: soundEnabled) { _, _ in obsServer.updateState(currentState) }
+            .sheet(isPresented: $showOBSConfigSheet) {
+                obsBridgeSetupSheet
+            }
+            .sheet(isPresented: $showProCameraSettingsSheet) {
+                ProCameraSettingsSheet(
+                    settings: Binding(
+                        get: { camera.proSettings },
+                        set: { camera.updateProSettings($0) }
+                    )
+                )
+            }
+            .sheet(isPresented: $showManualHitSheet) {
+                manualHitInputSheet
+            }
+            .sheet(isPresented: $showShareExportedVideo) {
+                if let url = exportedMP4URL {
+                    ShareSheet(activityItems: [url])
+                }
+            }
+        }
+    }
+
+    // MARK: - Small Top-Right HUD (Written Small in Top-Right Corner)
+}

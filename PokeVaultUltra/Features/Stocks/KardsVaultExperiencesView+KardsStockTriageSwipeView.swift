@@ -1,0 +1,316 @@
+import SwiftUI
+import SwiftData
+
+struct KardsStockTriageSwipeView: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \StockItem.updatedAt, order: .reverse) private var allItems: [StockItem]
+
+    @State private var index: Int = 0
+    @State private var offset: CGSize = .zero
+    @State private var lastActionSummary: String? = nil
+
+    private var queue: [StockItem] {
+        allItems.filter { $0.quantity > 0 && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+    }
+
+    var body: some View {
+        let theme = container.surfaceTheme
+        let accent = theme.accent(for: container.activeWorkspace)
+
+        NavigationStack {
+            ZStack {
+                theme.canvas.ignoresSafeArea()
+
+                VStack(spacing: 18) {
+                    HStack {
+                        Text("TRI RAPIDE STOCK")
+                            .kardsFont(11, weight: .bold, design: .monospaced)
+                            .tracking(1.6)
+                            .foregroundStyle(accent)
+                        Spacer()
+                        Text("\(min(index, queue.count)) / \(queue.count)")
+                            .kardsFont(12, weight: .semibold, design: .monospaced)
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    .padding(.horizontal, 20)
+
+                    if index < queue.count {
+                        let item = queue[index]
+                        ZStack(alignment: .top) {
+                            VStack(spacing: 14) {
+                                AsyncCachedImage(
+                                    urlString: item.imageURLString,
+                                    localFilename: item.localImageFilename,
+                                    fallbackText: item.name
+                                )
+                                .frame(height: 310)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                                VStack(spacing: 4) {
+                                    Text(item.name)
+                                        .font(.title3.bold())
+                                        .foregroundStyle(theme.textPrimary)
+                                        .lineLimit(1)
+                                    Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code)")
+                                        .font(.caption)
+                                        .foregroundStyle(theme.textSecondary)
+                                    Text(String(format: "Cote %.2f €  ·  PRU %.2f €", item.marketQuoteUnit, item.purchasePriceUnit))
+                                        .kardsFont(13, weight: .bold, design: .monospaced)
+                                        .foregroundStyle(accent)
+                                        .padding(.top, 2)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .kardsCard(theme: theme, radius: 24, padding: 18)
+
+                            // Decision stamp
+                            if offset.width > 45 {
+                                decisionStamp("VINTED / PRO", color: KardsTokens.gain)
+                            } else if offset.width < -45 {
+                                decisionStamp("GARDER PERSO", color: KardsTokens.info)
+                            } else if offset.height < -45 {
+                                decisionStamp("À GRADER", color: KardsTokens.warning)
+                            }
+                        }
+                        .padding(.horizontal, 22)
+                        .offset(offset)
+                        .rotationEffect(.degrees(Double(offset.width / 22)))
+                        .gesture(
+                            DragGesture()
+                                .onChanged { val in offset = val.translation }
+                                .onEnded { val in
+                                    if val.translation.width > 100 {
+                                        applyTriage(item: item, mode: .vinted)
+                                    } else if val.translation.width < -100 {
+                                        applyTriage(item: item, mode: .perso)
+                                    } else if val.translation.height < -95 {
+                                        applyTriage(item: item, mode: .grading)
+                                    } else {
+                                        KardsMotion.animate(KardsMotion.snappy) { offset = .zero }
+                                    }
+                                }
+                        )
+
+                        // Accessible 1-tap buttons below card
+                        HStack(spacing: 14) {
+                            triageBtn(title: "Perso", icon: "heart.fill", color: KardsTokens.info) {
+                                applyTriage(item: item, mode: .perso)
+                            }
+                            triageBtn(title: "Grading", icon: "shield.lefthalf.filled", color: KardsTokens.warning) {
+                                applyTriage(item: item, mode: .grading)
+                            }
+                            triageBtn(title: "Vinted", icon: "tag.fill", color: KardsTokens.gain) {
+                                applyTriage(item: item, mode: .vinted)
+                            }
+                        }
+                        .padding(.horizontal, 22)
+                    } else {
+                        VStack(spacing: 12) {
+                            Image(systemName: "checkmark.seal.fill")
+                                .kardsFont(46)
+                                .foregroundStyle(accent)
+                            Text("Tri terminé")
+                                .font(.title3.bold())
+                                .foregroundStyle(theme.textPrimary)
+                            Button("Recommencer") {
+                                index = 0
+                            }
+                            .buttonStyle(KardsProminentStyle())
+                            .tint(accent)
+                        }
+                        .frame(maxHeight: .infinity)
+                    }
+
+                    if let summary = lastActionSummary {
+                        Text(summary)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(theme.textSecondary)
+                    }
+
+                    Spacer(minLength: 8)
+                }
+                .padding(.top, 12)
+            }
+            .navigationTitle("Tri rapide")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private enum TriageChoice { case vinted, perso, grading }
+
+    private func applyTriage(item: StockItem, mode: TriageChoice) {
+        switch mode {
+        case .vinted:
+            item.isPersonal = false
+            item.isListedOnVinted = true
+            lastActionSummary = "\(item.name) → Pro / Vinted"
+        case .perso:
+            item.isPersonal = true
+            lastActionSummary = "\(item.name) → Collection Perso"
+        case .grading:
+            if !item.notes.contains("[GRADING]") {
+                item.notes = item.notes.isEmpty ? "[GRADING]" : "\(item.notes) [GRADING]"
+            }
+            lastActionSummary = "\(item.name) → File Grading"
+        }
+        item.updatedAt = Date()
+        try? modelContext.save()
+        KardsSoundHaptics.curveTick()
+        KardsMotion.animate(KardsMotion.snappy) {
+            offset = .zero
+            index += 1
+        }
+    }
+
+    private func decisionStamp(_ text: String, color: Color) -> some View {
+        Text(text)
+            .kardsFont(13, weight: .black, design: .monospaced)
+            .foregroundStyle(color)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(color, lineWidth: 1.5))
+            .padding(.top, 26)
+    }
+
+    private func triageBtn(title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.headline)
+                Text(title)
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(color.opacity(0.32), lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 3. Mur de Cotes Terminal Boursier
+
+struct KardsTerminalWallView: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.dismiss) private var dismiss
+    @Query private var allItems: [StockItem]
+
+    enum SortCol: String, CaseIterable, Identifiable {
+        case quote = "Cote"
+        case margin = "Marge %"
+        case pru = "PRU"
+        case name = "Nom"
+        var id: String { rawValue }
+    }
+
+    @State private var sortCol: SortCol = .quote
+    @State private var search: String = ""
+
+    private var rows: [StockItem] {
+        let base = allItems.filter {
+            $0.quantity > 0
+            && container.activeWorkspace.matches(isPersonal: $0.isPersonal)
+            && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.setName.localizedCaseInsensitiveContains(search))
+        }
+        return base.sorted { a, b in
+            switch sortCol {
+            case .quote: return a.marketQuoteUnit > b.marketQuoteUnit
+            case .margin: return a.unrealizedProfitPercent > b.unrealizedProfitPercent
+            case .pru: return a.purchasePriceUnit > b.purchasePriceUnit
+            case .name: return a.name < b.name
+            }
+        }
+    }
+
+    var body: some View {
+        let theme = container.surfaceTheme
+        let accent = theme.accent(for: container.activeWorkspace)
+
+        NavigationStack {
+            ZStack {
+                theme.canvas.ignoresSafeArea()
+                VStack(spacing: 10) {
+                    Picker("Tri", selection: $sortCol) {
+                        ForEach(SortCol.allCases) { col in Text(col.rawValue).tag(col) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+
+                    // Terminal Header
+                    HStack {
+                        Text("ACTIF").frame(maxWidth: .infinity, alignment: .leading)
+                        Text("PRU").frame(width: 60, alignment: .trailing)
+                        Text("COTE").frame(width: 66, alignment: .trailing)
+                        Text("VAR").frame(width: 62, alignment: .trailing)
+                    }
+                    .kardsFont(10, weight: .bold, design: .monospaced)
+                    .foregroundStyle(theme.textSecondary)
+                    .padding(.horizontal, 18)
+
+                    KardsOpticalDivider(theme: theme)
+
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(rows) { item in
+                                let pct = item.unrealizedProfitPercent
+                                HStack(spacing: 8) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.name)
+                                            .kardsFont(13, weight: .semibold)
+                                            .foregroundStyle(theme.textPrimary)
+                                            .lineLimit(1)
+                                        Text("\(item.language.shortCode) · \(item.condition.code) · ×\(item.quantity)")
+                                            .kardsFont(10.5, design: .monospaced)
+                                            .foregroundStyle(theme.textSecondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                                    Text(String(format: "%.1f€", item.purchasePriceUnit))
+                                        .kardsFont(12, design: .monospaced)
+                                        .foregroundStyle(theme.textSecondary)
+                                        .frame(width: 60, alignment: .trailing)
+
+                                    Text(String(format: "%.1f€", item.marketQuoteUnit))
+                                        .kardsFont(12.5, weight: .bold, design: .monospaced)
+                                        .foregroundStyle(theme.textPrimary)
+                                        .frame(width: 66, alignment: .trailing)
+
+                                    Text(String(format: "%+.0f%%", pct))
+                                        .kardsFont(11.5, weight: .bold, design: .monospaced)
+                                        .foregroundStyle(pct >= 0 ? KardsTokens.gain : KardsTokens.loss)
+                                        .frame(width: 62, alignment: .trailing)
+                                }
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 10)
+                                KardsOpticalDivider(theme: theme)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .searchable(text: $search, prompt: "Filtrer un actif ou une série…")
+            .navigationTitle("Mur de cotes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("\(rows.count) lignes").font(.caption.monospaced()).foregroundStyle(accent)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 4. Flip 3D Recto/Verso + Comparateur Rideau Vertical Split-Screen

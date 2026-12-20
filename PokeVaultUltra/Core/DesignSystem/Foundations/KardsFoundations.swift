@@ -1,8 +1,6 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Palette
-
 extension Color {
     init(kardsHex hex: UInt32) {
         self.init(
@@ -112,7 +110,7 @@ extension KardsSurfaceTheme {
     }
 }
 
-private struct KardsPaletteKey: EnvironmentKey {
+struct KardsPaletteKey: EnvironmentKey {
     /// Resolves to the active surface even where the palette was not injected explicitly.
     static var defaultValue: KardsPalette { KardsTokens.palette }
 }
@@ -200,7 +198,7 @@ enum KardsTextStyle {
     var isUppercase: Bool { self == .micro || self == .section }
 }
 
-private struct KardsTextModifier: ViewModifier {
+struct KardsTextModifier: ViewModifier {
     @ScaledMetric private var size: CGFloat
     private let spec: KardsTextStyle.Spec
     private let uppercase: Bool
@@ -224,7 +222,7 @@ private struct KardsTextModifier: ViewModifier {
 }
 
 /// Fixed-size system font that still follows the iPhone text size. For camera and video overlays only.
-private struct KardsScaledFont: ViewModifier {
+struct KardsScaledFont: ViewModifier {
     @ScaledMetric private var size: CGFloat
     private let weight: Font.Weight
     private let design: Font.Design
@@ -378,47 +376,3 @@ struct KardsAmbientBackground: View {
 }
 
 // MARK: - Legacy font names
-
-/// Text-style fonts for call sites that need a `Font` value. All follow the iPhone text size.
-enum KardsFont {
-    static let heroValue = Font.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit()
-    static let sectionTitle = Font.title3.weight(.semibold).width(.expanded)
-    static let cardTitle = Font.subheadline.weight(.semibold)
-    static let body = Font.subheadline
-    static let caption = Font.footnote.weight(.medium)
-    static let micro = Font.caption2.weight(.semibold)
-}
-
-// MARK: - Navigation bar
-
-enum KardsAppearance {
-    /// Wide, bold navigation titles on every screen; transparent bar until content scrolls under it.
-    static func install() {
-        let large = UIFont.systemFont(ofSize: 34, weight: .bold, width: .expanded)
-        let inline = UIFont.systemFont(ofSize: 17, weight: .semibold, width: .expanded)
-        let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large, maximumPointSize: 44)]
-        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline, maximumPointSize: 24)]
-    }
-}
-
-// MARK: - Amount privacy
-
-struct CurrencyStyleModifier: ViewModifier {
-    @Environment(PrivacyManager.self) private var privacyManager
-
-    func body(content: Content) -> some View {
-        content
-            .monospacedDigit()
-            .blur(radius: privacyManager.isBlurred ? 7 : 0)
-            .kardsAnimation(KardsMotion.quick, value: privacyManager.isBlurred)
-            .accessibilityLabel(privacyManager.isBlurred ? "Montant masqué" : "")
-    }
-}
-
-extension View {
-    /// Monospaced digits, blurred when the user hides amounts.
-    func currencyStyle() -> some View {
-        modifier(CurrencyStyleModifier())
-    }
-}
