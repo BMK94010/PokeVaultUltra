@@ -164,7 +164,6 @@ extension LiveVideoRecorderAndOBSView {
         }
     }
 }
-}
 
 struct CameraGrid3x3Overlay: View {
     var body: some View {

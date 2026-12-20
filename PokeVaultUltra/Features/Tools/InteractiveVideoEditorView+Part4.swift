@@ -15,7 +15,6 @@ extension InteractiveVideoEditorView {
         return String(format: "%02d:%04.1f", mins, rem)
     }
 }
-}
 
 struct EditSingleHitView: View {
     @State private var timestamp: Double

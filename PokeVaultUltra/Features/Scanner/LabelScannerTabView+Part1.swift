@@ -326,7 +326,6 @@ extension LabelScannerTabView {
         }
     }
 }
-}
 
 struct CardPhotoThumbnailView: View {
     let item: StockItem
