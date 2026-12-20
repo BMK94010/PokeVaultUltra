@@ -8,11 +8,21 @@ enum Kards3DSceneFactory {
     /// Sealed product box with real-world proportions per product type.
     static func sealedScene(name: String, category: SealedCategory, tint: UIColor, background: UIColor, photo: UIImage?) -> SCNScene {
         let scene = baseScene(background: background)
-        let size = dimensions(for: category)
+        var size = dimensions(for: category)
         let geometry: SCNGeometry
-        let faceSize = CGSize(width: 600, height: 600 * size.height / size.width)
-        let face = photo.map { fitted($0, in: faceSize) } ?? label(name: name, category: category, tint: tint, size: faceSize)
-        let side = material(contents: tint.withAlphaComponent(1))
+        let face: UIImage
+        var sideColor = tint.withAlphaComponent(1)
+        if let photo, let packshot = analyse(photo) {
+            // Mock-up built from the photo: the box takes the packaging's own proportions and dominant color.
+            let aspect = min(max(packshot.image.size.width / packshot.image.size.height, 0.4), 2.2)
+            size.width = size.height * aspect
+            face = packshot.image
+            sideColor = packshot.dominant
+        } else {
+            let faceSize = CGSize(width: 600, height: 600 * size.height / size.width)
+            face = photo.map { fitted($0, in: faceSize) } ?? label(name: name, category: category, tint: tint, size: faceSize)
+        }
+        let side = material(contents: sideColor)
         side.roughness.contents = 0.35
 
         if category == .pokebox {
@@ -42,7 +52,7 @@ enum Kards3DSceneFactory {
         node.eulerAngles = SCNVector3(-0.12, 0.6, 0)
         scene.rootNode.addChildNode(node)
         let largest = max(size.width, size.height, size.depth)
-        addCamera(to: scene, distance: Float(largest) * 2.4)
+        addCamera(to: scene, distance: Float(largest) * 2.6)
         return scene
     }
 
@@ -110,6 +120,47 @@ enum Kards3DSceneFactory {
     }
 
     // MARK: Textures
+
+    /// Trims the white studio margins around a product shot and measures the packaging's average color.
+    /// Returns nil when the photo has no usable subject (blank or fully white image).
+    private static func analyse(_ photo: UIImage) -> (image: UIImage, dominant: UIColor)? {
+        guard let source = photo.cgImage else { return nil }
+        let side = 64
+        var pixels = [UInt8](repeating: 255, count: side * side * 4)
+        guard let context = CGContext(
+            data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return nil }
+        context.setFillColor(UIColor.white.cgColor)
+        context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: side, height: side))
+
+        var minX = side, minY = side, maxX = -1, maxY = -1
+        var red = 0, green = 0, blue = 0, count = 0
+        for y in 0..<side {
+            for x in 0..<side {
+                let i = (y * side + x) * 4
+                let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+                guard r < 238 || g < 238 || b < 238 else { continue }
+                minX = min(minX, x); maxX = max(maxX, x)
+                minY = min(minY, y); maxY = max(maxY, y)
+                red += r; green += g; blue += b; count += 1
+            }
+        }
+        guard count > side * side / 20, maxX > minX, maxY > minY else { return nil }
+
+        // Bitmap rows are stored top to bottom, like CGImage cropping coordinates.
+        let scaleX = CGFloat(source.width) / CGFloat(side)
+        let scaleY = CGFloat(source.height) / CGFloat(side)
+        let crop = CGRect(x: CGFloat(minX) * scaleX, y: CGFloat(minY) * scaleY,
+                          width: CGFloat(maxX - minX + 1) * scaleX, height: CGFloat(maxY - minY + 1) * scaleY)
+        guard let cropped = source.cropping(to: crop.integral) else { return nil }
+        // Slightly darkened so the sides read as the shaded faces of the same packaging.
+        let dominant = UIColor(red: CGFloat(red) / CGFloat(count) / 255 * 0.8,
+                               green: CGFloat(green) / CGFloat(count) / 255 * 0.8,
+                               blue: CGFloat(blue) / CGFloat(count) / 255 * 0.8, alpha: 1)
+        return (UIImage(cgImage: cropped), dominant)
+    }
 
     /// Product photo centred on a white panel with the face proportions (product shots have a white background).
     private static func fitted(_ photo: UIImage, in size: CGSize) -> UIImage {

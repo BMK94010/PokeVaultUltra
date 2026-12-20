@@ -608,7 +608,7 @@ struct KardsSealedDetailView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 Text(product.imageURL.isEmpty
                      ? "Pas de photo trouvée pour ce produit : maquette aux proportions du type de produit."
-                     : "Photo TCGplayer sur un volume aux proportions du type de produit. Les côtés ne sont pas photographiés.")
+                     : "Maquette 3D construite à partir de la photo TCGplayer. Les côtés reprennent la couleur de l'emballage, pas leur vraie illustration.")
                     .font(.caption2)
                     .foregroundStyle(theme.textSecondary)
 
