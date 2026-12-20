@@ -26,7 +26,7 @@ struct BulkDiscountSheet: View {
                                     .padding(.vertical, 10)
                                     .foregroundStyle(selectedPercent == pct ? KardsTokens.onAccent : KardsTokens.text)
                                     .background(selectedPercent == pct ? KardsTokens.accent() : KardsTokens.surfaceElevated)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }

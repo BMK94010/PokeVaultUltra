@@ -58,11 +58,11 @@ struct KardsCardFlipAndCompareView: View {
                                 Circle()
                                     .fill(accent)
                                     .frame(width: 34, height: 34)
-                                    .overlay(Image(systemName: "arrow.left.and.right").font(.caption.bold()).foregroundStyle(.white))
+                                    .overlay(Image(systemName: "arrow.left.and.right").font(.footnote.bold()).foregroundStyle(.white))
                                     .shadow(radius: 6)
                                     .position(x: splitX, y: h / 2)
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
                             .gesture(
                                 DragGesture(minimumDistance: 0)
                                     .onChanged { val in
@@ -74,7 +74,7 @@ struct KardsCardFlipAndCompareView: View {
                         .padding(.horizontal, 24)
 
                         Text("Gauche : Photo réelle · Droite : Scan officiel")
-                            .font(.caption.monospaced())
+                            .font(.footnote.monospacedDigit())
                             .foregroundStyle(theme.textSecondary)
                     } else {
                         ZStack {
@@ -87,7 +87,7 @@ struct KardsCardFlipAndCompareView: View {
                                             fallbackText: item.name
                                         )
                                         .frame(width: geo.size.width, height: geo.size.height)
-                                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
 
                                         // Loupe Macro ×4 while holding finger
                                         if let pt = macroLoupePoint {
@@ -121,20 +121,20 @@ struct KardsCardFlipAndCompareView: View {
                                 VStack(spacing: 14) {
                                     KardsMonogram(size: 46, accent: accent)
                                     Text("VERSO & CONTRÔLE")
-                                        .kardsFont(12, weight: .bold, design: .monospaced)
+                                        .kardsFont(12, weight: .bold)
                                         .tracking(2)
                                         .foregroundStyle(accent)
                                     Text(item.name)
                                         .font(.headline)
                                         .foregroundStyle(theme.textPrimary)
                                     Text("État : \(item.condition.label) · Langue : \(item.language.label)")
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .foregroundStyle(theme.textSecondary)
                                     Text("Emplacement : \(item.storageLocation.isEmpty ? "Non assigné" : item.storageLocation)")
-                                        .font(.caption.monospaced())
+                                        .font(.footnote.monospacedDigit())
                                         .foregroundStyle(theme.textPrimary)
                                     Text(String(format: "PRU %.2f €  ·  Cote %.2f €", item.purchasePriceUnit, item.marketQuoteUnit))
-                                        .font(.subheadline.bold().monospaced())
+                                        .font(.subheadline.bold().monospacedDigit())
                                         .foregroundStyle(accent)
                                 }
                                 .frame(maxWidth: .infinity)
@@ -151,7 +151,7 @@ struct KardsCardFlipAndCompareView: View {
                         }
 
                         Text("Touche pour retourner en 3D · Glisse le doigt pour la Loupe Macro ×4")
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(theme.textSecondary)
                     }
 

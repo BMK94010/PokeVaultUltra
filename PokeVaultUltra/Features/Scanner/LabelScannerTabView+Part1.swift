@@ -28,15 +28,15 @@ extension LabelScannerTabView {
                 ) { detected in
                     handleDetectedCode(detected)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
 
                 // Reticle frame for label / QR / barcode
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
                     .stroke(KardsTokens.accent(), lineWidth: 3)
                     .frame(width: 240, height: 150)
                     .overlay(alignment: .bottom) {
                         Text("Vise le QR ou code-barres de l'étiquette")
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .foregroundStyle(.white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
@@ -52,7 +52,7 @@ extension LabelScannerTabView {
                             Haptics.selection()
                         } label: {
                             Label(isTorchOn ? "Torche ON" : "Torche", systemImage: isTorchOn ? "bolt.fill" : "bolt.slash.fill")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(isTorchOn ? .black : .white)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
@@ -66,7 +66,7 @@ extension LabelScannerTabView {
                             Haptics.impact(.light)
                         } label: {
                             Label("Lire texte (OCR)", systemImage: "text.viewfinder")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(KardsTokens.onAccent)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
@@ -94,7 +94,7 @@ extension LabelScannerTabView {
                         submitManualCode()
                     } label: {
                         Text("Valider")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
@@ -104,7 +104,7 @@ extension LabelScannerTabView {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
             .padding(.horizontal, 16)
 
             // Last scanned quick card banner
@@ -123,7 +123,7 @@ extension LabelScannerTabView {
                                     .lineLimit(1)
                                 if let code = scannedCode {
                                     Text(code)
-                                        .font(.caption2.bold())
+                                        .font(.caption.bold())
                                         .foregroundStyle(KardsTokens.accent())
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
@@ -131,22 +131,22 @@ extension LabelScannerTabView {
                                 }
                             }
                             Text("\(item.setName) • \(photoCount) photo\(photoCount > 1 ? "s" : "") liée\(photoCount > 1 ? "s" : "")")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
                                 .lineLimit(1)
                         }
                         Spacer()
                         Label("Photos", systemImage: "photo.on.rectangle.angled")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(KardsTokens.gain, in: Capsule())
                     }
                     .padding(12)
-                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
                             .stroke(KardsTokens.gain.opacity(0.45), lineWidth: 1.5)
                     )
                 }
@@ -158,16 +158,16 @@ extension LabelScannerTabView {
                         .foregroundStyle(KardsTokens.accent())
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Flux 1-tap Étiquette → Carte → Photos")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.text)
                         Text("Scanne une étiquette neuve pour la relier à une carte, ou une étiquette déjà liée pour ouvrir instantanément ses photos.")
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                 .padding(.horizontal, 16)
             }
 
@@ -187,7 +187,7 @@ extension LabelScannerTabView {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
             .padding(.horizontal, 16)
 
             if filteredLinks.isEmpty {
@@ -215,7 +215,7 @@ extension LabelScannerTabView {
                                 if let item {
                                     CardPhotoThumbnailView(item: item, size: 46)
                                 } else {
-                                    RoundedRectangle(cornerRadius: 8)
+                                    RoundedRectangle(cornerRadius: KardsMetrics.rXS)
                                         .fill(KardsTokens.surface)
                                         .frame(width: 46, height: 62)
                                         .overlay(Image(systemName: "tag").foregroundStyle(KardsTokens.textSecondary))
@@ -223,14 +223,14 @@ extension LabelScannerTabView {
 
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(link.code)
-                                        .font(.caption.bold())
+                                        .font(.footnote.bold())
                                         .foregroundStyle(KardsTokens.accent())
                                     Text(item?.name ?? link.cardName)
                                         .font(.subheadline.bold())
                                         .foregroundStyle(KardsTokens.text)
                                         .lineLimit(1)
                                     Text("\(count) photo\(count > 1 ? "s" : "") • \(link.linkedAt.formatted(date: .abbreviated, time: .omitted))")
-                                        .font(.caption2)
+                                        .font(.caption)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
@@ -352,7 +352,7 @@ struct CardPhotoThumbnailView: View {
             }
         }
         .frame(width: size, height: size * 1.38)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
         .task(id: item.localImageFilename) {
             if let fname = item.localImageFilename {
                 localUIImage = await ImageCacheManager.shared.loadLocalImage(filename: fname)
@@ -363,7 +363,7 @@ struct CardPhotoThumbnailView: View {
     }
 
     private var placeholder: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous)
             .fill(KardsTokens.canvas)
             .overlay(Image(systemName: "photo").foregroundStyle(KardsTokens.textSecondary))
     }

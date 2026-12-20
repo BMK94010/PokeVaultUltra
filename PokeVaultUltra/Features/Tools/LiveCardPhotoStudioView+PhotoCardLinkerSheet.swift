@@ -33,7 +33,7 @@ struct PhotoCardLinkerSheet: View {
                     contentMode: .fit
                 )
                 .frame(maxHeight: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                 .padding(.horizontal, 16)
 
                 if let linked = photo.linkedCardName {
@@ -56,7 +56,7 @@ struct PhotoCardLinkerSheet: View {
                                         fallbackText: item.name
                                     )
                                     .frame(width: 34, height: 48)
-                                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS))
 
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name)

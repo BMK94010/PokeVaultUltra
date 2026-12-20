@@ -39,7 +39,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
 
                         HStack {
                             Text("\(project.boosterEndTimestamps.count) repère(s) « Fin Booster » posé(s)")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(KardsTokens.text)
                             Spacer()
                             if !project.boosterEndTimestamps.isEmpty {
@@ -48,7 +48,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                                     project.saveToDisk()
                                     Haptics.selection()
                                 }
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                             }
                         }
                     }
@@ -56,7 +56,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
 
                     if project.boosterEndTimestamps.isEmpty {
                         Text("Astuce : pendant la lecture dans le Monteur 9:16, appuie sur le bouton jaune « Fin Booster » (icône drapeau) à la fin de chaque booster ouvert. L'app regroupera automatiquement tes boosters entiers en vidéos d'environ 1 minute sans jamais couper en plein milieu !")
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(KardsTokens.textSecondary)
                             .kardsCard(padding: 14, radius: 18)
                     }
@@ -74,12 +74,12 @@ struct MultiBoosterEpisodeSplitSheet: View {
                                         .font(.subheadline.bold())
                                         .foregroundStyle(KardsTokens.text)
                                     Text("\(formatTime(ep.startSeconds)) → \(formatTime(ep.endSeconds)) · Durée finale ~\(Int(outSec.rounded())) s · \(epHits.count) hits")
-                                        .font(.caption2.monospacedDigit())
+                                        .font(.caption.monospacedDigit())
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text(String(format: "+%.2f €", epTotalEUR).replacingOccurrences(of: ".", with: ","))
-                                    .font(.caption.bold().monospacedDigit())
+                                    .font(.footnote.bold().monospacedDigit())
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 5)
@@ -92,17 +92,17 @@ struct MultiBoosterEpisodeSplitSheet: View {
 
                     if let err = errorMessage {
                         Text(err)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.loss)
                     }
 
                     if let count = exportedCount {
                         Text("\(count) vidéo(s) ~1 min exportée(s) et ajoutée(s) à ta Bibliothèque Cloud Vidéos ✓")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
 
                     Button {

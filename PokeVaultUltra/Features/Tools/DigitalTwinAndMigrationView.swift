@@ -52,7 +52,7 @@ struct DigitalTwinAndMigrationView: View {
                                     .resizable()
                                     .frame(width: 112, height: 112)
                                     .background(Color.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(card.name).font(KardsFont.cardTitle)
                                     Text("\(card.setName) \(card.cardNumber.map { "#\($0)" } ?? "")")
@@ -60,7 +60,7 @@ struct DigitalTwinAndMigrationView: View {
                                     Text("Cote : \(card.marketQuoteUnit.formattedEUR())")
                                         .font(KardsFont.caption).foregroundStyle(KardsTokens.gain)
                                     Text("ID : \(digitalTwinHash(for: card).prefix(12))")
-                                        .font(.system(.caption2, design: .monospaced))
+                                        .font(.system(.caption2))
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }

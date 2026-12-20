@@ -48,7 +48,7 @@ struct LiveSellingSessionView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(KardsTokens.gain)
                             Text("\(entries.count) ventes · \(groupedByBuyer.count) acheteurs")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
@@ -134,7 +134,7 @@ struct LiveSellingSessionView: View {
                                         .controlSize(.mini)
                                     }
                                     Text(group.items.map(\.itemLabel).joined(separator: " · "))
-                                        .font(.caption2)
+                                        .font(.caption)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Divider().overlay(KardsTokens.hairline)

@@ -31,9 +31,9 @@ struct PreGradingOverlayView: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                                 .frame(maxHeight: 300)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS))
                         } else {
-                            RoundedRectangle(cornerRadius: 12)
+                            RoundedRectangle(cornerRadius: KardsMetrics.rS)
                                 .fill(KardsTokens.surface)
                                 .frame(height: 240)
                                 .overlay(
@@ -44,7 +44,7 @@ struct PreGradingOverlayView: View {
                         }
 
                         // Millimeter centering overlay
-                        RoundedRectangle(cornerRadius: 12)
+                        RoundedRectangle(cornerRadius: KardsMetrics.rS)
                             .stroke(metrics.isPSA10CenteringEligible ? KardsTokens.gain : KardsTokens.warning, lineWidth: 2)
                             .opacity(overlayOpacity + 0.35)
                             .padding(18)

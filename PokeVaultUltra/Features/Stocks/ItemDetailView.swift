@@ -253,7 +253,7 @@ struct ItemDetailView: View {
                 fallbackText: item.name
             )
             .frame(width: 240, height: 335)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
             .shadow(color: KardsTokens.accent().opacity(0.4), radius: 20, y: 10)
 
             VStack(spacing: 6) {
@@ -261,7 +261,7 @@ struct ItemDetailView: View {
                     .font(.title2.bold())
                     .foregroundStyle(.white)
                 Text("\(item.setName)\(item.cardNumber.map { " · #\($0)" } ?? "") · \(item.language.shortCode) · \(item.condition.code)")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.white.opacity(0.75))
                 if item.effectiveSalePriceUnit > 0 {
                     Text(item.effectiveSalePriceUnit.formattedEUR())

@@ -39,7 +39,7 @@ struct SystemPulseHealthBar: View {
                     .frame(width: 8, height: 8)
                     .shadow(color: (ok ? KardsTokens.gain : KardsTokens.warning).opacity(0.7), radius: 4)
                 Text(label)
-                    .font(.caption2.bold())
+                    .font(.caption.bold())
                     .foregroundStyle(KardsTokens.text)
             }
             .padding(.horizontal, 10)

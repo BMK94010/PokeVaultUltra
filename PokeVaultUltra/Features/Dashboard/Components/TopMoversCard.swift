@@ -29,7 +29,7 @@ struct TopMoversCard: View {
                         .font(KardsFont.sectionTitle)
                     Spacer()
                     Text("vs PRU")
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
 
@@ -59,21 +59,21 @@ struct TopMoversCard: View {
                 .foregroundStyle(positive ? KardsTokens.gain : KardsTokens.loss)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.item.name)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .lineLimit(1)
                 Text(entry.item.setName)
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
                     .lineLimit(1)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
                 Text((positive ? "+" : "") + entry.deltaEUR.formattedEUR())
-                    .font(.caption.weight(.bold))
+                    .font(.footnote.weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(positive ? KardsTokens.gain : KardsTokens.loss)
                 Text(String(format: "%+.0f %%", entry.deltaPct))
-                    .font(.caption2)
+                    .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(KardsTokens.textSecondary)
             }

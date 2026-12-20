@@ -99,9 +99,9 @@ struct LotBuyoutEstimatorView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(card.name).font(.caption.bold()).foregroundStyle(KardsTokens.text)
+                            Text(card.name).font(.footnote.bold()).foregroundStyle(KardsTokens.text)
                             Text("\(card.setName)\(card.cardNumber.map { " · #\($0)" } ?? "")")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
@@ -144,15 +144,15 @@ struct LotBuyoutEstimatorView: View {
                     .font(KardsFont.sectionTitle)
                 Spacer()
                 Button("Vider") { lines.removeAll() }
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(KardsTokens.loss)
             }
 
             ForEach($lines) { $line in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(line.name).font(.caption.bold()).lineLimit(1)
-                        Text(line.setName).font(.caption2).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
+                        Text(line.name).font(.footnote.bold()).lineLimit(1)
+                        Text(line.setName).font(.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
                     }
                     Spacer()
                     TextField("€", value: $line.marketPriceEUR, format: .number)
@@ -162,13 +162,13 @@ struct LotBuyoutEstimatorView: View {
                     Stepper("\(line.quantity)×", value: $line.quantity, in: 1...99)
                         .labelsHidden()
                     Text("\(line.quantity)×")
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .monospacedDigit()
                 }
             }
 
             Toggle("Ajouter en Perso (Collection PC) au lieu de Pro", isOn: $targetPersonal)
-                .font(.caption)
+                .font(.footnote)
 
             Button {
                 saveLotToStock(atPercent: 0.65)
@@ -207,7 +207,7 @@ struct LotBuyoutEstimatorView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .background(KardsTokens.surfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
     }
 
     private func addCandidate(_ card: MatchedCardCandidate) {

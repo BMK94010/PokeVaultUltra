@@ -71,7 +71,7 @@ struct MarketPulseTreemapView: View {
                                         color: tint
                                     )
                                     Text("\(seg.itemsCount) articles · Coût \(String(format: "%.0f €", seg.investedEUR))")
-                                        .font(.caption2.monospacedDigit())
+                                        .font(.caption.monospacedDigit())
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
@@ -87,7 +87,7 @@ struct MarketPulseTreemapView: View {
                             Text(seg.roiPercent >= 15
                                  ? "Segment très rentable : pense à relever tes prix Vinted / pokepoka.com sur les cartes en hausse."
                                  : (seg.roiPercent < 0 ? "Segment sous PRU : crée un lot déstockage -10 % ou attends le rebond." : "Segment équilibré : surveille la liquidité."))
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
                         .kardsCard(padding: 14, radius: 16)

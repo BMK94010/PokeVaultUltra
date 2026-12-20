@@ -114,7 +114,7 @@ struct ParcelsListView: View {
                 .buttonStyle(KardsProminentStyle())
                 .tint(KardsTokens.info)
             }
-            .font(.caption.weight(.semibold))
+            .font(.footnote.weight(.semibold))
             .padding(.horizontal)
             .padding(.bottom, 8)
         }

@@ -26,7 +26,7 @@ struct ReceiptsBookView: View {
                     }
                 } label: {
                     Label(selectedChannel?.label ?? "Tous canaux", systemImage: "line.3.horizontal.decrease.circle")
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                 }
                 Spacer()
                 Button {
@@ -34,7 +34,7 @@ struct ReceiptsBookView: View {
                     exportURL = try? CSVExportManager.writeTemporaryFile(content: csv, filename: "Livre_Recettes_PokeVault.csv")
                 } label: {
                     Label("Export CSV", systemImage: "square.and.arrow.up")
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                 }
             }
             .padding(.horizontal)

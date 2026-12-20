@@ -19,7 +19,7 @@ struct LabelPrinterView: View {
 
                 if !pdfData.isEmpty {
                     PDFKitPreviewRepresentable(data: pdfData)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS))
                         .padding(.horizontal)
                 }
 

@@ -62,7 +62,7 @@ struct ScanConfirmationSheet: View {
                         AsyncCachedImage(urlString: active.imageURL, localFilename: nil, fallbackText: active.name)
                             .frame(width: 175)
                             .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
 
                         Text(active.name)
                             .font(.title3.bold())
@@ -110,7 +110,7 @@ struct ScanConfirmationSheet: View {
                                 }
                             } label: {
                                 HStack {
-                                    Text(cand.name).font(.caption.weight(.semibold))
+                                    Text(cand.name).font(.footnote.weight(.semibold))
                                     Spacer()
                                     Text("\(cand.setName) #\(cand.cardNumber ?? "")")
                                         .font(KardsFont.micro)

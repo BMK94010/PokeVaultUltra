@@ -17,7 +17,7 @@ extension SocialStudioHubView {
                 HStack(spacing: 4) {
                     Image(systemName: "flame.fill").foregroundStyle(KardsTokens.accent(.pro))
                     Text("\(store.currentStreakDays)j · \(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
-                        .font(.caption.bold().monospacedDigit())
+                        .font(.footnote.bold().monospacedDigit())
                         .foregroundStyle(KardsTokens.text)
                 }
                 .padding(.horizontal, 11)
@@ -46,7 +46,7 @@ extension SocialStudioHubView {
                     }
                     .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                     .padding(16)
-                    .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
                 }
                 .buttonStyle(KardsPressStyle())
 
@@ -78,10 +78,10 @@ extension SocialStudioHubView {
     func statusPill(icon: String, label: String, color: Color) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(color)
             Text(label)
-                .font(.caption2.bold())
+                .font(.caption.bold())
                 .foregroundStyle(.white.opacity(0.92))
         }
         .padding(.horizontal, 9)
@@ -101,14 +101,14 @@ extension SocialStudioHubView {
                     Spacer()
                     PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
                         Label("Importer", systemImage: "plus.circle.fill")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.accent())
                     }
                 }
 
                 if store.videos.isEmpty {
                     Text("Enregistre une ouverture 9:16 avec la Caméra ou importe une vidéo depuis Photos pour lancer le montage auto TikTok / YouTube Shorts.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
                 } else {
@@ -126,25 +126,25 @@ extension SocialStudioHubView {
                                                 .foregroundStyle(vid.isEditedWithAI ? KardsTokens.warning : .secondary)
                                             Spacer()
                                             Text("\(Int(vid.durationSeconds))s")
-                                                .font(.caption2.monospacedDigit())
+                                                .font(.caption.monospacedDigit())
                                                 .foregroundStyle(.secondary)
                                         }
                                         Text(vid.boosterTitle)
-                                            .font(.caption.bold())
+                                            .font(.footnote.bold())
                                             .lineLimit(1)
                                             .foregroundStyle(.primary)
                                         Text(String(format: "%+.2f €", vid.netProfitEUR))
-                                            .font(.caption2.bold())
+                                            .font(.caption.bold())
                                             .foregroundStyle(vid.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                                     }
                                     .frame(width: 148, alignment: .leading)
                                     .padding(10)
                                     .background(
                                         isSelected ? KardsTokens.accent().opacity(0.18) : KardsTokens.surface,
-                                        in: RoundedRectangle(cornerRadius: 14)
+                                        in: RoundedRectangle(cornerRadius: KardsMetrics.rM)
                                     )
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 14)
+                                        RoundedRectangle(cornerRadius: KardsMetrics.rM)
                                             .strokeBorder(isSelected ? KardsTokens.accent() : Color.secondary.opacity(0.18), lineWidth: 1.4)
                                     )
                                 }
@@ -167,17 +167,17 @@ extension SocialStudioHubView {
                 if addHookAndOutro {
                     TextField("Texte du Hook (2 premières secondes)", text: $hookText)
                         .textFieldStyle(.roundedBorder)
-                        .font(.caption)
+                        .font(.footnote)
                     TextField("Texte Outro", text: $outroText)
                         .textFieldStyle(.roundedBorder)
-                        .font(.caption)
+                        .font(.footnote)
                 }
 
                 if isEditingAI {
                     HStack(spacing: 10) {
                         ProgressView()
                         Text(editProgressText)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.accent())
                     }
                     .padding(.vertical, 6)
@@ -194,13 +194,13 @@ extension SocialStudioHubView {
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 14))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
                     }
                     .disabled(store.videos.isEmpty)
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
 
             // 1-Tap Direct Publish Bar (TikTok + YouTube Shorts)
             if let activeVideo = selectedVideoForEdit ?? store.videos.first {
@@ -211,7 +211,7 @@ extension SocialStudioHubView {
                     Text(activeVideo.title)
                         .font(.subheadline.bold())
                     Text("\(activeVideo.viralCaption)\n\(activeVideo.viralHashtags)")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(4)
 
@@ -224,11 +224,11 @@ extension SocialStudioHubView {
                             }
                         } label: {
                             Label("Publier TikTok", systemImage: "music.note.tv.fill")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(Color(red: 0.96, green: 0.14, blue: 0.36), in: RoundedRectangle(cornerRadius: 12))
+                                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                         }
 
                         Button {
@@ -239,11 +239,11 @@ extension SocialStudioHubView {
                             }
                         } label: {
                             Label("YouTube Shorts", systemImage: "play.rectangle.fill")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(Color(red: 0.88, green: 0.08, blue: 0.08), in: RoundedRectangle(cornerRadius: 12))
+                                .background(KardsTokens.loss, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                         }
                     }
 
@@ -254,10 +254,10 @@ extension SocialStudioHubView {
                             showToast("Titre + description + hashtags copiés !")
                         } label: {
                             Label("Copier Texte & Tags", systemImage: "doc.on.doc")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 9)
-                                .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                                .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                         }
 
                         Button {
@@ -268,16 +268,16 @@ extension SocialStudioHubView {
                             showScheduleSheet = true
                         } label: {
                             Label("Programmer", systemImage: "calendar.badge.clock")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 9)
-                                .background(KardsTokens.warning.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+                                .background(KardsTokens.warning.opacity(0.18), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                         }
                     }
                     .buttonStyle(.plain)
                 }
                 .padding(16)
-                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
             }
         }
     }

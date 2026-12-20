@@ -67,7 +67,7 @@ struct WishlistPriceRadarView: View {
                                 .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                         }
                     }
                     .kardsCard()
@@ -84,7 +84,7 @@ struct WishlistPriceRadarView: View {
                                     }
                                 }
                                 Text("\(item.setName) · Cible ≤ \(formatEUR(item.targetPriceEUR)) · Cote \(formatEUR(item.currentMarketPriceEUR))")
-                                    .font(.caption2.monospacedDigit())
+                                    .font(.caption.monospacedDigit())
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
@@ -93,7 +93,7 @@ struct WishlistPriceRadarView: View {
                                 try? modelContext.save()
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.caption)
+                                    .font(.footnote)
                                     .foregroundStyle(KardsTokens.loss)
                             }
                             .accessibilityLabel("Supprimer")
@@ -114,7 +114,7 @@ struct WishlistPriceRadarView: View {
             .overlay(alignment: .top) {
                 if let toast {
                     Text(toast)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)

@@ -34,16 +34,16 @@ struct LabelToCardLinkPickerSheet: View {
                         .foregroundStyle(KardsTokens.accent())
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Nouvelle étiquette détectée")
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(KardsTokens.textSecondary)
                         Text(scannedCode)
-                            .font(.headline.monospaced())
+                            .font(.headline.monospacedDigit())
                             .foregroundStyle(KardsTokens.text)
                     }
                     Spacer()
                 }
                 .padding(14)
-                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                 .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
@@ -54,7 +54,7 @@ struct LabelToCardLinkPickerSheet: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                 .padding(.horizontal, 16)
 
                 List(filteredItems, id: \.id) { item in
@@ -69,15 +69,15 @@ struct LabelToCardLinkPickerSheet: View {
                                     .font(.subheadline.bold())
                                     .foregroundStyle(KardsTokens.text)
                                 Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label)")
-                                    .font(.caption)
+                                    .font(.footnote)
                                     .foregroundStyle(KardsTokens.textSecondary)
                                 HStack(spacing: 6) {
                                     Text(item.isPersonal ? "Perso" : "Pro")
-                                        .font(.caption2.bold())
+                                        .font(.caption.bold())
                                         .foregroundStyle(item.isPersonal ? KardsTokens.info : KardsTokens.accent())
                                     if !item.storageLocation.isEmpty {
                                         Text("• \(item.storageLocation)")
-                                            .font(.caption2)
+                                            .font(.caption)
                                             .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                 }

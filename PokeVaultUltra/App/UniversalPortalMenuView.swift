@@ -255,7 +255,7 @@ struct UniversalPortalMenuView: View {
             } trailing: {
                 if isPinned {
                     Image(systemName: "pin.fill")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(k.textFaint)
                         .accessibilityLabel("Épinglé")
                 }

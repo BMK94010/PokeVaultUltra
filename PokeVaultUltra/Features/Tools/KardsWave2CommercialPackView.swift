@@ -45,27 +45,27 @@ struct KardsConsignmentManagerView: View {
                         // Add new consignment
                         VStack(alignment: .leading, spacing: 10) {
                             Text("NOUVEAU DÉPÔT-VENTE")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(accent)
 
                             TextField("Propriétaire (client / ami)", text: $ownerName)
                                 .textFieldStyle(.plain)
                                 .padding(11)
-                                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                             TextField("Carte ou scellé confié", text: $cardName)
                                 .textFieldStyle(.plain)
                                 .padding(11)
-                                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
 
                             HStack(spacing: 10) {
                                 TextField("Prix €", text: $priceText)
                                     .keyboardType(.decimalPad)
                                     .textFieldStyle(.plain)
                                     .padding(11)
-                                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
 
                                 Stepper("Com. \(Int(commPercent))%", value: $commPercent, in: 5...50, step: 5)
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                             }
 
                             Button {
@@ -74,7 +74,7 @@ struct KardsConsignmentManagerView: View {
                                 Label("Ajouter au registre", systemImage: "plus.circle.fill")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(accent, in: RoundedRectangle(cornerRadius: 12))
+                                    .background(accent, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                     .foregroundStyle(KardsTokens.onAccent)
                             }
                             .buttonStyle(.plain)
@@ -99,14 +99,14 @@ struct KardsConsignmentManagerView: View {
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.textPrimary)
                                     Text("\(entry.ownerName) · Com. \(Int(entry.commissionPercent))% · Reversement \(String(format: "%.2f €", entry.ownerPayoutEUR))")
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .foregroundStyle(theme.textSecondary)
                                 }
                                 Spacer()
                                 Button(entry.isSold ? "Vendu ✓" : "Marquer vendu") {
                                     toggleSold(entry.id)
                                 }
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
                                 .background(entry.isSold ? KardsTokens.gain.opacity(0.18) : accent.opacity(0.15), in: Capsule())
@@ -156,8 +156,8 @@ struct KardsConsignmentManagerView: View {
 
     private func kpiTile(_ label: String, value: String, accent: Color, theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).kardsFont(10, weight: .bold, design: .monospaced).foregroundStyle(theme.textSecondary)
-            Text(value).font(.headline.bold().monospaced()).foregroundStyle(accent)
+            Text(label).kardsFont(10, weight: .bold).foregroundStyle(theme.textSecondary)
+            Text(value).font(.headline.bold().monospacedDigit()).foregroundStyle(accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kardsCard(theme: theme, radius: 16, padding: 13)
@@ -195,7 +195,7 @@ struct KardsFinancialPDFAndBackupView: View {
                         // Bilan PDF Card
                         VStack(alignment: .leading, spacing: 12) {
                             Text("BILAN COMPTABLE PDF (BANQUE / URSSAF)")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(accent)
                             Text("CA Brut Pro : \(String(format: "%.2f €", totalCA)) · URSSAF : \(String(format: "%.2f €", totalURSSAF)) · Stock Pro : \(String(format: "%.2f €", stockVal))")
                                 .font(.subheadline)
@@ -209,7 +209,7 @@ struct KardsFinancialPDFAndBackupView: View {
                                 Label("Générer le Bilan PDF 1 page", systemImage: "doc.richtext.fill")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 46)
-                                    .background(accent, in: RoundedRectangle(cornerRadius: 12))
+                                    .background(accent, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                     .foregroundStyle(KardsTokens.onAccent)
                             }
                             .buttonStyle(.plain)
@@ -219,7 +219,7 @@ struct KardsFinancialPDFAndBackupView: View {
                                     Label("Partager / Enregistrer le PDF", systemImage: "square.and.arrow.up")
                                         .font(.subheadline.weight(.semibold))
                                         .frame(maxWidth: .infinity, minHeight: 42)
-                                        .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                        .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                         .foregroundStyle(theme.textPrimary)
                                 }
                             }
@@ -229,7 +229,7 @@ struct KardsFinancialPDFAndBackupView: View {
                         // Backup .kards 1-Tap
                         VStack(alignment: .leading, spacing: 12) {
                             Text("SAUVEGARDE PORTABLE .KARDS (1-TAP)")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(KardsTokens.gain)
                             Text("Exporte \(items.count) articles, \(sales.count) ventes et toutes les photos dans un fichier .kards. La restauration ajoute ce qui manque sans rien effacer. L'historique des prix et les classeurs ne sont pas inclus.")
                                 .font(.subheadline)
@@ -241,7 +241,7 @@ struct KardsFinancialPDFAndBackupView: View {
                                 Label("Créer la sauvegarde .kards", systemImage: "externaldrive.badge.checkmark")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(KardsTokens.gain.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+                                    .background(KardsTokens.gain.opacity(0.18), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                     .foregroundStyle(KardsTokens.gain)
                             }
                             .buttonStyle(.plain)
@@ -253,7 +253,7 @@ struct KardsFinancialPDFAndBackupView: View {
                                 Label("Restaurer depuis un fichier .kards", systemImage: "arrow.down.doc")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                     .foregroundStyle(theme.textPrimary)
                             }
                             .buttonStyle(.plain)
@@ -266,7 +266,7 @@ struct KardsFinancialPDFAndBackupView: View {
                                     Label("Exporter le fichier .kards", systemImage: "square.and.arrow.up")
                                         .font(.subheadline.weight(.semibold))
                                         .frame(maxWidth: .infinity, minHeight: 42)
-                                        .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                        .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                         .foregroundStyle(theme.textPrimary)
                                 }
                             }
@@ -275,7 +275,7 @@ struct KardsFinancialPDFAndBackupView: View {
 
                         if !statusMsg.isEmpty {
                             Text(statusMsg)
-                                .font(.caption.monospaced())
+                                .font(.footnote.monospacedDigit())
                                 .foregroundStyle(accent)
                         }
                     }

@@ -36,7 +36,7 @@ struct VintedBridgeView: View {
 
                         Toggle("+10% négo", isOn: $addNegotiationBuffer)
                             .toggleStyle(.button)
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .tint(KardsTokens.accent())
                     }
                     .padding(.horizontal, 12)
@@ -45,7 +45,7 @@ struct VintedBridgeView: View {
 
                     HStack {
                         Text("Prix auto : \(computedPrice(for: item).formattedEUR())")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.gain)
                         Spacer()
                         Text("État Vinted : \(item.condition.code)")
@@ -100,7 +100,7 @@ struct VintedBridgeView: View {
                         }
                         .buttonStyle(KardsQuietStyle())
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                 }

@@ -20,7 +20,7 @@ extension SocialStudioHubView {
                                 .font(.subheadline.bold())
                                 .foregroundStyle(KardsTokens.accent())
                             Text(item.reason)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -29,7 +29,7 @@ extension SocialStudioHubView {
                             showScheduleSheet = true
                             Haptics.selection()
                         }
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(KardsTokens.accent().opacity(0.18), in: Capsule())
@@ -37,7 +37,7 @@ extension SocialStudioHubView {
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
 
             // Scheduled Queue
             VStack(alignment: .leading, spacing: 10) {
@@ -49,13 +49,13 @@ extension SocialStudioHubView {
                         showScheduleSheet = true
                     } label: {
                         Label("Ajouter", systemImage: "plus.circle.fill")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                     }
                 }
 
                 if store.scheduledPosts.isEmpty {
                     Text("Aucune vidéo programmée. Planifie un TikTok ou un YouTube Short pour recevoir une notification iOS à l'heure exacte et publier en 1 tap.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 6)
                 } else {
@@ -76,7 +76,7 @@ extension SocialStudioHubView {
                                         .strikethrough(post.isPublished)
                                     HStack(spacing: 6) {
                                         Text(post.scheduledAt.formatted(date: .abbreviated, time: .shortened))
-                                            .font(.caption2.bold())
+                                            .font(.caption.bold())
                                             .foregroundStyle(KardsTokens.warning)
                                         ForEach(post.platforms) { p in
                                             Text(p.rawValue)
@@ -92,7 +92,7 @@ extension SocialStudioHubView {
                                     store.deleteScheduledPost(post)
                                 } label: {
                                     Image(systemName: "trash")
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .foregroundStyle(.red.opacity(0.8))
                                 }
                                 .accessibilityLabel("Supprimer")
@@ -115,7 +115,7 @@ extension SocialStudioHubView {
                                             }
                                         } label: {
                                             Label("Poster sur \(plat.rawValue)", systemImage: plat.icon)
-                                                .font(.caption2.bold())
+                                                .font(.caption.bold())
                                                 .foregroundStyle(KardsTokens.onAccent)
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 6)
@@ -126,12 +126,12 @@ extension SocialStudioHubView {
                             }
                         }
                         .padding(12)
-                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
                     }
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
         }
     }
 
@@ -146,16 +146,16 @@ extension SocialStudioHubView {
                     Spacer()
                     PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
                         Label("Importer MP4", systemImage: "plus")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                     }
                 }
                 Text("Toutes tes vidéos 9:16 sont archivées ici avec leur bilan. Envoie-les sur le Cloud en 1 tap (lien partageable 0 € ou export Fichiers / iCloud Drive / Google Drive).")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
 
                 if let msg = store.uploadStatusMessage {
                     Text(msg)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.gain)
                 }
 
@@ -177,16 +177,16 @@ extension SocialStudioHubView {
                         }
                     } label: {
                         Label("Compil' Best-Of Semaine (Top 5 Hits · 9:16)", systemImage: "sparkles.tv.fill")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
 
             if store.videos.isEmpty {
                 VStack(spacing: 8) {
@@ -196,13 +196,13 @@ extension SocialStudioHubView {
                     Text("Aucune vidéo enregistrée")
                         .font(.subheadline.bold())
                     Text("Lance la Caméra 9:16 pour enregistrer ton 1er booster ou importe une vidéo.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(28)
-                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
             } else {
                 ForEach(store.videos) { vid in
                     VStack(alignment: .leading, spacing: 10) {
@@ -221,7 +221,7 @@ extension SocialStudioHubView {
                                     }
                                 }
                                 Text("\(vid.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(vid.durationSeconds))s · \(vid.hitsCount) hit(s)")
-                                    .font(.caption2)
+                                    .font(.caption)
                                     .foregroundStyle(.secondary)
 
                                 Button {
@@ -230,7 +230,7 @@ extension SocialStudioHubView {
                                     Haptics.selection()
                                 } label: {
                                     Label("Monter & Jauge +XX €", systemImage: "wand.and.stars")
-                                        .font(.caption2.bold())
+                                        .font(.caption.bold())
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
@@ -240,7 +240,7 @@ extension SocialStudioHubView {
                             }
                             Spacer()
                             Text(String(format: "%+.2f €", vid.netProfitEUR))
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(vid.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
@@ -252,7 +252,7 @@ extension SocialStudioHubView {
                                 Image(systemName: "checkmark.icloud.fill")
                                     .foregroundStyle(KardsTokens.gain)
                                 Text(urlStr)
-                                    .font(.caption2.monospaced())
+                                    .font(.caption.monospacedDigit())
                                     .lineLimit(1)
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -261,7 +261,7 @@ extension SocialStudioHubView {
                                     Haptics.notification(.success)
                                     showToast("Lien Cloud copié !")
                                 }
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                             }
                         }
 
@@ -275,7 +275,7 @@ extension SocialStudioHubView {
                                     Label(vid.cloudShareURL == nil ? "Envoyer Cloud" : "Re-sync", systemImage: "icloud.and.arrow.up")
                                 }
                             }
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(KardsTokens.info.opacity(0.18), in: Capsule())
@@ -285,7 +285,7 @@ extension SocialStudioHubView {
                             } label: {
                                 Label("Fichiers / Partager", systemImage: "square.and.arrow.up")
                             }
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(Color.secondary.opacity(0.16), in: Capsule())
@@ -297,7 +297,7 @@ extension SocialStudioHubView {
                                 Haptics.selection()
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.caption)
+                                    .font(.footnote)
                                     .foregroundStyle(KardsTokens.loss)
                                     .padding(7)
                             }
@@ -306,7 +306,7 @@ extension SocialStudioHubView {
                         .buttonStyle(.plain)
                     }
                     .padding(14)
-                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
                 }
             }
         }

@@ -110,11 +110,11 @@ struct MasterSetTrackerView: View {
                                 Text(cost.unpriced > 0
                                      ? "\(cost.missing) cartes manquantes, dont \(cost.unpriced) sans cote (non comptées). Cotes Cardmarket état NM."
                                      : "\(cost.missing) cartes manquantes. Cotes Cardmarket état NM.")
-                                    .font(.caption2)
+                                    .font(.caption)
                                     .foregroundStyle(KardsTokens.textSecondary)
                                 if let priciest = cost.priciest {
                                     Text("La plus chère : \(priciest.name) (\(priciest.price.formattedEUR()))")
-                                        .font(.caption2)
+                                        .font(.caption)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
@@ -128,7 +128,7 @@ struct MasterSetTrackerView: View {
                         .pickerStyle(.segmented)
                     }
                     .padding(14)
-                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
 
                     // 3×3 Virtual Binder Grid
                     LazyVGrid(
@@ -141,12 +141,12 @@ struct MasterSetTrackerView: View {
                                 ZStack(alignment: .topTrailing) {
                                     AsyncCachedImage(urlString: entry.highImageURL ?? entry.lowImageURL, localFilename: nil, fallbackText: entry.n)
                                         .frame(height: 122)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                                         .opacity(owned ? 1.0 : 0.32)
                                         .saturation(owned ? 1.0 : 0.15)
 
                                     Image(systemName: owned ? "checkmark.circle.fill" : "circle.dashed")
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .foregroundStyle(owned ? KardsTokens.gain : KardsTokens.textSecondary)
                                         .padding(4)
                                 }
@@ -162,7 +162,7 @@ struct MasterSetTrackerView: View {
                                 }
                             }
                             .padding(6)
-                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                         }
                     }
                 }

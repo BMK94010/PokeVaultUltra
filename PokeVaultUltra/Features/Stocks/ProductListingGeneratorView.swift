@@ -94,10 +94,10 @@ struct ProductListingGeneratorView: View {
                                 showToast("Titre SEO copié !")
                             } label: {
                                 Label("Copier le titre", systemImage: "doc.on.doc")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
-                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             }
                         }
                         .kardsCard()
@@ -105,7 +105,7 @@ struct ProductListingGeneratorView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             KardsSection("Description Complète")
                             Text(seoDesc)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
                                 .textSelection(.enabled)
                             Button {
@@ -118,7 +118,7 @@ struct ProductListingGeneratorView: View {
                                     .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             }
                         }
                         .kardsCard()
@@ -137,7 +137,7 @@ struct ProductListingGeneratorView: View {
             .overlay(alignment: .top) {
                 if let toast {
                     Text(toast)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)

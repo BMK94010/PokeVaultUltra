@@ -27,7 +27,7 @@ struct PokePokaSyncSheet: View {
                                 extractFromWebView()
                             } label: {
                                 Label("Extraire du panel", systemImage: "square.and.arrow.down")
-                                    .font(.caption.weight(.semibold))
+                                    .font(.footnote.weight(.semibold))
                             }
                             .buttonStyle(KardsProminentStyle())
                             .tint(KardsTokens.accent())
@@ -36,7 +36,7 @@ struct PokePokaSyncSheet: View {
                                 showFileImporter = true
                             } label: {
                                 Label("Importer JSON", systemImage: "doc.badge.plus")
-                                    .font(.caption.weight(.semibold))
+                                    .font(.footnote.weight(.semibold))
                             }
                             .buttonStyle(KardsQuietStyle())
                         }

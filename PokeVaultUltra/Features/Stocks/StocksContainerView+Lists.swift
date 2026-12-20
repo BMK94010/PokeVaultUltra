@@ -15,7 +15,7 @@ extension StocksContainerView {
                             fallbackText: item.name
                         )
                         .frame(width: 40, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS))
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name).font(KardsFont.cardTitle).foregroundStyle(KardsTokens.text).lineLimit(1)
@@ -23,7 +23,7 @@ extension StocksContainerView {
                                 .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
                             HStack(spacing: 6) {
                                 Text(item.effectiveSalePriceUnit.formattedEUR())
-                                    .font(.caption2.bold().monospacedDigit()).foregroundStyle(KardsTokens.gain)
+                                    .font(.caption.bold().monospacedDigit()).foregroundStyle(KardsTokens.gain)
                                 if item.isListedOnVinted {
                                     Text("Vinted").kardsFont(9, weight: .bold)
                                         .padding(.horizontal, 5).padding(.vertical, 1)

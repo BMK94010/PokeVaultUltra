@@ -61,7 +61,7 @@ struct ThermalLabelCropperView: View {
                                         Haptics.selection()
                                     } label: {
                                         Text(preset.rawValue)
-                                            .font(.caption.weight(.semibold))
+                                            .font(.footnote.weight(.semibold))
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 7)
                                             .foregroundStyle(selected ? KardsTokens.onAccent : KardsTokens.text)
@@ -85,7 +85,7 @@ struct ThermalLabelCropperView: View {
                                 Spacer()
                                 Toggle("Pivoter 90°", isOn: $adjustments.rotate90)
                                     .toggleStyle(.button)
-                                    .font(.caption2.bold())
+                                    .font(.caption.bold())
                                     .onChange(of: adjustments.rotate90) { _, _ in refreshPreview() }
                             }
 
@@ -94,9 +94,9 @@ struct ThermalLabelCropperView: View {
                                 .aspectRatio(contentMode: .fit)
                                 .frame(maxHeight: 340)
                                 .background(Color.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                         .strokeBorder(KardsTokens.hairline, lineWidth: 1)
                                 )
                         }
@@ -113,7 +113,7 @@ struct ThermalLabelCropperView: View {
                                     adjustments = ThermalCropAdjustments(rotate90: selectedPreset.defaultRotate90)
                                     refreshPreview()
                                 }
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                             }
                             trimSlider("Haut", value: $adjustments.topTrim)
                             trimSlider("Bas", value: $adjustments.bottomTrim)

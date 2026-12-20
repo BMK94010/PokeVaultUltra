@@ -127,7 +127,7 @@ struct LiveCardQuadOverlay: View {
                 .kardsAnimation(.linear(duration: 0.06), value: q)
             } else {
                 // Subtle ghost guide when no card is currently in camera view
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
                     .stroke(Color.white.opacity(0.32), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
                     .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
                     .padding(.horizontal, 56)

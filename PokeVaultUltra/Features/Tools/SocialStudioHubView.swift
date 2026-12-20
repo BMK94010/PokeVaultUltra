@@ -62,11 +62,11 @@ struct SocialStudioHubView: View {
                         pipelineStepChip(number: "1", title: "Capturer", active: selectedSection == .studio) {
                             showLiveCamera = true
                         }
-                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(KardsTokens.textSecondary)
+                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(KardsTokens.textSecondary)
                         pipelineStepChip(number: "2", title: "Monter", active: false) {
                             showInteractiveEditor = true
                         }
-                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(KardsTokens.textSecondary)
+                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(KardsTokens.textSecondary)
                         pipelineStepChip(number: "3", title: "Publier", active: false) {
                             showSocialAPIHub = true
                         }
@@ -130,7 +130,7 @@ struct SocialStudioHubView: View {
             .overlay(alignment: .top) {
                 if let toast = toastMessage {
                     Text(toast)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)

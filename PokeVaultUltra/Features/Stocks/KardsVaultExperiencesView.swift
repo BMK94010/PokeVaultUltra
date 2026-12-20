@@ -44,7 +44,7 @@ struct Kards3DBinderView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("CLASSEUR 3×3")
-                                    .kardsFont(11, weight: .bold, design: .monospaced)
+                                    .kardsFont(11, weight: .bold)
                                     .tracking(1.6)
                                     .foregroundStyle(accent)
                                 Text("Page \(currentPage + 1) / \(totalPages) · \(scopedCards.count) cartes")
@@ -57,7 +57,7 @@ struct Kards3DBinderView: View {
                                 Haptics.selection()
                             } label: {
                                 Label("Musée", systemImage: "sparkles.tv")
-                                    .font(.caption.weight(.semibold))
+                                    .font(.footnote.weight(.semibold))
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
                                     .background(theme.surfaceElevated, in: Capsule())
@@ -85,15 +85,15 @@ struct Kards3DBinderView: View {
                                             fallbackText: item.name
                                         )
                                         .aspectRatio(0.715, contentMode: .fill)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                         .overlay(
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                                 .strokeBorder(.white.opacity(0.18), lineWidth: 0.7)
                                         )
 
                                         if !museumMode {
                                             Text(String(format: "%.0f €", item.marketQuoteUnit))
-                                                .kardsFont(9.5, weight: .bold, design: .monospaced)
+                                                .kardsFont(9.5, weight: .bold)
                                                 .foregroundStyle(.white)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 3)
@@ -104,16 +104,16 @@ struct Kards3DBinderView: View {
                                 }
                                 .buttonStyle(.plain)
                             } else {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                     .fill((museumMode ? Color.white : theme.textPrimary).opacity(0.04))
                                     .aspectRatio(0.715, contentMode: .fit)
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                             .strokeBorder((museumMode ? Color.white : theme.textPrimary).opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                                     )
                                     .overlay(
                                         Text("#\(currentPage * 9 + slot + 1)")
-                                            .kardsFont(10, weight: .medium, design: .monospaced)
+                                            .kardsFont(10, weight: .medium)
                                             .foregroundStyle(theme.textSecondary.opacity(0.45))
                                     )
                             }
@@ -121,11 +121,11 @@ struct Kards3DBinderView: View {
                     }
                     .padding(14)
                     .background(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
                             .fill(museumMode ? Color(white: 0.06) : theme.surface)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
                             .strokeBorder(theme.zenithalHighlight, lineWidth: 0.8)
                     )
                     .rotation3DEffect(
@@ -170,13 +170,13 @@ struct Kards3DBinderView: View {
                             Button("Quitter Musée") {
                                 KardsMotion.animate(KardsMotion.spatial) { museumMode = false }
                             }
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .background(.ultraThinMaterial, in: Capsule())
                         } else {
                             Text("Glisser pour tourner la page")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(theme.textSecondary)
                         }
 

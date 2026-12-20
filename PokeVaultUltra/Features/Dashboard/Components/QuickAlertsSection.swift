@@ -69,7 +69,7 @@ struct QuickAlertsSection: View {
                     .foregroundStyle(color)
                     .frame(width: 28, height: 28)
                     .background(color.opacity(0.14))
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
 
                 Text(title)
                     .font(KardsFont.body)

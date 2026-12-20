@@ -57,7 +57,7 @@ struct BrocanteHunterView: View {
                     // Traffic light verdict card
                     VStack(spacing: 8) {
                         Label(verdict.label, systemImage: verdict.icon)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
                             .foregroundStyle(KardsTokens.onAccent)

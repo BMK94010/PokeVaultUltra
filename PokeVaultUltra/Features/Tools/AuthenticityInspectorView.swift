@@ -87,7 +87,7 @@ struct AuthenticityInspectorView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 66, height: 88)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                             VStack(alignment: .leading, spacing: 4) {
                                 if let ps = photoScore {
                                     Text("Score optique : \(ps)/100")

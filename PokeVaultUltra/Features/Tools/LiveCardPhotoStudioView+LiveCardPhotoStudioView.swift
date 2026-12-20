@@ -58,7 +58,7 @@ struct LiveCardPhotoStudioView: View {
                             .font(KardsFont.cardTitle)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             .foregroundStyle(.white)
                     }
 
@@ -67,7 +67,7 @@ struct LiveCardPhotoStudioView: View {
                             .font(KardsFont.cardTitle)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             .foregroundStyle(KardsTokens.text)
                     }
 
@@ -81,7 +81,7 @@ struct LiveCardPhotoStudioView: View {
                             .font(KardsFont.cardTitle)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             .foregroundStyle(.white)
                     }
                 }
@@ -174,7 +174,7 @@ struct LiveCardPhotoStudioView: View {
                                         )
                                         .aspectRatio(0.75, contentMode: .fill)
                                         .clipped()
-                                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
 
                                         // Association badge
                                         HStack(spacing: 4) {

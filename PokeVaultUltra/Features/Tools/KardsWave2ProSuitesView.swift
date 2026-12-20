@@ -41,7 +41,7 @@ struct KardsBusinessCommercialHubView: View {
                         // A. Multi-platform net margin comparator
                         VStack(alignment: .leading, spacing: 12) {
                             Text("MARGE NETTE MULTI-PLATEFORMES")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .tracking(1.4)
                                 .foregroundStyle(accent)
 
@@ -66,20 +66,20 @@ struct KardsBusinessCommercialHubView: View {
                             let ratio = min(1.0, annualProCA / tvaCeiling)
                             HStack {
                                 Text("SEUIL FRANCHISE TVA (ACHAT-REVENTE)")
-                                    .kardsFont(11, weight: .bold, design: .monospaced)
+                                    .kardsFont(11, weight: .bold)
                                     .foregroundStyle(theme.textSecondary)
                                 Spacer()
                                 Text(String(format: "%.1f %%", ratio * 100))
-                                    .kardsFont(12, weight: .bold, design: .monospaced)
+                                    .kardsFont(12, weight: .bold)
                                     .foregroundStyle(ratio > 0.85 ? KardsTokens.loss : accent)
                             }
                             Text(String(format: "%.0f € / %.0f €", annualProCA, tvaCeiling))
-                                .font(.title3.bold().monospaced())
+                                .font(.title3.bold().monospacedDigit())
                                 .foregroundStyle(theme.textPrimary)
                             ProgressView(value: ratio)
                                 .tint(ratio > 0.85 ? KardsTokens.loss : accent)
                             Text("Colis en attente : \(parcels.filter { $0.status == .toPrepare }.count) · URSSAF \(String(format: "%.1f", container.urssafRatePercent)) %")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(theme.textSecondary)
                         }
                         .kardsCard(theme: theme)
@@ -87,7 +87,7 @@ struct KardsBusinessCommercialHubView: View {
                         // C. Mode Journée Salon / Convention
                         VStack(alignment: .leading, spacing: 10) {
                             Text("COMPTEUR JOURNÉE SALON / BROCANTE")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(accent)
                             HStack(spacing: 10) {
                                 compactValueStepper("Ventes cash", value: $salonCashSales, step: 10, theme: theme)
@@ -100,7 +100,7 @@ struct KardsBusinessCommercialHubView: View {
                                 Spacer()
                                 let netDay = salonCashSales - salonCashBuys
                                 Text(String(format: "%+.0f €", netDay))
-                                    .font(.headline.bold().monospaced())
+                                    .font(.headline.bold().monospacedDigit())
                                     .foregroundStyle(netDay >= 0 ? KardsTokens.gain : KardsTokens.loss)
                             }
                         }
@@ -109,12 +109,12 @@ struct KardsBusinessCommercialHubView: View {
                         // D. Pick-List Optimisée par Emplacement
                         VStack(alignment: .leading, spacing: 10) {
                             Text("PICK-LIST OPTIMISÉE (\(pickListItems.count) LISTÉES)")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(theme.textSecondary)
                             ForEach(pickListItems.prefix(8)) { item in
                                 HStack {
                                     Text(item.storageLocation.isEmpty ? "SANS ADRESSE" : item.storageLocation)
-                                        .kardsFont(11, weight: .bold, design: .monospaced)
+                                        .kardsFont(11, weight: .bold)
                                         .foregroundStyle(accent)
                                         .frame(width: 96, alignment: .leading)
                                     Text(item.name)
@@ -123,7 +123,7 @@ struct KardsBusinessCommercialHubView: View {
                                         .lineLimit(1)
                                     Spacer()
                                     Text("×\(item.quantity)")
-                                        .font(.caption.monospaced())
+                                        .font(.footnote.monospacedDigit())
                                         .foregroundStyle(theme.textSecondary)
                                 }
                             }
@@ -151,10 +151,10 @@ struct KardsBusinessCommercialHubView: View {
                 .foregroundStyle(theme.textPrimary)
             Spacer()
             Text(String(format: "Frais %.0f%%", feePct * 100))
-                .font(.caption.monospaced())
+                .font(.footnote.monospacedDigit())
                 .foregroundStyle(theme.textSecondary)
             Text(String(format: "%+.2f €", net))
-                .kardsFont(13.5, weight: .bold, design: .monospaced)
+                .kardsFont(13.5, weight: .bold)
                 .foregroundStyle(net >= 0 ? accent : KardsTokens.loss)
                 .frame(width: 78, alignment: .trailing)
         }
@@ -162,14 +162,14 @@ struct KardsBusinessCommercialHubView: View {
 
     private func compactValueStepper(_ label: String, value: Binding<Double>, step: Double, theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.caption).foregroundStyle(theme.textSecondary)
+            Text(label).font(.footnote).foregroundStyle(theme.textSecondary)
             HStack {
                 Button("-") { value.wrappedValue = max(0, value.wrappedValue - step); Haptics.selection() }
                     .frame(width: 28, height: 28)
                     .background(theme.surfaceElevated, in: Circle())
                 Spacer()
                 Text(String(format: "%.0f €", value.wrappedValue))
-                    .font(.subheadline.bold().monospaced())
+                    .font(.subheadline.bold().monospacedDigit())
                     .foregroundStyle(theme.textPrimary)
                 Spacer()
                 Button("+") { value.wrappedValue += step; Haptics.selection() }
@@ -178,7 +178,7 @@ struct KardsBusinessCommercialHubView: View {
             }
         }
         .padding(10)
-        .background(theme.surfaceElevated.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+        .background(theme.surfaceElevated.opacity(0.6), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
     }
 }
 
@@ -219,7 +219,7 @@ struct KardsCollectorVaultHubView: View {
                                     .font(.headline)
                                     .foregroundStyle(theme.textPrimary)
                                 Text("Masque tous les montants € dans l'app")
-                                    .font(.caption)
+                                    .font(.footnote)
                                     .foregroundStyle(theme.textSecondary)
                             }
                             Spacer()
@@ -241,7 +241,7 @@ struct KardsCollectorVaultHubView: View {
                         // Protection Alert (> 50 €)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("AUDIT PROTECTION (CARTES ≥ 50 €)")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(highValueUnprotected.isEmpty ? KardsTokens.gain : KardsTokens.warning)
                             if highValueUnprotected.isEmpty {
                                 Text("Toutes vos pièces ≥ 50 € sont protégées ou gradées.")
@@ -253,7 +253,7 @@ struct KardsCollectorVaultHubView: View {
                                         Text(card.name).font(.subheadline.weight(.medium)).foregroundStyle(theme.textPrimary).lineLimit(1)
                                         Spacer()
                                         Text(String(format: "%.0f €", card.marketQuoteUnit))
-                                            .font(.caption.bold().monospaced())
+                                            .font(.footnote.bold().monospacedDigit())
                                             .foregroundStyle(KardsTokens.warning)
                                     }
                                 }
@@ -264,7 +264,7 @@ struct KardsCollectorVaultHubView: View {
                         // Master Set Progression
                         VStack(alignment: .leading, spacing: 10) {
                             Text("PROGRESSION PAR SÉRIE")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(theme.textSecondary)
                             ForEach(uniqueSetCounts.prefix(8), id: \.set) { entry in
                                 VStack(alignment: .leading, spacing: 4) {
@@ -272,7 +272,7 @@ struct KardsCollectorVaultHubView: View {
                                         Text(entry.set).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(1)
                                         Spacer()
                                         Text("\(entry.count) cartes · \(String(format: "%.0f €", entry.value))")
-                                            .font(.caption.monospaced())
+                                            .font(.footnote.monospacedDigit())
                                             .foregroundStyle(accent)
                                     }
                                     ProgressView(value: min(1.0, Double(entry.count) / 165.0))
@@ -295,8 +295,8 @@ struct KardsCollectorVaultHubView: View {
 
     private func kpiBox(title: String, value: String, accent: Color, theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).kardsFont(10.5, weight: .bold, design: .monospaced).foregroundStyle(theme.textSecondary)
-            Text(value).font(.title3.bold().monospaced()).foregroundStyle(accent)
+            Text(title).kardsFont(10.5, weight: .bold).foregroundStyle(theme.textSecondary)
+            Text(value).font(.title3.bold().monospacedDigit()).foregroundStyle(accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kardsCard(theme: theme)

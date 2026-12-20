@@ -68,13 +68,13 @@ struct BinderPageScannerView: View {
                             .font(KardsFont.cardTitle)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             .foregroundStyle(KardsTokens.onAccent)
                         }
                         .disabled(isScanning)
                     }
                     .padding(14)
-                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
 
                     if isScanning {
                         ProgressView("OCR + Neural Engine sur chaque case…")
@@ -95,7 +95,7 @@ struct BinderPageScannerView: View {
                             Spacer()
                         }
                         .padding(12)
-                        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
 
                         // Grid Results
                         LazyVGrid(
@@ -114,9 +114,9 @@ struct BinderPageScannerView: View {
                                                 .scaledToFill()
                                                 .frame(height: 92)
                                                 .clipped()
-                                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                                             Image(systemName: slot.selected && slot.candidate != nil ? "checkmark.circle.fill" : "circle")
-                                                .font(.caption)
+                                                .font(.footnote)
                                                 .foregroundStyle(slot.selected && slot.candidate != nil ? KardsTokens.gain : .white.opacity(0.6))
                                                 .padding(4)
                                         }
@@ -138,7 +138,7 @@ struct BinderPageScannerView: View {
                                     .padding(6)
                                     .background(
                                         slot.selected && slot.candidate != nil ? KardsTokens.surfaceElevated : KardsTokens.surface.opacity(0.6),
-                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -153,7 +153,7 @@ struct BinderPageScannerView: View {
                                     .font(KardsFont.cardTitle)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 14)
-                                    .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                                     .foregroundStyle(.white)
                             }
                         }

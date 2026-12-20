@@ -36,7 +36,7 @@ struct BrocanteStealthCounterView: View {
                     // Big Seller-Facing Cash Offer (Hold to peek hidden net profit!)
                     VStack(spacing: 6) {
                         Text("OFFRE CASH RACHAT")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.textSecondary)
                         KardsNumericText(
                             value: formatEUR(cashOfferEUR),
@@ -45,11 +45,11 @@ struct BrocanteStealthCounterView: View {
                         )
                         if revealSecretMargin {
                             Text("Profit net estimé (après URSSAF) : \(formatSignedEUR(projectedNetProfitEUR)) · Cote \(formatEUR(totalMarketEUR))")
-                                .font(.caption.bold().monospacedDigit())
+                                .font(.footnote.bold().monospacedDigit())
                                 .foregroundStyle(projectedNetProfitEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                         } else {
                             Text("Maintiens le doigt sur le montant pour révéler ta marge secrète")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
                     }
@@ -64,7 +64,7 @@ struct BrocanteStealthCounterView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("Barème rachat")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                             Spacer()
                             KardsNumericText(value: "\(Int(buyoutPercent)) %", font: .caption.bold(), color: KardsTokens.text)
                         }
@@ -99,22 +99,22 @@ struct BrocanteStealthCounterView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text("LOT EN COURS (\(entries.count) CARTES)")
-                                    .font(.caption2.bold())
+                                    .font(.caption.bold())
                                     .foregroundStyle(KardsTokens.textSecondary)
                                 Spacer()
                                 Button("Vider") {
                                     entries.removeAll()
                                     Haptics.selection()
                                 }
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                                 .foregroundStyle(KardsTokens.loss)
                             }
                             ForEach(entries) { entry in
                                 HStack {
-                                    Text(entry.label).font(.caption.bold())
+                                    Text(entry.label).font(.footnote.bold())
                                     Spacer()
                                     Text("Cote \(formatEUR(entry.marketEUR))")
-                                        .font(.caption2.monospacedDigit())
+                                        .font(.caption.monospacedDigit())
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }

@@ -37,30 +37,30 @@ struct KRSourcingHubView: View {
                                 }
                             } label: {
                                 Label("Coller JSON", systemImage: "doc.on.clipboard")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             }
                             Button {
                                 loadDemoKRBatch()
                             } label: {
                                 Label("Exemple KR", systemImage: "sparkles")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .foregroundStyle(KardsTokens.text)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 10)
-                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             }
                         }
 
                         TextEditor(text: $jsonInput)
                             .frame(height: 90)
-                            .font(.caption.monospaced())
+                            .font(.footnote.monospacedDigit())
                             .scrollContentBackground(.hidden)
                             .padding(8)
-                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
 
                         Button {
                             parseJSON()
@@ -70,13 +70,13 @@ struct KRSourcingHubView: View {
                                 .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                         }
                         .disabled(jsonInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                         if let err = errorMessage {
                             Text(err)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.loss)
                         }
                     }
@@ -95,7 +95,7 @@ struct KRSourcingHubView: View {
                         }
 
                         Toggle("Afficher uniquement les cartes ACHETER", isOn: $onlyBuyDecisions)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .padding(.horizontal, 4)
                     }
 
@@ -117,7 +117,7 @@ struct KRSourcingHubView: View {
             .overlay(alignment: .top) {
                 if let toast = toastMessage {
                     Text(toast)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -142,7 +142,7 @@ struct KRSourcingHubView: View {
                         KardsTokens.surfaceElevated
                     }
                     .frame(width: 54, height: 74)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -155,28 +155,28 @@ struct KRSourcingHubView: View {
                         KardsPill(text: card.buyDecision, tint: decisionColor, showDot: false)
                     }
                     Text("\(card.cardNameKr) · \(card.setCode ?? "KR") \(card.cardNumber ?? "") · \(card.rarity ?? "")")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(KardsTokens.textSecondary)
 
                     HStack(spacing: 8) {
                         KardsPill(text: "État \(card.conditionGrade)", tint: KardsTokens.warning, showDot: false)
                         Text("Rendu : \(formatEUR(card.landedCostEur))")
-                            .font(.caption2.monospacedDigit())
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(KardsTokens.textSecondary)
                         Text("Cote : \(formatEUR(card.adjustedQuoteEur))")
-                            .font(.caption2.bold().monospacedDigit())
+                            .font(.caption.bold().monospacedDigit())
                             .foregroundStyle(KardsTokens.text)
                     }
 
                     Text("Profit : \(formatSignedEUR(card.netProfitEur)) (\(String(format: "%+.0f%%", card.roiPercent))) · Vendeur \(card.sellerName)")
-                        .font(.caption.bold().monospacedDigit())
+                        .font(.footnote.bold().monospacedDigit())
                         .foregroundStyle(card.netProfitEur >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
 
             if let notes = card.conditionNotes, !notes.isEmpty {
                 Text(notes)
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
             }
 
@@ -184,11 +184,11 @@ struct KRSourcingHubView: View {
                 importIntoProStock(card)
             } label: {
                 Label(isImported ? "Déjà importé en Stock PRO ✓" : "Importer en Stock PRO (Coréen)", systemImage: isImported ? "checkmark.circle.fill" : "plus.circle.fill")
-                    .font(.caption.bold())
+                    .font(.footnote.bold())
                     .foregroundStyle(KardsTokens.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background(isImported ? KardsTokens.textSecondary : KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(isImported ? KardsTokens.textSecondary : KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
             }
             .disabled(isImported)
         }

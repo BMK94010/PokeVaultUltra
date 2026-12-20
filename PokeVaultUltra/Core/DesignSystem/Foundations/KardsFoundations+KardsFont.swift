@@ -5,10 +5,10 @@ import UIKit
 enum KardsFont {
     static let heroValue = Font.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit()
     static let sectionTitle = Font.title3.weight(.semibold).width(.expanded)
-    static let cardTitle = Font.subheadline.weight(.semibold)
-    static let body = Font.subheadline
+    static let cardTitle = Font.callout.weight(.semibold)
+    static let body = Font.callout
     static let caption = Font.footnote.weight(.medium)
-    static let micro = Font.caption2.weight(.semibold)
+    static let micro = Font.caption.weight(.semibold)
 }
 
 // MARK: - Navigation bar

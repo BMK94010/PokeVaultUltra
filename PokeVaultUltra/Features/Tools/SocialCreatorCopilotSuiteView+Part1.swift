@@ -40,10 +40,10 @@ extension SocialCopilotToolDetailView {
             ForEach(steps, id: \.0) { tc, title, desc in
                 cardBox {
                     HStack {
-                        Text(tc).font(.caption.monospacedDigit().bold()).foregroundStyle(KardsTokens.accent())
-                        Text(title).font(.caption.weight(.black))
+                        Text(tc).font(.footnote.monospacedDigit().bold()).foregroundStyle(KardsTokens.accent())
+                        Text(title).font(.footnote.weight(.black))
                     }
-                    Text(desc).font(.caption).foregroundStyle(.secondary)
+                    Text(desc).font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -74,7 +74,7 @@ extension SocialCopilotToolDetailView {
         VStack(alignment: .leading, spacing: 12) {
             cardBox {
                 Text("Génère automatiquement 7 publications programmées (1 TikTok + 1 YouTube Short / jour à 17h45 ou 20h30) dans ton onglet Planning avec rappels iOS !")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                 Button {
                     let concepts = [
@@ -110,7 +110,7 @@ extension SocialCopilotToolDetailView {
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12))
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                 }
             }
         }
@@ -129,8 +129,8 @@ extension SocialCopilotToolDetailView {
             ]
             ForEach(blocks, id: \.0) { title, body in
                 cardBox {
-                    Text(title).font(.caption.weight(.black)).foregroundStyle(KardsTokens.accent())
-                    Text(body).font(.caption).foregroundStyle(.secondary)
+                    Text(title).font(.footnote.weight(.black)).foregroundStyle(KardsTokens.accent())
+                    Text(body).font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -142,21 +142,21 @@ extension SocialCopilotToolDetailView {
             cardBox {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("Vues").font(.caption2).foregroundStyle(.secondary)
+                        Text("Vues").font(.caption).foregroundStyle(.secondary)
                         TextField("420", text: $auditViewsText).textFieldStyle(.roundedBorder).keyboardType(.numberPad)
                     }
                     VStack(alignment: .leading) {
-                        Text("Durée (s)").font(.caption2).foregroundStyle(.secondary)
+                        Text("Durée (s)").font(.caption).foregroundStyle(.secondary)
                         TextField("45", text: $auditDurationSec).textFieldStyle(.roundedBorder).keyboardType(.numberPad)
                     }
                 }
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("Visionnage moy (s)").font(.caption2).foregroundStyle(.secondary)
+                        Text("Visionnage moy (s)").font(.caption).foregroundStyle(.secondary)
                         TextField("12", text: $auditAvgWatchSec).textFieldStyle(.roundedBorder).keyboardType(.numberPad)
                     }
                     VStack(alignment: .leading) {
-                        Text("Rétention à 3s (%)").font(.caption2).foregroundStyle(.secondary)
+                        Text("Rétention à 3s (%)").font(.caption).foregroundStyle(.secondary)
                         TextField("52", text: $auditRet3sPct).textFieldStyle(.roundedBorder).keyboardType(.numberPad)
                     }
                 }
@@ -178,7 +178,7 @@ extension SocialCopilotToolDetailView {
                 Label("Diagnostic Automatique", systemImage: "stethoscope")
                     .font(.subheadline.bold())
                     .foregroundStyle(KardsTokens.accent())
-                Text(diag).font(.caption)
+                Text(diag).font(.footnote)
             }
         }
     }
@@ -188,14 +188,14 @@ extension SocialCopilotToolDetailView {
         VStack(alignment: .leading, spacing: 12) {
             cardBox {
                 Text("Importe ton replay de live OBS/TikTok puis découpe chaque marqueur en vrai fichier MP4 (-15 s / +25 s) envoyé dans ta bibliothèque :")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
                 PhotosPicker(selection: $pickedReplayItem, matching: .videos) {
                     Label(replayVideoURL == nil ? "Choisir le Replay Live (MP4)" : "Replay Live chargé ✓ (Changer)", systemImage: "film.fill")
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
-                        .background(replayVideoURL == nil ? KardsTokens.info : KardsTokens.gain, in: RoundedRectangle(cornerRadius: 10))
+                        .background(replayVideoURL == nil ? KardsTokens.info : KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                 }
                 HStack {
                     TextField("00:14:20", text: $clipTime).textFieldStyle(.roundedBorder).frame(width: 96)
@@ -207,10 +207,10 @@ extension SocialCopilotToolDetailView {
                     Haptics.notification(.success)
                     showToast("Marqueur clip ajouté !")
                 }
-                .font(.caption.bold())
+                .font(.footnote.bold())
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
-                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10))
+                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                 .foregroundStyle(KardsTokens.onAccent)
             }
             ForEach(suiteStore.liveClips) { clip in
@@ -225,9 +225,9 @@ extension SocialCopilotToolDetailView {
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(clip.timestampText) · \(clip.title)")
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .strikethrough(clip.isClipped)
-                            Text("Hook : \(clip.hookOverlay)").font(.caption2).foregroundStyle(.secondary)
+                            Text("Hook : \(clip.hookOverlay)").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if let replayURL = replayVideoURL {
@@ -252,7 +252,7 @@ extension SocialCopilotToolDetailView {
                                 }
                             } label: {
                                 Text(isExportingClip ? "…" : "Clip MP4")
-                                    .font(.caption2.bold())
+                                    .font(.caption.bold())
                                     .foregroundStyle(KardsTokens.onAccent)
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 6)
@@ -291,7 +291,7 @@ extension SocialCopilotToolDetailView {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.name).font(.subheadline.bold())
-                            Text(item.rule).font(.caption2).foregroundStyle(.secondary)
+                            Text(item.rule).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("+1 Ép.") {
@@ -299,7 +299,7 @@ extension SocialCopilotToolDetailView {
                             Haptics.notification(.success)
                             showToast("Épisode \(item.currentEpisode + 1) prêt !")
                         }
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(KardsTokens.accent(), in: Capsule())
@@ -308,12 +308,12 @@ extension SocialCopilotToolDetailView {
                     ProgressView(value: min(1.0, Double(item.currentEpisode) / Double(max(1, item.targetEpisodes))))
                         .tint(KardsTokens.gain)
                     Text("Épisode \(item.currentEpisode) / \(item.targetEpisodes)")
-                        .font(.caption2.bold())
+                        .font(.caption.bold())
                         .foregroundStyle(KardsTokens.gain)
                 }
             }
             cardBox {
-                Text("Créer une nouvelle série").font(.caption.bold())
+                Text("Créer une nouvelle série").font(.footnote.bold())
                 TextField("Nom (ex: 1 Display KR en 30 Shorts)", text: $newSeriesName).textFieldStyle(.roundedBorder)
                 TextField("Règle du jeu en 1 phrase", text: $newSeriesRule).textFieldStyle(.roundedBorder)
                 Button("Ajouter la série") {
@@ -323,10 +323,10 @@ extension SocialCopilotToolDetailView {
                     newSeriesRule = ""
                     Haptics.notification(.success)
                 }
-                .font(.caption.bold())
+                .font(.footnote.bold())
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
-                .background(Color.secondary.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+                .background(Color.secondary.opacity(0.18), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
             }
         }
     }

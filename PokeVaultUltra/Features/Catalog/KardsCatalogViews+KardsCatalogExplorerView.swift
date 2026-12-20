@@ -114,18 +114,18 @@ struct KardsCatalogExplorerView: View {
                 .foregroundStyle(theme.textPrimary)
             if scope == .kr {
                 Text("Coréen : séries Soleil et Lune et Écarlate et Violet. Les cotes sont des estimations calculées depuis la cote japonaise (badge C).")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(theme.textSecondary)
             }
             if scope == .sealed {
                 Text("Produits et cotes Cardmarket. Noms en anglais, cote toutes langues confondues.")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(theme.textSecondary)
             }
             if let statusText {
-                Text(statusText).font(.caption2).foregroundStyle(theme.textSecondary)
+                Text(statusText).font(.caption).foregroundStyle(theme.textSecondary)
             } else if let manifest {
-                Text("Base du \(manifest.generatedAt.prefix(10))").font(.caption2).foregroundStyle(theme.textSecondary)
+                Text("Base du \(manifest.generatedAt.prefix(10))").font(.caption).foregroundStyle(theme.textSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -148,7 +148,7 @@ struct KardsCatalogExplorerView: View {
         let accent = theme.accent(for: container.activeWorkspace)
         return Button(action: action) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(selected ? accent : theme.textSecondary)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 36)
@@ -161,11 +161,11 @@ struct KardsCatalogExplorerView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(set.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary)
-                Text(set.setId.uppercased()).font(.caption2).monospaced().foregroundStyle(theme.textSecondary)
+                Text(set.setId.uppercased()).font(.caption).monospacedDigit().foregroundStyle(theme.textSecondary)
             }
             Spacer()
             Text("\(set.cardCount)").font(.subheadline).monospacedDigit().foregroundStyle(theme.textSecondary)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(theme.textSecondary)
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(theme.textSecondary)
         }
         .frame(minHeight: 48)
         .kardsCard(theme: theme, padding: 12)
@@ -217,7 +217,7 @@ struct KardsCatalogCardRow: View {
             AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL.replacingOccurrences(of: "/high.webp", with: "/low.webp"),
                              localFilename: nil, fallbackText: card.name, contentMode: .fit)
                 .frame(width: 56, height: 78)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.name).kardsText(.body).fontWeight(.semibold).foregroundStyle(theme.textPrimary).lineLimit(1)
                 if card.language == .kr, !card.nameFR.isEmpty {

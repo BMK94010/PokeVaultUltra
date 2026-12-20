@@ -58,7 +58,7 @@ struct StockGridCell: View {
                         .currencyStyle()
                     if !isCompact, item.purchasePriceUnit > 0 {
                         Text(unitMargin.formattedSignedEUR())
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(.footnote.weight(.semibold).monospacedDigit())
                             .foregroundStyle(unitMargin >= 0 ? k.gain : k.loss)
                             .currencyStyle()
                     }
@@ -87,7 +87,7 @@ struct StockGridCell: View {
 
     private func badge(_ text: String) -> some View {
         Text(text)
-            .font(.caption2.weight(.bold).monospacedDigit())
+            .font(.caption.weight(.bold).monospacedDigit())
             .foregroundStyle(k.text)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)

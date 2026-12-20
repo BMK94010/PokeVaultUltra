@@ -21,7 +21,7 @@ extension SocialStudioHubView {
                                     .font(.title3)
                                     .foregroundStyle(KardsTokens.accent())
                                 Text(tool.rawValue)
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
                                 Text(tool.subtitle)
@@ -32,9 +32,9 @@ extension SocialStudioHubView {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(11)
-                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 14)
+                                RoundedRectangle(cornerRadius: KardsMetrics.rM)
                                     .strokeBorder(Color.secondary.opacity(0.16), lineWidth: 1)
                             )
                         }
@@ -43,7 +43,7 @@ extension SocialStudioHubView {
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
 
             // Weekly Goal Card
             VStack(alignment: .leading, spacing: 8) {
@@ -59,11 +59,11 @@ extension SocialStudioHubView {
                 ProgressView(value: progress)
                     .tint(KardsTokens.gain)
                 Text("\(store.publishedThisWeekCount) / \(store.weeklyGoalPosts) vidéos publiées cette semaine · Streak actuel : \(store.currentStreakDays) jour(s)")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
 
             // Viral Hooks Bank
             VStack(alignment: .leading, spacing: 10) {
@@ -82,23 +82,23 @@ extension SocialStudioHubView {
                                     .kardsFont(10, weight: .black)
                                     .foregroundStyle(KardsTokens.accent())
                                 Text(item.hook)
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .foregroundStyle(.primary)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer()
                             Image(systemName: "doc.on.doc")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                         .padding(10)
-                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
 
             // Hashtag Packs
             VStack(alignment: .leading, spacing: 10) {
@@ -112,22 +112,22 @@ extension SocialStudioHubView {
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(pack.name)
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .foregroundStyle(.primary)
                             Text(pack.tags)
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.leading)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
         }
     }
 
@@ -156,7 +156,7 @@ extension SocialStudioHubView {
                     TextField("Description", text: $scheduleCaption, axis: .vertical)
                         .lineLimit(3...6)
                     TextField("Hashtags", text: $scheduleHashtags)
-                        .font(.caption)
+                        .font(.footnote)
                 }
             }
                 .listRowBackground(KardsTokens.surface)
@@ -270,12 +270,12 @@ extension SocialStudioHubView {
         } label: {
             HStack(spacing: 5) {
                 Text(number)
-                    .font(.caption2.weight(.black))
+                    .font(.caption.weight(.black))
                     .foregroundStyle(KardsTokens.onAccent)
                     .frame(width: 18, height: 18)
                     .background(active ? KardsTokens.loss : KardsTokens.accent(), in: Circle())
                 Text(title)
-                    .font(.caption2.bold())
+                    .font(.caption.bold())
                     .foregroundStyle(KardsTokens.text)
                     .lineLimit(1)
             }

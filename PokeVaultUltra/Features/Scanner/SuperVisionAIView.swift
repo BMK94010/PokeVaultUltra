@@ -43,16 +43,16 @@ struct SuperVisionAIView: View {
                                 } label: {
                                     HStack(spacing: 6) {
                                         Image(systemName: ch.icon)
-                                            .font(.caption.bold())
+                                            .font(.footnote.bold())
                                         Text(ch.rawValue)
-                                            .font(.caption.bold())
+                                            .font(.footnote.bold())
                                     }
                                     .foregroundStyle(devin.selectedChannel == ch ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
                                     .background(
                                         devin.selectedChannel == ch ? KardsTokens.info : KardsTokens.surfaceElevated,
-                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -60,7 +60,7 @@ struct SuperVisionAIView: View {
                         }
 
                         Text("Session active (\(devin.selectedChannel.rawValue)) : \(devin.sessionID(for: devin.selectedChannel).prefix(12))… · Réutilisation persistante (-90 % ACU)")
-                            .font(.caption2.monospaced())
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(KardsTokens.textSecondary)
 
                         HStack(spacing: 8) {
@@ -88,7 +88,7 @@ struct SuperVisionAIView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(maxHeight: 240)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                         }
 
                         PhotosPicker(selection: $pickedPhoto, matching: .images) {
@@ -100,7 +100,7 @@ struct SuperVisionAIView: View {
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                         }
 
                         TextField("Note optionnelle pour Devin (ex : verso inclus, prix vendeur…)", text: $extraNote)
@@ -142,7 +142,7 @@ struct SuperVisionAIView: View {
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                         }
                         .disabled(devin.isRunning || selectedImage == nil)
                     }
@@ -150,13 +150,13 @@ struct SuperVisionAIView: View {
 
                     if let status = statusBanner {
                         Text(status)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
                             .background(
                                 (isErrorBanner ? KardsTokens.loss : KardsTokens.gain).opacity(0.92),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                             )
                     }
 
@@ -170,7 +170,7 @@ struct SuperVisionAIView: View {
                                 KardsPill(text: "État \(res.conditionGrade)", tint: KardsTokens.gain, showDot: false)
                             }
                             Text("\(res.setName) · \(res.cardNumber) · \(res.rarity)")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
 
                             HStack(spacing: 10) {
@@ -187,12 +187,12 @@ struct SuperVisionAIView: View {
                             }
 
                             Text("Centrage : \(res.centeringNote)\nDéfauts : \(res.defectsNote)")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
 
                             if !res.viralTikTokHook.isEmpty {
                                 Text("Hook TikTok : « \(res.viralTikTokHook) »")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .foregroundStyle(KardsTokens.info)
                             }
 
@@ -203,10 +203,10 @@ struct SuperVisionAIView: View {
                                 statusBanner = "Titre SEO & diagnostic Devin copiés !"
                             } label: {
                                 Label("Copier Fiche SEO & Grading Devin", systemImage: "doc.on.doc")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
-                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             }
                         }
                         .kardsCard()

@@ -14,7 +14,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                     KardsPill(text: api.isYouTubeConnected ? "Connecté ✓" : "Déconnecté", tint: api.isYouTubeConnected ? KardsTokens.gain : KardsTokens.textSecondary)
                 }
                 Text("1. Crée un projet gratuit sur console.cloud.google.com → active YouTube Data API v3.\n2. Crée un ID client OAuth iOS avec URI de redirection : pokevault://oauth/youtube")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
 
                 TextField("Google OAuth Client ID (xxx.apps.googleusercontent.com)", text: $ytClientInput)
@@ -36,17 +36,17 @@ extension SocialAPIConnectionsAndAnalyticsView {
                         }
                     } label: {
                         Text(api.isYouTubeConnected ? "Reconnecter YouTube" : "Connecter YouTube (OAuth2)")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(KardsTokens.loss, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(KardsTokens.loss, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                     if api.isYouTubeConnected {
                         Button("Déconnecter", role: .destructive) {
                             Task { await api.disconnectYouTube() }
                         }
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .buttonStyle(KardsQuietStyle())
                     }
                 }
@@ -63,7 +63,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                     KardsPill(text: api.isTikTokConnected ? "Connecté ✓" : "Déconnecté", tint: api.isTikTokConnected ? KardsTokens.gain : KardsTokens.textSecondary)
                 }
                 Text("1. Crée une Sandbox gratuite sur developers.tiktok.com → ajoute Login Kit, Display API & Content Posting API.\n2. Mets l'URI de redirection HTTPS : https://bmk94010.github.io/PokeVaultUltra/tiktok-callback.html")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
 
                 TextField("TikTok Client Key", text: $ttKeyInput)
@@ -88,17 +88,17 @@ extension SocialAPIConnectionsAndAnalyticsView {
                         }
                     } label: {
                         Text(api.isTikTokConnected ? "Reconnecter TikTok" : "Connecter TikTok (OAuth2)")
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                     if api.isTikTokConnected {
                         Button("Déconnecter", role: .destructive) {
                             Task { await api.disconnectTikTok() }
                         }
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .buttonStyle(KardsQuietStyle())
                     }
                 }

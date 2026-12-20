@@ -147,7 +147,7 @@ struct LiveBuyerCartView: View {
                                 .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                         }
                     }
                     .kardsCard()
@@ -167,15 +167,15 @@ struct LiveBuyerCartView: View {
                             ForEach(cart.items) { item in
                                 HStack {
                                     Text("• \(item.cardTitle)")
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                     Spacer()
                                     Text(String(format: "%.2f €", item.priceEUR).replacingOccurrences(of: ".", with: ","))
-                                        .font(.caption.bold().monospacedDigit())
+                                        .font(.footnote.bold().monospacedDigit())
                                 }
                             }
                             Text(cart.shippingEUR == 0 ? "Port Shop2Shop OFFERT (>= 100 €)" : "Port Shop2Shop : 3,90 €")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(cart.shippingEUR == 0 ? KardsTokens.gain : KardsTokens.textSecondary)
 
                             HStack(spacing: 8) {
@@ -185,10 +185,10 @@ struct LiveBuyerCartView: View {
                                     showToast("Récap copié pour \(cart.buyerHandle) !")
                                 } label: {
                                     Label("Copier Récap", systemImage: "doc.on.doc")
-                                        .font(.caption.bold())
+                                        .font(.footnote.bold())
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
-                                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
 
                                 Button {
@@ -196,20 +196,20 @@ struct LiveBuyerCartView: View {
                                     Haptics.selection()
                                 } label: {
                                     Text(cart.isPaid ? "Non payé" : "Marquer Payé")
-                                        .font(.caption.bold())
+                                        .font(.footnote.bold())
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .background(cart.isPaid ? KardsTokens.textSecondary : KardsTokens.gain, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(cart.isPaid ? KardsTokens.textSecondary : KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
 
                                 Button(role: .destructive) {
                                     store.deleteCart(id: cart.id)
                                 } label: {
                                     Image(systemName: "trash")
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .padding(8)
-                                        .background(KardsTokens.loss.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(KardsTokens.loss.opacity(0.15), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
                                 .accessibilityLabel("Supprimer")
                             }
@@ -230,7 +230,7 @@ struct LiveBuyerCartView: View {
             .overlay(alignment: .top) {
                 if let toast {
                     Text(toast)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)

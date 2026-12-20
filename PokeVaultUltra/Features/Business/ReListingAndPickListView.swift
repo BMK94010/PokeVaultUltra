@@ -91,7 +91,7 @@ struct ReListingAndPickListView: View {
                 fallbackText: item.name
             )
             .frame(width: 40, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)

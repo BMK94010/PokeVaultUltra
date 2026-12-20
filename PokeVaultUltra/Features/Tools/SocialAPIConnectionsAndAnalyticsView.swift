@@ -35,11 +35,11 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
 
                     if let banner = bannerMessage {
                         Text(banner)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background((isErrorBanner ? KardsTokens.loss : KardsTokens.gain).opacity(0.92), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background((isErrorBanner ? KardsTokens.loss : KardsTokens.gain).opacity(0.92), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
 
                     switch selectedTab {
@@ -111,7 +111,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                     Text("Connecte YouTube ou TikTok")
                         .font(.headline)
                     Text("Active tes clés gratuites dans l'onglet Connexions pour suivre automatiquement tes abonnés, vues, likes et taux d'engagement vidéo par vidéo.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
                     Button("Configurer les API gratuites") {
@@ -161,7 +161,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                                     img.resizable().scaledToFill()
                                 } placeholder: { KardsTokens.surfaceElevated }
                                 .frame(width: 48, height: 64)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
@@ -171,11 +171,11 @@ extension SocialAPIConnectionsAndAnalyticsView {
                                         showDot: false
                                     )
                                     Text(String(format: "%.1f%% eng.", vid.engagementRatePercent))
-                                        .font(.caption2.bold().monospacedDigit())
+                                        .font(.caption.bold().monospacedDigit())
                                         .foregroundStyle(KardsTokens.gain)
                                 }
                                 Text(vid.title)
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .lineLimit(2)
                                 HStack(spacing: 10) {
                                     Label(formatCompact(vid.views), systemImage: "eye")
@@ -185,7 +185,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                                         Label(formatCompact(vid.shares), systemImage: "arrowshape.turn.up.right")
                                     }
                                 }
-                                .font(.caption2.monospacedDigit())
+                                .font(.caption.monospacedDigit())
                                 .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
@@ -203,12 +203,12 @@ extension SocialAPIConnectionsAndAnalyticsView {
                 .font(.title3)
                 .foregroundStyle(KardsTokens.onAccent)
                 .frame(width: 42, height: 42)
-                .background(color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(color, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(profile.displayName)
                     .font(.subheadline.bold())
                 Text("\(formatCompact(profile.followersCount)) abonnés · \(formatCompact(profile.totalViewsCount)) vues · \(profile.videoCount) vidéos")
-                    .font(.caption2.monospacedDigit())
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(KardsTokens.textSecondary)
             }
             Spacer()
@@ -249,10 +249,10 @@ extension SocialAPIConnectionsAndAnalyticsView {
 
                     TextEditor(text: $postCaption)
                         .frame(height: 82)
-                        .font(.caption)
+                        .font(.footnote)
                         .scrollContentBackground(.hidden)
                         .padding(8)
-                        .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+                        .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                 }
                 .kardsCard()
 
@@ -274,10 +274,10 @@ extension SocialAPIConnectionsAndAnalyticsView {
                     .disabled(ytScheduleEnabled)
 
                     Toggle("Programmer serveur YouTube (publishAt)", isOn: $ytScheduleEnabled)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                     if ytScheduleEnabled {
                         DatePicker("Date de publication auto", selection: $ytScheduleDate, in: Date().addingTimeInterval(600)..., displayedComponents: [.date, .hourAndMinute])
-                            .font(.caption)
+                            .font(.footnote)
                     }
 
                     Button {
@@ -312,7 +312,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(api.isYouTubeConnected ? KardsTokens.loss : KardsTokens.textSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(api.isYouTubeConnected ? KardsTokens.loss : KardsTokens.textSecondary, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                     .disabled(!api.isYouTubeConnected || api.isUploading)
                 }
@@ -360,7 +360,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(api.isTikTokConnected ? KardsTokens.info : KardsTokens.textSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(api.isTikTokConnected ? KardsTokens.info : KardsTokens.textSecondary, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                     .disabled(!api.isTikTokConnected || api.isUploading)
                 }

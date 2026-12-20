@@ -38,7 +38,7 @@ struct DevinInlineInspectorSheet: View {
                                     Haptics.selection()
                                 } label: {
                                     Text(ch.rawValue)
-                                        .font(.caption2.bold())
+                                        .font(.caption.bold())
                                         .foregroundStyle(selectedChannel == ch ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 6)
@@ -55,17 +55,17 @@ struct DevinInlineInspectorSheet: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 64, height: 88)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("Frame prête (compression 768px)")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                 Button {
                                     runDevin(image: img)
                                 } label: {
                                     HStack {
                                         if devin.isRunning { ProgressView().tint(.white).scaleEffect(0.8) }
                                         Text(devin.isRunning ? devin.progressLabel : "Analyser via Devin Fast")
-                                            .font(.caption.bold())
+                                            .font(.footnote.bold())
                                     }
                                     .foregroundStyle(KardsTokens.onAccent)
                                     .padding(.horizontal, 14)
@@ -80,7 +80,7 @@ struct DevinInlineInspectorSheet: View {
 
                     if let statusMessage {
                         Text(statusMessage)
-                            .font(.caption.bold())
+                            .font(.footnote.bold())
                             .foregroundStyle(isError ? KardsTokens.loss : KardsTokens.gain)
                     }
 
@@ -93,7 +93,7 @@ struct DevinInlineInspectorSheet: View {
                                 KardsPill(text: "\(res.conditionGrade) · \(String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","))", tint: KardsTokens.warning, showDot: false)
                             }
                             Text("\(res.setName) · \(res.cardNumber) · \(res.defectsNote)")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
 
                             if let onApplyResult {
@@ -103,11 +103,11 @@ struct DevinInlineInspectorSheet: View {
                                     dismiss()
                                 } label: {
                                     Label("Appliquer à la fiche (1-Tap)", systemImage: "checkmark.circle.fill")
-                                        .font(.caption.bold())
+                                        .font(.footnote.bold())
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
-                                        .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                        .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
                             }
                         }

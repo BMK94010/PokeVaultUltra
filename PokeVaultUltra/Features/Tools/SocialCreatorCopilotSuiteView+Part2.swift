@@ -7,7 +7,7 @@ extension SocialCopilotToolDetailView {
     var weeklyReviewContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             cardBox {
-                Text("Saisis tes chiffres du dimanche soir (10 s) :").font(.caption).foregroundStyle(.secondary)
+                Text("Saisis tes chiffres du dimanche soir (10 s) :").font(.footnote).foregroundStyle(.secondary)
                 HStack {
                     TextField("Posts TikTok", text: $wkTikTokPosts).textFieldStyle(.roundedBorder).keyboardType(.numberPad)
                     TextField("Vues TikTok", text: $wkTikTokViews).textFieldStyle(.roundedBorder).keyboardType(.numberPad)
@@ -32,20 +32,20 @@ extension SocialCopilotToolDetailView {
                     Haptics.notification(.success)
                     showToast("Bilan hebdo enregistré !")
                 }
-                .font(.caption.bold())
+                .font(.footnote.bold())
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10))
+                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                 .foregroundStyle(KardsTokens.onAccent)
             }
             ForEach(suiteStore.weeklyReports) { rep in
                 cardBox {
                     Text(rep.date.formatted(date: .abbreviated, time: .omitted))
-                        .font(.caption.bold()).foregroundStyle(KardsTokens.accent())
+                        .font(.footnote.bold()).foregroundStyle(KardsTokens.accent())
                     Text("TikTok : \(rep.tiktokPosts) posts · \(rep.tiktokViews) vues  |  Shorts : \(rep.shortsPosts) posts · \(rep.shortsViews) vues")
-                        .font(.caption)
+                        .font(.footnote)
                     Text("+\(rep.newFollowers) abonnés · \(rep.shopVisits) visites pokepoka.com")
-                        .font(.caption.bold()).foregroundStyle(KardsTokens.gain)
+                        .font(.footnote.bold()).foregroundStyle(KardsTokens.gain)
                 }
             }
         }
@@ -58,7 +58,7 @@ extension SocialCopilotToolDetailView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16))
+        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
     }
 
     func copyableRow(badge: String, text: String) -> some View {
@@ -74,17 +74,17 @@ extension SocialCopilotToolDetailView {
                         .foregroundStyle(KardsTokens.accent())
                     Spacer()
                     Image(systemName: "doc.on.doc")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Text(text)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
         }
         .buttonStyle(.plain)
     }

@@ -41,9 +41,9 @@ struct StudioPhotoView: View {
                             .resizable()
                             .aspectRatio(contentMode: .fit)
                             .frame(maxHeight: 310)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                                     .strokeBorder(KardsTokens.hairline, lineWidth: 1)
                             )
 
@@ -190,7 +190,7 @@ struct StudioPhotoView: View {
 
                     let badgeRect = CGRect(x: target.minX + 16, y: target.minY + 16, width: 130, height: 34)
                     UIColor.black.withAlphaComponent(0.72).setFill()
-                    UIBezierPath(roundedRect: badgeRect, cornerRadius: 10).fill()
+                    UIBezierPath(roundedRect: badgeRect, cornerRadius: KardsMetrics.rS).fill()
                     let attrs: [NSAttributedString.Key: Any] = [
                         .font: UIFont.boldSystemFont(ofSize: 18),
                         .foregroundColor: UIColor.white

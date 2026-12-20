@@ -115,7 +115,7 @@ struct ProIntelligenceSuiteView: View {
                                     Haptics.selection()
                                 } label: {
                                     Label(tool.rawValue, systemImage: tool.icon)
-                                        .font(.caption.bold())
+                                        .font(.footnote.bold())
                                         .foregroundStyle(selectedTool == tool ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 9)
@@ -159,7 +159,7 @@ struct ProIntelligenceSuiteView: View {
                     KardsStatTile(label: "Gain Ouvrir+TikTok", value: formatSignedEUR(openNet), tint: recommendOpen ? KardsTokens.gain : KardsTokens.warning)
                 }
                 Text(recommendOpen ? "VERDICT : OUVRIR POUR TIKTOK / SHORTS (+\(formatEUR(openNet - sealedNet)) d'avantage estimé)" : "VERDICT : GARDER / VENDRE SCELLÉ (+\(formatEUR(sealedNet - openNet)) d'avantage)")
-                    .font(.caption.bold())
+                    .font(.footnote.bold())
                     .foregroundStyle(recommendOpen ? KardsTokens.gain : KardsTokens.warning)
                 numberRow("Coût d'achat (€)", value: $sealedBuyCost)
                 numberRow("Prix vente scellé (€)", value: $sealedResalePrice)
@@ -174,14 +174,14 @@ struct ProIntelligenceSuiteView: View {
                 KardsSection("2. Détecteur d'Arbitrage (+15 %)", subtitle: "Cartes en stock dont la cote dépasse ton prix affiché")
                 if flagged.isEmpty {
                     Text("Aucune carte sous-cotée (+15 %) détectée — tes prix de vente sont à jour !")
-                        .font(.caption).foregroundStyle(KardsTokens.gain)
+                        .font(.footnote).foregroundStyle(KardsTokens.gain)
                 } else {
                     ForEach(flagged.prefix(20)) { it in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(it.name).font(.subheadline.bold())
                                 Text("Affiché : \(formatEUR(it.targetSalePriceUnit)) → Cote : \(formatEUR(it.marketQuoteUnit))")
-                                    .font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
+                                    .font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             KardsPill(text: "+\(formatEUR(it.marketQuoteUnit - it.targetSalePriceUnit))", tint: KardsTokens.gain, showDot: false)
@@ -200,9 +200,9 @@ struct ProIntelligenceSuiteView: View {
                 ForEach(scored, id: \.0.id) { pair in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(pair.0.name) [\(pair.0.language.shortCode)]").font(.caption.bold())
+                            Text("\(pair.0.name) [\(pair.0.language.shortCode)]").font(.footnote.bold())
                             Text("État \(pair.0.condition.code) · \(formatEUR(pair.0.marketQuoteUnit))")
-                                .font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
+                                .font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         KardsPill(text: "\(pair.1)/100", tint: pair.1 >= 75 ? KardsTokens.gain : (pair.1 >= 50 ? KardsTokens.warning : KardsTokens.loss), showDot: false)
@@ -218,8 +218,8 @@ struct ProIntelligenceSuiteView: View {
                     let floor = ProIntelligenceMath.vintedFloorPrice(purchasePrice: it.purchasePriceUnit, urssafPercent: 12.3, isPersonal: it.isPersonal)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(it.name) (\(it.isPersonal ? "Perso" : "Pro"))").font(.caption.bold())
-                            Text("PRU : \(formatEUR(it.purchasePriceUnit))").font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
+                            Text("\(it.name) (\(it.isPersonal ? "Perso" : "Pro"))").font(.footnote.bold())
+                            Text("PRU : \(formatEUR(it.purchasePriceUnit))").font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         KardsPill(text: "Min \(formatEUR(floor))", tint: KardsTokens.warning, showDot: false)
@@ -238,9 +238,9 @@ struct ProIntelligenceSuiteView: View {
                     .textFieldStyle(.roundedBorder)
                 ForEach(Array(zip(vals, allocated).enumerated()), id: \.offset) { idx, pair in
                     HStack {
-                        Text("Hit #\(idx + 1) (Cote \(formatEUR(pair.0)))").font(.caption.bold())
+                        Text("Hit #\(idx + 1) (Cote \(formatEUR(pair.0)))").font(.footnote.bold())
                         Spacer()
-                        Text("PRU : \(formatEUR(pair.1))").font(.caption.bold().monospacedDigit()).foregroundStyle(KardsTokens.accent())
+                        Text("PRU : \(formatEUR(pair.1))").font(.footnote.bold().monospacedDigit()).foregroundStyle(KardsTokens.accent())
                     }
                 }
             }
@@ -254,10 +254,10 @@ struct ProIntelligenceSuiteView: View {
                 KardsStatTile(label: "Capital Bloqué", value: formatEUR(dormantVal), delta: "\(dormant.count) articles > 30j", tint: dormant.isEmpty ? KardsTokens.gain : KardsTokens.warning)
                 ForEach(dormant.prefix(15)) { it in
                     HStack {
-                        Text(it.name).font(.caption.bold())
+                        Text(it.name).font(.footnote.bold())
                         Spacer()
                         Text("Lot -15 % : \(formatEUR(it.marketQuoteUnit * 0.85))")
-                            .font(.caption2.bold().monospacedDigit()).foregroundStyle(KardsTokens.warning)
+                            .font(.caption.bold().monospacedDigit()).foregroundStyle(KardsTokens.warning)
                     }
                 }
             }
@@ -286,7 +286,7 @@ struct ProIntelligenceSuiteView: View {
                 }
                 numberRow("Cote totale du lot (€)", value: $lotMarketTotalEUR)
                 VStack(alignment: .leading) {
-                    Text("Taux de rachat : \(Int(buyoutPercent)) %").font(.caption.bold())
+                    Text("Taux de rachat : \(Int(buyoutPercent)) %").font(.footnote.bold())
                     Slider(value: $buyoutPercent, in: 45...75, step: 1)
                 }
             }
@@ -304,7 +304,7 @@ struct ProIntelligenceSuiteView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(lang.label) (\(sub.count) cartes)").font(.subheadline.bold())
-                            Text("Investi \(formatEUR(cost)) → Valeur \(formatEUR(val))").font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
+                            Text("Investi \(formatEUR(cost)) → Valeur \(formatEUR(val))").font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         KardsPill(text: String(format: "%+.0f%%", roi), tint: roi >= 0 ? KardsTokens.gain : KardsTokens.loss, showDot: false)
@@ -326,7 +326,7 @@ struct ProIntelligenceSuiteView: View {
                     tint: deltaPct >= 5 ? KardsTokens.gain : (deltaPct <= -5 ? KardsTokens.warning : KardsTokens.accent())
                 )
                 Text("Historique analysé : \(snapshots.count) snapshots de cotes enregistrés.")
-                    .font(.caption).foregroundStyle(KardsTokens.textSecondary)
+                    .font(.footnote).foregroundStyle(KardsTokens.textSecondary)
             }
             .kardsCard()
         }
@@ -334,7 +334,7 @@ struct ProIntelligenceSuiteView: View {
 
     private func numberRow(_ label: String, value: Binding<Double>) -> some View {
         HStack {
-            Text(label).font(.caption)
+            Text(label).font(.footnote)
             Spacer()
             TextField("0", value: value, format: .number)
                 .keyboardType(.decimalPad)

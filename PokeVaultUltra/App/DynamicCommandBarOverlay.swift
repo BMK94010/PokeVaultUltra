@@ -101,7 +101,7 @@ struct DynamicCommandBarSheet: View {
                     // Predictive Action Chips
                     VStack(alignment: .leading, spacing: 8) {
                         Text("ACTIONS PRÉDICTIVES")
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .foregroundStyle(KardsTokens.textSecondary)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -110,7 +110,7 @@ struct DynamicCommandBarSheet: View {
                                         handleChip(chip)
                                     } label: {
                                         Label(chip.title, systemImage: chip.icon)
-                                            .font(.caption.bold())
+                                            .font(.footnote.bold())
                                             .foregroundStyle(KardsTokens.onAccent)
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 9)
@@ -134,14 +134,14 @@ struct DynamicCommandBarSheet: View {
                     if !matchingItems.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(query.isEmpty ? "STOCK RÉCENT" : "RÉSULTATS (\(matchingItems.count))")
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                                 .foregroundStyle(KardsTokens.textSecondary)
                             ForEach(matchingItems) { item in
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name).font(.subheadline.bold())
                                         Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code) · \(item.isPersonal ? "Perso" : "Pro")")
-                                            .font(.caption2)
+                                            .font(.caption)
                                             .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                     Spacer()
@@ -180,7 +180,7 @@ struct DynamicCommandBarSheet: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon).foregroundStyle(tint)
-                Text(title).font(.caption.bold()).foregroundStyle(KardsTokens.text)
+                Text(title).font(.footnote.bold()).foregroundStyle(KardsTokens.text)
                 Spacer()
             }
             .kardsCard(padding: 12, radius: 14, tint: tint)

@@ -82,11 +82,11 @@ struct TradeCalculatorView: View {
             }
 
             Divider()
-            TextField("Carte", text: newName).textFieldStyle(.roundedBorder).font(.caption)
+            TextField("Carte", text: newName).textFieldStyle(.roundedBorder).font(.footnote)
             TextField("Cote €", value: newValue, format: .number)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.roundedBorder)
-                .font(.caption)
+                .font(.footnote)
             Button("+ Ajouter") {
                 guard !newName.wrappedValue.isEmpty else { return }
                 lines.wrappedValue.append(TradeLine(name: newName.wrappedValue, valueEUR: newValue.wrappedValue))
@@ -94,7 +94,7 @@ struct TradeCalculatorView: View {
                 newValue.wrappedValue = 0
                 Haptics.selection()
             }
-            .font(.caption.bold())
+            .font(.footnote.bold())
             .buttonStyle(KardsProminentStyle())
             .tint(color)
         }

@@ -230,7 +230,7 @@ struct SocialCopilotToolDetailView: View {
             .overlay(alignment: .bottom) {
                 if let toastMsg {
                     Text(toastMsg)
-                        .font(.caption.bold())
+                        .font(.footnote.bold())
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)

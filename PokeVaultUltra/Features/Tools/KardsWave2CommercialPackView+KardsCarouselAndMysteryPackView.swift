@@ -37,7 +37,7 @@ struct KardsCarouselAndMysteryPackView: View {
                             let candidates = items.filter { $0.quantity > 0 }.prefix(12)
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("CARROUSEL TIKTOK 5 IMAGES 9:16")
-                                    .kardsFont(11, weight: .bold, design: .monospaced)
+                                    .kardsFont(11, weight: .bold)
                                     .foregroundStyle(accent)
 
                                 ForEach(Array(candidates)) { card in
@@ -51,14 +51,14 @@ struct KardsCarouselAndMysteryPackView: View {
                                         HStack {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(card.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(1)
-                                                Text("\(card.setName) · \(String(format: "%.0f €", card.marketQuoteUnit))").font(.caption).foregroundStyle(theme.textSecondary)
+                                                Text("\(card.setName) · \(String(format: "%.0f €", card.marketQuoteUnit))").font(.footnote).foregroundStyle(theme.textSecondary)
                                             }
                                             Spacer()
                                             Image(systemName: selectedCardId == card.id ? "checkmark.circle.fill" : "photo.badge.plus")
                                                 .foregroundStyle(accent)
                                         }
                                         .padding(10)
-                                        .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                        .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -68,7 +68,7 @@ struct KardsCarouselAndMysteryPackView: View {
                                         Label("Exporter les \(generatedSlideURLs.count) images du carrousel", systemImage: "square.and.arrow.up")
                                             .font(.subheadline.weight(.semibold))
                                             .frame(maxWidth: .infinity, minHeight: 48)
-                                            .background(accent, in: RoundedRectangle(cornerRadius: 12))
+                                            .background(accent, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                             .foregroundStyle(KardsTokens.onAccent)
                                     }
                                 }
@@ -83,7 +83,7 @@ struct KardsCarouselAndMysteryPackView: View {
 
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("CALCULATEUR MYSTERY PACKS ÉQUILIBRÉS")
-                                    .kardsFont(11, weight: .bold, design: .monospaced)
+                                    .kardsFont(11, weight: .bold)
                                     .foregroundStyle(accent)
 
                                 Stepper("Nombre de packs : \(Int(packCount))", value: $packCount, in: 5...100, step: 5)
@@ -96,18 +96,18 @@ struct KardsCarouselAndMysteryPackView: View {
                                 HStack {
                                     Text("Espérance moyenne / pack (EV)")
                                     Spacer()
-                                    Text(String(format: "%.2f €", evPerPack)).bold().monospaced()
+                                    Text(String(format: "%.2f €", evPerPack)).bold().monospacedDigit()
                                 }
                                 HStack {
                                     Text("CA Total (\(Int(packCount)) packs)")
                                     Spacer()
-                                    Text(String(format: "%.0f €", revenue)).bold().monospaced()
+                                    Text(String(format: "%.0f €", revenue)).bold().monospacedDigit()
                                 }
                                 HStack {
                                     Text("Bénéfice Net après URSSAF + sleeves")
                                     Spacer()
                                     Text(String(format: "%+.2f €", net))
-                                        .bold().monospaced()
+                                        .bold().monospacedDigit()
                                         .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                 }
                             }

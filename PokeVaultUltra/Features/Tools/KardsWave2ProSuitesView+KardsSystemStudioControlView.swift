@@ -22,7 +22,7 @@ struct KardsSystemStudioControlView: View {
                         // 4 Adaptive Surfaces
                         VStack(alignment: .leading, spacing: 12) {
                             Text("SURFACE & AMBIANCE KARDS")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .tracking(1.4)
                                 .foregroundStyle(accent)
 
@@ -39,13 +39,13 @@ struct KardsSystemStudioControlView: View {
                                             Image(systemName: s.icon)
                                                 .foregroundStyle(selected ? KardsTokens.onAccent : accent)
                                             Text(s.rawValue)
-                                                .font(.caption.weight(.semibold))
+                                                .font(.footnote.weight(.semibold))
                                                 .foregroundStyle(selected ? KardsTokens.onAccent : theme.textPrimary)
                                                 .lineLimit(1)
                                             Spacer()
                                         }
                                         .padding(12)
-                                        .background(selected ? accent : theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .background(selected ? accent : theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -56,7 +56,7 @@ struct KardsSystemStudioControlView: View {
                         // Focus Mode
                         VStack(alignment: .leading, spacing: 10) {
                             Text("FOCUS MODE ACTIF")
-                                .kardsFont(11, weight: .bold, design: .monospaced)
+                                .kardsFont(11, weight: .bold)
                                 .foregroundStyle(theme.textSecondary)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
@@ -67,7 +67,7 @@ struct KardsSystemStudioControlView: View {
                                             Haptics.selection()
                                         } label: {
                                             Label(mode.rawValue, systemImage: mode.icon)
-                                                .font(.caption.weight(.semibold))
+                                                .font(.footnote.weight(.semibold))
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 8)
                                                 .background(active ? accent : theme.surfaceElevated, in: Capsule())
@@ -97,7 +97,7 @@ struct KardsSystemStudioControlView: View {
                                         .font(.subheadline.weight(.medium))
                                         .foregroundStyle(theme.textPrimary)
                                     Text(faceIDStatus)
-                                        .font(.caption)
+                                        .font(.footnote)
                                         .foregroundStyle(theme.textSecondary)
                                 }
                                 Spacer()
@@ -114,7 +114,7 @@ struct KardsSystemStudioControlView: View {
                                         faceIDStatus = "Biométrie indisponible"
                                     }
                                 }
-                                .font(.caption.bold())
+                                .font(.footnote.bold())
                                 .buttonStyle(KardsQuietStyle())
                             }
                         }

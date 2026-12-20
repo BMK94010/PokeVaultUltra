@@ -172,7 +172,7 @@ struct KardsSealedPhotoView: View {
                     Image(systemName: "shippingbox")
                         .font(.largeTitle)
                     Text("Pas de photo pour ce produit")
-                        .font(.caption)
+                        .font(.footnote)
                 }
                 .foregroundStyle(theme.textSecondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -181,7 +181,7 @@ struct KardsSealedPhotoView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: hasPhoto ? height : 140)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
         .task(id: name) {
             guard (imageURLString ?? "").isEmpty, (localFilename ?? "").isEmpty else { return }
             catalogURL = await KardsCatalogEngine.shared.sealedImageURL(named: name)
@@ -207,12 +207,12 @@ struct KardsSealedRow: View {
                 }
             }
             .frame(width: 48, height: 48)
-            .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
+            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS))
             VStack(alignment: .leading, spacing: 2) {
                 Text(product.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(2)
                 Text("\(product.category.label) · \(product.dateAdded.prefix(4))")
-                    .font(.caption2).foregroundStyle(theme.textSecondary)
+                    .font(.caption).foregroundStyle(theme.textSecondary)
             }
             Spacer(minLength: 4)
             if let quote = product.quote {
@@ -246,7 +246,7 @@ struct KardsSealedDetailView: View {
                                      theme: theme)
                 if !product.imageURL.isEmpty, !product.imageIsExact {
                     Text("Photo du produit le plus proche trouvé, pas forcément exactement celui-ci.")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(theme.textSecondary)
                 }
 
@@ -258,7 +258,7 @@ struct KardsSealedDetailView: View {
                     KardsPriceBar(quote: quote, theme: theme, footnote: "Cote toutes langues confondues")
                 } else {
                     Text("Pas de cote Cardmarket pour ce produit.")
-                        .font(.caption).foregroundStyle(theme.textSecondary)
+                        .font(.footnote).foregroundStyle(theme.textSecondary)
                 }
 
                 if let url = product.cardmarketURL {
@@ -269,7 +269,7 @@ struct KardsSealedDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .foregroundStyle(accent)
-                            .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -329,7 +329,7 @@ struct KardsSealedDetailView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .foregroundStyle(KardsTokens.onAccent)
-                .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(accent, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(added)

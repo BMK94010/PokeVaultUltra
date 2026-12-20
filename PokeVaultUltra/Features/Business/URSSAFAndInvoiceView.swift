@@ -81,17 +81,17 @@ struct URSSAFAndInvoiceView: View {
             Text("Déclaration Micro-Entreprise (Ventes Pro uniquement)")
                 .font(KardsFont.sectionTitle)
             Text("Les \(persoCount) ventes Perso (Collection PC) sont automatiquement exclues.")
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(KardsTokens.textSecondary)
 
             HStack {
                 VStack(alignment: .leading) {
-                    Text("CA Pro du mois").font(.caption).foregroundStyle(KardsTokens.textSecondary)
+                    Text("CA Pro du mois").font(.footnote).foregroundStyle(KardsTokens.textSecondary)
                     Text(monthCA.formattedEUR()).font(.title3.bold()).monospacedDigit()
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
-                    Text("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)").font(.caption).foregroundStyle(KardsTokens.textSecondary)
+                    Text("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)").font(.footnote).foregroundStyle(KardsTokens.textSecondary)
                     Text(monthTax.formattedEUR()).font(.title3.bold()).foregroundStyle(KardsTokens.warning).monospacedDigit()
                 }
             }
@@ -100,11 +100,11 @@ struct URSSAFAndInvoiceView: View {
 
             HStack {
                 Text("Cumul annuel Pro")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(KardsTokens.textSecondary)
                 Spacer()
                 Text("\(yearCA.formattedEUR()) / 188 700 €")
-                    .font(.caption.bold())
+                    .font(.footnote.bold())
                     .monospacedDigit()
             }
 
@@ -149,7 +149,7 @@ struct URSSAFAndInvoiceView: View {
                     .font(KardsFont.sectionTitle)
                 Spacer()
                 Text("\(passed)/\(checks.count)")
-                    .font(.caption.bold())
+                    .font(.footnote.bold())
                     .foregroundStyle(passed == checks.count ? KardsTokens.gain : KardsTokens.warning)
             }
 
@@ -162,7 +162,7 @@ struct URSSAFAndInvoiceView: View {
                         Image(systemName: checks[i] ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(checks[i] ? KardsTokens.gain : KardsTokens.textSecondary)
                         Text(fakeCheckItems[i])
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(KardsTokens.text)
                             .multilineTextAlignment(.leading)
                         Spacer()

@@ -51,7 +51,7 @@ struct ParcelProofHashView: View {
                                 .font(KardsFont.caption)
                                 .foregroundStyle(KardsTokens.gain)
                             Text(hash)
-                                .font(.system(.caption2, design: .monospaced))
+                                .font(.system(.caption2))
                                 .foregroundStyle(KardsTokens.text)
                                 .textSelection(.enabled)
                         }

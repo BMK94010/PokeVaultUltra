@@ -14,11 +14,11 @@ struct KardsConfidenceBadge: View {
 
     var body: some View {
         Text(confidence.rawValue)
-            .font(.caption.weight(.heavy))
-            .monospaced()
+            .font(.footnote.weight(.heavy))
+            .monospacedDigit()
             .foregroundStyle(color)
             .frame(width: 26, height: 26)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
             .accessibilityLabel("Confiance \(confidence.rawValue). \(confidence.explanation)")
     }
 }
@@ -68,12 +68,12 @@ struct KardsPriceBar: View {
                         .foregroundStyle(theme.textSecondary)
                     if let reverse = quote.reverseMarketEUR {
                         Text("Reverse : \(euro(reverse))")
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(theme.textSecondary)
                     }
                     if let footnote {
                         Text(footnote)
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(theme.textSecondary)
                     }
                 }
@@ -136,7 +136,7 @@ struct KardsItemQuotePanel: View {
                 Text(item.language == .kr
                      ? "Aucune estimation pour cette carte coréenne. Saisis ta cote à la main."
                      : "Aucune cote trouvée pour cette carte.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .kardsCard(theme: theme, padding: 14)
@@ -187,7 +187,7 @@ struct KardsKoreanPriceHistoryView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(theme.textPrimary)
             Text("Note ici les prix vus sur Bunjang. Dès qu'il y en a un, il remplace l'estimation calculée.")
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(theme.textSecondary)
 
             HStack(spacing: 8) {
@@ -196,7 +196,7 @@ struct KardsKoreanPriceHistoryView: View {
                     .focused($amountFocused)
                     .padding(.horizontal, 12)
                     .frame(minHeight: KardsTokens.minTouch)
-                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                 Picker("Devise", selection: $inWon) {
                     Text("₩").tag(true)
                     Text("€").tag(false)
@@ -207,14 +207,14 @@ struct KardsKoreanPriceHistoryView: View {
             TextField("Note (état, vendeur…)", text: $note)
                 .padding(.horizontal, 12)
                 .frame(minHeight: KardsTokens.minTouch)
-                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
 
             Button("Ajouter ce prix") { Task { await add() } }
                 .buttonStyle(KardsButtonStyle(kind: .secondary, workspace: container.activeWorkspace))
                 .disabled(parsedAmount == nil)
 
             if let errorText {
-                Text(errorText).font(.caption).foregroundStyle(KardsTokens.loss)
+                Text(errorText).font(.footnote).foregroundStyle(KardsTokens.loss)
             }
 
             ForEach(observations) { observation in
@@ -225,7 +225,7 @@ struct KardsKoreanPriceHistoryView: View {
                             .monospacedDigit()
                             .foregroundStyle(theme.textPrimary)
                         Text(detail(for: observation))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(theme.textSecondary)
                     }
                     Spacer()

@@ -69,7 +69,7 @@ struct MisprintDetectorView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 68, height: 92)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                             VStack(alignment: .leading, spacing: 4) {
                                 if let asym = centeringAsymmetryPct {
                                     Text("Asymétrie bordures : \(Int(asym)) %")

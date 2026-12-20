@@ -43,8 +43,8 @@ struct ScannerPhotoAssociateSheet: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: 68, height: 94)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
 
                     VStack(alignment: .leading, spacing: 6) {
                         KardsMicroLabel(text: "PHOTO CAPTURÉE")
@@ -70,11 +70,11 @@ struct ScannerPhotoAssociateSheet: View {
                         Haptics.selection()
                     } label: {
                         Text("Sans photo")
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(onlyWithoutPhoto ? KardsTokens.onAccent : KardsTokens.textSecondary)
                             .padding(.horizontal, 11)
                             .padding(.vertical, 10)
-                            .background(onlyWithoutPhoto ? KardsTokens.accent(.pro) : KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(onlyWithoutPhoto ? KardsTokens.accent(.pro) : KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -85,7 +85,7 @@ struct ScannerPhotoAssociateSheet: View {
                     LazyVStack(spacing: 8) {
                         if filteredItems.isEmpty {
                             Text("Aucune carte correspondante dans cet espace.")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
                                 .padding(.top, 28)
                         } else {
@@ -100,7 +100,7 @@ struct ScannerPhotoAssociateSheet: View {
                                             fallbackText: item.name
                                         )
                                         .frame(width: 40, height: 56)
-                                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
 
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(item.name)
@@ -108,7 +108,7 @@ struct ScannerPhotoAssociateSheet: View {
                                                 .foregroundStyle(KardsTokens.text)
                                                 .lineLimit(1)
                                             Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code) · \(item.isPersonal ? "Perso" : "Pro")")
-                                                .font(.caption2)
+                                                .font(.caption)
                                                 .foregroundStyle(KardsTokens.textSecondary)
                                                 .lineLimit(1)
                                         }

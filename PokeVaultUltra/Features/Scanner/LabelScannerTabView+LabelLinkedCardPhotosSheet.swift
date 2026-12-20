@@ -47,27 +47,27 @@ struct LabelLinkedCardPhotosSheet: View {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 6) {
                                 Label(scannedCode, systemImage: "tag.fill")
-                                    .font(.caption2.bold())
+                                    .font(.caption.bold())
                                     .foregroundStyle(KardsTokens.accent())
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
                                     .background(KardsTokens.accent().opacity(0.15), in: Capsule())
 
                                 Text(item.isPersonal ? "Perso" : "Pro")
-                                    .font(.caption2.bold())
+                                    .font(.caption.bold())
                                     .foregroundStyle(item.isPersonal ? KardsTokens.info : KardsTokens.gain)
                             }
                             Text(item.name)
                                 .font(.headline)
                                 .foregroundStyle(KardsTokens.text)
                             Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label) • \(String(format: "%.2f €", item.effectiveValuationUnit))")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                     }
                     .padding(14)
-                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
 
                     // Direct Photos Carousel
                     VStack(alignment: .leading, spacing: 10) {
@@ -80,7 +80,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     showShareSheet = true
                                 } label: {
                                     Label("Partager", systemImage: "square.and.arrow.up")
-                                        .font(.caption.bold())
+                                        .font(.footnote.bold())
                                 }
                             }
                         }
@@ -106,21 +106,21 @@ struct LabelLinkedCardPhotosSheet: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 28)
-                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                         } else {
                             TabView(selection: $selectedPhotoIndex) {
                                 ForEach(Array(loadedImages.enumerated()), id: \.offset) { idx, entry in
                                     Image(uiImage: entry.image)
                                         .resizable()
                                         .scaledToFit()
-                                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                                         .padding(.horizontal, 4)
                                         .tag(idx)
                                 }
                             }
                             .tabViewStyle(.page(indexDisplayMode: .automatic))
                             .frame(height: 320)
-                            .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                         }
 
                         // Quick Photo Actions
@@ -129,19 +129,19 @@ struct LabelLinkedCardPhotosSheet: View {
                                 showCameraCapture = true
                             } label: {
                                 Label("Prendre photo", systemImage: "camera.fill")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                     .foregroundStyle(KardsTokens.onAccent)
                             }
 
                             PhotosPicker(selection: $pickerItems, maxSelectionCount: 6, matching: .images) {
                                 Label("Importer Photos", systemImage: "photo.badge.plus")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                     .foregroundStyle(KardsTokens.text)
                             }
                         }
@@ -157,7 +157,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                 .font(.subheadline.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 .foregroundStyle(.white)
                         }
 
@@ -166,10 +166,10 @@ struct LabelLinkedCardPhotosSheet: View {
                                 showCardDetail = true
                             } label: {
                                 Label("Fiche complète", systemImage: "doc.text.magnifyingglass")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                     .foregroundStyle(KardsTokens.text)
                             }
 
@@ -177,10 +177,10 @@ struct LabelLinkedCardPhotosSheet: View {
                                 showQRSticker = true
                             } label: {
                                 Label("QR Étiquette", systemImage: "qrcode")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                     .foregroundStyle(KardsTokens.text)
                             }
                         }
@@ -190,10 +190,10 @@ struct LabelLinkedCardPhotosSheet: View {
                                 onRelinkOtherCard()
                             } label: {
                                 Label("Changer la carte liée", systemImage: "arrow.triangle.2.circlepath")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                     .foregroundStyle(KardsTokens.accent())
                             }
 
@@ -203,10 +203,10 @@ struct LabelLinkedCardPhotosSheet: View {
                                 dismiss()
                             } label: {
                                 Label("Dissocier", systemImage: "link.badge.minus")
-                                    .font(.caption.bold())
+                                    .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(KardsTokens.loss.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.loss.opacity(0.14), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                     .foregroundStyle(KardsTokens.loss)
                             }
                         }
@@ -307,11 +307,11 @@ struct LabelQRStickerSheet: View {
                         .scaledToFit()
                         .frame(width: 220, height: 220)
                         .padding(16)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                 }
 
                 Text(code)
-                    .font(.title3.monospaced().bold())
+                    .font(.title3.monospacedDigit().bold())
                 Text(cardName)
                     .font(.subheadline)
                     .foregroundStyle(KardsTokens.textSecondary)
@@ -324,7 +324,7 @@ struct LabelQRStickerSheet: View {
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             .foregroundStyle(KardsTokens.onAccent)
                     }
                     .padding(.horizontal, 24)
