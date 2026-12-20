@@ -234,7 +234,7 @@ struct KardsScaledFont: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.kardsFont(size, weight: weight, design: design)
+        content.font(.system(size: size, weight: weight, design: design))
     }
 }
 
