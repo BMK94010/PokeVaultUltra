@@ -185,17 +185,6 @@ struct ItemDetailView: View {
 
                 // Actions
                 VStack(spacing: 10) {
-                    Button {
-                        showQuickSale = true
-                    } label: {
-                        Text("Vendre cet article")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .foregroundStyle(.white)
-                            .background(PVTheme.holoGradient)
-                            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium))
-                    }
 
                     HStack(spacing: 10) {
                         Button {
@@ -292,6 +281,25 @@ struct ItemDetailView: View {
             .padding()
         }
         .background(PVTheme.bgPrimary)
+        .safeAreaInset(edge: .bottom) {
+            // Primary action stays within thumb reach whatever the scroll position.
+            if item.quantity > 0 {
+                Button {
+                    showQuickSale = true
+                    Haptics.selection()
+                } label: {
+                    Text("Vendre cet article")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(PVTheme.bgPrimary)
+            }
+        }
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
