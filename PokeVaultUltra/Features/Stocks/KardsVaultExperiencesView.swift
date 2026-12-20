@@ -537,6 +537,7 @@ struct KardsCardFlipAndCompareView: View {
     @State private var isFlipped: Bool = false
     @State private var compareMode: Bool = false
     @State private var curtainRatio: CGFloat = 0.5
+    @State private var macroLoupePoint: CGPoint? = nil
 
     var body: some View {
         let theme = container.surfaceTheme
@@ -606,13 +607,44 @@ struct KardsCardFlipAndCompareView: View {
                     } else {
                         ZStack {
                             if !isFlipped {
-                                AsyncCachedImage(
-                                    urlString: item.imageURLString,
-                                    localFilename: item.localImageFilename,
-                                    fallbackText: item.name
-                                )
+                                GeometryReader { geo in
+                                    ZStack {
+                                        AsyncCachedImage(
+                                            urlString: item.imageURLString,
+                                            localFilename: item.localImageFilename,
+                                            fallbackText: item.name
+                                        )
+                                        .frame(width: geo.size.width, height: geo.size.height)
+                                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+                                        // Loupe Macro ×4 while holding finger
+                                        if let pt = macroLoupePoint {
+                                            AsyncCachedImage(
+                                                urlString: item.imageURLString,
+                                                localFilename: item.localImageFilename,
+                                                fallbackText: item.name
+                                            )
+                                            .frame(width: geo.size.width, height: geo.size.height)
+                                            .scaleEffect(3.4, anchor: UnitPoint(
+                                                x: max(0, min(1, pt.x / max(geo.size.width, 1))),
+                                                y: max(0, min(1, pt.y / max(geo.size.height, 1)))
+                                            ))
+                                            .frame(width: 112, height: 112)
+                                            .clipShape(Circle())
+                                            .overlay(Circle().strokeBorder(accent, lineWidth: 2.5))
+                                            .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+                                            .position(x: pt.x, y: max(60, pt.y - 78))
+                                            .allowsHitTesting(false)
+                                        }
+                                    }
+                                    .contentShape(Rectangle())
+                                    .gesture(
+                                        DragGesture(minimumDistance: 12)
+                                            .onChanged { val in macroLoupePoint = val.location }
+                                            .onEnded { _ in macroLoupePoint = nil }
+                                    )
+                                }
                                 .frame(height: 390)
-                                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                             } else {
                                 VStack(spacing: 14) {
                                     KardsMonogram(size: 46, accent: accent)
@@ -646,7 +678,7 @@ struct KardsCardFlipAndCompareView: View {
                             KardsSoundHaptics.curveTick()
                         }
 
-                        Text("Touche la carte pour la retourner en 3D")
+                        Text("Touche pour retourner en 3D · Glisse le doigt pour la Loupe Macro ×4")
                             .font(.caption)
                             .foregroundStyle(theme.textSecondary)
                     }

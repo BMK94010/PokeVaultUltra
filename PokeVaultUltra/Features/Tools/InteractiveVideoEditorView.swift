@@ -343,6 +343,7 @@ struct InteractiveVideoEditorView: View {
     @State private var customCardName: String = ""
     @State private var shareURL: ShareableURL? = nil
     @State private var showEpisodeSplit: Bool = false
+    @State private var showSafeZones: Bool = false
 
     init(initialVideoURL: URL? = nil, initialBoosterCost: Double = 5.50) {
         _vm = StateObject(wrappedValue: InteractiveVideoEditorViewModel(
@@ -359,10 +360,27 @@ struct InteractiveVideoEditorView: View {
                 topToolbar
 
                 if vm.videoURL != nil {
-                    videoPreviewStage
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                    ZStack(alignment: .topLeading) {
+                        videoPreviewStage
+                        if showSafeZones {
+                            tiktokShortsSafeZonesOverlay
+                        }
+                        Button {
+                            withAnimation(KardsMotion.snappy) { showSafeZones.toggle() }
+                            Haptics.selection()
+                        } label: {
+                            Label(showSafeZones ? "Zones ON" : "Zones TikTok", systemImage: "viewfinder")
+                                .font(.caption2.bold())
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(showSafeZones ? Color.pink.opacity(0.88) : Color.black.opacity(0.62), in: Capsule())
+                        }
+                        .padding(10)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
 
                     bottomInteractiveDock
                 } else {
@@ -410,6 +428,40 @@ struct InteractiveVideoEditorView: View {
     }
 
     // MARK: - 1. Top Toolbar
+
+    private var tiktokShortsSafeZonesOverlay: some View {
+        ZStack {
+            // Right column: Like / Comment / Share dead zone
+            HStack {
+                Spacer()
+                VStack(spacing: 14) {
+                    Spacer()
+                    ForEach(["heart.fill", "bubble.right.fill", "arrowshape.turn.up.right.fill"], id: \.self) { ic in
+                        Image(systemName: ic)
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .frame(width: 30, height: 30)
+                            .background(Color.red.opacity(0.32), in: Circle())
+                    }
+                }
+                .padding(.trailing, 10)
+                .padding(.bottom, 84)
+            }
+            // Bottom caption dead zone
+            VStack {
+                Spacer()
+                Rectangle()
+                    .fill(Color.red.opacity(0.24))
+                    .frame(height: 76)
+                    .overlay(
+                        Text("ZONE DESCRIPTION TIKTOK / SHORTS")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.8))
+                    )
+            }
+        }
+        .allowsHitTesting(false)
+    }
 
     private var topToolbar: some View {
         HStack(spacing: 10) {

@@ -36,6 +36,9 @@ enum KardsPortalDestination: String, Identifiable {
     case sealedEV = "sealed_ev"
     case lotBuyout = "lot_buyout"
     case tradeCalc = "trade_calc"
+    case consignment = "consignment"
+    case pdfBackup = "pdf_backup"
+    case carouselMystery = "carousel_mystery"
 
     // 4. Studio 9:16 & Réseaux
     case socialHub = "social_hub"
@@ -133,6 +136,9 @@ struct UniversalPortalMenuView: View {
         .init(destination: .sealedEV, title: "Scellé vs Ouvrir EV", subtitle: "Rentabilité display & coffret", icon: "chart.bar.fill", universe: .business),
         .init(destination: .lotBuyout, title: "Offre Cash Rachat Lot", subtitle: "Estimation 55–70 %", icon: "banknote.fill", universe: .business),
         .init(destination: .tradeCalc, title: "Calculateur d'Échange", subtitle: "Équité Trade-In", icon: "arrow.left.arrow.right", universe: .business),
+        .init(destination: .consignment, title: "Dépôt-Vente", subtitle: "Commissions & reversements", icon: "person.badge.key.fill", universe: .business),
+        .init(destination: .pdfBackup, title: "Bilan PDF & Backup .kards", subtitle: "Comptable 1 page · Export JSON", icon: "doc.badge.arrow.up.fill", universe: .business),
+        .init(destination: .carouselMystery, title: "Carrousel 9:16 & Mystery", subtitle: "Slide TikTok HD · EV Packs", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux
         .init(destination: .socialHub, title: "Studio Réseaux 9:16", subtitle: "TikTok & YouTube Shorts", icon: "play.rectangle.fill", universe: .studio),
@@ -387,6 +393,9 @@ struct UniversalPortalMenuView: View {
         case .sealedEV: SealedEVSimulatorView()
         case .lotBuyout: LotBuyoutEstimatorView()
         case .tradeCalc: TradeCalculatorView()
+        case .consignment: KardsConsignmentManagerView()
+        case .pdfBackup: KardsFinancialPDFAndBackupView()
+        case .carouselMystery: KardsCarouselAndMysteryPackView()
         case .videoEditor: InteractiveVideoEditorView()
         case .liveRecorderOBS: LiveVideoRecorderAndOBSView()
         case .socialConnections: SocialAPIConnectionsAndAnalyticsView()
