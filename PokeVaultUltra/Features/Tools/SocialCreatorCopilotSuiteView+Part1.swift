@@ -223,6 +223,7 @@ extension SocialCopilotToolDetailView {
                             Image(systemName: clip.isClipped ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(clip.isClipped ? KardsTokens.gain : .secondary)
                         }
+                        .accessibilityLabel(clip.isClipped ? "Marquer non découpé" : "Marquer découpé")
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(clip.timestampText) · \(clip.title)")
                                 .font(.footnote.bold())

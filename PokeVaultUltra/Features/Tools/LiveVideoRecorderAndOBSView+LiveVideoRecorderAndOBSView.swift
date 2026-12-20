@@ -72,6 +72,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .padding(9)
                                         .background(camera.isTorchOn ? KardsTokens.warning : Color.black.opacity(0.6), in: Circle())
                                 }
+                                .accessibilityLabel(camera.isTorchOn ? "Éteindre la lampe" : "Allumer la lampe")
 
                                 Button {
                                     showProCameraSettingsSheet = true

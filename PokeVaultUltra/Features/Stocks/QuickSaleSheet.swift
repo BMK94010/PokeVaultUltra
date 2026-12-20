@@ -27,10 +27,10 @@ struct QuickSaleSheet: View {
         NavigationStack {
             Form {
                 Group {
-                Section("Espace comptable") {
+                Section("Univers") {
                     Picker("Type de vente", selection: $isPersonalSale) {
-                        Text("Pro (Micro-Entreprise / URSSAF)").tag(false)
-                        Text("Perso (Collection PC · Hors URSSAF)").tag(true)
+                        Text("Pro").tag(false)
+                        Text("Perso").tag(true)
                     }
                     .pickerStyle(.segmented)
                 }
@@ -110,14 +110,20 @@ struct QuickSaleSheet: View {
                 .listRowBackground(KardsTokens.surface)
             }
             .kardsListStyle()
-            .navigationTitle(item == nil ? "Vente libre" : "Vente rapide")
+            .navigationTitle("Vendre")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                KardsActionBar(primary: .init("Vendre", icon: "eurosign",
+                                              isEnabled: !itemName.trimmingCharacters(in: .whitespaces).isEmpty && grossAmount > 0) {
+                    recordSale()
+                })
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Valider la vente") { recordSale() }
+                    Button("Vendre") { recordSale() }
                         .disabled(itemName.trimmingCharacters(in: .whitespaces).isEmpty || grossAmount <= 0)
                 }
             }

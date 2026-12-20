@@ -43,6 +43,7 @@ struct SettingsView: View {
             Section("Apparence") {
                 KardsSurfacePicker()
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+                Toggle("Mode gaucher (barre du bas en miroir)", isOn: $bindableContainer.leftHandedMode)
             }
 
             Section {
@@ -79,7 +80,7 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Confort & QoL (Scanner, Vinted & Studio Photo)") {
+            Section("Confort") {
                 Toggle("Auto-prix cible au scan (+5 % arrondi .90 €)", isOn: $autoTargetPrice)
                     .onChange(of: autoTargetPrice) { _, v in QoLPreferences.autoTargetPriceEnabled = v }
                 Toggle("Recadrage auto 63×88 dans Studio Photo", isOn: $autoCrop63x88)

@@ -70,6 +70,7 @@ extension SocialStudioHubView {
                                         .font(.title3)
                                         .foregroundStyle(post.isPublished ? KardsTokens.gain : .secondary)
                                 }
+                                .accessibilityLabel(post.isPublished ? "Marquer non publié" : "Marquer publié")
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(post.title)
                                         .font(.subheadline.bold())

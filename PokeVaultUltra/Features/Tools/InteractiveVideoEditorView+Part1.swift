@@ -93,6 +93,7 @@ extension InteractiveVideoEditorView {
                     .frame(width: 34, height: 34)
                     .background(KardsTokens.surface, in: Circle())
             }
+            .accessibilityLabel(vm.showSafeZone ? "Masquer les marges TikTok" : "Afficher les marges TikTok")
 
             Button {
                 vm.showExportSheet = true

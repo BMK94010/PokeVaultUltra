@@ -93,6 +93,7 @@ extension InteractiveVideoEditorView {
                         .frame(width: 50, height: 34)
                         .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
+                .accessibilityLabel(vm.isPlaying ? "Pause" : "Lire")
 
                 Button { vm.seekRelative(by: 1.0); Haptics.light() } label: {
                     Text("+1s")
@@ -133,6 +134,7 @@ extension InteractiveVideoEditorView {
                         .frame(width: 38, height: 34)
                         .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                .accessibilityLabel("Marquer la fin du booster")
 
                 // Trim Start / End quick markers + Multi-Booster ~1 min Episode Splitter
                 Menu {
@@ -191,6 +193,7 @@ extension InteractiveVideoEditorView {
                         .frame(width: 38, height: 34)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                .accessibilityLabel("Annuler le dernier hit")
                 .disabled(vm.project.events.isEmpty)
             }
             .foregroundStyle(KardsTokens.text)

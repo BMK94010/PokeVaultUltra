@@ -123,8 +123,14 @@ struct EditItemSheet: View {
                 .listRowBackground(KardsTokens.surface)
             }
             .kardsListStyle()
-            .navigationTitle(existingItem == nil ? "Nouvel article" : "Modifier l'article")
+            .navigationTitle(existingItem == nil ? "Ajouter au stock" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                KardsActionBar(primary: .init(existingItem == nil ? "Ajouter au stock" : "Enregistrer",
+                                              isEnabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+                    save()
+                })
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
