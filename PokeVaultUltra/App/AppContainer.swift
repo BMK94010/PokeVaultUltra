@@ -49,8 +49,36 @@ final class AppContainer {
 
     var selectedTab: MainTab = .dashboard
     var showQuickCommand: Bool = false
+    var showUniversalPortal: Bool = false
     var deepLinkedItemId: UUID?
     var incomingThermalPDFURL: URL?
+
+    // KARDS v11.0 DA & Spatial UX State
+    var surfaceTheme: KardsSurfaceTheme {
+        didSet { UserDefaults.standard.set(surfaceTheme.rawValue, forKey: "kards.surfaceTheme") }
+    }
+    var focusMode: KardsFocusMode = .all
+    var leftHandedMode: Bool {
+        didSet { UserDefaults.standard.set(leftHandedMode, forKey: "kards.leftHanded") }
+    }
+    var pinnedPortalToolIds: [String] {
+        didSet { UserDefaults.standard.set(pinnedPortalToolIds, forKey: "kards.pinnedPortalTools") }
+    }
+    var activeTaskPillText: String? = nil
+    var toastMessage: String? = nil
+    var toastUndoAction: (() -> Void)? = nil
+
+    func showKardsToast(_ message: String, undo: (() -> Void)? = nil) {
+        toastMessage = message
+        toastUndoAction = undo
+        Task {
+            try? await Task.sleep(for: .seconds(4.5))
+            if toastMessage == message {
+                toastMessage = nil
+                toastUndoAction = nil
+            }
+        }
+    }
 
     var activeWorkspace: WorkspaceScope {
         didSet { UserDefaults.standard.set(activeWorkspace.rawValue, forKey: "pv.workspaceScope") }
@@ -70,6 +98,11 @@ final class AppContainer {
         let savedURSSAF = UserDefaults.standard.double(forKey: "pv.urssafRate")
         self.urssafRatePercent = savedURSSAF > 0 ? savedURSSAF : MicroEnterpriseCalculator.defaultURSSAFRatePercent
         self.preferredColorSchemeRaw = UserDefaults.standard.string(forKey: "pv.colorScheme") ?? "dark"
+        let savedTheme = UserDefaults.standard.string(forKey: "kards.surfaceTheme") ?? KardsSurfaceTheme.obsidianPro.rawValue
+        self.surfaceTheme = KardsSurfaceTheme(rawValue: savedTheme) ?? .obsidianPro
+        self.leftHandedMode = UserDefaults.standard.bool(forKey: "kards.leftHanded")
+        self.pinnedPortalToolIds = UserDefaults.standard.stringArray(forKey: "kards.pinnedPortalTools")
+            ?? ["devin_ai", "binder_3d", "swipe_tinder", "video_editor"]
         self.pricingService = PricingService(
             tcgdex: tcgdexService,
             pokemonTCG: pokemonTCGService,

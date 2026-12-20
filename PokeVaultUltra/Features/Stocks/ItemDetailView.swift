@@ -11,6 +11,7 @@ struct ItemDetailView: View {
     @State private var showVintedListing = false
     @State private var showVintedBridge = false
     @State private var showPhotoStudio = false
+    @State private var showFlipCompare = false
     @State private var showLabelPhotosSheet = false
     @StateObject private var labelStore = CardLabelLinkStore.shared
     @State private var showcaseShareURL: URL?
@@ -68,6 +69,21 @@ struct ItemDetailView: View {
                     Spacer()
                 }
                 .pvCardSurface()
+
+                Button {
+                    showFlipCompare = true
+                    Haptics.selection()
+                } label: {
+                    Label("Flip 3D Recto/Verso & Comparateur Rideau", systemImage: "rectangle.portrait.and.arrow.right")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(PVTheme.accentPrimary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(PVTheme.accentPrimary)
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $showFlipCompare) {
+                    KardsCardFlipAndCompareView(item: item)
+                }
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     MetricCard(title: "PRU unitaire", value: item.purchasePriceUnit.formattedEUR())

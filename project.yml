@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "10.2.0"
-    CURRENT_PROJECT_VERSION: "54"
+    MARKETING_VERSION: "11.0.0"
+    CURRENT_PROJECT_VERSION: "55"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -31,7 +31,7 @@ targets:
     info:
       path: PokeVaultUltra/Resources/Info.plist
       properties:
-        CFBundleDisplayName: "PokéVault Ultra"
+        CFBundleDisplayName: "KARDS"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen:
@@ -68,14 +68,17 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         UIApplicationShortcutItems:
           - UIApplicationShortcutItemType: "com.pokevault.shortcut.scanner"
-            UIApplicationShortcutItemTitle: "Scanner une carte"
+            UIApplicationShortcutItemTitle: "Scanner KARDS"
             UIApplicationShortcutItemIconSymbolName: "camera.viewfinder"
           - UIApplicationShortcutItemType: "com.pokevault.shortcut.photo"
-            UIApplicationShortcutItemTitle: "Studio Photo Live"
-            UIApplicationShortcutItemIconSymbolName: "camera.on.rectangle.fill"
+            UIApplicationShortcutItemTitle: "Photo → Carte"
+            UIApplicationShortcutItemIconSymbolName: "camera.badge.ellipsis"
           - UIApplicationShortcutItemType: "com.pokevault.shortcut.brocante"
             UIApplicationShortcutItemTitle: "Mode Brocante"
             UIApplicationShortcutItemIconSymbolName: "tag.fill"
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.studio"
+            UIApplicationShortcutItemTitle: "Filmer 9:16"
+            UIApplicationShortcutItemIconSymbolName: "video.fill"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pokevault.ultra

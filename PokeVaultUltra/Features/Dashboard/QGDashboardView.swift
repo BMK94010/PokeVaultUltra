@@ -26,6 +26,11 @@ struct QGDashboardView: View {
     @State private var showMarketPulse = false
     @State private var showBrocanteStealth = false
     @State private var showSettingsSheet = false
+    @State private var show3DBinder = false
+    @State private var showSwipeTriage = false
+    @State private var showTerminalWall = false
+    @State private var showBusinessPro = false
+    @State private var showSystemControl = false
 
     var body: some View {
         let accent = PVObsidian.accent(for: container.activeWorkspace)
@@ -60,12 +65,13 @@ struct QGDashboardView: View {
 
         NavigationStack {
             ZStack {
-                PVObsidian.canvas.ignoresSafeArea()
+                container.surfaceTheme.canvas.ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        // 1. Clean Top Executive Bar
+                    VStack(alignment: .leading, spacing: 18) {
+                        // 1. KARDS Commercial Top Bar + Focus Mode Strip
                         topExecutiveHeader(accent: accent)
+                        kardsFocusAndQuickStrip(accent: accent)
 
                         // 2. Hero Portfolio Value + Interactive Touch-Scrub Chart
                         VStack(alignment: .leading, spacing: 14) {
@@ -291,7 +297,66 @@ struct QGDashboardView: View {
             .sheet(isPresented: $showMarketPulse) { MarketPulseTreemapView() }
             .sheet(isPresented: $showBrocanteStealth) { BrocanteStealthCounterView() }
             .sheet(isPresented: $showSettingsSheet) { MoreHubView() }
+            .sheet(isPresented: $show3DBinder) { Kards3DBinderView() }
+            .sheet(isPresented: $showSwipeTriage) { KardsStockTriageSwipeView() }
+            .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
+            .sheet(isPresented: $showBusinessPro) { KardsBusinessCommercialHubView() }
+            .sheet(isPresented: $showSystemControl) { KardsSystemStudioControlView() }
         }
+    }
+
+    // MARK: - KARDS Focus Mode & Commercial Vault Quick Strip
+
+    private func kardsFocusAndQuickStrip(accent: Color) -> some View {
+        let theme = container.surfaceTheme
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                KardsMonogram(size: 20, accent: accent)
+                Text("KARDS // \(container.activeWorkspace == .perso ? "PERSO" : "PRO")")
+                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                    .tracking(2)
+                    .foregroundStyle(theme.textPrimary)
+                Spacer()
+                KardsMicroLEDPill(label: theme.rawValue, color: accent, theme: theme)
+                    .onTapGesture { showSystemControl = true; Haptics.selection() }
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    kardsShortcutPill("Portail 100%", icon: "square.grid.2x2.fill", accent: accent, theme: theme) {
+                        container.showUniversalPortal = true
+                    }
+                    kardsShortcutPill("Classeur 3D", icon: "book.pages.fill", accent: accent, theme: theme) {
+                        show3DBinder = true
+                    }
+                    kardsShortcutPill("Tri Swipe", icon: "hand.draw.fill", accent: accent, theme: theme) {
+                        showSwipeTriage = true
+                    }
+                    kardsShortcutPill("Mur Cotes", icon: "tablecells.fill", accent: accent, theme: theme) {
+                        showTerminalWall = true
+                    }
+                    kardsShortcutPill("Business Pro", icon: "building.columns.fill", accent: accent, theme: theme) {
+                        showBusinessPro = true
+                    }
+                }
+            }
+        }
+    }
+
+    private func kardsShortcutPill(_ title: String, icon: String, accent: Color, theme: KardsSurfaceTheme, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Top Executive Header
