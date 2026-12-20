@@ -32,23 +32,23 @@ struct ThermalLabelCropperView: View {
                                     .font(.subheadline.bold())
                                     .lineLimit(1)
                                 Text("Lot multi-pages accepté · Découpe stricte 100×150 mm (4×6\")")
-                                    .font(PVTypography.micro)
+                                    .font(KardsFont.micro)
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                             Spacer()
                         }
                         .padding(14)
-                        .foregroundStyle(.white)
-                        .background(PVTheme.holoGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(KardsTokens.accent())
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                     }
-                    .buttonStyle(PVScaleButtonStyle())
+                    .buttonStyle(KardsPressStyle())
 
                     // Carrier presets
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Transporteur (recadrage étiquette seule)")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
 
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -64,24 +64,24 @@ struct ThermalLabelCropperView: View {
                                             .font(.caption.weight(.semibold))
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 7)
-                                            .foregroundStyle(selected ? KardsTokens.onAccent : PVTheme.textPrimary)
-                                            .background(selected ? PVTheme.accentPrimary : PVTheme.bgElevated)
+                                            .foregroundStyle(selected ? KardsTokens.onAccent : KardsTokens.text)
+                                            .background(selected ? KardsTokens.accent() : KardsTokens.surfaceElevated)
                                             .clipShape(Capsule())
                                     }
-                                    .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+                                    .buttonStyle(KardsPressStyle(scale: 0.96))
                                 }
                             }
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // Live 100x150 mm thermal preview
                     if let previewImage {
                         VStack(spacing: 10) {
                             HStack {
                                 Text("Aperçu étiquette thermique 100×150 mm")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 Spacer()
                                 Toggle("Pivoter 90°", isOn: $adjustments.rotate90)
                                     .toggleStyle(.button)
@@ -97,17 +97,17 @@ struct ThermalLabelCropperView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(PVTheme.borderSubtle, lineWidth: 1)
+                                        .strokeBorder(KardsTokens.hairline, lineWidth: 1)
                                 )
                         }
-                        .pvCardSurface()
+                        .kardsCard()
 
                         // Fine trim sliders
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text("Ajustement fin des marges")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 Spacer()
                                 Button("Réinitialiser") {
                                     adjustments = ThermalCropAdjustments(rotate90: selectedPreset.defaultRotate90)
@@ -120,7 +120,7 @@ struct ThermalLabelCropperView: View {
                             trimSlider("Gauche", value: $adjustments.leftTrim)
                             trimSlider("Droite", value: $adjustments.rightTrim)
                         }
-                        .pvCardSurface()
+                        .kardsCard()
 
                         // Print / Share to Thermal Printer App
                         HStack(spacing: 10) {
@@ -131,11 +131,11 @@ struct ThermalLabelCropperView: View {
                                     .font(.subheadline.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
-                                    .foregroundStyle(.white)
-                                    .background(PVTheme.positive)
-                                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                                    .foregroundStyle(KardsTokens.onAccent)
+                                    .background(KardsTokens.gain)
+                                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                             }
-                            .buttonStyle(PVScaleButtonStyle())
+                            .buttonStyle(KardsPressStyle())
 
                             Button {
                                 exportThermalPDF()
@@ -145,10 +145,10 @@ struct ThermalLabelCropperView: View {
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
                                     .foregroundStyle(KardsTokens.onAccent)
-                                    .background(PVTheme.accentPrimary)
-                                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                                    .background(KardsTokens.accent())
+                                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                             }
-                            .buttonStyle(PVScaleButtonStyle())
+                            .buttonStyle(KardsPressStyle())
                         }
                     } else {
                         EmptyStateView(
@@ -163,13 +163,13 @@ struct ThermalLabelCropperView: View {
 
                     if let errorMessage {
                         Text(errorMessage)
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.negative)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.loss)
                     }
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Bordereaux Thermiques")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -222,7 +222,7 @@ struct ThermalLabelCropperView: View {
     private func trimSlider(_ label: String, value: Binding<CGFloat>) -> some View {
         HStack {
             Text(label)
-                .font(PVTypography.micro)
+                .font(KardsFont.micro)
                 .frame(width: 50, alignment: .leading)
             Slider(value: value, in: -0.08...0.25, step: 0.01)
                 .onChange(of: value.wrappedValue) { _, _ in refreshPreview() }

@@ -688,7 +688,7 @@ struct KardsCatalogCardDetailView: View {
             Label(added ? "Ajoutée au stock" : "Ajouter au stock", systemImage: added ? "checkmark" : "plus")
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(theme.isLight ? Color.white : Color.black)
+                .foregroundStyle(KardsTokens.onAccent)
                 .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -916,7 +916,7 @@ struct KardsSealedDetailView: View {
             Label(added ? "Ajouté au stock" : "Ajouter au stock", systemImage: added ? "checkmark" : "plus")
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(theme.isLight ? Color.white : Color.black)
+                .foregroundStyle(KardsTokens.onAccent)
                 .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)

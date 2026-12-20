@@ -34,7 +34,7 @@ struct MoreHubView: View {
             List {
                 Section("Studio Photo & Galerie Dédiée") {
                     Button { showLivePhotoGallery = true; Haptics.selection() } label: {
-                        toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: PVTheme.accentPrimary)
+                        toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: KardsTokens.accent())
                     }
                     Button { showLabelScannerSheet = true; Haptics.selection() } label: {
                         toolRow(title: "Scan Étiquette → Carte & Photos", subtitle: "Scanner un QR / code-barres / texte d'étiquette pour relier à la carte et ses photos", icon: "qrcode.viewfinder", tint: .indigo)
@@ -46,22 +46,22 @@ struct MoreHubView: View {
 
                 Section("Collection & Master Sets") {
                     Button { showMasterSet3x3 = true; Haptics.selection() } label: {
-                        toolRow(title: "Master Set Engine 3×3", subtitle: "30ᵉ Anniversaire & 5 blocs · Progression réelle", icon: "square.grid.3x3.topleft.filled", tint: PVTheme.positive)
+                        toolRow(title: "Master Set Engine 3×3", subtitle: "30ᵉ Anniversaire & 5 blocs · Progression réelle", icon: "square.grid.3x3.topleft.filled", tint: KardsTokens.gain)
                     }
                     NavigationLink { BinderListView() } label: {
-                        toolRow(title: "Classeurs & Master Sets", subtitle: "Suivi visuel de complétion", icon: "books.vertical.fill", tint: PVTheme.accentPrimary)
+                        toolRow(title: "Classeurs & Master Sets", subtitle: "Suivi visuel de complétion", icon: "books.vertical.fill", tint: KardsTokens.accent())
                     }
                     NavigationLink { WishlistView() } label: {
-                        toolRow(title: "Wishlist & Alertes Prix", subtitle: "Seuils d'achat surveillés", icon: "star.fill", tint: PVTheme.warning)
+                        toolRow(title: "Wishlist & Alertes Prix", subtitle: "Seuils d'achat surveillés", icon: "star.fill", tint: KardsTokens.warning)
                     }
                     NavigationLink { OpeningTrackerView() } label: {
-                        toolRow(title: "Journal d'Ouvertures & ROI", subtitle: "Rentabilité boosters & coffrets", icon: "sparkles", tint: PVTheme.accentViolet)
+                        toolRow(title: "Journal d'Ouvertures & ROI", subtitle: "Rentabilité boosters & coffrets", icon: "sparkles", tint: KardsTokens.info)
                     }
                 }
 
                 Section("Outils Vendeur & Terrain") {
                     Button { showOffer = true; Haptics.selection() } label: {
-                        toolRow(title: "Simulateur d'offres", subtitle: "Lots multi-cartes & marge nette", icon: "function", tint: PVTheme.positive)
+                        toolRow(title: "Simulateur d'offres", subtitle: "Lots multi-cartes & marge nette", icon: "function", tint: KardsTokens.gain)
                     }
                     Button { showTrade = true; Haptics.selection() } label: {
                         toolRow(title: "Trade Calculator", subtitle: "Équilibrage d'échanges en direct", icon: "arrow.left.arrow.right", tint: .cyan)
@@ -73,19 +73,19 @@ struct MoreHubView: View {
                         toolRow(title: "Mode Brocante Hors-Ligne", subtitle: "Deal Check & estimation rapide sans réseau", icon: "tag.fill", tint: .orange)
                     }
                     Button { showLotBuyout = true; Haptics.selection() } label: {
-                        toolRow(title: "Rachat de Lot Express", subtitle: "Cote totale + offre max 60 / 65 / 70 %", icon: "shippingbox.and.arrow.backward.fill", tint: PVTheme.positive)
+                        toolRow(title: "Rachat de Lot Express", subtitle: "Cote totale + offre max 60 / 65 / 70 %", icon: "shippingbox.and.arrow.backward.fill", tint: KardsTokens.gain)
                     }
                     Button { showLiveSelling = true; Haptics.selection() } label: {
                         toolRow(title: "Mode Live Selling", subtitle: "Whatnot / TikTok · Regroupement acheteurs & colis", icon: "video.fill", tint: .pink)
                     }
                     Button { showURSSAF = true; Haptics.selection() } label: {
-                        toolRow(title: "URSSAF Pro, Facture & Anti-Faux", subtitle: "Export compta Pro, facture PDF & checklist", icon: "building.columns.fill", tint: PVTheme.warning)
+                        toolRow(title: "URSSAF Pro, Facture & Anti-Faux", subtitle: "Export compta Pro, facture PDF & checklist", icon: "building.columns.fill", tint: KardsTokens.warning)
                     }
                     Button { showAuthenticity = true; Haptics.selection() } label: {
-                        toolRow(title: "Anti-Faux Raw & Anti-Reseal Scellé", subtitle: "Analyse optique photo CMJN + checklist pro", icon: "checkmark.shield.fill", tint: PVTheme.negative)
+                        toolRow(title: "Anti-Faux Raw & Anti-Reseal Scellé", subtitle: "Analyse optique photo CMJN + checklist pro", icon: "checkmark.shield.fill", tint: KardsTokens.loss)
                     }
                     Button { showEVSimulator = true; Haptics.selection() } label: {
-                        toolRow(title: "Simulateur EV : Scellé vs Ouverture", subtitle: "Espérance de gain hits vs CAGR scellé", icon: "chart.line.uptrend.xyaxis", tint: PVTheme.accentViolet)
+                        toolRow(title: "Simulateur EV : Scellé vs Ouverture", subtitle: "Espérance de gain hits vs CAGR scellé", icon: "chart.line.uptrend.xyaxis", tint: KardsTokens.info)
                     }
                     Button { showRepricing = true; Haptics.selection() } label: {
                         toolRow(title: "Moteur de Repricing Pro", subtitle: "Stock dormant > 21j & réalignement cote 1-tap", icon: "arrow.triangle.2.circlepath.circle.fill", tint: .orange)
@@ -97,10 +97,10 @@ struct MoreHubView: View {
                         toolRow(title: "Détecteur Misprints & Miscuts", subtitle: "Crimp, Ink Shift, Alignment Dot & prime CGC", icon: "wand.and.stars", tint: .purple)
                     }
                     Button { showGradingManager = true; Haptics.selection() } label: {
-                        toolRow(title: "Envois Gradation (CollectAura / PCA / PSA)", subtitle: "Calcul ROI Grade 9 vs 10 & bordereau d'envoi", icon: "rosette", tint: PVTheme.positive)
+                        toolRow(title: "Envois Gradation (CollectAura / PCA / PSA)", subtitle: "Calcul ROI Grade 9 vs 10 & bordereau d'envoi", icon: "rosette", tint: KardsTokens.gain)
                     }
                     Button { showArbitrageCycles = true; Haptics.selection() } label: {
-                        toolRow(title: "Radar Arbitrage & Cycles Reprint", subtitle: "Risque Reprint 5 blocs + 30 ans & plus-values", icon: "waveform.path.ecg", tint: PVTheme.accentPrimary)
+                        toolRow(title: "Radar Arbitrage & Cycles Reprint", subtitle: "Risque Reprint 5 blocs + 30 ans & plus-values", icon: "waveform.path.ecg", tint: KardsTokens.accent())
                     }
                     Button { showLiveOverlayP2P = true; Haptics.selection() } label: {
                         toolRow(title: "Overlay Live OBS/TikTok & Sync P2P", subtitle: "Compteur hits ChromaKey + iPhone ↔ iPad 0 €", icon: "dot.radiowaves.left.and.right", tint: .pink)
@@ -118,7 +118,7 @@ struct MoreHubView: View {
                         toolRow(title: "Bordereaux Thermiques 100×150", subtitle: "Découpe auto PDF Vinted (Mondial Relay, Shop2Shop…)", icon: "printer.dotmatrix.filled.and.paper", tint: .mint)
                     }
                     Button { showLabels = true; Haptics.selection() } label: {
-                        toolRow(title: "Étiquettes QR (AirPrint)", subtitle: "Impression rapide pour classeurs", icon: "qrcode", tint: PVTheme.accentViolet)
+                        toolRow(title: "Étiquettes QR (AirPrint)", subtitle: "Impression rapide pour classeurs", icon: "qrcode", tint: KardsTokens.info)
                     }
                     Button {
                         Haptics.selection()
@@ -130,13 +130,13 @@ struct MoreHubView: View {
                         toolRow(title: "Dossier Assurance PDF", subtitle: "Inventaire valorisé exportable", icon: "doc.richtext.fill", tint: .pink)
                     }
                     NavigationLink { AnalyticsPilotageView() } label: {
-                        toolRow(title: "Analytics & Pilotage", subtitle: "Marges, canaux et performances", icon: "chart.bar.xaxis", tint: PVTheme.accentPrimary)
+                        toolRow(title: "Analytics & Pilotage", subtitle: "Marges, canaux et performances", icon: "chart.bar.xaxis", tint: KardsTokens.accent())
                     }
                 }
 
                 Section("Application") {
                     NavigationLink { SettingsView() } label: {
-                        toolRow(title: "Réglages & Sécurité", subtitle: "Face ID, sauvegarde JSON & URSSAF", icon: "gearshape.fill", tint: PVTheme.textSecondary)
+                        toolRow(title: "Réglages & Sécurité", subtitle: "Face ID, sauvegarde JSON & URSSAF", icon: "gearshape.fill", tint: KardsTokens.textSecondary)
                     }
                 }
             }
@@ -190,7 +190,7 @@ struct MoreHubView: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .kardsFont(14, weight: .semibold)
-                .foregroundStyle(.white)
+                .foregroundStyle(KardsTokens.onAccent)
                 .frame(width: 32, height: 32)
                 .background(tint.gradient)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -198,10 +198,10 @@ struct MoreHubView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                 Text(subtitle)
-                    .font(PVTypography.micro)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.micro)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
         }
         .padding(.vertical, 2)

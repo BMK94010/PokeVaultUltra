@@ -44,7 +44,7 @@ struct StudioPhotoView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(PVTheme.borderSubtle, lineWidth: 1)
+                                    .strokeBorder(KardsTokens.hairline, lineWidth: 1)
                             )
 
                         if mode == .whitening, let report = whiteningReport {
@@ -57,12 +57,12 @@ struct StudioPhotoView: View {
                                         .font(.subheadline.bold())
                                         .foregroundStyle(report.tint)
                                     Text(String(format: "Points blancs détectés sur les bordures : %.1f %%", report.edgeWhitePercent))
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                             }
-                            .pvCardSurface()
+                            .kardsCard()
                         }
                     } else {
                         EmptyStateView(
@@ -88,7 +88,7 @@ struct StudioPhotoView: View {
                                 Label("Choisir photo", systemImage: "photo")
                                     .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
 
                             Button {
                                 guard let sourceImage else { return }
@@ -108,22 +108,22 @@ struct StudioPhotoView: View {
                                 Label("Exporter", systemImage: "square.and.arrow.down")
                                     .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(KardsProminentStyle())
                             .tint(.teal)
                             .disabled(sourceImage == nil)
                         }
 
                         if let statusMessage {
                             Text(statusMessage)
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.positive)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.gain)
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Studio Photo Vinted")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -204,7 +204,7 @@ struct StudioPhotoView: View {
     /// Scans the outer 6% edge ring of a card back photo for bright white spots (whitening).
     private func analyzeBackWhitening(_ image: UIImage) -> WhiteningAnalysis {
         guard let cg = image.cgImage else {
-            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: PVTheme.textSecondary)
+            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: KardsTokens.textSecondary)
         }
         let targetW = 240
         let targetH = max(1, Int(Double(cg.height) / Double(max(1, cg.width)) * Double(targetW)))
@@ -219,7 +219,7 @@ struct StudioPhotoView: View {
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: PVTheme.textSecondary)
+            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: KardsTokens.textSecondary)
         }
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: targetW, height: targetH))
 
@@ -246,11 +246,11 @@ struct StudioPhotoView: View {
 
         let pct = edgeTotal > 0 ? (Double(edgeWhite) / Double(edgeTotal)) * 100.0 : 0
         if pct < 2.5 {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Bords très propres · Potentiel NM / PSA 9-10", tint: PVTheme.positive)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Bords très propres · Potentiel NM / PSA 9-10", tint: KardsTokens.gain)
         } else if pct < 7.0 {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Léger whitening détecté · État NM- / EX", tint: PVTheme.warning)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Léger whitening détecté · État NM- / EX", tint: KardsTokens.warning)
         } else {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Whitening marqué sur les bords · État GD / LP", tint: PVTheme.negative)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Whitening marqué sur les bords · État GD / LP", tint: KardsTokens.loss)
         }
     }
 }

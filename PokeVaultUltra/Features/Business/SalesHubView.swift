@@ -40,7 +40,7 @@ struct SalesHubView: View {
                         ForEach(sections, id: \.id) { sec in
                             let isSelected = selectedSection == sec.id
                             Button {
-                                withAnimation(PVTheme.snappySpring) {
+                                withAnimation(KardsMotion.snappy) {
                                     selectedSection = sec.id
                                 }
                                 Haptics.selection()
@@ -56,18 +56,18 @@ struct SalesHubView: View {
                                             .monospacedDigit()
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 1)
-                                            .background(isSelected ? Color.white.opacity(0.22) : PVTheme.bgElevated)
+                                            .background(isSelected ? Color.white.opacity(0.22) : KardsTokens.surfaceElevated)
                                             .clipShape(Capsule())
                                     }
                                 }
                                 .padding(.horizontal, 13)
                                 .padding(.vertical, 8)
-                                .foregroundStyle(isSelected ? KardsTokens.onAccent : PVTheme.textPrimary)
-                                .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
+                                .foregroundStyle(isSelected ? KardsTokens.onAccent : KardsTokens.text)
+                                .background(isSelected ? KardsTokens.accent() : KardsTokens.surface)
                                 .clipShape(Capsule())
-                                .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))
+                                .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: isSelected ? 0 : 1))
                             }
-                            .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+                            .buttonStyle(KardsPressStyle(scale: 0.96))
                         }
                     }
                     .padding(.horizontal, 16)
@@ -86,7 +86,7 @@ struct SalesHubView: View {
                 }
                 .transition(.opacity)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentGold))
+            .background(KardsBackdrop(accent: KardsTokens.warning))
             .navigationTitle("Ventes & Business")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -164,7 +164,7 @@ struct SalesHubView: View {
                     .disabled(pastedEmailText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if let emailImportResult {
-                    Section { Text(emailImportResult).font(PVTypography.caption) }
+                    Section { Text(emailImportResult).font(KardsFont.caption) }
                 }
             }
             .navigationTitle("Mail → Vente")

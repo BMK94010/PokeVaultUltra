@@ -91,11 +91,11 @@ struct ReListingAndPickListView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(PVTypography.cardTitle)
+                    .font(KardsFont.cardTitle)
                     .lineLimit(1)
                 Text("\(item.setName) · \(item.condition.code) · \(item.effectiveSalePriceUnit.formattedEUR())")
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
 
             Spacer()
@@ -103,7 +103,7 @@ struct ReListingAndPickListView: View {
             Button("-10%") {
                 applyTenPercentDiscount(to: item)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(KardsQuietStyle())
             .controlSize(.small)
 
             Button {
@@ -111,7 +111,7 @@ struct ReListingAndPickListView: View {
             } label: {
                 Image(systemName: "safari.fill")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(KardsProminentStyle())
             .tint(.teal)
             .controlSize(.small)
         }
@@ -161,20 +161,20 @@ struct ReListingAndPickListView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isPicked ? PVTheme.positive : PVTheme.textSecondary)
+                    .foregroundStyle(isPicked ? KardsTokens.gain : KardsTokens.textSecondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
-                        .font(PVTypography.cardTitle)
+                        .font(KardsFont.cardTitle)
                         .strikethrough(isPicked)
-                        .foregroundStyle(isPicked ? PVTheme.textSecondary : PVTheme.textPrimary)
+                        .foregroundStyle(isPicked ? KardsTokens.textSecondary : KardsTokens.text)
                     Text("\(item.setName) · Qté \(item.quantity) · \(item.condition.code)")
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
                 Spacer()
                 Text(item.effectiveSalePriceUnit.formattedEUR())
-                    .font(PVTypography.caption.weight(.semibold))
-                    .foregroundStyle(PVTheme.accentPrimary)
+                    .font(KardsFont.caption.weight(.semibold))
+                    .foregroundStyle(KardsTokens.accent())
             }
         }
     }

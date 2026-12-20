@@ -25,9 +25,9 @@ struct MultiCardLotScanView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .foregroundStyle(.white)
-                        .background(PVTheme.holoGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium))
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(KardsTokens.accent())
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM))
                 }
                 .padding(.horizontal)
 
@@ -46,23 +46,23 @@ struct MultiCardLotScanView: View {
                     List(detectedCards) { card in
                         HStack {
                             VStack(alignment: .leading) {
-                                Text(card.name).font(PVTypography.cardTitle)
-                                Text(card.setName).font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                Text(card.name).font(KardsFont.cardTitle)
+                                Text(card.setName).font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             Text(card.estimatedEUR.formattedEUR())
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.positive)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.gain)
                                 .currencyStyle()
                         }
                     }
 
                     HStack(spacing: 10) {
                         Button("Tout ajouter") { addAllToStock() }
-                            .buttonStyle(.borderedProminent)
-                            .tint(PVTheme.positive)
+                            .buttonStyle(KardsProminentStyle())
+                            .tint(KardsTokens.gain)
                         Button("Dégrouper ce lot") { showLotSplit = true }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
                     }
                     .padding(.bottom)
                 } else {
@@ -73,7 +73,7 @@ struct MultiCardLotScanView: View {
                     )
                 }
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Vue Tapis Multi-Cartes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

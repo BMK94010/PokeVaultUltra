@@ -42,21 +42,21 @@ struct LiveSellingSessionView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("CA DU LIVE (PRO)")
                                 .kardsFont(10, weight: .bold)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             Text(totalLiveCA.formattedEUR())
                                 .font(.title2.bold())
                                 .monospacedDigit()
-                                .foregroundStyle(PVTheme.positive)
+                                .foregroundStyle(KardsTokens.gain)
                             Text("\(entries.count) ventes · \(groupedByBuyer.count) acheteurs")
                                 .font(.caption2)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         VStack(spacing: 4) {
                             Text("\(timerSeconds)s")
                                 .font(.title3.bold())
                                 .monospacedDigit()
-                                .foregroundStyle(timerSeconds <= 5 ? PVTheme.negative : PVTheme.accentPrimary)
+                                .foregroundStyle(timerSeconds <= 5 ? KardsTokens.loss : KardsTokens.accent())
                             HStack(spacing: 6) {
                                 Button(isTimerRunning ? "Stop" : "30s") {
                                     if isTimerRunning {
@@ -67,12 +67,12 @@ struct LiveSellingSessionView: View {
                                     }
                                     Haptics.selection()
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(KardsQuietStyle())
                                 .controlSize(.mini)
                             }
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // Quick 1-tap sale entry
                     VStack(spacing: 8) {
@@ -103,15 +103,15 @@ struct LiveSellingSessionView: View {
                                 .font(.subheadline.bold())
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(KardsProminentStyle())
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // Grouped by buyer
                     if !groupedByBuyer.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Regroupement par acheteur")
-                                .font(PVTypography.sectionTitle)
+                                .font(KardsFont.sectionTitle)
 
                             ForEach(groupedByBuyer, id: \.buyer) { group in
                                 VStack(alignment: .leading, spacing: 4) {
@@ -120,7 +120,7 @@ struct LiveSellingSessionView: View {
                                         Spacer()
                                         Text(group.total.formattedEUR())
                                             .font(.subheadline.bold())
-                                            .foregroundStyle(PVTheme.positive)
+                                            .foregroundStyle(KardsTokens.gain)
                                         Button {
                                             let list = group.items.map { "• \($0.itemLabel) : \($0.priceEUR.formattedEUR())" }.joined(separator: "\n")
                                             UIPasteboard.general.string = "Récap Live pour \(group.buyer) :\n\(list)\nTotal : \(group.total.formattedEUR())"
@@ -129,14 +129,14 @@ struct LiveSellingSessionView: View {
                                         } label: {
                                             Image(systemName: "doc.on.doc")
                                         }
-                                        .buttonStyle(.bordered)
+                                        .buttonStyle(KardsQuietStyle())
                                         .controlSize(.mini)
                                     }
                                     Text(group.items.map(\.itemLabel).joined(separator: " · "))
                                         .font(.caption2)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
-                                Divider().overlay(PVTheme.borderSubtle)
+                                Divider().overlay(KardsTokens.hairline)
                             }
 
                             Button {
@@ -146,21 +146,21 @@ struct LiveSellingSessionView: View {
                                     .font(.subheadline.bold())
                                     .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(PVTheme.positive)
+                            .buttonStyle(KardsProminentStyle())
+                            .tint(KardsTokens.gain)
 
                             if let banner {
                                 Text(banner)
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.positive)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.gain)
                             }
                         }
-                        .pvCardSurface()
+                        .kardsCard()
                     }
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Mode Live Selling")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

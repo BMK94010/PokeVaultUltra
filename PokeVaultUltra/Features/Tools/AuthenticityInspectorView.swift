@@ -60,24 +60,24 @@ struct AuthenticityInspectorView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(combinedScore >= 85 ? "AUTHENTIQUE PROBABLE" : (combinedScore >= 60 ? "À VÉRIFIER EN DÉTAIL" : "ALERTE CONTREFAÇON / RESEAL"))
-                                .font(PVTypography.cardTitle)
-                                .foregroundStyle(combinedScore >= 85 ? PVTheme.positive : (combinedScore >= 60 ? PVTheme.warning : PVTheme.negative))
+                                .font(KardsFont.cardTitle)
+                                .foregroundStyle(combinedScore >= 85 ? KardsTokens.gain : (combinedScore >= 60 ? KardsTokens.warning : KardsTokens.loss))
                             Text("Score combiné checklist + analyse photo locale (0 €)")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         Text("\(combinedScore)/100")
                             .font(.title2.bold().monospacedDigit())
-                            .foregroundStyle(combinedScore >= 85 ? PVTheme.positive : (combinedScore >= 60 ? PVTheme.warning : PVTheme.negative))
+                            .foregroundStyle(combinedScore >= 85 ? KardsTokens.gain : (combinedScore >= 60 ? KardsTokens.warning : KardsTokens.loss))
                     }
                 }
 
                 Section("Analyse Photo Optique (Bordure · Contraste · Saturation)") {
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
                         Label("Analyser une photo macro (Recto / Dos / Soudure)", systemImage: "camera.macro")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.accent())
                     }
 
                     if let img = analyzedImage {
@@ -90,13 +90,13 @@ struct AuthenticityInspectorView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 if let ps = photoScore {
                                     Text("Score optique : \(ps)/100")
-                                        .font(PVTypography.cardTitle)
-                                        .foregroundStyle(ps >= 80 ? PVTheme.positive : PVTheme.warning)
+                                        .font(KardsFont.cardTitle)
+                                        .foregroundStyle(ps >= 80 ? KardsTokens.gain : KardsTokens.warning)
                                 }
                                 ForEach(photoNotes, id: \.self) { note in
                                     Text("• \(note)")
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
                         }
@@ -107,12 +107,12 @@ struct AuthenticityInspectorView: View {
                     if mode == 0 {
                         ForEach(rawLabels.indices, id: \.self) { i in
                             Toggle(rawLabels[i], isOn: $rawChecks[i])
-                                .tint(PVTheme.positive)
+                                .tint(KardsTokens.gain)
                         }
                     } else {
                         ForEach(sealedLabels.indices, id: \.self) { i in
                             Toggle(sealedLabels[i], isOn: $sealedChecks[i])
-                                .tint(PVTheme.positive)
+                                .tint(KardsTokens.gain)
                         }
                     }
                 }

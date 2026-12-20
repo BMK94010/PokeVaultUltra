@@ -80,42 +80,42 @@ struct MasterSetTrackerView: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .tint(PVTheme.accentPrimary)
+                        .tint(KardsTokens.accent())
 
                         HStack {
                             Text("\(ownedCount) / \(setEntries.count) cartes")
-                                .font(PVTypography.cardTitle)
-                                .foregroundStyle(PVTheme.textPrimary)
+                                .font(KardsFont.cardTitle)
+                                .foregroundStyle(KardsTokens.text)
                             Spacer()
                             Text("\(Int((completionPct * 100).rounded())) %")
-                                .font(PVTypography.cardTitle)
-                                .foregroundStyle(PVTheme.positive)
+                                .font(KardsFont.cardTitle)
+                                .foregroundStyle(KardsTokens.gain)
                         }
 
                         ProgressView(value: completionPct)
-                            .tint(PVTheme.positive)
+                            .tint(KardsTokens.gain)
 
                         if let cost = completionCost {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text("Coût pour finir le set")
                                         .font(.subheadline)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                     Spacer()
                                     Text(cost.total.formattedEUR())
                                         .font(.subheadline.weight(.bold))
                                         .monospacedDigit()
-                                        .foregroundStyle(PVTheme.textPrimary)
+                                        .foregroundStyle(KardsTokens.text)
                                 }
                                 Text(cost.unpriced > 0
                                      ? "\(cost.missing) cartes manquantes, dont \(cost.unpriced) sans cote (non comptées). Cotes Cardmarket état NM."
                                      : "\(cost.missing) cartes manquantes. Cotes Cardmarket état NM.")
                                     .font(.caption2)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 if let priciest = cost.priciest {
                                     Text("La plus chère : \(priciest.name) (\(priciest.price.formattedEUR()))")
                                         .font(.caption2)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
                         }
@@ -128,7 +128,7 @@ struct MasterSetTrackerView: View {
                         .pickerStyle(.segmented)
                     }
                     .padding(14)
-                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                     // 3×3 Virtual Binder Grid
                     LazyVGrid(
@@ -147,12 +147,12 @@ struct MasterSetTrackerView: View {
 
                                     Image(systemName: owned ? "checkmark.circle.fill" : "circle.dashed")
                                         .font(.caption)
-                                        .foregroundStyle(owned ? PVTheme.positive : PVTheme.textSecondary)
+                                        .foregroundStyle(owned ? KardsTokens.gain : KardsTokens.textSecondary)
                                         .padding(4)
                                 }
                                 Text("#\(entry.l) \(entry.n)")
                                     .kardsFont(10, weight: .semibold)
-                                    .foregroundStyle(owned ? PVTheme.textPrimary : PVTheme.textSecondary)
+                                    .foregroundStyle(owned ? KardsTokens.text : KardsTokens.textSecondary)
                                     .lineLimit(1)
                                 if let r = entry.r, !r.isEmpty {
                                     Text(r)
@@ -162,13 +162,13 @@ struct MasterSetTrackerView: View {
                                 }
                             }
                             .padding(6)
-                            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
                     }
                 }
                 .padding(14)
             }
-            .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .task(id: "\(selectedSetId)|\(ownedCount)") { await loadCompletionCost() }
             .navigationTitle("Master Set 3×3")
             .navigationBarTitleDisplayMode(.inline)

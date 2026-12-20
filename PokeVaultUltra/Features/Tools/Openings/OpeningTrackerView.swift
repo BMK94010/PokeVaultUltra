@@ -26,18 +26,18 @@ struct OpeningTrackerView: View {
                 ForEach(sessions) { s in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(s.productName).font(PVTypography.cardTitle)
+                            Text(s.productName).font(KardsFont.cardTitle)
                             Spacer()
                             StatusBadge(
                                 text: s.roiPercent.formattedSignedPercent(),
-                                color: s.netResultEUR >= 0 ? PVTheme.positive : PVTheme.negative
+                                color: s.netResultEUR >= 0 ? KardsTokens.gain : KardsTokens.loss
                             )
                         }
                         Text("\(s.date.formattedShortFR()) • \(s.packsOpened) boosters • Coût \(s.sealedCostEUR.formattedEUR()) → Hits \(s.hitsTotalValueEUR.formattedEUR())")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                         if !s.hitsSummary.isEmpty {
-                            Text(s.hitsSummary).font(PVTypography.micro).foregroundStyle(PVTheme.textSecondary)
+                            Text(s.hitsSummary).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
                         }
                     }
                     .padding(.vertical, 4)

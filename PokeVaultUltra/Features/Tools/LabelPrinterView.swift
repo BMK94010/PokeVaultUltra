@@ -31,12 +31,12 @@ struct LabelPrinterView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(PVTheme.accentPrimary)
+                .buttonStyle(KardsProminentStyle())
+                .tint(KardsTokens.accent())
                 .padding(.horizontal)
                 .padding(.bottom)
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Étiquettes QR Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

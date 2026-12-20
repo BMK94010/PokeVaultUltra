@@ -24,13 +24,13 @@ struct WishlistPriceRadarView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     HStack(spacing: 10) {
-                        PVProKPITile(label: "Cibles suivies", value: "\(wishlist.count)", tint: PVTheme.accentPrimary)
-                        PVProKPITile(label: "Alertes Actives", value: "\(hitsCount)", delta: hitsCount > 0 ? "Sous le seuil !" : "RAS", tint: hitsCount > 0 ? PVTheme.positive : PVTheme.textSecondary)
+                        KardsStatTile(label: "Cibles suivies", value: "\(wishlist.count)", tint: KardsTokens.accent())
+                        KardsStatTile(label: "Alertes Actives", value: "\(hitsCount)", delta: hitsCount > 0 ? "Sous le seuil !" : "RAS", tint: hitsCount > 0 ? KardsTokens.gain : KardsTokens.textSecondary)
                     }
 
                     // Add new target
                     VStack(alignment: .leading, spacing: 10) {
-                        PVProSectionHeader("Ajouter une cible FR / KR")
+                        KardsSection("Ajouter une cible FR / KR")
                         TextField("Nom carte ou scellé (ex : Noctali SAR KR)", text: $newName)
                             .textFieldStyle(.roundedBorder)
                         TextField("Série (ex : Terastal Festival KR / 151 FR)", text: $newSet)
@@ -67,10 +67,10 @@ struct WishlistPriceRadarView: View {
                                 .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // Watched list
                     ForEach(wishlist) { item in
@@ -80,12 +80,12 @@ struct WishlistPriceRadarView: View {
                                     Text(item.name)
                                         .font(.subheadline.bold())
                                     if item.isTargetReached {
-                                        PVProPill(text: "ACHETER", tint: PVTheme.positive, showDot: false)
+                                        KardsPill(text: "ACHETER", tint: KardsTokens.gain, showDot: false)
                                     }
                                 }
                                 Text("\(item.setName) · Cible ≤ \(formatEUR(item.targetPriceEUR)) · Cote \(formatEUR(item.currentMarketPriceEUR))")
                                     .font(.caption2.monospacedDigit())
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             Button(role: .destructive) {
@@ -94,15 +94,15 @@ struct WishlistPriceRadarView: View {
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.caption)
-                                    .foregroundStyle(PVTheme.negative)
+                                    .foregroundStyle(KardsTokens.loss)
                             }
                         }
-                        .pvCardSurface(padding: 13, cornerRadius: 14)
+                        .kardsCard(padding: 13, radius: 14)
                     }
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentViolet))
+            .background(KardsBackdrop(accent: KardsTokens.info))
             .navigationTitle("Radar Wishlist & Prix Cible")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -114,10 +114,10 @@ struct WishlistPriceRadarView: View {
                 if let toast {
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(PVTheme.positive.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.gain.opacity(0.95), in: Capsule())
                         .padding(.top, 8)
                 }
             }

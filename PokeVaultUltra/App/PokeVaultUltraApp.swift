@@ -9,6 +9,7 @@ struct PokeVaultUltraApp: App {
     private let modelContainer: ModelContainer
 
     init() {
+        KardsAppearance.install()
         if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
         }
@@ -51,6 +52,8 @@ struct PokeVaultUltraApp: App {
             }
             .environment(container)
             .environment(container.privacyManager)
+            .environment(\.kards, container.surfaceTheme.palette)
+            .tint(container.surfaceTheme.palette.accent(container.activeWorkspace))
             .preferredColorScheme(resolvedColorScheme)
             .onOpenURL { url in
                 container.handleDeepLink(url)
@@ -86,19 +89,19 @@ struct PokeVaultUltraApp: App {
 
     private var faceIDLockScreen: some View {
         ZStack {
-            PVTheme.bgPrimary.ignoresSafeArea()
+            KardsTokens.canvas.ignoresSafeArea()
             VStack(spacing: 20) {
                 Image(systemName: "faceid")
                     .kardsFont(56)
-                    .foregroundStyle(PVTheme.accentPrimary)
+                    .foregroundStyle(KardsTokens.accent())
                 Text("Coffre verrouillé")
                     .font(.title2.bold())
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                 Button("Déverrouiller avec Face ID") {
                     Task { _ = await container.authManager.authenticateBiometrics() }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(PVTheme.accentPrimary)
+                .buttonStyle(KardsProminentStyle())
+                .tint(KardsTokens.accent())
             }
         }
     }

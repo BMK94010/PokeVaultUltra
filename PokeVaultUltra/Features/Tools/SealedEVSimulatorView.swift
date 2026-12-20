@@ -53,9 +53,9 @@ struct SealedEVSimulatorView: View {
                     Stepper("Horizon garde scellé : \(holdYears) an(s)", value: $holdYears, in: 1...10)
                     VStack(alignment: .leading) {
                         Text("CAGR Scellé estimé : +\(Int(expectedSealedAnnualCAGR)) % / an")
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                         Slider(value: $expectedSealedAnnualCAGR, in: 5...45, step: 1)
-                            .tint(PVTheme.positive)
+                            .tint(KardsTokens.gain)
                     }
                 }
 
@@ -69,21 +69,21 @@ struct SealedEVSimulatorView: View {
                 Section("Verdict EV : Ouvrir vs Garder Scellé") {
                     LabeledContent("EV Ouverture estimée") {
                         Text("\(expectedOpeningEV.formattedEUR()) (\(String(format: "%+.0f", openingROI))%)")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(openingROI >= 0 ? PVTheme.positive : PVTheme.negative)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(openingROI >= 0 ? KardsTokens.gain : KardsTokens.loss)
                     }
                     LabeledContent("Valeur Scellé à +\(holdYears) an(s)") {
                         Text("\(projectedSealedValue.formattedEUR()) (+\(sealedNetGain.formattedEUR()))")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.positive)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                     Text(
                         projectedSealedValue > expectedOpeningEV
                         ? "Verdict : GARDER SCELLÉ — l'espérance de gain à l'ouverture est inférieure de \((projectedSealedValue - expectedOpeningEV).formattedEUR()) au rendement scellé."
                         : "Verdict : OUVERTURE FAVORABLE — la valeur moyenne des chases dépasse la projection scellée."
                     )
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
             .navigationTitle("Simulateur EV Scellé")
@@ -104,7 +104,7 @@ struct SealedEVSimulatorView: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 80)
-            Text("€").foregroundStyle(PVTheme.textSecondary)
+            Text("€").foregroundStyle(KardsTokens.textSecondary)
         }
     }
 }

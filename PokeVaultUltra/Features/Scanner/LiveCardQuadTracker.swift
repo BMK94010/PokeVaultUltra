@@ -93,7 +93,7 @@ struct LiveCardQuadOverlay: View {
                 let tr = CGPoint(x: q.topRight.x * geo.size.width, y: q.topRight.y * geo.size.height)
                 let br = CGPoint(x: q.bottomRight.x * geo.size.width, y: q.bottomRight.y * geo.size.height)
                 let bl = CGPoint(x: q.bottomLeft.x * geo.size.width, y: q.bottomLeft.y * geo.size.height)
-                let strokeColor: Color = isLocked ? PVTheme.positive : PVTheme.accentGold
+                let strokeColor: Color = isLocked ? KardsTokens.gain : KardsTokens.warning
 
                 ZStack {
                     Path { p in
@@ -129,7 +129,7 @@ struct LiveCardQuadOverlay: View {
                 // Subtle ghost guide when no card is currently in camera view
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(Color.white.opacity(0.32), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
-                    .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
+                    .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
                     .padding(.horizontal, 56)
                     .padding(.vertical, 134)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

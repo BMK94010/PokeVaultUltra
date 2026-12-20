@@ -571,10 +571,10 @@ struct LiveVideoRecorderAndOBSView: View {
                                     let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
                                     Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
                                         .font(.caption2.bold())
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(obsActive ? PVTheme.positive : Color.black.opacity(0.65), in: Capsule())
+                                        .background(obsActive ? KardsTokens.gain : Color.black.opacity(0.65), in: Capsule())
                                 }
                             }
 
@@ -604,10 +604,10 @@ struct LiveVideoRecorderAndOBSView: View {
                     if let toast = toastMessage {
                         Text(toast)
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(PVTheme.accentPrimary.opacity(0.92), in: Capsule())
+                            .background(KardsTokens.accent().opacity(0.92), in: Capsule())
                     }
 
                     if isExportingBurnIn {
@@ -684,10 +684,10 @@ struct LiveVideoRecorderAndOBSView: View {
                 Spacer(minLength: 4)
                 Text(st.isProfitable ? "RENTABLE" : "EN COURS")
                     .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(st.isProfitable ? PVTheme.positive : Color.red)
+                    .foregroundStyle(st.isProfitable ? KardsTokens.gain : Color.red)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
-                    .background((st.isProfitable ? PVTheme.positive : Color.red).opacity(0.22), in: Capsule())
+                    .background((st.isProfitable ? KardsTokens.gain : Color.red).opacity(0.22), in: Capsule())
             }
 
             HStack {
@@ -715,7 +715,7 @@ struct LiveVideoRecorderAndOBSView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.16))
                     Capsule()
-                        .fill(st.isProfitable ? PVTheme.positive : Color.orange)
+                        .fill(st.isProfitable ? KardsTokens.gain : Color.orange)
                         .frame(width: max(6, geo.size.width * st.progressToBreakEven))
                 }
             }
@@ -731,7 +731,7 @@ struct LiveVideoRecorderAndOBSView: View {
                 Spacer()
                 Text(String(format: "%@%.2f €", st.netProfitEUR >= 0 ? "+" : "", st.netProfitEUR))
                     .font(.system(size: 12, weight: .black).monospacedDigit())
-                    .foregroundStyle(st.isProfitable ? PVTheme.positive : Color.red)
+                    .foregroundStyle(st.isProfitable ? KardsTokens.gain : Color.red)
             }
 
             if let latest = st.hits.first {
@@ -747,7 +747,7 @@ struct LiveVideoRecorderAndOBSView: View {
         .background(Color.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(st.isProfitable ? PVTheme.positive.opacity(0.75) : Color.white.opacity(0.2), lineWidth: 1)
+                .strokeBorder(st.isProfitable ? KardsTokens.gain.opacity(0.75) : Color.white.opacity(0.2), lineWidth: 1)
         )
     }
 
@@ -792,7 +792,7 @@ struct LiveVideoRecorderAndOBSView: View {
                         .foregroundStyle(camera.isAutoScanEnabled ? .black : .white)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(camera.isAutoScanEnabled ? PVTheme.positive : Color.white.opacity(0.18), in: Capsule())
+                        .background(camera.isAutoScanEnabled ? KardsTokens.gain : Color.white.opacity(0.18), in: Capsule())
                 }
 
                 Spacer()
@@ -821,10 +821,10 @@ struct LiveVideoRecorderAndOBSView: View {
                     } label: {
                         Label("+ Hit", systemImage: "plus.circle.fill")
                             .font(.caption2.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(PVTheme.accentPrimary, in: Capsule())
+                            .background(KardsTokens.accent(), in: Capsule())
                     }
 
                     ForEach([2.0, 5.0, 15.0, 30.0, 50.0, 100.0], id: \.self) { amount in
@@ -850,10 +850,10 @@ struct LiveVideoRecorderAndOBSView: View {
                     } label: {
                         Label("Partager", systemImage: "square.and.arrow.up")
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 9)
-                            .background(PVTheme.accentPrimary, in: Capsule())
+                            .background(KardsTokens.accent(), in: Capsule())
                     }
                 } else {
                     Color.clear.frame(width: 84, height: 34)
@@ -997,7 +997,7 @@ struct LiveVideoRecorderAndOBSView: View {
                     if let synced = obsServer.lastCloudSyncAt {
                         Text("Dernière synchro OBS : \(synced.formatted(date: .omitted, time: .standard))")
                             .font(.caption2)
-                            .foregroundStyle(PVTheme.positive)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                     if let cerr = obsServer.cloudRelayError {
                         Text(cerr).font(.caption2).foregroundStyle(.red)
@@ -1021,15 +1021,15 @@ struct LiveVideoRecorderAndOBSView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("URL Live OBS (1080×1920) :")
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             Text(obsServer.overlayURLString)
                                 .font(.footnote.monospaced().bold())
-                                .foregroundStyle(PVTheme.positive)
+                                .foregroundStyle(KardsTokens.gain)
                                 .textSelection(.enabled)
 
                             Text("URL Vidéo TikTok 1 Booster (jauge + gling + Maxi Hit >50€) :")
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                                 .padding(.top, 4)
                             Text(obsServer.tiktokOverlayURLString)
                                 .font(.footnote.monospaced().bold())
@@ -1070,7 +1070,7 @@ struct LiveVideoRecorderAndOBSView: View {
 
                     Text(OBSLocalHTTPServer.obsSetupPromptText(overlayURL: obsServer.overlayURLString))
                         .font(.caption2.monospaced())
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
             .navigationTitle("Pont OBS Studio PC")
@@ -1203,13 +1203,13 @@ struct ProCameraSettingsSheet: View {
                                 .padding(.vertical, 10)
                                 .background(
                                     settings.preset == preset
-                                        ? PVTheme.accentPrimary.opacity(0.22)
+                                        ? KardsTokens.accent().opacity(0.22)
                                         : Color.secondary.opacity(0.12),
                                     in: RoundedRectangle(cornerRadius: 12)
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .strokeBorder(settings.preset == preset ? PVTheme.accentPrimary : .clear, lineWidth: 1.5)
+                                        .strokeBorder(settings.preset == preset ? KardsTokens.accent() : .clear, lineWidth: 1.5)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -1227,7 +1227,7 @@ struct ProCameraSettingsSheet: View {
                             Spacer()
                             Text(String(format: "%+.1f EV", settings.exposureEV))
                                 .font(.caption.monospacedDigit().bold())
-                                .foregroundStyle(PVTheme.accentPrimary)
+                                .foregroundStyle(KardsTokens.accent())
                         }
                         Slider(value: $settings.exposureEV, in: -2.0...2.0, step: 0.1)
                     }
@@ -1255,7 +1255,7 @@ struct ProCameraSettingsSheet: View {
                                         .font(.caption.bold())
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 6)
-                                        .background(abs(settings.zoomFactor - z) < 0.05 ? PVTheme.accentPrimary : Color.secondary.opacity(0.15), in: Capsule())
+                                        .background(abs(settings.zoomFactor - z) < 0.05 ? KardsTokens.accent() : Color.secondary.opacity(0.15), in: Capsule())
                                         .foregroundStyle(abs(settings.zoomFactor - z) < 0.05 ? .white : .primary)
                                 }
                                 .buttonStyle(.plain)

@@ -188,20 +188,20 @@ struct LiveCardPhotoStudioView: View {
                         Haptics.impact(.medium)
                     } label: {
                         Label("Photo Live", systemImage: "camera.fill")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(.white)
                     }
 
                     PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .images) {
                         Label("Importer", systemImage: "photo.on.rectangle.angled")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(KardsTokens.text)
                     }
 
                     // #19 Guided Recto -> Verso burst button
@@ -211,10 +211,10 @@ struct LiveCardPhotoStudioView: View {
                         Haptics.impact(.medium)
                     } label: {
                         Label("R/V", systemImage: "rectangle.portrait.on.rectangle.portrait.angled.fill")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 12)
-                            .background(PVTheme.accentViolet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(.white)
                     }
                 }
@@ -222,7 +222,7 @@ struct LiveCardPhotoStudioView: View {
 
                 if isMultiSelectMode && !selectedPhotoIds.isEmpty {
                     HStack {
-                        Text("\(selectedPhotoIds.count) sélectionnée(s)").font(PVTypography.caption.bold())
+                        Text("\(selectedPhotoIds.count) sélectionnée(s)").font(KardsFont.caption.bold())
                         Spacer()
                         Button("Partager / Enregistrer Photos") {
                             Task {
@@ -236,7 +236,7 @@ struct LiveCardPhotoStudioView: View {
                                 showMultiShare = !imgs.isEmpty
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(KardsProminentStyle())
                         .controlSize(.small)
                     }
                     .padding(.horizontal, 16)
@@ -244,9 +244,9 @@ struct LiveCardPhotoStudioView: View {
 
                 if let pre = preselectedItem {
                     HStack(spacing: 8) {
-                        Image(systemName: "link.circle.fill").foregroundStyle(PVTheme.positive)
+                        Image(systemName: "link.circle.fill").foregroundStyle(KardsTokens.gain)
                         Text("Association directe activée pour : **\(pre.name)**")
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                         Spacer()
                     }
                     .padding(.horizontal, 16)
@@ -263,8 +263,8 @@ struct LiveCardPhotoStudioView: View {
 
                 if let msg = statusBanner {
                     Text(msg)
-                        .font(PVTypography.caption.bold())
-                        .foregroundStyle(PVTheme.positive)
+                        .font(KardsFont.caption.bold())
+                        .foregroundStyle(KardsTokens.gain)
                         .padding(.horizontal, 16)
                 }
 
@@ -273,12 +273,12 @@ struct LiveCardPhotoStudioView: View {
                         Spacer()
                         Image(systemName: "photo.stack")
                             .font(.system(size: 46))
-                            .foregroundStyle(PVTheme.textSecondary.opacity(0.6))
+                            .foregroundStyle(KardsTokens.textSecondary.opacity(0.6))
                         Text("Galerie Photo dédiée vide")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                         Text("Prends tes photos en direct (ou importe un lot) puis tape sur une photo pour l'associer en 1 clic à une carte de ton stock.")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 32)
                         Spacer()
@@ -320,7 +320,7 @@ struct LiveCardPhotoStudioView: View {
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 3)
                                         .background(
-                                            (photo.linkedStockItemId != nil ? PVTheme.positive : Color.orange).opacity(0.9),
+                                            (photo.linkedStockItemId != nil ? KardsTokens.gain : Color.orange).opacity(0.9),
                                             in: Capsule()
                                         )
                                         .foregroundStyle(.white)
@@ -457,8 +457,8 @@ private struct PhotoCardLinkerSheet: View {
 
                 if let linked = photo.linkedCardName {
                     Label("Actuellement associée à : \(linked)", systemImage: "checkmark.seal.fill")
-                        .font(PVTypography.caption.bold())
-                        .foregroundStyle(PVTheme.positive)
+                        .font(KardsFont.caption.bold())
+                        .foregroundStyle(KardsTokens.gain)
                 }
 
                 List {
@@ -478,15 +478,15 @@ private struct PhotoCardLinkerSheet: View {
 
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name)
-                                            .font(PVTypography.body)
-                                            .foregroundStyle(PVTheme.textPrimary)
+                                            .font(KardsFont.body)
+                                            .foregroundStyle(KardsTokens.text)
                                         Text("\(item.setName) \(item.cardNumber.map { "#\($0)" } ?? "") · \(item.condition.code)")
-                                            .font(PVTypography.caption)
-                                            .foregroundStyle(PVTheme.textSecondary)
+                                            .font(KardsFont.caption)
+                                            .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                     Spacer()
                                     Image(systemName: photo.linkedStockItemId == item.id ? "checkmark.circle.fill" : "link.badge.plus")
-                                        .foregroundStyle(photo.linkedStockItemId == item.id ? PVTheme.positive : PVTheme.accentPrimary)
+                                        .foregroundStyle(photo.linkedStockItemId == item.id ? KardsTokens.gain : KardsTokens.accent())
                                 }
                             }
                         }

@@ -37,9 +37,9 @@ enum CardCondition: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var badgeColor: Color {
         switch self {
-        case .mint, .nearMint: return PVTheme.positive
-        case .excellent, .good: return PVTheme.warning
-        case .lightPlayed, .played, .poor: return PVTheme.negative
+        case .mint, .nearMint: return KardsTokens.gain
+        case .excellent, .good: return KardsTokens.warning
+        case .lightPlayed, .played, .poor: return KardsTokens.loss
         }
     }
 

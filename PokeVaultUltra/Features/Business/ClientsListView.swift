@@ -25,10 +25,10 @@ struct ClientsListView: View {
                     ForEach(clients) { client in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(client.name).font(PVTypography.cardTitle)
+                                Text(client.name).font(KardsFont.cardTitle)
                                 Text("\(client.handle) • \(client.platform.label) • \(client.orderCount) cmd")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             Text(client.totalSpentEUR.formattedEUR())
@@ -47,8 +47,8 @@ struct ClientsListView: View {
             Button { showAdd = true } label: {
                 Label("Nouveau client", systemImage: "person.badge.plus").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(PVTheme.accentPrimary)
+            .buttonStyle(KardsProminentStyle())
+            .tint(KardsTokens.accent())
             .padding(.horizontal)
             .padding(.bottom, 8)
         }

@@ -56,7 +56,7 @@ struct ScannerHubView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(PVTheme.bgPrimary)
+                .background(KardsTokens.canvas)
 
                 if showLabelScannerTab {
                     LabelScannerTabView()
@@ -78,9 +78,9 @@ struct ScannerHubView: View {
                     VStack(spacing: 12) {
                         Image(systemName: "camera.viewfinder")
                             .font(.system(size: 48))
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .foregroundStyle(KardsTokens.accent())
                         Text(cameraManager.errorMessage ?? "Initialisation de la caméra 18 Pro…")
-                            .font(PVTypography.body)
+                            .font(KardsFont.body)
                             .foregroundStyle(.white.opacity(0.85))
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 32)
@@ -143,7 +143,7 @@ struct ScannerHubView: View {
                                     .font(.system(size: 11, weight: .bold, design: .rounded))
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(PVTheme.positive.opacity(0.9))
+                                    .background(KardsTokens.gain.opacity(0.9))
                                     .foregroundStyle(.white)
                                     .clipShape(Capsule())
                             }
@@ -151,7 +151,7 @@ struct ScannerHubView: View {
 
                         Toggle("Rafale", isOn: $viewModel.isBurstMode)
                             .toggleStyle(.button)
-                            .tint(PVTheme.accentPrimary)
+                            .tint(KardsTokens.accent())
                             .font(.caption.bold())
 
                         Button { showRecentScans = true } label: {
@@ -185,7 +185,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(PVObsidian.persoCyan)
+                                .background(KardsTokens.accent(.perso))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -206,7 +206,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(devinAuto.isAutoDevinEnabled ? PVObsidian.proLime : PVTheme.bgSurface.opacity(0.85))
+                                .background(devinAuto.isAutoDevinEnabled ? KardsTokens.accent(.pro) : KardsTokens.surface.opacity(0.85))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -226,7 +226,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(DevinCardExpertService.shared.hasSavedDevinKey ? PVTheme.accentViolet : PVTheme.accentViolet.opacity(0.75))
+                                .background(DevinCardExpertService.shared.hasSavedDevinKey ? KardsTokens.info : KardsTokens.info.opacity(0.75))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -298,7 +298,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(viewModel.selectedCatalogLanguage == nil ? Color.black.opacity(0.62) : PVTheme.accentPrimary)
+                                .background(viewModel.selectedCatalogLanguage == nil ? Color.black.opacity(0.62) : KardsTokens.accent())
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -311,7 +311,7 @@ struct ScannerHubView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(showExposureSlider ? PVTheme.warning : Color.black.opacity(0.55))
+                                    .background(showExposureSlider ? KardsTokens.warning : Color.black.opacity(0.55))
                                     .foregroundStyle(showExposureSlider ? .black : .white)
                                     .clipShape(Capsule())
                             }
@@ -324,7 +324,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(viewModel.lockedSetId == nil ? Color.black.opacity(0.55) : PVTheme.accentPrimary)
+                                .background(viewModel.lockedSetId == nil ? Color.black.opacity(0.55) : KardsTokens.accent())
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -337,7 +337,7 @@ struct ScannerHubView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(viewModel.isHandsFreeAutoAdd ? PVTheme.positive : Color.black.opacity(0.55))
+                                    .background(viewModel.isHandsFreeAutoAdd ? KardsTokens.gain : Color.black.opacity(0.55))
                                     .foregroundStyle(.white)
                                     .clipShape(Capsule())
                             }
@@ -366,7 +366,7 @@ struct ScannerHubView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(showExpressNumpad ? PVTheme.accentPrimary : Color.black.opacity(0.55))
+                                    .background(showExpressNumpad ? KardsTokens.accent() : Color.black.opacity(0.55))
                                     .foregroundStyle(.white)
                                     .clipShape(Capsule())
                             }
@@ -384,7 +384,7 @@ struct ScannerHubView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(viewModel.isLotBudgetMode ? PVTheme.positive : Color.black.opacity(0.55))
+                                .background(viewModel.isLotBudgetMode ? KardsTokens.gain : Color.black.opacity(0.55))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -397,7 +397,7 @@ struct ScannerHubView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(viewModel.autoCapturePhotoAndLabel ? PVTheme.accentViolet : Color.black.opacity(0.55))
+                                    .background(viewModel.autoCapturePhotoAndLabel ? KardsTokens.info : Color.black.opacity(0.55))
                                     .foregroundStyle(.white)
                                     .clipShape(Capsule())
                             }
@@ -410,7 +410,7 @@ struct ScannerHubView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(viewModel.isVoiceFeedbackEnabled ? PVTheme.accentPrimary : Color.black.opacity(0.55))
+                                    .background(viewModel.isVoiceFeedbackEnabled ? KardsTokens.accent() : Color.black.opacity(0.55))
                                     .foregroundStyle(.white)
                                     .clipShape(Capsule())
                             }
@@ -429,7 +429,7 @@ struct ScannerHubView: View {
                                 in: -2.0...1.0,
                                 step: 0.1
                             )
-                            .tint(PVTheme.warning)
+                            .tint(KardsTokens.warning)
                             Text(String(format: "%+.1f", cameraManager.exposureBias))
                                 .font(.caption2.bold().monospacedDigit())
                                 .foregroundStyle(.white)
@@ -452,10 +452,10 @@ struct ScannerHubView: View {
 
                     if let feedbackToast {
                         Text(feedbackToast)
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
-                            .background(PVTheme.positive.opacity(0.95))
+                            .background(KardsTokens.gain.opacity(0.95))
                             .foregroundStyle(.white)
                             .clipShape(Capsule())
                             .transition(.move(edge: .top).combined(with: .opacity))
@@ -489,7 +489,7 @@ struct ScannerHubView: View {
                                         .font(.caption2.bold())
                                         .padding(.horizontal, 9)
                                         .padding(.vertical, 5)
-                                        .background(container.activeWorkspace == .perso ? PVTheme.accentViolet : PVTheme.accentPrimary, in: Capsule())
+                                        .background(container.activeWorkspace == .perso ? KardsTokens.info : KardsTokens.accent(), in: Capsule())
                                         .foregroundStyle(.white)
                                 }
 
@@ -538,7 +538,7 @@ struct ScannerHubView: View {
                                         .font(.caption2.bold())
                                         .padding(.horizontal, 9)
                                         .padding(.vertical, 5)
-                                        .background(viewModel.defaultBurstPurchasePrice > 0 ? PVTheme.warning : Color.black.opacity(0.65), in: Capsule())
+                                        .background(viewModel.defaultBurstPurchasePrice > 0 ? KardsTokens.warning : Color.black.opacity(0.65), in: Capsule())
                                         .foregroundStyle(viewModel.defaultBurstPurchasePrice > 0 ? .black : .white)
                                 }
                             }
@@ -562,7 +562,7 @@ struct ScannerHubView: View {
                     VStack(spacing: 10) {
                         if viewModel.topSuggestion == nil {
                             Text(viewModel.statusBanner)
-                                .font(PVTypography.caption)
+                                .font(KardsFont.caption)
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 6)
@@ -572,13 +572,13 @@ struct ScannerHubView: View {
 
                         HStack(spacing: 10) {
                             Button("Recherche 5 Blocs") { showConfirmation = true }
-                                .buttonStyle(.borderedProminent)
-                                .tint(PVTheme.accentPrimary)
+                                .buttonStyle(KardsProminentStyle())
+                                .tint(KardsTokens.accent())
                             Button("Scellés") { showSealedSearch = true }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(KardsQuietStyle())
                                 .tint(.white)
                             Button("Brocante") { showBrocante = true }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(KardsQuietStyle())
                                 .tint(.orange)
                         }
                         .font(.caption.weight(.semibold))
@@ -595,12 +595,12 @@ struct ScannerHubView: View {
                                     } label: {
                                         VStack(spacing: 4) {
                                             Image(systemName: m.icon).font(.system(size: 16))
-                                            Text(m.rawValue).font(PVTypography.micro)
+                                            Text(m.rawValue).font(KardsFont.micro)
                                         }
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
                                         .foregroundStyle(viewModel.mode == m ? .white : .white.opacity(0.7))
-                                        .background(viewModel.mode == m ? PVTheme.accentPrimary : Color.black.opacity(0.55))
+                                        .background(viewModel.mode == m ? KardsTokens.accent() : Color.black.opacity(0.55))
                                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
@@ -771,7 +771,7 @@ struct ScannerHubView: View {
                         .lineLimit(1)
                     Text("\(res.setName) · État \(res.conditionGrade) · \(priceText)")
                         .font(.caption.bold().monospacedDigit())
-                        .foregroundStyle(PVObsidian.persoCyan)
+                        .foregroundStyle(KardsTokens.accent(.perso))
                         .lineLimit(1)
                 }
                 Spacer()
@@ -784,10 +784,10 @@ struct ScannerHubView: View {
                     }
                 }
                 .font(.caption.bold())
-                .foregroundStyle(.white)
+                .foregroundStyle(KardsTokens.onAccent)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(PVObsidian.proLime, in: Capsule())
+                .background(KardsTokens.accent(.pro), in: Capsule())
                 Button {
                     devinAuto.latestResult = nil
                 } label: {
@@ -797,8 +797,8 @@ struct ScannerHubView: View {
                 }
             }
             .padding(12)
-            .background(PVObsidian.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(PVObsidian.proLime.opacity(0.6), lineWidth: 1))
+            .background(KardsTokens.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(KardsTokens.accent(.pro).opacity(0.6), lineWidth: 1))
             .padding(.horizontal, 14)
             .padding(.bottom, 86)
         } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
@@ -810,7 +810,7 @@ struct ScannerHubView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(PVObsidian.card.opacity(0.94), in: Capsule())
+            .background(KardsTokens.surface.opacity(0.94), in: Capsule())
             .padding(.bottom, 86)
         }
     }
@@ -891,7 +891,7 @@ struct ScannerHubView: View {
                     if card.estimatedEUR > 0 {
                         Text(card.estimatedEUR.formattedEUR())
                             .font(.caption.bold())
-                            .foregroundStyle(PVTheme.positive)
+                            .foregroundStyle(KardsTokens.gain)
                         Text("65%: \(buyout65.formattedEUR())")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.8))
@@ -904,7 +904,7 @@ struct ScannerHubView: View {
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(PVTheme.accentPrimary.opacity(0.4))
+                        .background(KardsTokens.accent().opacity(0.4))
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                 }
@@ -920,11 +920,11 @@ struct ScannerHubView: View {
                         .font(.caption.bold())
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
-                        .foregroundStyle(.white)
-                        .background(existing != nil ? Color.orange : PVTheme.positive)
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(existing != nil ? Color.orange : KardsTokens.gain)
                         .clipShape(Capsule())
                 }
-                .buttonStyle(PVScaleButtonStyle())
+                .buttonStyle(KardsPressStyle())
 
                 HStack(spacing: 8) {
                     Button("Détails") {
@@ -952,7 +952,7 @@ struct ScannerHubView: View {
     }
 
     private func showUndo(message: String, action: @escaping () -> Void) {
-        withAnimation(PVTheme.snappySpring) {
+        withAnimation(KardsMotion.snappy) {
             undoMessage = message
             undoAction = action
         }
@@ -1059,7 +1059,7 @@ struct ScannerHubView: View {
                     if viewModel.isLotBudgetMode {
                         Text("Lot actif : \(String(format: "%.2f €", viewModel.lotBudgetTotalEUR)) • \(viewModel.lotScannedItemIds.count) carte(s) scannée(s)")
                             .font(.caption)
-                            .foregroundStyle(PVTheme.positive)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                 }
 
@@ -1096,7 +1096,7 @@ struct ScannerHubView: View {
                             showLotBudgetSheet = false
                         } label: {
                             Label("Terminer & répartir le PRU sur \(viewModel.lotScannedItemIds.count) cartes", systemImage: "checkmark.seal.fill")
-                                .foregroundStyle(PVTheme.positive)
+                                .foregroundStyle(KardsTokens.gain)
                         }
                     }
                 }
@@ -1120,10 +1120,10 @@ struct ScannerHubView: View {
                 } label: {
                     HStack {
                         Text("Toutes les séries (5 blocs · 11 028 cartes)")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                         Spacer()
                         if viewModel.lockedSetId == nil {
-                            Image(systemName: "checkmark").foregroundStyle(PVTheme.accentPrimary)
+                            Image(systemName: "checkmark").foregroundStyle(KardsTokens.accent())
                         }
                     }
                 }
@@ -1135,14 +1135,14 @@ struct ScannerHubView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(setOpt.name).font(PVTypography.cardTitle)
+                                Text(setOpt.name).font(KardsFont.cardTitle)
                                 Text("\(setOpt.id.uppercased()) · \(setOpt.cardCount) cartes")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             if viewModel.lockedSetId == setOpt.id {
-                                Image(systemName: "checkmark").foregroundStyle(PVTheme.accentPrimary)
+                                Image(systemName: "checkmark").foregroundStyle(KardsTokens.accent())
                             }
                         }
                     }
@@ -1174,17 +1174,17 @@ struct ScannerHubView: View {
                                 .frame(width: 36, height: 50)
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(card.name).font(PVTypography.cardTitle)
+                                Text(card.name).font(KardsFont.cardTitle)
                                 Text("\(card.setName)\(card.cardNumber.map { " · #\($0)" } ?? "")")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             Button("Ajouter") {
                                 quickAddSuggestion(card)
                                 showRecentScans = false
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(KardsProminentStyle())
                             .controlSize(.small)
                         }
                     }
@@ -1234,7 +1234,7 @@ struct ScannerHubView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
                         .background(
-                            isSelected ? PVTheme.accentPrimary.opacity(0.85) : Color.black.opacity(0.68),
+                            isSelected ? KardsTokens.accent().opacity(0.85) : Color.black.opacity(0.68),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                         )
                         .overlay(
@@ -1268,15 +1268,15 @@ struct ScannerHubView: View {
                                     .frame(width: 36, height: 50)
                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(card.name).font(PVTypography.cardTitle).foregroundStyle(PVTheme.textPrimary)
+                                    Text(card.name).font(KardsFont.cardTitle).foregroundStyle(KardsTokens.text)
                                     Text("\(card.setName) \(card.cardNumber.map { "#\($0)" } ?? "")")
-                                        .font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                     if let r = card.rarity, !r.isEmpty {
                                         Text(r).font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.yellow)
                                     }
                                 }
                                 Spacer()
-                                Image(systemName: "plus.circle.fill").foregroundStyle(PVTheme.accentPrimary)
+                                Image(systemName: "plus.circle.fill").foregroundStyle(KardsTokens.accent())
                             }
                         }
                     }
@@ -1301,16 +1301,16 @@ struct ScannerHubView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(report.estimatedPSA) · \(report.estimatedPCA)")
-                                    .font(PVTypography.sectionTitle)
-                                    .foregroundStyle(report.isGradingRecommended ? PVTheme.positive : PVTheme.warning)
+                                    .font(KardsFont.sectionTitle)
+                                    .foregroundStyle(report.isGradingRecommended ? KardsTokens.gain : KardsTokens.warning)
                                 Text(report.verdict)
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             Text(String(format: "%.1f/10", report.overallScore))
                                 .font(.title2.bold().monospacedDigit())
-                                .foregroundStyle(PVTheme.accentPrimary)
+                                .foregroundStyle(KardsTokens.accent())
                         }
                     }
 
@@ -1366,7 +1366,7 @@ struct ScannerHubView: View {
                     if aiProvider == .gemini {
                         Text("Gratuit jusqu'à 1 500 scans/jour sur aistudio.google.com/apikey — jamais partagée hors de ton iPhone.")
                             .font(.caption2)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
 
@@ -1404,13 +1404,13 @@ struct ScannerHubView: View {
     }
 
     private func showToast(_ message: String) {
-        withAnimation(PVTheme.snappySpring) {
+        withAnimation(KardsMotion.snappy) {
             feedbackToast = message
         }
         Task {
             try? await Task.sleep(for: .seconds(2.2))
             if feedbackToast == message {
-                withAnimation(PVTheme.snappySpring) { feedbackToast = nil }
+                withAnimation(KardsMotion.snappy) { feedbackToast = nil }
             }
         }
     }

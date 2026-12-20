@@ -47,17 +47,17 @@ struct LotSplitView: View {
                     ForEach(results) { row in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(row.name).font(PVTypography.cardTitle)
+                                Text(row.name).font(KardsFont.cardTitle)
                                 Text("Cote : \(row.marketQuoteUnitEUR.formattedEUR()) • Poids \(String(format: "%.1f", row.weightPercent)) %")
-                                    .font(PVTypography.micro)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.micro)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             VStack(alignment: .trailing) {
-                                Text("PRU").font(PVTypography.micro).foregroundStyle(PVTheme.textSecondary)
+                                Text("PRU").font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
                                 Text(row.allocatedPRUUnitEUR.formattedEUR())
                                     .font(.subheadline.bold())
-                                    .foregroundStyle(PVTheme.accentPrimary)
+                                    .foregroundStyle(KardsTokens.accent())
                             }
                         }
                     }

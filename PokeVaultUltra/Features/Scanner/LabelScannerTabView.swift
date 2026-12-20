@@ -331,7 +331,7 @@ struct LabelScannerTabView: View {
 
     var body: some View {
         ZStack {
-            PVTheme.bgPrimary.ignoresSafeArea()
+            KardsTokens.canvas.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 // Sub-mode switcher
@@ -356,10 +356,10 @@ struct LabelScannerTabView: View {
                     Spacer()
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(PVTheme.accentPrimary.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.accent().opacity(0.95), in: Capsule())
                         .padding(.bottom, 24)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -427,7 +427,7 @@ struct LabelScannerTabView: View {
 
                 // Reticle frame for label / QR / barcode
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(PVTheme.accentPrimary, lineWidth: 3)
+                    .stroke(KardsTokens.accent(), lineWidth: 3)
                     .frame(width: 240, height: 150)
                     .overlay(alignment: .bottom) {
                         Text("Vise le QR ou code-barres de l'étiquette")
@@ -462,10 +462,10 @@ struct LabelScannerTabView: View {
                         } label: {
                             Label("Lire texte (OCR)", systemImage: "text.viewfinder")
                                 .font(.caption.bold())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(KardsTokens.onAccent)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .background(PVTheme.accentPrimary.opacity(0.88), in: Capsule())
+                                .background(KardsTokens.accent().opacity(0.88), in: Capsule())
                         }
                     }
                     .padding(12)
@@ -478,7 +478,7 @@ struct LabelScannerTabView: View {
             // Manual label input bar (also supports typed SKU / printed sticker codes)
             HStack(spacing: 8) {
                 Image(systemName: "tag.fill")
-                    .foregroundStyle(PVTheme.accentPrimary)
+                    .foregroundStyle(KardsTokens.accent())
                 TextField("Code étiquette manuel (ex: PV-042, A12…)", text: $manualCodeInput)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -493,13 +493,13 @@ struct LabelScannerTabView: View {
                             .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(PVTheme.accentPrimary, in: Capsule())
+                            .background(KardsTokens.accent(), in: Capsule())
                     }
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 16)
 
             // Last scanned quick card banner
@@ -514,35 +514,35 @@ struct LabelScannerTabView: View {
                             HStack(spacing: 6) {
                                 Text(item.name)
                                     .font(.subheadline.bold())
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .foregroundStyle(KardsTokens.text)
                                     .lineLimit(1)
                                 if let code = scannedCode {
                                     Text(code)
                                         .font(.caption2.bold())
-                                        .foregroundStyle(PVTheme.accentPrimary)
+                                        .foregroundStyle(KardsTokens.accent())
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(PVTheme.accentPrimary.opacity(0.15), in: Capsule())
+                                        .background(KardsTokens.accent().opacity(0.15), in: Capsule())
                                 }
                             }
                             Text("\(item.setName) • \(photoCount) photo\(photoCount > 1 ? "s" : "") liée\(photoCount > 1 ? "s" : "")")
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                                 .lineLimit(1)
                         }
                         Spacer()
                         Label("Photos", systemImage: "photo.on.rectangle.angled")
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(PVTheme.positive, in: Capsule())
+                            .background(KardsTokens.gain, in: Capsule())
                     }
                     .padding(12)
-                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(PVTheme.positive.opacity(0.45), lineWidth: 1.5)
+                            .stroke(KardsTokens.gain.opacity(0.45), lineWidth: 1.5)
                     )
                 }
                 .padding(.horizontal, 16)
@@ -550,19 +550,19 @@ struct LabelScannerTabView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "qrcode.viewfinder")
                         .font(.title3)
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Flux 1-tap Étiquette → Carte → Photos")
                             .font(.caption.bold())
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                         Text("Scanne une étiquette neuve pour la relier à une carte, ou une étiquette déjà liée pour ouvrir instantanément ses photos.")
                             .font(.caption2)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 16)
             }
 
@@ -576,13 +576,13 @@ struct LabelScannerTabView: View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
                 TextField("Rechercher une étiquette ou une carte…", text: $searchLinksQuery)
                     .autocorrectionDisabled()
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal, 16)
 
             if filteredLinks.isEmpty {
@@ -610,26 +610,26 @@ struct LabelScannerTabView: View {
                                     CardPhotoThumbnailView(item: item, size: 46)
                                 } else {
                                     RoundedRectangle(cornerRadius: 8)
-                                        .fill(PVTheme.bgSurface)
+                                        .fill(KardsTokens.surface)
                                         .frame(width: 46, height: 62)
-                                        .overlay(Image(systemName: "tag").foregroundStyle(PVTheme.textSecondary))
+                                        .overlay(Image(systemName: "tag").foregroundStyle(KardsTokens.textSecondary))
                                 }
 
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(link.code)
                                         .font(.caption.bold())
-                                        .foregroundStyle(PVTheme.accentPrimary)
+                                        .foregroundStyle(KardsTokens.accent())
                                     Text(item?.name ?? link.cardName)
                                         .font(.subheadline.bold())
-                                        .foregroundStyle(PVTheme.textPrimary)
+                                        .foregroundStyle(KardsTokens.text)
                                         .lineLimit(1)
                                     Text("\(count) photo\(count > 1 ? "s" : "") • \(link.linkedAt.formatted(date: .abbreviated, time: .omitted))")
                                         .font(.caption2)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Image(systemName: "photo.stack")
-                                    .foregroundStyle(count > 0 ? PVTheme.positive : PVTheme.textSecondary)
+                                    .foregroundStyle(count > 0 ? KardsTokens.gain : KardsTokens.textSecondary)
                             }
                         }
                         .swipeActions(edge: .trailing) {
@@ -756,8 +756,8 @@ struct CardPhotoThumbnailView: View {
 
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(PVTheme.bgPrimary)
-            .overlay(Image(systemName: "photo").foregroundStyle(PVTheme.textSecondary))
+            .fill(KardsTokens.canvas)
+            .overlay(Image(systemName: "photo").foregroundStyle(KardsTokens.textSecondary))
     }
 }
 
@@ -788,30 +788,30 @@ struct LabelToCardLinkPickerSheet: View {
                 HStack(spacing: 10) {
                     Image(systemName: "tag.fill")
                         .font(.title3)
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Nouvelle étiquette détectée")
                             .font(.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                         Text(scannedCode)
                             .font(.headline.monospaced())
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                     }
                     Spacer()
                 }
                 .padding(14)
-                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                     TextField("Choisir la carte à relier (nom, set, n°)…", text: $query)
                         .autocorrectionDisabled()
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .padding(.horizontal, 16)
 
                 List(filteredItems, id: \.id) { item in
@@ -823,24 +823,24 @@ struct LabelToCardLinkPickerSheet: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.name)
                                     .font(.subheadline.bold())
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .foregroundStyle(KardsTokens.text)
                                 Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label)")
                                     .font(.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 HStack(spacing: 6) {
                                     Text(item.isPersonal ? "Perso" : "Pro")
                                         .font(.caption2.bold())
-                                        .foregroundStyle(item.isPersonal ? PVTheme.accentViolet : PVTheme.accentPrimary)
+                                        .foregroundStyle(item.isPersonal ? KardsTokens.info : KardsTokens.accent())
                                     if !item.storageLocation.isEmpty {
                                         Text("• \(item.storageLocation)")
                                             .font(.caption2)
-                                            .foregroundStyle(PVTheme.textSecondary)
+                                            .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                 }
                             }
                             Spacer()
                             Image(systemName: "link.badge.plus")
-                                .foregroundStyle(PVTheme.accentPrimary)
+                                .foregroundStyle(KardsTokens.accent())
                         }
                     }
                 }
@@ -901,26 +901,26 @@ struct LabelLinkedCardPhotosSheet: View {
                             HStack(spacing: 6) {
                                 Label(scannedCode, systemImage: "tag.fill")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(PVTheme.accentPrimary)
+                                    .foregroundStyle(KardsTokens.accent())
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(PVTheme.accentPrimary.opacity(0.15), in: Capsule())
+                                    .background(KardsTokens.accent().opacity(0.15), in: Capsule())
 
                                 Text(item.isPersonal ? "Perso" : "Pro")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(item.isPersonal ? PVTheme.accentViolet : PVTheme.positive)
+                                    .foregroundStyle(item.isPersonal ? KardsTokens.info : KardsTokens.gain)
                             }
                             Text(item.name)
                                 .font(.headline)
-                                .foregroundStyle(PVTheme.textPrimary)
+                                .foregroundStyle(KardsTokens.text)
                             Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label) • \(String(format: "%.2f €", item.effectiveValuationUnit))")
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                     }
                     .padding(14)
-                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                     // Direct Photos Carousel
                     VStack(alignment: .leading, spacing: 10) {
@@ -942,10 +942,10 @@ struct LabelLinkedCardPhotosSheet: View {
                             VStack(spacing: 10) {
                                 Image(systemName: "camera.on.rectangle")
                                     .font(.largeTitle)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 Text("Aucune photo locale associée à cette carte")
                                     .font(.subheadline)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 Button {
                                     showCameraCapture = true
                                 } label: {
@@ -954,12 +954,12 @@ struct LabelLinkedCardPhotosSheet: View {
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 16)
                                         .padding(.vertical, 10)
-                                        .background(PVTheme.accentPrimary, in: Capsule())
+                                        .background(KardsTokens.accent(), in: Capsule())
                                 }
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 28)
-                            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         } else {
                             TabView(selection: $selectedPhotoIndex) {
                                 ForEach(Array(loadedImages.enumerated()), id: \.offset) { idx, entry in
@@ -985,7 +985,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     .foregroundStyle(KardsTokens.onAccent)
                             }
 
@@ -994,8 +994,8 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .foregroundStyle(KardsTokens.text)
                             }
                         }
                     }
@@ -1022,8 +1022,8 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .foregroundStyle(KardsTokens.text)
                             }
 
                             Button {
@@ -1033,8 +1033,8 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .foregroundStyle(KardsTokens.text)
                             }
                         }
 
@@ -1046,8 +1046,8 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(PVTheme.accentPrimary)
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .foregroundStyle(KardsTokens.accent())
                             }
 
                             Button(role: .destructive) {
@@ -1167,7 +1167,7 @@ struct LabelQRStickerSheet: View {
                     .font(.title3.monospaced().bold())
                 Text(cardName)
                     .font(.subheadline)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
 
                 if let qr = qrImage {
                     Button {
@@ -1177,7 +1177,7 @@ struct LabelQRStickerSheet: View {
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(KardsTokens.onAccent)
                     }
                     .padding(.horizontal, 24)

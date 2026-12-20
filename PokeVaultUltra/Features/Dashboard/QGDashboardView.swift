@@ -36,7 +36,7 @@ struct QGDashboardView: View {
     @State private var showSystemControl = false
 
     var body: some View {
-        let accent = PVObsidian.accent(for: container.activeWorkspace)
+        let accent = KardsTokens.accent(container.activeWorkspace)
         let scopedItems = items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
         let totalVal = viewModel.portfolioValue(items: scopedItems)
         let profit = viewModel.unrealizedProfit(items: scopedItems)
@@ -74,17 +74,17 @@ struct QGDashboardView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(displayedSubtitle)
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(PVObsidian.textMuted)
+                                    .foregroundStyle(KardsTokens.textSecondary)
 
-                                PVNumericText(
+                                KardsNumericText(
                                     value: privacyManager.isBlurred ? "•••• €" : formatCleanEUR(displayedValue),
                                     font: .system(size: 40, weight: .bold, design: .rounded),
-                                    color: PVObsidian.textPrimary
+                                    color: KardsTokens.text
                                 )
 
                                 HStack(spacing: 8) {
                                     let isPos = profit >= 0
-                                    let badgeColor = isPos ? PVObsidian.persoCyan : PVObsidian.signalRed
+                                    let badgeColor = isPos ? KardsTokens.accent(.perso) : KardsTokens.loss
                                     Label(
                                         privacyManager.isBlurred ? "•••" : String(format: "%+.1f%% · %@", profitPct, formatSignedEUR(profit)),
                                         systemImage: isPos ? "arrow.up.right" : "arrow.down.right"
@@ -97,7 +97,7 @@ struct QGDashboardView: View {
 
                                     Text("\(scopedItems.reduce(0) { $0 + $1.quantity }) articles")
                                         .font(.caption)
-                                        .foregroundStyle(PVObsidian.textMuted)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
 
@@ -112,7 +112,7 @@ struct QGDashboardView: View {
                                 ForEach(ChartTimeframe.allCases) { tf in
                                     let active = viewModel.selectedTimeframe == tf
                                     Button {
-                                        withAnimation(PVLiquidTokens.microSpring) {
+                                        withAnimation(KardsMotion.snappy) {
                                             viewModel.selectedTimeframe = tf
                                             scrubbedIndex = nil
                                             compareStart = nil
@@ -122,16 +122,16 @@ struct QGDashboardView: View {
                                     } label: {
                                         Text(tf.rawValue)
                                             .font(.caption.weight(.semibold))
-                                            .foregroundStyle(active ? KardsTokens.onAccent : PVObsidian.textMuted)
+                                            .foregroundStyle(active ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 7)
-                                            .background(active ? accent : PVObsidian.cardElevated, in: Capsule())
+                                            .background(active ? accent : KardsTokens.surfaceElevated, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
                             }
                         }
-                        .pvBento(radius: 22, padding: 18)
+                        .kardsCard(padding: 18, radius: 22)
 
                         // 3. Clean Primary Action Row (2 spacious accessible pills)
                         HStack(spacing: 12) {
@@ -145,7 +145,7 @@ struct QGDashboardView: View {
                                     .frame(maxWidth: .infinity, minHeight: 48)
                                     .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             }
-                            .buttonStyle(PVScaleButtonStyle())
+                            .buttonStyle(KardsPressStyle())
 
                             Button {
                                 Haptics.selection()
@@ -153,12 +153,12 @@ struct QGDashboardView: View {
                             } label: {
                                 Label("Vendre", systemImage: "eurosign")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(PVObsidian.textPrimary)
+                                    .foregroundStyle(KardsTokens.text)
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(PVObsidian.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(PVObsidian.hairline, lineWidth: 1))
+                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
                             }
-                            .buttonStyle(PVScaleButtonStyle())
+                            .buttonStyle(KardsPressStyle())
                         }
 
                         // 4. Three tiles: to sell, to ship, today's risers
@@ -179,10 +179,10 @@ struct QGDashboardView: View {
                         if !topItems.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
                                 HStack {
-                                    PVMicroLabel(text: "ACTIFS PRINCIPAUX")
+                                    KardsMicroLabel(text: "ACTIFS PRINCIPAUX")
                                     Spacer()
                                     Button("Voir le stock") {
-                                        withAnimation(PVLiquidTokens.spatialSpring) { container.selectedTab = .stocks }
+                                        withAnimation(KardsMotion.standard) { container.selectedTab = .stocks }
                                     }
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(accent)
@@ -199,26 +199,26 @@ struct QGDashboardView: View {
                                                     .font(.caption2.weight(.bold))
                                                     .foregroundStyle(KardsTokens.text)
                                                     .frame(width: 32, height: 32)
-                                                    .background((item.language == .kr ? PVObsidian.persoCyan : accent).opacity(0.22), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                                    .background((item.language == .kr ? KardsTokens.accent(.perso) : accent).opacity(0.22), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                                                 VStack(alignment: .leading, spacing: 2) {
                                                     Text(item.name)
                                                         .font(.subheadline.weight(.semibold))
-                                                        .foregroundStyle(PVObsidian.textPrimary)
+                                                        .foregroundStyle(KardsTokens.text)
                                                         .lineLimit(1)
                                                     Text("\(item.setName) · \(item.condition.code) · ×\(item.quantity)")
                                                         .font(.caption)
-                                                        .foregroundStyle(PVObsidian.textMuted)
+                                                        .foregroundStyle(KardsTokens.textSecondary)
                                                         .lineLimit(1)
                                                 }
                                                 Spacer()
-                                                PVNumericText(
+                                                KardsNumericText(
                                                     value: privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue),
                                                     font: .subheadline.weight(.semibold),
-                                                    color: PVObsidian.textPrimary
+                                                    color: KardsTokens.text
                                                 )
                                                 Image(systemName: "chevron.right")
                                                     .font(.caption2.weight(.semibold))
-                                                    .foregroundStyle(PVObsidian.textMuted)
+                                                    .foregroundStyle(KardsTokens.textSecondary)
                                             }
                                             .padding(.vertical, 11)
                                             .contentShape(Rectangle())
@@ -226,11 +226,11 @@ struct QGDashboardView: View {
                                         .buttonStyle(.plain)
 
                                         if idx < topItems.count - 1 {
-                                            Rectangle().fill(PVObsidian.hairline).frame(height: 1)
+                                            Rectangle().fill(KardsTokens.hairline).frame(height: 1)
                                         }
                                     }
                                 }
-                                .pvBento(radius: 20, padding: 14)
+                                .kardsCard(padding: 14, radius: 20)
                             }
                         }
 
@@ -324,14 +324,14 @@ struct QGDashboardView: View {
                 ForEach(WorkspaceScope.allCases) { ws in
                     let active = container.activeWorkspace == ws
                     Button {
-                        withAnimation(PVLiquidTokens.spatialSpring) {
+                        withAnimation(KardsMotion.standard) {
                             container.activeWorkspace = ws
                         }
                         Haptics.selection()
                     } label: {
                         Text(ws == .pro ? "Pro" : (ws == .perso ? "Perso" : "Tout"))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(active ? KardsTokens.onAccent : PVObsidian.textMuted)
+                            .foregroundStyle(active ? KardsTokens.onAccent : KardsTokens.textSecondary)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 7)
                             .background(active ? accent : Color.clear, in: Capsule())
@@ -340,13 +340,13 @@ struct QGDashboardView: View {
                 }
             }
             .padding(3)
-            .background(PVObsidian.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
+            .background(KardsTokens.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
 
             Spacer()
 
             headerCircle(icon: privacyManager.isBlurred ? "eye.slash" : "eye") {
-                withAnimation(PVLiquidTokens.microSpring) { privacyManager.toggleBlur() }
+                withAnimation(KardsMotion.snappy) { privacyManager.toggleBlur() }
             }
             headerCircle(icon: "magnifyingglass") {
                 container.showQuickCommand = true
@@ -364,10 +364,10 @@ struct QGDashboardView: View {
         } label: {
             Image(systemName: icon)
                 .kardsFont(14, weight: .medium)
-                .foregroundStyle(PVObsidian.textPrimary)
+                .foregroundStyle(KardsTokens.text)
                 .frame(width: 38, height: 38)
-                .background(PVObsidian.card, in: Circle())
-                .overlay(Circle().strokeBorder(PVObsidian.hairline, lineWidth: 1))
+                .background(KardsTokens.surface, in: Circle())
+                .overlay(Circle().strokeBorder(KardsTokens.hairline, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -385,15 +385,15 @@ struct QGDashboardView: View {
                     .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PVObsidian.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                 Text(subtitle)
                     .font(.caption2)
-                    .foregroundStyle(PVObsidian.textMuted)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
             .frame(width: 118, alignment: .leading)
-            .pvBento(radius: 18, padding: 13)
+            .kardsCard(padding: 13, radius: 18)
         }
-        .buttonStyle(PVScaleButtonStyle())
+        .buttonStyle(KardsPressStyle())
     }
 
     // MARK: - Interactive Touch-Scrubbing Chart
@@ -486,7 +486,7 @@ struct QGDashboardView: View {
                         }
                     }
                     .onEnded { _ in
-                        withAnimation(PVLiquidTokens.microSpring) { scrubbedIndex = nil }
+                        withAnimation(KardsMotion.snappy) { scrubbedIndex = nil }
                     }
             )
         }
@@ -514,7 +514,7 @@ struct QGDashboardView: View {
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
             .kardsCard(theme: theme, radius: 18, padding: 12)
         }
-        .buttonStyle(PVScaleButtonStyle())
+        .buttonStyle(KardsPressStyle())
         .accessibilityElement(children: .combine)
     }
 

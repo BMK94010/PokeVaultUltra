@@ -7,45 +7,45 @@ struct MicroEnterpriseCockpitCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Cockpit Micro-Entreprise", systemImage: "building.columns.fill")
-                    .font(PVTypography.cardTitle)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .font(KardsFont.cardTitle)
+                    .foregroundStyle(KardsTokens.text)
                 Spacer()
                 StatusBadge(
                     text: "URSSAF \(String(format: "%.1f", summary.urssafRatePercent))%",
-                    color: PVTheme.accentPrimary
+                    color: KardsTokens.accent()
                 )
             }
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("CA du mois")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.micro)
+                        .foregroundStyle(KardsTokens.textSecondary)
                     Text(summary.monthlyRevenueEUR.formattedEUR())
                         .font(.subheadline.bold())
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .foregroundStyle(KardsTokens.text)
                         .currencyStyle()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("URSSAF mois")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.micro)
+                        .foregroundStyle(KardsTokens.textSecondary)
                     Text(summary.monthlyURSSAFEUR.formattedEUR())
                         .font(.subheadline.bold())
-                        .foregroundStyle(PVTheme.warning)
+                        .foregroundStyle(KardsTokens.warning)
                         .currencyStyle()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("CA annuel")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.micro)
+                        .foregroundStyle(KardsTokens.textSecondary)
                     Text(summary.annualRevenueEUR.formattedEUR())
                         .font(.subheadline.bold())
-                        .foregroundStyle(PVTheme.positive)
+                        .foregroundStyle(KardsTokens.gain)
                         .currencyStyle()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -54,17 +54,17 @@ struct MicroEnterpriseCockpitCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Plafond annuel achat-revente")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.micro)
+                        .foregroundStyle(KardsTokens.textSecondary)
                     Spacer()
                     Text("\(String(format: "%.1f", summary.ceilingUsageRatio * 100)) %")
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .font(KardsFont.micro)
+                        .foregroundStyle(KardsTokens.text)
                 }
                 ProgressView(value: summary.ceilingUsageRatio)
-                    .tint(summary.ceilingUsageRatio > 0.8 ? PVTheme.warning : PVTheme.accentPrimary)
+                    .tint(summary.ceilingUsageRatio > 0.8 ? KardsTokens.warning : KardsTokens.accent())
             }
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 }

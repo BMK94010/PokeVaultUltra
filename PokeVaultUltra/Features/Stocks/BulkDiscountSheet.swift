@@ -23,8 +23,8 @@ struct BulkDiscountSheet: View {
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .foregroundStyle(selectedPercent == pct ? .white : PVTheme.textPrimary)
-                                    .background(selectedPercent == pct ? PVTheme.accentPrimary : PVTheme.bgElevated)
+                                    .foregroundStyle(selectedPercent == pct ? KardsTokens.onAccent : KardsTokens.text)
+                                    .background(selectedPercent == pct ? KardsTokens.accent() : KardsTokens.surfaceElevated)
                                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                             .buttonStyle(.plain)
@@ -36,8 +36,8 @@ struct BulkDiscountSheet: View {
                         Text("Remise")
                     }
                     Text(selectedPercent == 0 ? "Retirer toutes les soldes" : "Appliquer -\(Int(selectedPercent)) % sur les prix cibles")
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
             .navigationTitle("Soldes en masse")

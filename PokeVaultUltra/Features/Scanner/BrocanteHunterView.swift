@@ -29,11 +29,11 @@ struct BrocanteHunterView: View {
 
     private var verdict: (label: String, color: Color, icon: String) {
         if netMarginPercent >= 35 {
-            return ("EXCELLENT DEAL", PVTheme.positive, "checkmark.seal.fill")
+            return ("EXCELLENT DEAL", KardsTokens.gain, "checkmark.seal.fill")
         } else if netMarginPercent >= 15 {
-            return ("DEAL CORRECT", PVTheme.warning, "hand.thumbsup.fill")
+            return ("DEAL CORRECT", KardsTokens.warning, "hand.thumbsup.fill")
         } else {
-            return ("TROP CHER", PVTheme.negative, "xmark.octagon.fill")
+            return ("TROP CHER", KardsTokens.loss, "xmark.octagon.fill")
         }
     }
 
@@ -60,7 +60,7 @@ struct BrocanteHunterView: View {
                             .font(.caption.bold())
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .background(verdict.color)
                             .clipShape(Capsule())
 
@@ -71,12 +71,12 @@ struct BrocanteHunterView: View {
                             .currencyStyle()
 
                         Text("Net réel après URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%) & emballage · ROI \(String(format: "%.0f", netMarginPercent))%")
-                            .font(PVTypography.micro)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.micro)
+                            .foregroundStyle(KardsTokens.textSecondary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .pvHeroSurface()
+                    .kardsCard(.hero, padding: KardsMetrics.s5)
 
                     // Inputs
                     VStack(spacing: 12) {
@@ -108,7 +108,7 @@ struct BrocanteHunterView: View {
                                 .frame(width: 110)
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // 1-tap buy & add to stock
                     Button {
@@ -133,23 +133,23 @@ struct BrocanteHunterView: View {
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .foregroundStyle(.white)
-                            .background(PVTheme.holoGradient)
-                            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                            .foregroundStyle(KardsTokens.onAccent)
+                            .background(KardsTokens.accent())
+                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                     }
-                    .buttonStyle(PVScaleButtonStyle())
+                    .buttonStyle(KardsPressStyle())
 
                     if let savedBanner {
                         Text(savedBanner)
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.positive)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.gain)
                     }
 
                     if !localMatches.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Cotes dans ton stock local")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             ForEach(localMatches) { item in
                                 Button {
                                     selectedName = item.name
@@ -157,24 +157,24 @@ struct BrocanteHunterView: View {
                                     Haptics.selection()
                                 } label: {
                                     HStack {
-                                        Text("\(item.name) (\(item.setName))").font(PVTypography.caption)
+                                        Text("\(item.name) (\(item.setName))").font(KardsFont.caption)
                                         Spacer()
                                         Text(item.effectiveValuationUnit.formattedEUR())
-                                            .font(PVTypography.caption)
-                                            .foregroundStyle(PVTheme.accentPrimary)
+                                            .font(KardsFont.caption)
+                                            .foregroundStyle(KardsTokens.accent())
                                     }
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
-                        .pvCardSurface()
+                        .kardsCard()
                     }
 
                     if !catalogMatches.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Catalogue hors-ligne ME · EV · SL")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             ForEach(catalogMatches) { cand in
                                 Button {
                                     selectedName = cand.name
@@ -188,20 +188,20 @@ struct BrocanteHunterView: View {
                                     }
                                 } label: {
                                     HStack {
-                                        Text("\(cand.name) · #\(cand.cardNumber ?? "")").font(PVTypography.caption)
+                                        Text("\(cand.name) · #\(cand.cardNumber ?? "")").font(KardsFont.caption)
                                         Spacer()
-                                        Text(cand.setName).font(PVTypography.micro).foregroundStyle(PVTheme.textSecondary)
+                                        Text(cand.setName).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
                                     }
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
-                        .pvCardSurface()
+                        .kardsCard()
                     }
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .searchable(text: $query, prompt: "Chercher dans ME · EV · SL hors-ligne…")
             .navigationTitle("Deal Check Brocante")
             .navigationBarTitleDisplayMode(.inline)

@@ -30,15 +30,15 @@ struct ParcelsListView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(parcel.recipientName.isEmpty ? "Destinataire" : parcel.recipientName)
-                                    .font(PVTypography.cardTitle)
+                                    .font(KardsFont.cardTitle)
                                 Spacer()
                                 StatusBadge(text: parcel.status.label, color: parcel.status.color, icon: parcel.status.icon)
                             }
                             Text("\(parcel.carrier) • \(parcel.trackingNumber.isEmpty ? "Sans n° suivi" : parcel.trackingNumber)")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             if !parcel.saleSummary.isEmpty {
-                                Text(parcel.saleSummary).font(PVTypography.micro).foregroundStyle(PVTheme.textSecondary)
+                                Text(parcel.saleSummary).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
                             }
                             HStack(spacing: 6) {
                                 ForEach([ParcelStatus.toPrepare, .packed, .shipped, .delivered], id: \.self) { st in
@@ -46,7 +46,7 @@ struct ParcelsListView: View {
                                         advanceStatus(parcel: parcel, to: st)
                                     }
                                     .kardsFont(10, weight: .semibold)
-                                    .buttonStyle(.bordered)
+                                    .buttonStyle(KardsQuietStyle())
                                     .tint(parcel.status == st ? st.color : .secondary)
                                 }
                             }
@@ -61,7 +61,7 @@ struct ParcelsListView: View {
                                     Label("Msg Protégé", systemImage: "doc.on.doc")
                                         .kardsFont(10, weight: .semibold)
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(KardsQuietStyle())
                                 .tint(.teal)
 
                                 Button {
@@ -74,8 +74,8 @@ struct ParcelsListView: View {
                                     Label("Msg Déposé", systemImage: "paperplane.fill")
                                         .kardsFont(10, weight: .semibold)
                                 }
-                                .buttonStyle(.bordered)
-                                .tint(PVTheme.accentPrimary)
+                                .buttonStyle(KardsQuietStyle())
+                                .tint(KardsTokens.accent())
                             }
                         }
                         .padding(.vertical, 4)
@@ -90,8 +90,8 @@ struct ParcelsListView: View {
 
             if let copiedToast {
                 Text(copiedToast)
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.positive)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.gain)
                     .padding(.vertical, 2)
             }
 
@@ -100,14 +100,14 @@ struct ParcelsListView: View {
                     Label("Nouveau colis", systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(PVTheme.accentPrimary)
+                .buttonStyle(KardsProminentStyle())
+                .tint(KardsTokens.accent())
 
                 Button { showThermalCropper = true; Haptics.selection() } label: {
                     Label("Thermique 100×150", systemImage: "printer.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(KardsProminentStyle())
                 .tint(.teal)
             }
             .font(.caption.weight(.semibold))

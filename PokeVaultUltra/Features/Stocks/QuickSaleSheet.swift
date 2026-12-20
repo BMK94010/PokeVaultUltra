@@ -38,12 +38,12 @@ struct QuickSaleSheet: View {
                     Section {
                         HStack(spacing: 10) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(PVTheme.warning)
+                                .foregroundStyle(KardsTokens.warning)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Alerte Anti-Double Vente")
                                     .font(.subheadline.bold())
                                 Text("Stock épuisé — pensez à retirer l'annonce de : \(doubleSaleWarningPlatforms.map(\.label).joined(separator: ", ")).")
-                                    .font(PVTypography.caption)
+                                    .font(KardsFont.caption)
                             }
                         }
                     }
@@ -103,7 +103,7 @@ struct QuickSaleSheet: View {
                     LabeledContent("PRU total", value: pruTotal.formattedEUR())
                     LabeledContent("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)", value: urssaf.formattedEUR())
                     LabeledContent("Bénéfice net estimé", value: net.formattedSignedEUR())
-                        .foregroundStyle(net >= 0 ? PVTheme.positive : PVTheme.negative)
+                        .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
             .navigationTitle(item == nil ? "Vente libre" : "Vente rapide")

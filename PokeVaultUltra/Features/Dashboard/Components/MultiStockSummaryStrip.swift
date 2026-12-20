@@ -38,10 +38,10 @@ struct MultiStockSummaryStrip: View {
         }
 
         return [
-            BucketBlock(id: "fr", title: "Classeur FR", value: frVal, count: frCnt, bucket: .binderFR, icon: StockBucket.binderFR.icon, tint: PVTheme.accentPrimary),
-            BucketBlock(id: "kr", title: "Coréen", value: krVal, count: krCnt, bucket: .binderKR, icon: StockBucket.binderKR.icon, tint: PVTheme.accentViolet),
-            BucketBlock(id: "sealed", title: "Scellé FR", value: sealedVal, count: sealedCnt, bucket: .sealedFR, icon: StockBucket.sealedFR.icon, tint: PVTheme.warning),
-            BucketBlock(id: "total", title: "Total", value: totalVal, count: totalCnt, bucket: nil, icon: "square.stack.3d.up.fill", tint: PVTheme.positive)
+            BucketBlock(id: "fr", title: "Classeur FR", value: frVal, count: frCnt, bucket: .binderFR, icon: StockBucket.binderFR.icon, tint: KardsTokens.accent()),
+            BucketBlock(id: "kr", title: "Coréen", value: krVal, count: krCnt, bucket: .binderKR, icon: StockBucket.binderKR.icon, tint: KardsTokens.info),
+            BucketBlock(id: "sealed", title: "Scellé FR", value: sealedVal, count: sealedCnt, bucket: .sealedFR, icon: StockBucket.sealedFR.icon, tint: KardsTokens.warning),
+            BucketBlock(id: "total", title: "Total", value: totalVal, count: totalCnt, bucket: nil, icon: "square.stack.3d.up.fill", tint: KardsTokens.gain)
         ]
     }
 
@@ -59,7 +59,7 @@ struct MultiStockSummaryStrip: View {
                         iconTint: block.tint
                     )
                 }
-                .buttonStyle(PVScaleButtonStyle())
+                .buttonStyle(KardsPressStyle())
             }
         }
     }

@@ -34,7 +34,7 @@ enum WorkspaceScope: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var tint: Color {
         switch self {
-        case .all: return PVTheme.accentPrimary
+        case .all: return KardsTokens.accent()
         case .pro: return Color.orange
         case .perso: return Color.cyan
         }
@@ -58,7 +58,7 @@ struct WorkspaceScopeBar: View {
             ForEach(WorkspaceScope.allCases) { scope in
                 let selected = container.activeWorkspace == scope
                 Button {
-                    withAnimation(PVTheme.snappySpring) {
+                    withAnimation(KardsMotion.snappy) {
                         container.activeWorkspace = scope
                     }
                     Haptics.selection()
@@ -71,14 +71,14 @@ struct WorkspaceScopeBar: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
-                    .foregroundStyle(selected ? KardsTokens.onAccent : PVTheme.textSecondary)
-                    .background(selected ? scope.tint : PVTheme.bgSurface)
+                    .foregroundStyle(selected ? KardsTokens.onAccent : KardsTokens.textSecondary)
+                    .background(selected ? scope.tint : KardsTokens.surface)
                     .clipShape(Capsule())
                     .overlay(
-                        Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: selected ? 0 : 1)
+                        Capsule().strokeBorder(KardsTokens.hairline, lineWidth: selected ? 0 : 1)
                     )
                 }
-                .buttonStyle(PVScaleButtonStyle(scale: 0.97))
+                .buttonStyle(KardsPressStyle(scale: 0.97))
             }
         }
     }

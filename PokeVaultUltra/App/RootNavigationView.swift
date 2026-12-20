@@ -55,8 +55,8 @@ struct RootNavigationView: View {
                     }
                 }
             }
-            // Legacy palettes read the surface from KardsTokens: rebuild the screens when it changes.
-            .id(theme)
+            // Static token lookups do not observe changes: rebuild the screens when surface or universe changes.
+            .id("\(theme.rawValue)|\(container.activeWorkspace.rawValue)")
 
             // In-App Dynamic Island Activity Pill + Global Undo 5s Toast Pill
             VStack(spacing: 8) {

@@ -418,7 +418,7 @@ struct KardsSystemStudioControlView: View {
                                     }
                                 }
                                 .font(.caption.bold())
-                                .buttonStyle(.bordered)
+                                .buttonStyle(KardsQuietStyle())
                             }
                         }
                         .foregroundStyle(theme.textPrimary)

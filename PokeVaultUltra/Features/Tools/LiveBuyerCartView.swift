@@ -111,17 +111,17 @@ struct LiveBuyerCartView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     HStack(spacing: 10) {
-                        PVProKPITile(label: "Acheteurs", value: "\(store.carts.count)", tint: PVTheme.accentPrimary)
-                        PVProKPITile(
+                        KardsStatTile(label: "Acheteurs", value: "\(store.carts.count)", tint: KardsTokens.accent())
+                        KardsStatTile(
                             label: "Total Live",
                             value: String(format: "%.2f €", totalLiveRevenue).replacingOccurrences(of: ".", with: ","),
-                            tint: PVTheme.positive
+                            tint: KardsTokens.gain
                         )
                     }
 
                     // Quick Add Purchase during Live
                     VStack(alignment: .leading, spacing: 10) {
-                        PVProSectionHeader("Attribuer une carte en Live")
+                        KardsSection("Attribuer une carte en Live")
                         TextField("Pseudo acheteur (ex : @lucas_tcg)", text: $buyerHandle)
                             .textFieldStyle(.roundedBorder)
                         HStack(spacing: 8) {
@@ -144,13 +144,13 @@ struct LiveBuyerCartView: View {
                         } label: {
                             Label("Ajouter au panier acheteur", systemImage: "cart.badge.plus")
                                 .font(.subheadline.bold())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // Buyer Carts
                     ForEach(store.carts) { cart in
@@ -159,16 +159,16 @@ struct LiveBuyerCartView: View {
                                 Text(cart.buyerHandle)
                                     .font(.headline)
                                 Spacer()
-                                PVProPill(
+                                KardsPill(
                                     text: cart.isPaid ? "Payé ✓" : String(format: "%.2f €", cart.grandTotalEUR).replacingOccurrences(of: ".", with: ","),
-                                    tint: cart.isPaid ? PVTheme.positive : PVTheme.accentGold
+                                    tint: cart.isPaid ? KardsTokens.gain : KardsTokens.warning
                                 )
                             }
                             ForEach(cart.items) { item in
                                 HStack {
                                     Text("• \(item.cardTitle)")
                                         .font(.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                     Spacer()
                                     Text(String(format: "%.2f €", item.priceEUR).replacingOccurrences(of: ".", with: ","))
                                         .font(.caption.bold().monospacedDigit())
@@ -176,7 +176,7 @@ struct LiveBuyerCartView: View {
                             }
                             Text(cart.shippingEUR == 0 ? "Port Shop2Shop OFFERT (>= 100 €)" : "Port Shop2Shop : 3,90 €")
                                 .font(.caption2)
-                                .foregroundStyle(cart.shippingEUR == 0 ? PVTheme.positive : PVTheme.textSecondary)
+                                .foregroundStyle(cart.shippingEUR == 0 ? KardsTokens.gain : KardsTokens.textSecondary)
 
                             HStack(spacing: 8) {
                                 Button {
@@ -188,7 +188,7 @@ struct LiveBuyerCartView: View {
                                         .font(.caption.bold())
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
-                                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
 
                                 Button {
@@ -197,10 +197,10 @@ struct LiveBuyerCartView: View {
                                 } label: {
                                     Text(cart.isPaid ? "Non payé" : "Marquer Payé")
                                         .font(.caption.bold())
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .background(cart.isPaid ? Color.gray : PVTheme.positive, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(cart.isPaid ? Color.gray : KardsTokens.gain, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
 
                                 Button(role: .destructive) {
@@ -209,16 +209,16 @@ struct LiveBuyerCartView: View {
                                     Image(systemName: "trash")
                                         .font(.caption)
                                         .padding(8)
-                                        .background(PVTheme.negative.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(KardsTokens.loss.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
                             }
                         }
-                        .pvCardSurface(padding: 14, cornerRadius: 16)
+                        .kardsCard(padding: 14, radius: 16)
                     }
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentCrimson))
+            .background(KardsBackdrop(accent: KardsTokens.loss))
             .navigationTitle("Paniers Acheteurs Live")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -230,10 +230,10 @@ struct LiveBuyerCartView: View {
                 if let toast {
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(PVTheme.positive.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.gain.opacity(0.95), in: Capsule())
                         .padding(.top, 8)
                 }
             }

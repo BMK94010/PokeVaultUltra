@@ -35,7 +35,7 @@ struct ScanConfirmationSheet: View {
                     stepTwoView
                 }
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle(step == 1 ? "Proposition #1 (ME · EV · SL)" : "Version & Stock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -61,40 +61,40 @@ struct ScanConfirmationSheet: View {
                     VStack(spacing: 10) {
                         AsyncCachedImage(urlString: active.imageURL, localFilename: nil, fallbackText: active.name)
                             .frame(width: 175)
-                            .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
+                            .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                         Text(active.name)
                             .font(.title3.bold())
                         Text("\(active.setName)\(active.cardNumber.map { " • #\($0)" } ?? "")\(active.rarity.map { " • \($0)" } ?? "")")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                         if active.estimatedEUR > 0 {
-                            StatusBadge(text: "Cote ~ \(active.estimatedEUR.formattedEUR())", color: PVTheme.positive)
+                            StatusBadge(text: "Cote ~ \(active.estimatedEUR.formattedEUR())", color: KardsTokens.gain)
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .pvCardSurface()
+                    .kardsCard()
                 }
 
                 // Instant local offline search across ME / EV / SL (7 799 cards)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Recherche instantanée (ME · EV · SL — \(PriorityBlocksCatalog.shared.totalCardCount) cartes)")
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
                     HStack {
                         TextField("Nom ou n° (ex: Dracaufeu, 199, ME06…)", text: $manualQuery)
                             .textFieldStyle(.roundedBorder)
                             .submitLabel(.search)
                             .onSubmit { runAssistedSearch() }
                         Button("Chercher") { runAssistedSearch() }
-                            .buttonStyle(.borderedProminent)
-                            .tint(PVTheme.accentPrimary)
+                            .buttonStyle(KardsProminentStyle())
+                            .tint(KardsTokens.accent())
                             .disabled(manualQuery.trimmingCharacters(in: .whitespaces).isEmpty || isSearching)
                     }
                     if isSearching {
                         ProgressView("Chargement de la cote…")
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                     }
                     if !searchResults.isEmpty {
                         ForEach(searchResults.prefix(5)) { cand in
@@ -113,8 +113,8 @@ struct ScanConfirmationSheet: View {
                                     Text(cand.name).font(.caption.weight(.semibold))
                                     Spacer()
                                     Text("\(cand.setName) #\(cand.cardNumber ?? "")")
-                                        .font(PVTypography.micro)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.micro)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 .padding(.vertical, 4)
                             }
@@ -122,7 +122,7 @@ struct ScanConfirmationSheet: View {
                         }
                     }
                 }
-                .pvCardSurface()
+                .kardsCard()
 
                 Button {
                     if selectedCandidate == nil { selectedCandidate = searchResults.first ?? candidates.first }
@@ -136,11 +136,11 @@ struct ScanConfirmationSheet: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .foregroundStyle(.white)
-                        .background(PVTheme.holoGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(KardsTokens.accent())
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                 }
-                .buttonStyle(PVScaleButtonStyle())
+                .buttonStyle(KardsPressStyle())
                 .disabled(selectedCandidate == nil && searchResults.isEmpty && candidates.isEmpty)
             }
             .padding()
@@ -190,8 +190,8 @@ struct ScanConfirmationSheet: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(PVTheme.positive)
+                .buttonStyle(KardsProminentStyle())
+                .tint(KardsTokens.gain)
 
                 Button("Retour") { step = 1 }
             }

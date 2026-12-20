@@ -21,7 +21,7 @@ struct SealedCatalogSearchView: View {
                 if let initialEAN, !initialEAN.isEmpty {
                     Section("Code-barres scanné") {
                         Label("EAN-13 : \(initialEAN)", systemImage: "barcode")
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                     }
                 }
 
@@ -45,16 +45,16 @@ struct SealedCatalogSearchView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(product.name)
-                                        .font(PVTypography.cardTitle)
-                                        .foregroundStyle(PVTheme.textPrimary)
+                                        .font(KardsFont.cardTitle)
+                                        .foregroundStyle(KardsTokens.text)
                                     Text("\(product.setName) • \(product.category.label)")
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text(product.estimatedMarketEUR.formattedEUR())
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.positive)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.gain)
                                     .currencyStyle()
                             }
                         }
@@ -91,11 +91,11 @@ struct SealedCatalogSearchView: View {
             Haptics.selection()
         } label: {
             Text(title)
-                .font(PVTypography.micro)
+                .font(KardsFont.micro)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .foregroundStyle(selectedCategory == cat ? .white : PVTheme.textPrimary)
-                .background(selectedCategory == cat ? PVTheme.accentPrimary : PVTheme.bgElevated)
+                .foregroundStyle(selectedCategory == cat ? KardsTokens.onAccent : KardsTokens.text)
+                .background(selectedCategory == cat ? KardsTokens.accent() : KardsTokens.surfaceElevated)
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)

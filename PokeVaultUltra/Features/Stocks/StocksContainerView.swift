@@ -101,15 +101,15 @@ struct StocksContainerView: View {
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
-                                .foregroundStyle(.white)
-                                .background(PVTheme.holoGradient)
+                                .foregroundStyle(KardsTokens.onAccent)
+                                .background(KardsTokens.accent())
                                 .clipShape(Capsule())
                         }
-                        .buttonStyle(PVScaleButtonStyle())
+                        .buttonStyle(KardsPressStyle())
 
                         Menu {
                             Button {
-                                withAnimation(PVTheme.snappySpring) { viewModel.selectedCondition = nil }
+                                withAnimation(KardsMotion.snappy) { viewModel.selectedCondition = nil }
                                 Haptics.selection()
                             } label: {
                                 Label("Tous les états", systemImage: viewModel.selectedCondition == nil ? "checkmark" : "")
@@ -117,7 +117,7 @@ struct StocksContainerView: View {
                             Divider()
                             ForEach(CardCondition.allCases) { cond in
                                 Button {
-                                    withAnimation(PVTheme.snappySpring) { viewModel.selectedCondition = cond }
+                                    withAnimation(KardsMotion.snappy) { viewModel.selectedCondition = cond }
                                     Haptics.selection()
                                 } label: {
                                     Label(cond.code, systemImage: viewModel.selectedCondition == cond ? "checkmark" : "")
@@ -133,11 +133,11 @@ struct StocksContainerView: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
-                            .foregroundStyle(viewModel.selectedCondition == nil ? PVTheme.textPrimary : .white)
-                            .background(viewModel.selectedCondition == nil ? PVTheme.bgSurface : PVTheme.accentPrimary)
+                            .foregroundStyle(viewModel.selectedCondition == nil ? KardsTokens.text : .white)
+                            .background(viewModel.selectedCondition == nil ? KardsTokens.surface : KardsTokens.accent())
                             .clipShape(Capsule())
                             .overlay(
-                                Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: viewModel.selectedCondition == nil ? 1 : 0)
+                                Capsule().strokeBorder(KardsTokens.hairline, lineWidth: viewModel.selectedCondition == nil ? 1 : 0)
                             )
                         }
 
@@ -150,7 +150,7 @@ struct StocksContainerView: View {
                             compactActionPill(
                                 title: "Doublons (\(duplicates.count))",
                                 icon: "doc.on.doc",
-                                tint: PVTheme.warning
+                                tint: KardsTokens.warning
                             ) { showDuplicates = true }
                         }
 
@@ -158,7 +158,7 @@ struct StocksContainerView: View {
                             compactActionPill(
                                 title: "Étiquettes (\(viewModel.selectedForLabels.count))",
                                 icon: "qrcode",
-                                tint: PVTheme.accentViolet
+                                tint: KardsTokens.info
                             ) { showLabelPrinter = true }
                         }
                     }
@@ -182,23 +182,23 @@ struct StocksContainerView: View {
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(PVTheme.bgSurface, in: Capsule())
-                                .foregroundStyle(PVTheme.accentPrimary)
-                                .overlay(Capsule().strokeBorder(PVTheme.accentPrimary.opacity(0.4), lineWidth: 1))
+                                .background(KardsTokens.surface, in: Capsule())
+                                .foregroundStyle(KardsTokens.accent())
+                                .overlay(Capsule().strokeBorder(KardsTokens.accent().opacity(0.4), lineWidth: 1))
                         }
 
                         ForEach(StockQuickFilter.allCases) { f in
                             let active = (quickFilter == f)
                             Button {
-                                withAnimation(PVTheme.snappySpring) { quickFilter = f }
+                                withAnimation(KardsMotion.snappy) { quickFilter = f }
                                 Haptics.selection()
                             } label: {
                                 Text(f.rawValue)
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(active ? PVTheme.accentPrimary : PVTheme.bgSurface, in: Capsule())
-                                    .foregroundStyle(active ? KardsTokens.onAccent : PVTheme.textSecondary)
+                                    .background(active ? KardsTokens.accent() : KardsTokens.surface, in: Capsule())
+                                    .foregroundStyle(active ? KardsTokens.onAccent : KardsTokens.textSecondary)
                             }
                         }
                     }
@@ -207,11 +207,11 @@ struct StocksContainerView: View {
 
                 if let qolToast {
                     Text(qolToast)
-                        .font(PVTypography.caption.bold())
+                        .font(KardsFont.caption.bold())
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(PVTheme.positive.opacity(0.18), in: Capsule())
-                        .foregroundStyle(PVTheme.positive)
+                        .background(KardsTokens.gain.opacity(0.18), in: Capsule())
+                        .foregroundStyle(KardsTokens.gain)
                 }
 
                 if container.pricingService.isSyncing {
@@ -248,12 +248,12 @@ struct StocksContainerView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 6))
 
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(item.name).font(PVTypography.cardTitle).foregroundStyle(PVTheme.textPrimary).lineLimit(1)
+                                        Text(item.name).font(KardsFont.cardTitle).foregroundStyle(KardsTokens.text).lineLimit(1)
                                         Text("\(item.setName) · \(item.condition.code) · ×\(item.quantity)")
-                                            .font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary).lineLimit(1)
+                                            .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
                                         HStack(spacing: 6) {
                                             Text(item.effectiveSalePriceUnit.formattedEUR())
-                                                .font(.caption2.bold().monospacedDigit()).foregroundStyle(PVTheme.positive)
+                                                .font(.caption2.bold().monospacedDigit()).foregroundStyle(KardsTokens.gain)
                                             if item.isListedOnVinted {
                                                 Text("Vinted").kardsFont(9, weight: .bold)
                                                     .padding(.horizontal, 5).padding(.vertical, 1)
@@ -269,7 +269,7 @@ struct StocksContainerView: View {
                                         Haptics.notification(.success)
                                     } label: {
                                         Image(systemName: "doc.on.clipboard")
-                                            .foregroundStyle(PVTheme.accentPrimary)
+                                            .foregroundStyle(KardsTokens.accent())
                                     }
                                     .buttonStyle(.borderless)
                                 }
@@ -278,7 +278,7 @@ struct StocksContainerView: View {
                                 Button {
                                     sellingItem = item
                                 } label: { Label("Vendre", systemImage: "eurosign.circle.fill") }
-                                .tint(PVTheme.positive)
+                                .tint(KardsTokens.gain)
 
                                 Button {
                                     item.quantity += 1
@@ -286,7 +286,7 @@ struct StocksContainerView: View {
                                     try? modelContext.save()
                                     Haptics.selection()
                                 } label: { Label("+1", systemImage: "plus.circle.fill") }
-                                .tint(PVTheme.accentPrimary)
+                                .tint(KardsTokens.accent())
 
                                 Button {
                                     item.quantity = max(0, item.quantity - 1)
@@ -358,7 +358,7 @@ struct StocksContainerView: View {
                                         },
                                         onDuplicate: { duplicate(item) },
                                         onDelete: {
-                                            withAnimation(PVTheme.snappySpring) {
+                                            withAnimation(KardsMotion.snappy) {
                                                 modelContext.delete(item)
                                                 try? modelContext.save()
                                             }
@@ -374,7 +374,7 @@ struct StocksContainerView: View {
                                     .onEnded { scale in
                                         let next = PinchZoomColumnMath.nextColumnCount(current: gridColumnsCount, magnification: scale)
                                         if next != gridColumnsCount {
-                                            withAnimation(PVLiquidTokens.spatialSpring) {
+                                            withAnimation(KardsMotion.standard) {
                                                 useCompact3x3Grid = (next == 3)
                                                 gridColumnsCount = next
                                             }
@@ -404,7 +404,7 @@ struct StocksContainerView: View {
                     }
                 }
             }
-            .background(PVObsidian.canvas.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("VAULT")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
@@ -661,7 +661,7 @@ struct StocksContainerView: View {
     private func bucketPill(title: String, count: Int, bucket: StockBucket?) -> some View {
         let isSelected = viewModel.selectedBucket == bucket
         return Button {
-            withAnimation(PVTheme.snappySpring) {
+            withAnimation(KardsMotion.snappy) {
                 viewModel.selectedBucket = bucket
             }
             Haptics.selection()
@@ -674,17 +674,17 @@ struct StocksContainerView: View {
                     .monospacedDigit()
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
-                    .background(isSelected ? Color.white.opacity(0.22) : PVTheme.bgElevated)
+                    .background(isSelected ? Color.white.opacity(0.22) : KardsTokens.surfaceElevated)
                     .clipShape(Capsule())
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? KardsTokens.onAccent : PVTheme.textPrimary)
-            .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
+            .foregroundStyle(isSelected ? KardsTokens.onAccent : KardsTokens.text)
+            .background(isSelected ? KardsTokens.accent() : KardsTokens.surface)
             .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))
+            .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: isSelected ? 0 : 1))
         }
-        .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+        .buttonStyle(KardsPressStyle(scale: 0.96))
     }
 
     private func compactActionPill(title: String, icon: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
@@ -696,18 +696,18 @@ struct StocksContainerView: View {
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 11)
                 .padding(.vertical, 7)
-                .foregroundStyle(tint ?? PVTheme.textPrimary)
-                .background((tint ?? PVTheme.textPrimary).opacity(tint == nil ? 0.0 : 0.12))
-                .background(tint == nil ? PVTheme.bgSurface : Color.clear)
+                .foregroundStyle(tint ?? KardsTokens.text)
+                .background((tint ?? KardsTokens.text).opacity(tint == nil ? 0.0 : 0.12))
+                .background(tint == nil ? KardsTokens.surface : Color.clear)
                 .clipShape(Capsule())
                 .overlay(
                     Capsule().strokeBorder(
-                        tint?.opacity(0.35) ?? PVTheme.borderSubtle,
+                        tint?.opacity(0.35) ?? KardsTokens.hairline,
                         lineWidth: 1
                     )
                 )
         }
-        .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+        .buttonStyle(KardsPressStyle(scale: 0.96))
     }
 
     private func clearInventory(scope: WorkspaceScope) {
@@ -717,7 +717,7 @@ struct StocksContainerView: View {
             showQoLToast("Aucun article à supprimer.")
             return
         }
-        withAnimation(PVLiquidTokens.spatialSpring) {
+        withAnimation(KardsMotion.standard) {
             for item in targets {
                 modelContext.delete(item)
             }

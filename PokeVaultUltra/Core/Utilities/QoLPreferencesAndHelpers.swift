@@ -242,9 +242,9 @@ struct QoLUndoBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "arrow.uturn.backward.circle.fill")
-                .foregroundStyle(PVTheme.warning)
+                .foregroundStyle(KardsTokens.warning)
             Text(message)
-                .font(PVTypography.caption.bold())
+                .font(KardsFont.caption.bold())
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Spacer(minLength: 4)
@@ -255,13 +255,13 @@ struct QoLUndoBanner: View {
             .font(.caption.bold())
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(PVTheme.warning, in: Capsule())
+            .background(KardsTokens.warning, in: Capsule())
             .foregroundStyle(.black)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(Color.black.opacity(0.88), in: Capsule())
-        .overlay(Capsule().stroke(PVTheme.warning.opacity(0.55), lineWidth: 1))
+        .overlay(Capsule().stroke(KardsTokens.warning.opacity(0.55), lineWidth: 1))
         .padding(.horizontal, 16)
     }
 }

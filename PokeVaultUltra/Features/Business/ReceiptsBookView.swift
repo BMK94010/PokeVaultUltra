@@ -52,14 +52,14 @@ struct ReceiptsBookView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
                                     Text(sale.receiptNumber)
-                                        .font(PVTypography.micro)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.micro)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                     StatusBadge(text: sale.channel.label, color: sale.channel.badgeColor)
                                 }
-                                Text(sale.itemName).font(PVTypography.cardTitle)
+                                Text(sale.itemName).font(KardsFont.cardTitle)
                                 Text("\(sale.date.formattedShortFR())\(sale.buyerName.isEmpty ? "" : " • \(sale.buyerName)")")
-                                    .font(PVTypography.micro)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.micro)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
@@ -68,8 +68,8 @@ struct ReceiptsBookView: View {
                                     .currencyStyle()
                                 let net = sale.netProfitAfterURSSAF(ratePercent: container.urssafRatePercent)
                                 Text("Net \(net.formattedSignedEUR())")
-                                    .font(PVTypography.micro)
-                                    .foregroundStyle(net >= 0 ? PVTheme.positive : PVTheme.negative)
+                                    .font(KardsFont.micro)
+                                    .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                     .currencyStyle()
                             }
                         }

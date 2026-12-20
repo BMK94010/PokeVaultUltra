@@ -66,19 +66,19 @@ struct SocialStudioHubView: View {
                         pipelineStepChip(number: "1", title: "Capturer", active: selectedSection == .studio) {
                             showLiveCamera = true
                         }
-                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(PVTheme.textSecondary)
+                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(KardsTokens.textSecondary)
                         pipelineStepChip(number: "2", title: "Jauge +XX€", active: false) {
                             showInteractiveEditor = true
                         }
-                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(PVTheme.textSecondary)
+                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(KardsTokens.textSecondary)
                         pipelineStepChip(number: "3", title: "Publier API", active: false) {
                             showSocialAPIHub = true
                         }
                     }
-                    .pvLiquidSurface(cornerRadius: 14, padding: 10)
+                    .kardsCard(padding: 10, radius: 14)
 
                     // 2. Clean 120 Hz Pro Segmented Switcher
-                    PVProSegmentedBar(
+                    KardsSegmented(
                         items: StudioSection.allCases,
                         selection: $selectedSection,
                         title: { $0.rawValue }
@@ -100,7 +100,7 @@ struct SocialStudioHubView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
-            .background(PVObsidian.canvas.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("STUDIO")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -132,10 +132,10 @@ struct SocialStudioHubView: View {
                 if let toast = toastMessage {
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .background(PVTheme.accentPrimary.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.accent().opacity(0.95), in: Capsule())
                         .shadow(radius: 8)
                         .padding(.top, 6)
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -184,22 +184,22 @@ struct SocialStudioHubView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    PVMicroLabel(text: "DIRECTOR'S DECK · ASMR 9:16")
+                    KardsMicroLabel(text: "DIRECTOR'S DECK · ASMR 9:16")
                     Text("Studio Créateur")
                         .kardsFont(28, weight: .black, design: .rounded)
                         .foregroundStyle(KardsTokens.text)
                 }
                 Spacer()
                 HStack(spacing: 4) {
-                    Image(systemName: "flame.fill").foregroundStyle(PVObsidian.proLime)
+                    Image(systemName: "flame.fill").foregroundStyle(KardsTokens.accent(.pro))
                     Text("\(store.currentStreakDays)j · \(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
                         .font(.caption.bold().monospacedDigit())
                         .foregroundStyle(KardsTokens.text)
                 }
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
-                .background(PVObsidian.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(PVObsidian.hairline, lineWidth: 1))
+                .background(KardsTokens.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
             }
 
             // 2 Giant Asymmetric Bento Launch Cards
@@ -215,16 +215,16 @@ struct SocialStudioHubView: View {
                             .frame(width: 40, height: 40)
                             .background(Color.white.opacity(0.18), in: Circle())
                         Spacer(minLength: 8)
-                        PVMicroLabel(text: "CAMÉRA & OBS", color: .white.opacity(0.8))
+                        KardsMicroLabel(text: "CAMÉRA & OBS", color: .white.opacity(0.8))
                         Text("Filmer 9:16")
                             .kardsFont(18, weight: .bold, design: .rounded)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                     }
                     .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                     .padding(16)
-                    .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
-                .buttonStyle(PVScaleButtonStyle())
+                .buttonStyle(KardsPressStyle())
 
                 Button {
                     Haptics.impact(.medium)
@@ -234,19 +234,19 @@ struct SocialStudioHubView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "wand.and.stars")
                             .kardsFont(22, weight: .bold)
-                            .foregroundStyle(PVObsidian.persoCyan)
+                            .foregroundStyle(KardsTokens.accent(.perso))
                             .frame(width: 42, height: 42)
-                            .background(PVObsidian.persoCyan.opacity(0.15), in: Circle())
+                            .background(KardsTokens.accent(.perso).opacity(0.15), in: Circle())
                         Spacer(minLength: 8)
-                        PVMicroLabel(text: "TIMELINE & SFX")
+                        KardsMicroLabel(text: "TIMELINE & SFX")
                         Text("Jauge +XX €")
                             .kardsFont(18, weight: .black, design: .rounded)
                             .foregroundStyle(KardsTokens.text)
                     }
                     .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
-                    .pvBento(radius: 24, padding: 16, borderTint: PVObsidian.persoCyan)
+                    .kardsCard(padding: 16, radius: 24, tint: KardsTokens.accent(.perso))
                 }
-                .buttonStyle(PVScaleButtonStyle())
+                .buttonStyle(KardsPressStyle())
             }
         }
     }
@@ -278,7 +278,7 @@ struct SocialStudioHubView: View {
                     PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
                         Label("Importer", systemImage: "plus.circle.fill")
                             .font(.caption.bold())
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .foregroundStyle(KardsTokens.accent())
                     }
                 }
 
@@ -311,17 +311,17 @@ struct SocialStudioHubView: View {
                                             .foregroundStyle(.primary)
                                         Text(String(format: "%+.2f €", vid.netProfitEUR))
                                             .font(.caption2.bold())
-                                            .foregroundStyle(vid.isProfitable ? PVTheme.positive : .red)
+                                            .foregroundStyle(vid.isProfitable ? KardsTokens.gain : .red)
                                     }
                                     .frame(width: 148, alignment: .leading)
                                     .padding(10)
                                     .background(
-                                        isSelected ? PVTheme.accentPrimary.opacity(0.18) : PVTheme.bgSurface,
+                                        isSelected ? KardsTokens.accent().opacity(0.18) : KardsTokens.surface,
                                         in: RoundedRectangle(cornerRadius: 14)
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 14)
-                                            .strokeBorder(isSelected ? PVTheme.accentPrimary : Color.secondary.opacity(0.18), lineWidth: 1.4)
+                                            .strokeBorder(isSelected ? KardsTokens.accent() : Color.secondary.opacity(0.18), lineWidth: 1.4)
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -354,7 +354,7 @@ struct SocialStudioHubView: View {
                         ProgressView()
                         Text(editProgressText)
                             .font(.caption.bold())
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .foregroundStyle(KardsTokens.accent())
                     }
                     .padding(.vertical, 6)
                 } else {
@@ -370,13 +370,13 @@ struct SocialStudioHubView: View {
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 14))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 14))
                     }
                     .disabled(store.videos.isEmpty)
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
 
             // 1-Tap Direct Publish Bar (TikTok + YouTube Shorts)
             if let activeVideo = selectedVideoForEdit ?? store.videos.first {
@@ -453,7 +453,7 @@ struct SocialStudioHubView: View {
                     .buttonStyle(.plain)
                 }
                 .padding(16)
-                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
             }
         }
     }
@@ -474,7 +474,7 @@ struct SocialStudioHubView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.slot)
                                 .font(.subheadline.bold())
-                                .foregroundStyle(PVTheme.accentPrimary)
+                                .foregroundStyle(KardsTokens.accent())
                             Text(item.reason)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -488,12 +488,12 @@ struct SocialStudioHubView: View {
                         .font(.caption.bold())
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(PVTheme.accentPrimary.opacity(0.18), in: Capsule())
+                        .background(KardsTokens.accent().opacity(0.18), in: Capsule())
                     }
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
 
             // Scheduled Queue
             VStack(alignment: .leading, spacing: 10) {
@@ -524,7 +524,7 @@ struct SocialStudioHubView: View {
                                 } label: {
                                     Image(systemName: post.isPublished ? "checkmark.circle.fill" : "circle")
                                         .font(.title3)
-                                        .foregroundStyle(post.isPublished ? PVTheme.positive : .secondary)
+                                        .foregroundStyle(post.isPublished ? KardsTokens.gain : .secondary)
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(post.title)
@@ -574,19 +574,19 @@ struct SocialStudioHubView: View {
                                                 .foregroundStyle(KardsTokens.onAccent)
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 6)
-                                                .background(PVTheme.accentPrimary, in: Capsule())
+                                                .background(KardsTokens.accent(), in: Capsule())
                                         }
                                     }
                                 }
                             }
                         }
                         .padding(12)
-                        .background(PVTheme.bgPrimary.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
                     }
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
         }
     }
 
@@ -611,7 +611,7 @@ struct SocialStudioHubView: View {
                 if let msg = store.uploadStatusMessage {
                     Text(msg)
                         .font(.caption.bold())
-                        .foregroundStyle(PVTheme.positive)
+                        .foregroundStyle(KardsTokens.gain)
                 }
 
                 if !store.videos.isEmpty {
@@ -633,15 +633,15 @@ struct SocialStudioHubView: View {
                     } label: {
                         Label("Compil' Best-Of Semaine (Top 5 Hits · 9:16)", systemImage: "sparkles.tv.fill")
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(PVTheme.crimsonGoldGradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
 
             if store.videos.isEmpty {
                 VStack(spacing: 8) {
@@ -657,7 +657,7 @@ struct SocialStudioHubView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(28)
-                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
             } else {
                 ForEach(store.videos) { vid in
                     VStack(alignment: .leading, spacing: 10) {
@@ -686,26 +686,26 @@ struct SocialStudioHubView: View {
                                 } label: {
                                     Label("Monter & Jauge +XX €", systemImage: "wand.and.stars")
                                         .font(.caption2.bold())
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
-                                        .background(PVTheme.crimsonGoldGradient, in: Capsule())
+                                        .background(KardsTokens.accent(), in: Capsule())
                                 }
                                 .padding(.top, 4)
                             }
                             Spacer()
                             Text(String(format: "%+.2f €", vid.netProfitEUR))
                                 .font(.caption.bold())
-                                .foregroundStyle(vid.isProfitable ? PVTheme.positive : .red)
+                                .foregroundStyle(vid.isProfitable ? KardsTokens.gain : .red)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background((vid.isProfitable ? PVTheme.positive : Color.red).opacity(0.16), in: Capsule())
+                                .background((vid.isProfitable ? KardsTokens.gain : Color.red).opacity(0.16), in: Capsule())
                         }
 
                         if let urlStr = vid.cloudShareURL {
                             HStack(spacing: 6) {
                                 Image(systemName: "checkmark.icloud.fill")
-                                    .foregroundStyle(PVTheme.positive)
+                                    .foregroundStyle(KardsTokens.gain)
                                 Text(urlStr)
                                     .font(.caption2.monospaced())
                                     .lineLimit(1)
@@ -760,7 +760,7 @@ struct SocialStudioHubView: View {
                         .buttonStyle(.plain)
                     }
                     .padding(14)
-                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16))
                 }
             }
         }
@@ -783,7 +783,7 @@ struct SocialStudioHubView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Image(systemName: tool.icon)
                                     .font(.title3)
-                                    .foregroundStyle(PVTheme.accentPrimary)
+                                    .foregroundStyle(KardsTokens.accent())
                                 Text(tool.rawValue)
                                     .font(.caption.bold())
                                     .foregroundStyle(.primary)
@@ -796,7 +796,7 @@ struct SocialStudioHubView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(11)
-                            .background(PVTheme.bgPrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14)
                                     .strokeBorder(Color.secondary.opacity(0.16), lineWidth: 1)
@@ -807,7 +807,7 @@ struct SocialStudioHubView: View {
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
 
             // Weekly Goal Card
             VStack(alignment: .leading, spacing: 8) {
@@ -821,13 +821,13 @@ struct SocialStudioHubView: View {
                 }
                 let progress = min(1.0, Double(store.publishedThisWeekCount) / Double(max(1, store.weeklyGoalPosts)))
                 ProgressView(value: progress)
-                    .tint(PVTheme.positive)
+                    .tint(KardsTokens.gain)
                 Text("\(store.publishedThisWeekCount) / \(store.weeklyGoalPosts) vidéos publiées cette semaine · Streak actuel : \(store.currentStreakDays) jour(s)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
 
             // Viral Hooks Bank
             VStack(alignment: .leading, spacing: 10) {
@@ -844,7 +844,7 @@ struct SocialStudioHubView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.category.uppercased())
                                     .kardsFont(10, weight: .black)
-                                    .foregroundStyle(PVTheme.accentPrimary)
+                                    .foregroundStyle(KardsTokens.accent())
                                 Text(item.hook)
                                     .font(.caption.bold())
                                     .foregroundStyle(.primary)
@@ -856,13 +856,13 @@ struct SocialStudioHubView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .padding(10)
-                        .background(PVTheme.bgPrimary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
 
             // Hashtag Packs
             VStack(alignment: .leading, spacing: 10) {
@@ -885,13 +885,13 @@ struct SocialStudioHubView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .background(PVTheme.bgPrimary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                        .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(16)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 18))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 18))
         }
     }
 
@@ -1031,17 +1031,17 @@ struct SocialStudioHubView: View {
             HStack(spacing: 5) {
                 Text(number)
                     .font(.caption2.weight(.black))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(KardsTokens.onAccent)
                     .frame(width: 18, height: 18)
-                    .background(active ? PVTheme.accentCrimson : PVTheme.accentPrimary, in: Circle())
+                    .background(active ? KardsTokens.loss : KardsTokens.accent(), in: Circle())
                 Text(title)
                     .font(.caption2.bold())
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
-            .background(PVLiquidTokens.bgLayer2, in: Capsule())
+            .background(KardsTokens.surfaceElevated, in: Capsule())
         }
         .buttonStyle(.plain)
     }

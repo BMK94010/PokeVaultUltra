@@ -44,13 +44,13 @@ struct ScannerPhotoAssociateSheet: View {
                         .scaledToFill()
                         .frame(width: 68, height: 94)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PVObsidian.hairline, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
 
                     VStack(alignment: .leading, spacing: 6) {
-                        PVMicroLabel(text: "PHOTO CAPTURÉE")
+                        KardsMicroLabel(text: "PHOTO CAPTURÉE")
                         Text("Choisis la carte à associer")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(PVObsidian.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                         Picker("Type", selection: $photoNote) {
                             Text("Recto").tag("Recto Scanner")
                             Text("Verso").tag("Verso Scanner")
@@ -59,22 +59,22 @@ struct ScannerPhotoAssociateSheet: View {
                         .pickerStyle(.segmented)
                     }
                 }
-                .pvBento(radius: 18, padding: 12)
+                .kardsCard(padding: 12, radius: 18)
                 .padding(.horizontal, 16)
 
                 // Search + "Sans photo" Filter
                 HStack(spacing: 8) {
-                    PVGlassInput(placeholder: "Rechercher une carte du stock…", text: $searchText, icon: "magnifyingglass")
+                    KardsField(placeholder: "Rechercher une carte du stock…", text: $searchText, icon: "magnifyingglass")
                     Button {
                         onlyWithoutPhoto.toggle()
                         Haptics.selection()
                     } label: {
                         Text("Sans photo")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(onlyWithoutPhoto ? .white : PVObsidian.textMuted)
+                            .foregroundStyle(onlyWithoutPhoto ? KardsTokens.onAccent : KardsTokens.textSecondary)
                             .padding(.horizontal, 11)
                             .padding(.vertical, 10)
-                            .background(onlyWithoutPhoto ? PVObsidian.proLime : PVObsidian.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(onlyWithoutPhoto ? KardsTokens.accent(.pro) : KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -86,7 +86,7 @@ struct ScannerPhotoAssociateSheet: View {
                         if filteredItems.isEmpty {
                             Text("Aucune carte correspondante dans cet espace.")
                                 .font(.caption)
-                                .foregroundStyle(PVObsidian.textMuted)
+                                .foregroundStyle(KardsTokens.textSecondary)
                                 .padding(.top, 28)
                         } else {
                             ForEach(filteredItems) { item in
@@ -105,11 +105,11 @@ struct ScannerPhotoAssociateSheet: View {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(item.name)
                                                 .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(PVObsidian.textPrimary)
+                                                .foregroundStyle(KardsTokens.text)
                                                 .lineLimit(1)
                                             Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code) · \(item.isPersonal ? "Perso" : "Pro")")
                                                 .font(.caption2)
-                                                .foregroundStyle(PVObsidian.textMuted)
+                                                .foregroundStyle(KardsTokens.textSecondary)
                                                 .lineLimit(1)
                                         }
                                         Spacer()
@@ -118,10 +118,10 @@ struct ScannerPhotoAssociateSheet: View {
                                         } else {
                                             Image(systemName: "camera.badge.ellipsis")
                                                 .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(PVObsidian.proLime)
+                                                .foregroundStyle(KardsTokens.accent(.pro))
                                         }
                                     }
-                                    .pvBento(radius: 14, padding: 10)
+                                    .kardsCard(padding: 10, radius: 14)
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(isSaving)
@@ -133,7 +133,7 @@ struct ScannerPhotoAssociateSheet: View {
                 }
             }
             .padding(.top, 8)
-            .background(PVObsidian.canvas.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Associer la photo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

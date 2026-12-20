@@ -31,11 +31,11 @@ enum ParcelStatus: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var color: Color {
         switch self {
-        case .toPrepare: return PVTheme.warning
-        case .packed: return PVTheme.accentPrimary
+        case .toPrepare: return KardsTokens.warning
+        case .packed: return KardsTokens.accent()
         case .shipped: return Color.purple
-        case .delivered: return PVTheme.positive
-        case .issue: return PVTheme.negative
+        case .delivered: return KardsTokens.gain
+        case .issue: return KardsTokens.loss
         }
     }
 }

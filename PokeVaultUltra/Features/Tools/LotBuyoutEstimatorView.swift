@@ -51,7 +51,7 @@ struct LotBuyoutEstimatorView: View {
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Rachat de Lot Express")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -64,29 +64,29 @@ struct LotBuyoutEstimatorView: View {
         VStack(spacing: 10) {
             HStack {
                 Text("Cote totale (\(totalCardCount) cartes)")
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
                 Spacer()
                 Text(totalMarketValue.formattedEUR())
                     .font(.title2.bold())
                     .monospacedDigit()
-                    .foregroundStyle(PVTheme.accentPrimary)
+                    .foregroundStyle(KardsTokens.accent())
             }
 
             HStack(spacing: 8) {
-                tierPill(label: "60 % (Agressif)", percent: 0.60, tint: PVTheme.positive)
-                tierPill(label: "65 % (Cible)", percent: 0.65, tint: PVTheme.accentPrimary)
-                tierPill(label: "70 % (Max)", percent: 0.70, tint: PVTheme.warning)
+                tierPill(label: "60 % (Agressif)", percent: 0.60, tint: KardsTokens.gain)
+                tierPill(label: "65 % (Cible)", percent: 0.65, tint: KardsTokens.accent())
+                tierPill(label: "70 % (Max)", percent: 0.70, tint: KardsTokens.warning)
             }
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private var searchCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Ajouter une carte (5 blocs ME · EV · SL · XY · NB)")
-                .font(PVTypography.caption)
-                .foregroundStyle(PVTheme.textSecondary)
+                .font(KardsFont.caption)
+                .foregroundStyle(KardsTokens.textSecondary)
             TextField("Rechercher (ex: Dracaufeu, Pikachu 151…)", text: $searchQuery)
                 .textFieldStyle(.roundedBorder)
                 .onChange(of: searchQuery) { _, q in
@@ -99,19 +99,19 @@ struct LotBuyoutEstimatorView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(card.name).font(.caption.bold()).foregroundStyle(PVTheme.textPrimary)
+                            Text(card.name).font(.caption.bold()).foregroundStyle(KardsTokens.text)
                             Text("\(card.setName)\(card.cardNumber.map { " · #\($0)" } ?? "")")
                                 .font(.caption2)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
-                        Image(systemName: "plus.circle.fill").foregroundStyle(PVTheme.accentPrimary)
+                        Image(systemName: "plus.circle.fill").foregroundStyle(KardsTokens.accent())
                     }
                     .padding(.vertical, 4)
                 }
             }
 
-            Divider().overlay(PVTheme.borderSubtle)
+            Divider().overlay(KardsTokens.hairline)
 
             HStack(spacing: 8) {
                 TextField("Ajout libre", text: $manualName)
@@ -130,28 +130,28 @@ struct LotBuyoutEstimatorView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(KardsProminentStyle())
             }
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private var lotLinesCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Cartes du lot")
-                    .font(PVTypography.sectionTitle)
+                    .font(KardsFont.sectionTitle)
                 Spacer()
                 Button("Vider") { lines.removeAll() }
                     .font(.caption)
-                    .foregroundStyle(PVTheme.negative)
+                    .foregroundStyle(KardsTokens.loss)
             }
 
             ForEach($lines) { $line in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(line.name).font(.caption.bold()).lineLimit(1)
-                        Text(line.setName).font(.caption2).foregroundStyle(PVTheme.textSecondary).lineLimit(1)
+                        Text(line.setName).font(.caption2).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
                     }
                     Spacer()
                     TextField("€", value: $line.marketPriceEUR, format: .number)
@@ -176,16 +176,16 @@ struct LotBuyoutEstimatorView: View {
                     .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(PVTheme.positive)
+            .buttonStyle(KardsProminentStyle())
+            .tint(KardsTokens.gain)
 
             if let savedBanner {
                 Text(savedBanner)
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.positive)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.gain)
             }
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private func tierPill(label: String, percent: Double, tint: Color) -> some View {
@@ -193,7 +193,7 @@ struct LotBuyoutEstimatorView: View {
         return VStack(spacing: 3) {
             Text(label)
                 .kardsFont(10, weight: .semibold)
-                .foregroundStyle(PVTheme.textSecondary)
+                .foregroundStyle(KardsTokens.textSecondary)
             Text(tier.buyPrice.formattedEUR())
                 .font(.subheadline.bold())
                 .monospacedDigit()
@@ -201,11 +201,11 @@ struct LotBuyoutEstimatorView: View {
             Text("Net +\(tier.netAfterURSSAF.formattedEUR())")
                 .kardsFont(9, weight: .medium)
                 .monospacedDigit()
-                .foregroundStyle(PVTheme.textSecondary)
+                .foregroundStyle(KardsTokens.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .background(PVTheme.bgElevated)
+        .background(KardsTokens.surfaceElevated)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 

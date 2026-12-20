@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Empty state used by the existing screens; draws the shared KARDS empty state.
 struct EmptyStateView: View {
     let title: String
     let message: String
@@ -8,23 +9,6 @@ struct EmptyStateView: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: systemImage)
-                .foregroundStyle(PVTheme.textPrimary)
-        } description: {
-            Text(message)
-                .foregroundStyle(PVTheme.textSecondary)
-        } actions: {
-            if let actionTitle, let action {
-                Button(action: action) {
-                    Text(actionTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(PVTheme.accentPrimary)
-            }
-        }
+        KardsEmptyState(title: title, message: message, actionTitle: actionTitle, action: action)
     }
 }

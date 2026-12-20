@@ -47,8 +47,8 @@ struct BinderPageScannerView: View {
                     // Layout & Photo Picker Card
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Scanner une page complète de classeur")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.text)
 
                         Picker("Grille", selection: $layout) {
                             ForEach(GridLayout.allCases) { g in
@@ -65,16 +65,16 @@ struct BinderPageScannerView: View {
                                 isScanning ? "Analyse IA des \(layout.cols * layout.rows) cases…" : "Choisir la photo de la page",
                                 systemImage: "square.grid.3x3.fill"
                             )
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(KardsTokens.onAccent)
                         }
                         .disabled(isScanning)
                     }
                     .padding(14)
-                    .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                     if isScanning {
                         ProgressView("OCR + Neural Engine sur chaque case…")
@@ -86,16 +86,16 @@ struct BinderPageScannerView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(matchedCount)/\(slots.count) Ultra Rares reconnues")
-                                    .font(PVTypography.cardTitle)
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .font(KardsFont.cardTitle)
+                                    .foregroundStyle(KardsTokens.text)
                                 Text("Total estimé : \(totalValueEUR.formattedEUR()) · Rachat 65% : \((totalValueEUR * 0.65).formattedEUR())")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.positive)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.gain)
                             }
                             Spacer()
                         }
                         .padding(12)
-                        .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                         // Grid Results
                         LazyVGrid(
@@ -117,27 +117,27 @@ struct BinderPageScannerView: View {
                                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                             Image(systemName: slot.selected && slot.candidate != nil ? "checkmark.circle.fill" : "circle")
                                                 .font(.caption)
-                                                .foregroundStyle(slot.selected && slot.candidate != nil ? PVTheme.positive : .white.opacity(0.6))
+                                                .foregroundStyle(slot.selected && slot.candidate != nil ? KardsTokens.gain : .white.opacity(0.6))
                                                 .padding(4)
                                         }
                                         if let c = slot.candidate {
                                             Text(c.name)
                                                 .kardsFont(10, weight: .bold)
-                                                .foregroundStyle(PVTheme.textPrimary)
+                                                .foregroundStyle(KardsTokens.text)
                                                 .lineLimit(1)
                                             Text(c.estimatedEUR > 0 ? c.estimatedEUR.formattedEUR() : c.setName)
                                                 .kardsFont(9)
-                                                .foregroundStyle(PVTheme.positive)
+                                                .foregroundStyle(KardsTokens.gain)
                                                 .lineLimit(1)
                                         } else {
                                             Text("Non reconnue")
                                                 .kardsFont(9)
-                                                .foregroundStyle(PVTheme.textSecondary)
+                                                .foregroundStyle(KardsTokens.textSecondary)
                                         }
                                     }
                                     .padding(6)
                                     .background(
-                                        slot.selected && slot.candidate != nil ? PVTheme.bgElevated : PVTheme.bgSurface.opacity(0.6),
+                                        slot.selected && slot.candidate != nil ? KardsTokens.surfaceElevated : KardsTokens.surface.opacity(0.6),
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     )
                                 }
@@ -150,10 +150,10 @@ struct BinderPageScannerView: View {
                                 addAllSelectedToStock()
                             } label: {
                                 Label("Ajouter les \(matchedCount) cartes au stock", systemImage: "tray.and.arrow.down.fill")
-                                    .font(PVTypography.cardTitle)
+                                    .font(KardsFont.cardTitle)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 14)
-                                    .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .foregroundStyle(.white)
                             }
                         }
@@ -161,13 +161,13 @@ struct BinderPageScannerView: View {
 
                     if let msg = addedMessage {
                         Text(msg)
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.positive)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                 }
                 .padding(16)
             }
-            .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Scan Page Classeur")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

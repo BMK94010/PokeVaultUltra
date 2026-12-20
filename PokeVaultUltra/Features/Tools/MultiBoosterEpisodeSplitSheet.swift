@@ -29,7 +29,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 8) {
-                        PVMicroLabel(text: "DURÉE CIBLE PAR VIDÉO (COUPE PILE EN FIN DE BOOSTER)")
+                        KardsMicroLabel(text: "DURÉE CIBLE PAR VIDÉO (COUPE PILE EN FIN DE BOOSTER)")
                         Picker("Durée cible", selection: $targetSeconds) {
                             Text("~45 s").tag(45.0)
                             Text("~60 s (1 min)").tag(60.0)
@@ -52,18 +52,18 @@ struct MultiBoosterEpisodeSplitSheet: View {
                             }
                         }
                     }
-                    .pvBento(radius: 20, padding: 14)
+                    .kardsCard(padding: 14, radius: 20)
 
                     if project.boosterEndTimestamps.isEmpty {
                         Text("Astuce : pendant la lecture dans le Monteur 9:16, appuie sur le bouton jaune « Fin Booster » (icône drapeau) à la fin de chaque booster ouvert. L'app regroupera automatiquement tes boosters entiers en vidéos d'environ 1 minute sans jamais couper en plein milieu !")
                             .font(.caption)
-                            .foregroundStyle(PVObsidian.textMuted)
-                            .pvBento(radius: 18, padding: 14)
+                            .foregroundStyle(KardsTokens.textSecondary)
+                            .kardsCard(padding: 14, radius: 18)
                     }
 
                     // Preview of computed ~1 min episodes
                     VStack(alignment: .leading, spacing: 10) {
-                        PVMicroLabel(text: "APERÇU DU DÉCOUPAGE (\(computedEpisodes.count) VIDÉO\(computedEpisodes.count > 1 ? "S" : ""))")
+                        KardsMicroLabel(text: "APERÇU DU DÉCOUPAGE (\(computedEpisodes.count) VIDÉO\(computedEpisodes.count > 1 ? "S" : ""))")
                         ForEach(computedEpisodes) { ep in
                             let outSec = ep.durationSeconds / max(0.5, project.playbackSpeed)
                             let epHits = project.events.filter { $0.timestamp >= ep.startSeconds && $0.timestamp <= ep.endSeconds }
@@ -75,7 +75,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                                         .foregroundStyle(KardsTokens.text)
                                     Text("\(formatTime(ep.startSeconds)) → \(formatTime(ep.endSeconds)) · Durée finale ~\(Int(outSec.rounded())) s · \(epHits.count) hits")
                                         .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(PVObsidian.textMuted)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text(String(format: "+%.2f €", epTotalEUR).replacingOccurrences(of: ".", with: ","))
@@ -83,17 +83,17 @@ struct MultiBoosterEpisodeSplitSheet: View {
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 5)
-                                    .background(PVObsidian.proLime, in: Capsule())
+                                    .background(KardsTokens.accent(.pro), in: Capsule())
                             }
                             .padding(.vertical, 4)
                         }
                     }
-                    .pvBento(radius: 20, padding: 14)
+                    .kardsCard(padding: 14, radius: 20)
 
                     if let err = errorMessage {
                         Text(err)
                             .font(.caption.bold())
-                            .foregroundStyle(PVObsidian.signalRed)
+                            .foregroundStyle(KardsTokens.loss)
                     }
 
                     if let count = exportedCount {
@@ -102,7 +102,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
 
                     Button {
@@ -118,13 +118,13 @@ struct MultiBoosterEpisodeSplitSheet: View {
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(PVObsidian.proLime, in: Capsule())
+                        .background(KardsTokens.accent(.pro), in: Capsule())
                     }
                     .disabled(isExporting || computedEpisodes.isEmpty)
                 }
                 .padding(16)
             }
-            .background(PVObsidian.canvas.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Découpage Multi-Boosters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -42,15 +42,15 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    PVProSegmentedBar(items: HubTab.allCases, selection: $selectedTab, title: { $0.rawValue })
+                    KardsSegmented(items: HubTab.allCases, selection: $selectedTab, title: { $0.rawValue })
 
                     if let banner = bannerMessage {
                         Text(banner)
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background((isErrorBanner ? PVTheme.negative : PVTheme.positive).opacity(0.92), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background((isErrorBanner ? KardsTokens.loss : KardsTokens.gain).opacity(0.92), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
 
                     switch selectedTab {
@@ -64,7 +64,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentPrimary))
+            .background(KardsBackdrop(accent: KardsTokens.accent()))
             .navigationTitle("API TikTok & YouTube")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -108,24 +108,24 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                 VStack(spacing: 10) {
                     Image(systemName: "chart.bar.xaxis")
                         .font(.largeTitle)
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                     Text("Connecte YouTube ou TikTok")
                         .font(.headline)
                     Text("Active tes clés gratuites dans l'onglet Connexions pour suivre automatiquement tes abonnés, vues, likes et taux d'engagement vidéo par vidéo.")
                         .font(.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
                     Button("Configurer les API gratuites") {
-                        withAnimation(PVTheme.snappySpring) { selectedTab = .connections }
+                        withAnimation(KardsMotion.snappy) { selectedTab = .connections }
                     }
                     .font(.subheadline.bold())
                     .foregroundStyle(KardsTokens.onAccent)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
-                    .background(PVTheme.accentPrimary, in: Capsule())
+                    .background(KardsTokens.accent(), in: Capsule())
                 }
                 .frame(maxWidth: .infinity)
-                .pvCardSurface(padding: 22)
+                .kardsCard(padding: 22)
             } else {
                 // Combined KPIs
                 let totalSubs = (api.analytics.youtubeProfile?.followersCount ?? 0) + (api.analytics.tiktokProfile?.followersCount ?? 0)
@@ -134,46 +134,46 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                 let totalVids = (api.analytics.youtubeProfile?.videoCount ?? 0) + (api.analytics.tiktokProfile?.videoCount ?? 0)
 
                 HStack(spacing: 10) {
-                    PVProKPITile(label: "Abonnés", value: formatCompact(totalSubs), tint: PVTheme.accentPrimary, icon: "person.2.fill")
-                    PVProKPITile(label: "Vues", value: formatCompact(totalViews), tint: PVTheme.positive, icon: "eye.fill")
+                    KardsStatTile(label: "Abonnés", value: formatCompact(totalSubs), tint: KardsTokens.accent(), icon: "person.2.fill")
+                    KardsStatTile(label: "Vues", value: formatCompact(totalViews), tint: KardsTokens.gain, icon: "eye.fill")
                 }
                 HStack(spacing: 10) {
-                    PVProKPITile(label: "Likes", value: formatCompact(totalLikes), tint: PVTheme.accentCrimson, icon: "heart.fill")
-                    PVProKPITile(label: "Vidéos", value: "\(totalVids)", tint: PVTheme.accentGold, icon: "play.rectangle.fill")
+                    KardsStatTile(label: "Likes", value: formatCompact(totalLikes), tint: KardsTokens.loss, icon: "heart.fill")
+                    KardsStatTile(label: "Vidéos", value: "\(totalVids)", tint: KardsTokens.warning, icon: "play.rectangle.fill")
                 }
 
                 // Per-channel cards
                 if let yt = api.analytics.youtubeProfile {
-                    channelSummaryCard(profile: yt, color: PVTheme.accentCrimson, icon: "play.rectangle.fill")
+                    channelSummaryCard(profile: yt, color: KardsTokens.loss, icon: "play.rectangle.fill")
                 }
                 if let tt = api.analytics.tiktokProfile {
-                    channelSummaryCard(profile: tt, color: PVTheme.accentViolet, icon: "music.note")
+                    channelSummaryCard(profile: tt, color: KardsTokens.info, icon: "music.note")
                 }
 
                 // Latest Videos Performance
                 let allRemote = (api.analytics.youtubeVideos + api.analytics.tiktokVideos)
                     .sorted { $0.publishedAt > $1.publishedAt }
                 if !allRemote.isEmpty {
-                    PVProSectionHeader("Performances par Vidéo", subtitle: "\(allRemote.count) dernières vidéos synchronisées")
+                    KardsSection("Performances par Vidéo", subtitle: "\(allRemote.count) dernières vidéos synchronisées")
                     ForEach(allRemote) { vid in
                         HStack(spacing: 12) {
                             if let thumb = vid.thumbnailURL, let u = URL(string: thumb) {
                                 AsyncImage(url: u) { img in
                                     img.resizable().scaledToFill()
-                                } placeholder: { PVTheme.bgElevated }
+                                } placeholder: { KardsTokens.surfaceElevated }
                                 .frame(width: 48, height: 64)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
-                                    PVProPill(
+                                    KardsPill(
                                         text: vid.platform == .tiktok ? "TikTok" : "Shorts",
-                                        tint: vid.platform == .tiktok ? PVTheme.accentViolet : PVTheme.accentCrimson,
+                                        tint: vid.platform == .tiktok ? KardsTokens.info : KardsTokens.loss,
                                         showDot: false
                                     )
                                     Text(String(format: "%.1f%% eng.", vid.engagementRatePercent))
                                         .font(.caption2.bold().monospacedDigit())
-                                        .foregroundStyle(PVTheme.positive)
+                                        .foregroundStyle(KardsTokens.gain)
                                 }
                                 Text(vid.title)
                                     .font(.caption.bold())
@@ -187,11 +187,11 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                                     }
                                 }
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                         }
-                        .pvCardSurface(padding: 12, cornerRadius: 14)
+                        .kardsCard(padding: 12, radius: 14)
                     }
                 }
             }
@@ -202,7 +202,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundStyle(.white)
+                .foregroundStyle(KardsTokens.onAccent)
                 .frame(width: 42, height: 42)
                 .background(color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
@@ -210,11 +210,11 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                     .font(.subheadline.bold())
                 Text("\(formatCompact(profile.followersCount)) abonnés · \(formatCompact(profile.totalViewsCount)) vues · \(profile.videoCount) vidéos")
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
             Spacer()
         }
-        .pvCardSurface(padding: 12, cornerRadius: 14)
+        .kardsCard(padding: 12, radius: 14)
     }
 
     // MARK: - 2. Direct Official API Video Upload
@@ -224,11 +224,11 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
             if cloudStore.videos.isEmpty {
                 Text("Enregistre ou monte d'abord une vidéo 9:16 pour la publier directement via l'API.")
                     .font(.subheadline)
-                    .foregroundStyle(PVTheme.textSecondary)
-                    .pvCardSurface()
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .kardsCard()
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    PVProSectionHeader("1. Vidéo MP4 à envoyer")
+                    KardsSection("1. Vidéo MP4 à envoyer")
                     Picker("Vidéo", selection: Binding(
                         get: { selectedVideo?.id ?? cloudStore.videos.first!.id },
                         set: { newId in
@@ -253,18 +253,18 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         .font(.caption)
                         .scrollContentBackground(.hidden)
                         .padding(8)
-                        .background(PVTheme.bgPrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+                        .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
                 }
-                .pvCardSurface()
+                .kardsCard()
 
                 // YouTube Direct Upload Card
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Label("YouTube Shorts · API v3", systemImage: "play.rectangle.fill")
                             .font(.subheadline.bold())
-                            .foregroundStyle(PVTheme.accentCrimson)
+                            .foregroundStyle(KardsTokens.loss)
                         Spacer()
-                        PVProPill(text: api.isYouTubeConnected ? "Connecté" : "Non connecté", tint: api.isYouTubeConnected ? PVTheme.positive : PVTheme.warning)
+                        KardsPill(text: api.isYouTubeConnected ? "Connecté" : "Non connecté", tint: api.isYouTubeConnected ? KardsTokens.gain : KardsTokens.warning)
                     }
                     Picker("Visibilité", selection: $ytPrivacy) {
                         ForEach(YouTubePrivacyStatus.allCases) { st in
@@ -313,20 +313,20 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(api.isYouTubeConnected ? PVTheme.accentCrimson : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(api.isYouTubeConnected ? KardsTokens.loss : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .disabled(!api.isYouTubeConnected || api.isUploading)
                 }
-                .pvCardSurface()
+                .kardsCard()
 
                 // TikTok Direct Upload Card
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Label("TikTok · Content Posting API v2", systemImage: "music.note")
                             .font(.subheadline.bold())
-                            .foregroundStyle(PVTheme.accentViolet)
+                            .foregroundStyle(KardsTokens.info)
                         Spacer()
-                        PVProPill(text: api.isTikTokConnected ? "Connecté" : "Non connecté", tint: api.isTikTokConnected ? PVTheme.positive : PVTheme.warning)
+                        KardsPill(text: api.isTikTokConnected ? "Connecté" : "Non connecté", tint: api.isTikTokConnected ? KardsTokens.gain : KardsTokens.warning)
                     }
                     Picker("Mode TikTok", selection: $ttMode) {
                         ForEach(TikTokUploadMode.allCases) { m in
@@ -358,14 +358,14 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                             Text(api.isUploading ? api.uploadStatusText : "Uploader directement sur TikTok")
                                 .font(.subheadline.bold())
                         }
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(api.isTikTokConnected ? PVTheme.accentViolet : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(api.isTikTokConnected ? KardsTokens.info : Color.gray, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .disabled(!api.isTikTokConnected || api.isUploading)
                 }
-                .pvCardSurface()
+                .kardsCard()
             }
         }
     }
@@ -379,13 +379,13 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                 HStack {
                     Label("YouTube Data API v3 (Gratuit)", systemImage: "play.rectangle.fill")
                         .font(.subheadline.bold())
-                        .foregroundStyle(PVTheme.accentCrimson)
+                        .foregroundStyle(KardsTokens.loss)
                     Spacer()
-                    PVProPill(text: api.isYouTubeConnected ? "Connecté ✓" : "Déconnecté", tint: api.isYouTubeConnected ? PVTheme.positive : PVTheme.textSecondary)
+                    KardsPill(text: api.isYouTubeConnected ? "Connecté ✓" : "Déconnecté", tint: api.isYouTubeConnected ? KardsTokens.gain : KardsTokens.textSecondary)
                 }
                 Text("1. Crée un projet gratuit sur console.cloud.google.com → active YouTube Data API v3.\n2. Crée un ID client OAuth iOS avec URI de redirection : pokevault://oauth/youtube")
                     .font(.caption2)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
 
                 TextField("Google OAuth Client ID (xxx.apps.googleusercontent.com)", text: $ytClientInput)
                     .textFieldStyle(.roundedBorder)
@@ -410,31 +410,31 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(PVTheme.accentCrimson, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(KardsTokens.loss, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     if api.isYouTubeConnected {
                         Button("Déconnecter", role: .destructive) {
                             Task { await api.disconnectYouTube() }
                         }
                         .font(.caption.bold())
-                        .buttonStyle(.bordered)
+                        .buttonStyle(KardsQuietStyle())
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
             // TikTok OAuth Card
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Label("TikTok API v2 (Gratuit)", systemImage: "music.note")
                         .font(.subheadline.bold())
-                        .foregroundStyle(PVTheme.accentViolet)
+                        .foregroundStyle(KardsTokens.info)
                     Spacer()
-                    PVProPill(text: api.isTikTokConnected ? "Connecté ✓" : "Déconnecté", tint: api.isTikTokConnected ? PVTheme.positive : PVTheme.textSecondary)
+                    KardsPill(text: api.isTikTokConnected ? "Connecté ✓" : "Déconnecté", tint: api.isTikTokConnected ? KardsTokens.gain : KardsTokens.textSecondary)
                 }
                 Text("1. Crée une Sandbox gratuite sur developers.tiktok.com → ajoute Login Kit, Display API & Content Posting API.\n2. Mets l'URI de redirection HTTPS : https://bmk94010.github.io/PokeVaultUltra/tiktok-callback.html")
                     .font(.caption2)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
 
                 TextField("TikTok Client Key", text: $ttKeyInput)
                     .textFieldStyle(.roundedBorder)
@@ -459,21 +459,21 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                     } label: {
                         Text(api.isTikTokConnected ? "Reconnecter TikTok" : "Connecter TikTok (OAuth2)")
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(PVTheme.accentViolet, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     if api.isTikTokConnected {
                         Button("Déconnecter", role: .destructive) {
                             Task { await api.disconnectTikTok() }
                         }
                         .font(.caption.bold())
-                        .buttonStyle(.bordered)
+                        .buttonStyle(KardsQuietStyle())
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
         }
     }
 

@@ -121,12 +121,12 @@ struct GradingSubmissionManagerView: View {
                     LabeledContent("Coût total gradation", value: totalGradingCostEUR.formattedEUR())
                     LabeledContent("Gain net si Grade 9") {
                         Text(netProfitIf9.formattedEUR())
-                            .foregroundStyle(netProfitIf9 >= 0 ? PVTheme.positive : PVTheme.negative)
+                            .foregroundStyle(netProfitIf9 >= 0 ? KardsTokens.gain : KardsTokens.loss)
                     }
                     LabeledContent("Gain net si Grade 10") {
                         Text(netProfitIf10.formattedEUR())
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(netProfitIf10 >= 0 ? PVTheme.positive : PVTheme.negative)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(netProfitIf10 >= 0 ? KardsTokens.gain : KardsTokens.loss)
                     }
                     if !selectedCards.isEmpty {
                         Button {
@@ -152,16 +152,16 @@ struct GradingSubmissionManagerView: View {
                         } label: {
                             HStack {
                                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(isSelected ? PVTheme.positive : PVTheme.textSecondary)
+                                    .foregroundStyle(isSelected ? KardsTokens.gain : KardsTokens.textSecondary)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.name).font(PVTypography.cardTitle).foregroundStyle(PVTheme.textPrimary)
+                                    Text(item.name).font(KardsFont.cardTitle).foregroundStyle(KardsTokens.text)
                                     Text("\(item.setName) \(item.cardNumber.map { "#\($0)" } ?? "")")
-                                        .font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text(max(item.marketQuoteUnit, item.targetSalePriceUnit).formattedEUR())
-                                    .font(PVTypography.caption.monospacedDigit())
-                                    .foregroundStyle(PVTheme.accentPrimary)
+                                    .font(KardsFont.caption.monospacedDigit())
+                                    .foregroundStyle(KardsTokens.accent())
                             }
                         }
                     }

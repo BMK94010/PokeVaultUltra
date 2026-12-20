@@ -27,25 +27,25 @@ struct TradeCalculatorView: View {
                     VStack(spacing: 6) {
                         Text(diff == 0 ? "Échange parfaitement équilibré" : (diff > 0 ? "Soulte à donner : \(diff.formattedEUR())" : "Soulte à recevoir : \(abs(diff).formattedEUR())"))
                             .font(.headline)
-                            .foregroundStyle(diff >= 0 ? PVTheme.positive : PVTheme.warning)
+                            .foregroundStyle(diff >= 0 ? KardsTokens.gain : KardsTokens.warning)
                         Text("Je donne \(giveTotal.formattedEUR())  ⇄  Je reçois \(recvTotal.formattedEUR())")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
-                    .pvCardSurface()
+                    .kardsCard()
 
                     HStack(alignment: .top, spacing: 10) {
                         tradeColumn(
                             title: "Je donne",
-                            color: PVTheme.negative,
+                            color: KardsTokens.loss,
                             lines: $giving,
                             newName: $newGiveName,
                             newValue: $newGiveValue
                         )
                         tradeColumn(
                             title: "Je reçois",
-                            color: PVTheme.positive,
+                            color: KardsTokens.gain,
                             lines: $receiving,
                             newName: $newRecvName,
                             newValue: $newRecvValue
@@ -54,7 +54,7 @@ struct TradeCalculatorView: View {
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Trade Calculator")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -71,13 +71,13 @@ struct TradeCalculatorView: View {
         newValue: Binding<Double>
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(PVTypography.cardTitle).foregroundStyle(color)
+            Text(title).font(KardsFont.cardTitle).foregroundStyle(color)
 
             ForEach(lines.wrappedValue) { line in
                 HStack {
-                    Text(line.name).font(PVTypography.caption).lineLimit(1)
+                    Text(line.name).font(KardsFont.caption).lineLimit(1)
                     Spacer()
-                    Text(line.valueEUR.formattedEUR()).font(PVTypography.micro)
+                    Text(line.valueEUR.formattedEUR()).font(KardsFont.micro)
                 }
             }
 
@@ -95,10 +95,10 @@ struct TradeCalculatorView: View {
                 Haptics.selection()
             }
             .font(.caption.bold())
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(KardsProminentStyle())
             .tint(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pvCardSurface(padding: 10)
+        .kardsCard(padding: 10)
     }
 }

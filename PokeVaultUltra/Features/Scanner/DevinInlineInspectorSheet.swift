@@ -22,10 +22,10 @@ struct DevinInlineInspectorSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        PVProPill(text: "Auto-routé : \(selectedChannel.rawValue)", tint: PVTheme.accentViolet)
+                        KardsPill(text: "Auto-routé : \(selectedChannel.rawValue)", tint: KardsTokens.info)
                         Spacer()
                         if devin.lastCacheHit {
-                            PVProPill(text: "Cache 0 ACU ✓", tint: PVTheme.positive, showDot: false)
+                            KardsPill(text: "Cache 0 ACU ✓", tint: KardsTokens.gain, showDot: false)
                         }
                     }
 
@@ -39,10 +39,10 @@ struct DevinInlineInspectorSheet: View {
                                 } label: {
                                     Text(ch.rawValue)
                                         .font(.caption2.bold())
-                                        .foregroundStyle(selectedChannel == ch ? .white : PVTheme.textSecondary)
+                                        .foregroundStyle(selectedChannel == ch ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 6)
-                                        .background(selectedChannel == ch ? PVTheme.accentViolet : PVLiquidTokens.bgLayer2, in: Capsule())
+                                        .background(selectedChannel == ch ? KardsTokens.info : KardsTokens.surfaceElevated, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -67,21 +67,21 @@ struct DevinInlineInspectorSheet: View {
                                         Text(devin.isRunning ? devin.progressLabel : "Analyser via Devin Fast")
                                             .font(.caption.bold())
                                     }
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 9)
-                                    .background(PVTheme.crimsonGoldGradient, in: Capsule())
+                                    .background(KardsTokens.accent(), in: Capsule())
                                 }
                                 .disabled(devin.isRunning)
                             }
                         }
-                        .pvLiquidSurface(cornerRadius: 14, padding: 10)
+                        .kardsCard(padding: 10, radius: 14)
                     }
 
                     if let statusMessage {
                         Text(statusMessage)
                             .font(.caption.bold())
-                            .foregroundStyle(isError ? PVTheme.negative : PVTheme.positive)
+                            .foregroundStyle(isError ? KardsTokens.loss : KardsTokens.gain)
                     }
 
                     if let res = result {
@@ -90,11 +90,11 @@ struct DevinInlineInspectorSheet: View {
                                 Text("\(res.cardName) (\(res.language))")
                                     .font(.subheadline.bold())
                                 Spacer()
-                                PVProPill(text: "\(res.conditionGrade) · \(String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","))", tint: PVTheme.accentGold, showDot: false)
+                                KardsPill(text: "\(res.conditionGrade) · \(String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","))", tint: KardsTokens.warning, showDot: false)
                             }
                             Text("\(res.setName) · \(res.cardNumber) · \(res.defectsNote)")
                                 .font(.caption2)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
 
                             if let onApplyResult {
                                 Button {
@@ -104,19 +104,19 @@ struct DevinInlineInspectorSheet: View {
                                 } label: {
                                     Label("Appliquer à la fiche (1-Tap)", systemImage: "checkmark.circle.fill")
                                         .font(.caption.bold())
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(KardsTokens.onAccent)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
-                                        .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                        .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                                 }
                             }
                         }
-                        .pvLiquidSurface(cornerRadius: 14, padding: 12, accentGlow: PVTheme.positive)
+                        .kardsCard(padding: 12, radius: 14, tint: KardsTokens.gain)
                     }
                 }
                 .padding(16)
             }
-            .background(PVLiquidTokens.bgLayer0.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Devin Inline")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

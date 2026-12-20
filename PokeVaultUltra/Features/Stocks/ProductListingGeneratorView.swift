@@ -49,18 +49,18 @@ struct ProductListingGeneratorView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    PVProSegmentedBar(items: ListingScope.allCases, selection: $scope, title: { $0.rawValue })
-                    PVProSegmentedBar(items: TargetPlatform.allCases, selection: $platform, title: { $0.rawValue })
+                    KardsSegmented(items: ListingScope.allCases, selection: $scope, title: { $0.rawValue })
+                    KardsSegmented(items: TargetPlatform.allCases, selection: $platform, title: { $0.rawValue })
 
                     if filteredItems.isEmpty {
                         Text("Aucune carte disponible dans ce filtre (Pro / Perso).")
                             .font(.subheadline)
-                            .foregroundStyle(PVTheme.textSecondary)
-                            .pvCardSurface()
+                            .foregroundStyle(KardsTokens.textSecondary)
+                            .kardsCard()
                     } else if let item = activeItem {
                         // Item picker
                         VStack(alignment: .leading, spacing: 8) {
-                            PVProSectionHeader("Carte sélectionnée (\(item.isPersonal ? "PERSO" : "PRO"))")
+                            KardsSection("Carte sélectionnée (\(item.isPersonal ? "PERSO" : "PRO"))")
                             Picker("Carte", selection: Binding(
                                 get: { item.id },
                                 set: { selectedItemID = $0 }
@@ -72,19 +72,19 @@ struct ProductListingGeneratorView: View {
                             }
                             .pickerStyle(.menu)
                         }
-                        .pvCardSurface()
+                        .kardsCard()
 
                         let pricing = computeRecommendedPricing(for: item)
                         HStack(spacing: 10) {
-                            PVProKPITile(label: "Prix Conseillé", value: formatEUR(pricing.recommendedEUR), tint: PVTheme.accentGold)
-                            PVProKPITile(label: "Prix Plancher", value: formatEUR(pricing.floorEUR), delta: "Marge nette \(formatSignedEUR(pricing.netMarginEUR))", tint: pricing.netMarginEUR >= 0 ? PVTheme.positive : PVTheme.negative)
+                            KardsStatTile(label: "Prix Conseillé", value: formatEUR(pricing.recommendedEUR), tint: KardsTokens.warning)
+                            KardsStatTile(label: "Prix Plancher", value: formatEUR(pricing.floorEUR), delta: "Marge nette \(formatSignedEUR(pricing.netMarginEUR))", tint: pricing.netMarginEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                         }
 
                         let seoTitle = buildSEOTitle(for: item)
                         let seoDesc = buildDescription(for: item, priceEUR: pricing.recommendedEUR)
 
                         VStack(alignment: .leading, spacing: 10) {
-                            PVProSectionHeader("Titre SEO (\(platform.rawValue))")
+                            KardsSection("Titre SEO (\(platform.rawValue))")
                             Text(seoTitle)
                                 .font(.subheadline.bold())
                                 .textSelection(.enabled)
@@ -97,16 +97,16 @@ struct ProductListingGeneratorView: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
-                                    .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                         }
-                        .pvCardSurface()
+                        .kardsCard()
 
                         VStack(alignment: .leading, spacing: 10) {
-                            PVProSectionHeader("Description Complète")
+                            KardsSection("Description Complète")
                             Text(seoDesc)
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                                 .textSelection(.enabled)
                             Button {
                                 UIPasteboard.general.string = "\(seoTitle)\n\n\(seoDesc)"
@@ -118,15 +118,15 @@ struct ProductListingGeneratorView: View {
                                     .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                         }
-                        .pvCardSurface()
+                        .kardsCard()
                     }
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentGold))
+            .background(KardsBackdrop(accent: KardsTokens.warning))
             .navigationTitle("Fiches Produit (Pro & Perso)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -138,10 +138,10 @@ struct ProductListingGeneratorView: View {
                 if let toast {
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(PVTheme.positive.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.gain.opacity(0.95), in: Capsule())
                         .padding(.top, 8)
                 }
             }

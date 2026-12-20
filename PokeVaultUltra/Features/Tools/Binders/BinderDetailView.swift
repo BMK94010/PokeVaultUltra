@@ -29,12 +29,12 @@ struct BinderDetailView: View {
                     Spacer()
                     Text(binder.totalValue.formattedEUR())
                         .font(.subheadline.bold())
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                         .currencyStyle()
                 }
-                ProgressView(value: binder.completionRatio).tint(PVTheme.positive)
+                ProgressView(value: binder.completionRatio).tint(KardsTokens.gain)
             }
-            .pvCardSurface()
+            .kardsCard()
             .padding(.horizontal)
 
             Picker("Onglet", selection: $tab) {
@@ -47,9 +47,9 @@ struct BinderDetailView: View {
             if tab == 0 {
                 List(binder.items ?? []) { item in
                     HStack {
-                        Text(item.name).font(PVTypography.cardTitle)
+                        Text(item.name).font(KardsFont.cardTitle)
                         Spacer()
-                        Text(item.cardNumber ?? "").font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                        Text(item.cardNumber ?? "").font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
                 .listStyle(.plain)
@@ -66,15 +66,15 @@ struct BinderDetailView: View {
                 } else {
                     List(missingCards) { card in
                         HStack {
-                            Text("#\(card.localId ?? "?")").font(PVTypography.micro).foregroundStyle(PVTheme.textSecondary)
-                            Text(card.name).font(PVTypography.cardTitle)
+                            Text("#\(card.localId ?? "?")").font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
+                            Text(card.name).font(KardsFont.cardTitle)
                         }
                     }
                     .listStyle(.plain)
                 }
             }
         }
-        .background(PVTheme.bgPrimary)
+        .background(KardsTokens.canvas)
         .navigationTitle(binder.name)
         .task {
             guard let setId = binder.setId, !setId.isEmpty else { return }

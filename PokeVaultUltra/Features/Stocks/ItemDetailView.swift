@@ -24,14 +24,14 @@ struct ItemDetailView: View {
                 if item.quantity == 0 && !item.activeListedPlatforms.isEmpty {
                     HStack(spacing: 10) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(PVTheme.warning)
+                            .foregroundStyle(KardsTokens.warning)
                         Text("Anti-Double Vente : qté 0 mais toujours listée sur \(item.activeListedPlatforms.map(\.label).joined(separator: ", ")).")
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(PVTheme.warning.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium))
+                    .background(KardsTokens.warning.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM))
                 }
 
                 HStack(alignment: .top, spacing: 14) {
@@ -41,20 +41,20 @@ struct ItemDetailView: View {
                         fallbackText: item.name
                     )
                     .frame(width: 120)
-                    .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerSmall))
+                    .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS))
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.name)
                             .font(.title3.bold())
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                         Text("\(item.setName)\(item.cardNumber.map { " • #\($0)" } ?? "")")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
 
                         HStack(spacing: 6) {
                             StatusBadge(text: item.condition.code, color: item.condition.badgeColor)
-                            StatusBadge(text: item.language.shortCode, color: PVTheme.accentPrimary)
+                            StatusBadge(text: item.language.shortCode, color: KardsTokens.accent())
                             if !item.storageLocation.isEmpty {
                                 StatusBadge(text: item.storageLocation, color: .purple)
                             }
@@ -63,12 +63,12 @@ struct ItemDetailView: View {
                         Spacer()
 
                         Text("Qté : \(item.quantity) • \(item.stockBucket.label)")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     Spacer()
                 }
-                .pvCardSurface()
+                .kardsCard()
 
                 if item.itemType == .sealedProduct {
                     KardsSealedPhotoView(name: item.name,
@@ -86,8 +86,8 @@ struct ItemDetailView: View {
                     Label("Flip 3D Recto/Verso & Comparateur Rideau", systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(PVTheme.accentPrimary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .background(KardsTokens.accent().opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(KardsTokens.accent())
                 }
                 .buttonStyle(.plain)
                 .sheet(isPresented: $showFlipCompare) {
@@ -109,24 +109,24 @@ struct ItemDetailView: View {
                 if let history = item.priceHistory, history.count >= 2 {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Historique de cote")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                         Chart(history.sorted { $0.date < $1.date }) { snap in
                             LineMark(
                                 x: .value("Date", snap.date),
                                 y: .value("Cote", snap.valueEUR)
                             )
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .foregroundStyle(KardsTokens.accent())
                         }
                         .frame(height: 140)
                     }
-                    .pvCardSurface()
+                    .kardsCard()
                 }
 
                 // Grading ROI Calculator inline
                 if item.itemType == .singleCard {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Simulateur Rentabilité Grading")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                         Picker("Société", selection: $gradingCompany) {
                             ForEach(GradingCompany.allCases) { g in Text(g.label).tag(g) }
                         }
@@ -134,7 +134,7 @@ struct ItemDetailView: View {
 
                         HStack {
                             Text("Valeur estimée gradée (€)")
-                                .font(PVTypography.caption)
+                                .font(KardsFont.caption)
                             Spacer()
                             TextField("0", value: $estimatedGradedPrice, format: .number)
                                 .keyboardType(.decimalPad)
@@ -151,16 +151,16 @@ struct ItemDetailView: View {
                         HStack {
                             Text("Gain net estimé : \(roi.netGainEUR.formattedSignedEUR())")
                                 .font(.subheadline.bold())
-                                .foregroundStyle(roi.isWorthGrading ? PVTheme.positive : PVTheme.negative)
+                                .foregroundStyle(roi.isWorthGrading ? KardsTokens.gain : KardsTokens.loss)
                                 .currencyStyle()
                             Spacer()
                             StatusBadge(
                                 text: roi.isWorthGrading ? "Rentable" : "À éviter",
-                                color: roi.isWorthGrading ? PVTheme.positive : PVTheme.negative
+                                color: roi.isWorthGrading ? KardsTokens.gain : KardsTokens.loss
                             )
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
                 }
 
                 // Actions
@@ -173,7 +173,7 @@ struct ItemDetailView: View {
                             Label("Annonce Vinted", systemImage: "doc.text.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(KardsQuietStyle())
 
                         Button {
                             showVintedBridge = true
@@ -181,7 +181,7 @@ struct ItemDetailView: View {
                             Label("Pont Vinted", systemImage: "safari.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(KardsProminentStyle())
                         .tint(.teal)
                     }
 
@@ -192,7 +192,7 @@ struct ItemDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(KardsProminentStyle())
                     .tint(Color(red: 0.0, green: 0.47, blue: 0.51))
 
                     Button {
@@ -212,9 +212,9 @@ struct ItemDetailView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .foregroundStyle(item.isPersonal ? Color.cyan : Color.orange)
-                        .background(PVTheme.bgSurface)
+                        .background(KardsTokens.surface)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PVTheme.borderSubtle, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
                     }
 
                     Button {
@@ -224,8 +224,8 @@ struct ItemDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(PVTheme.accentPrimary)
+                    .buttonStyle(KardsProminentStyle())
+                    .tint(KardsTokens.accent())
 
                     let linkedLabels = labelStore.links(for: item.id)
                     Button {
@@ -245,7 +245,7 @@ struct ItemDetailView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(KardsQuietStyle())
                     .tint(.indigo)
 
                     Button {
@@ -255,12 +255,12 @@ struct ItemDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(KardsQuietStyle())
                 }
             }
             .padding()
         }
-        .background(PVTheme.bgPrimary)
+        .background(KardsTokens.canvas)
         .safeAreaInset(edge: .bottom) {
             // Primary action stays within thumb reach whatever the scroll position.
             if item.quantity > 0 {
@@ -272,12 +272,12 @@ struct ItemDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .foregroundStyle(KardsTokens.onAccent)
-                        .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(PVTheme.bgPrimary)
+                .background(KardsTokens.canvas)
             }
         }
         .navigationTitle(item.name)
@@ -325,7 +325,7 @@ struct ItemDetailView: View {
             )
             .frame(width: 240, height: 335)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: PVTheme.accentPrimary.opacity(0.4), radius: 20, y: 10)
+            .shadow(color: KardsTokens.accent().opacity(0.4), radius: 20, y: 10)
 
             VStack(spacing: 6) {
                 Text(item.name)
@@ -337,7 +337,7 @@ struct ItemDetailView: View {
                 if item.effectiveSalePriceUnit > 0 {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
                         .kardsFont(28, weight: .black, design: .rounded)
-                        .foregroundStyle(PVTheme.positive)
+                        .foregroundStyle(KardsTokens.gain)
                         .padding(.top, 4)
                 }
             }

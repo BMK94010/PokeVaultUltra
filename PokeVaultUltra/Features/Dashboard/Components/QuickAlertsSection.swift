@@ -11,15 +11,15 @@ struct QuickAlertsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Alertes rapides")
-                .font(PVTypography.cardTitle)
-                .foregroundStyle(PVTheme.textPrimary)
+                .font(KardsFont.cardTitle)
+                .foregroundStyle(KardsTokens.text)
 
             VStack(spacing: 0) {
                 alertRow(
                     icon: "shippingbox.fill",
                     title: "Colis à préparer",
                     count: parcelsToPrepare,
-                    color: parcelsToPrepare > 0 ? PVTheme.warning : PVTheme.positive,
+                    color: parcelsToPrepare > 0 ? KardsTokens.warning : KardsTokens.gain,
                     action: onOpenSales
                 )
                 rowDivider
@@ -27,7 +27,7 @@ struct QuickAlertsSection: View {
                     icon: "tray.full.fill",
                     title: "Fournitures sous le seuil",
                     count: lowSuppliesCount,
-                    color: lowSuppliesCount > 0 ? PVTheme.negative : PVTheme.positive,
+                    color: lowSuppliesCount > 0 ? KardsTokens.loss : KardsTokens.gain,
                     action: onOpenSales
                 )
                 rowDivider
@@ -35,7 +35,7 @@ struct QuickAlertsSection: View {
                     icon: "clock.badge.exclamationmark",
                     title: "Stock dormant (> 30 jours)",
                     count: dormantItemsCount,
-                    color: dormantItemsCount > 0 ? PVTheme.warning : PVTheme.textSecondary,
+                    color: dormantItemsCount > 0 ? KardsTokens.warning : KardsTokens.textSecondary,
                     action: onOpenStocks
                 )
                 rowDivider
@@ -43,17 +43,17 @@ struct QuickAlertsSection: View {
                     icon: "star.fill",
                     title: "Wishlist au prix cible",
                     count: wishlistHitsCount,
-                    color: wishlistHitsCount > 0 ? PVTheme.positive : PVTheme.textSecondary,
+                    color: wishlistHitsCount > 0 ? KardsTokens.gain : KardsTokens.textSecondary,
                     action: onOpenStocks
                 )
             }
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private var rowDivider: some View {
         Rectangle()
-            .fill(PVTheme.borderSubtle.opacity(0.65))
+            .fill(KardsTokens.hairline.opacity(0.65))
             .frame(height: 1)
             .padding(.leading, 38)
     }
@@ -72,8 +72,8 @@ struct QuickAlertsSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                 Text(title)
-                    .font(PVTypography.body)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .font(KardsFont.body)
+                    .foregroundStyle(KardsTokens.text)
 
                 Spacer()
 
@@ -81,7 +81,7 @@ struct QuickAlertsSection: View {
 
                 Image(systemName: "chevron.right")
                     .kardsFont(11, weight: .semibold)
-                    .foregroundStyle(PVTheme.textSecondary.opacity(0.6))
+                    .foregroundStyle(KardsTokens.textSecondary.opacity(0.6))
             }
             .padding(.vertical, 8)
             .contentShape(Rectangle())

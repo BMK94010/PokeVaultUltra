@@ -151,7 +151,7 @@ struct ExpressNumpadOverlayView: View {
                 Spacer()
                 Text(digits.isEmpty ? "Ex: 199" : "#\(digits)")
                     .font(.headline.monospacedDigit().bold())
-                    .foregroundStyle(digits.isEmpty ? .white.opacity(0.4) : PVTheme.accentPrimary)
+                    .foregroundStyle(digits.isEmpty ? .white.opacity(0.4) : KardsTokens.accent())
                 Button(action: onClose) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.white.opacity(0.75))
@@ -179,7 +179,7 @@ struct ExpressNumpadOverlayView: View {
                                             .lineLimit(1)
                                     }
                                     Image(systemName: "plus.circle.fill")
-                                        .foregroundStyle(PVTheme.positive)
+                                        .foregroundStyle(KardsTokens.gain)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
@@ -223,7 +223,7 @@ struct ExpressNumpadOverlayView: View {
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
-                            .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .foregroundStyle(.white)
                     }
                 }

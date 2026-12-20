@@ -26,14 +26,14 @@ struct SuppliesListView: View {
                     ForEach(supplies) { sup in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(sup.name).font(PVTypography.cardTitle)
+                                Text(sup.name).font(KardsFont.cardTitle)
                                 Text("\(sup.category.label) • Coût \(sup.unitCostEUR.formattedEUR())/u")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             if sup.isLowStock {
-                                StatusBadge(text: "Bas", color: PVTheme.negative)
+                                StatusBadge(text: "Bas", color: KardsTokens.loss)
                             }
                             HStack(spacing: 8) {
                                 Button {
@@ -60,8 +60,8 @@ struct SuppliesListView: View {
             Button { showAdd = true } label: {
                 Label("Ajouter une fourniture", systemImage: "plus").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(PVTheme.accentPrimary)
+            .buttonStyle(KardsProminentStyle())
+            .tint(KardsTokens.accent())
             .padding(.horizontal)
             .padding(.bottom, 8)
         }

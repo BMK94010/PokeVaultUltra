@@ -12,7 +12,7 @@ struct SystemPulseHealthBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PVProSectionHeader("System Pulse", subtitle: "État en direct · Tap pour réparer")
+            KardsSection("System Pulse", subtitle: "État en direct · Tap pour réparer")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     diode("Devin FR/KR", ok: devin.hasSavedDevinKey) { showDevinSheet = true }
@@ -23,7 +23,7 @@ struct SystemPulseHealthBar: View {
                 }
             }
         }
-        .pvLiquidSurface(cornerRadius: 16, padding: 12)
+        .kardsCard(padding: 12, radius: 16)
         .sheet(isPresented: $showDevinSheet) { SuperVisionAIView() }
         .sheet(isPresented: $showSocialAPISheet) { SocialAPIConnectionsAndAnalyticsView() }
     }
@@ -35,16 +35,16 @@ struct SystemPulseHealthBar: View {
         } label: {
             HStack(spacing: 6) {
                 Circle()
-                    .fill(ok ? PVTheme.positive : PVTheme.warning)
+                    .fill(ok ? KardsTokens.gain : KardsTokens.warning)
                     .frame(width: 8, height: 8)
-                    .shadow(color: (ok ? PVTheme.positive : PVTheme.warning).opacity(0.7), radius: 4)
+                    .shadow(color: (ok ? KardsTokens.gain : KardsTokens.warning).opacity(0.7), radius: 4)
                 Text(label)
                     .font(.caption2.bold())
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(PVLiquidTokens.bgLayer2, in: Capsule())
+            .background(KardsTokens.surfaceElevated, in: Capsule())
         }
         .buttonStyle(.plain)
     }

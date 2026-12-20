@@ -12,7 +12,7 @@ struct StatusBadge: View {
                     .kardsFont(10, weight: .semibold)
             }
             Text(text)
-                .font(PVTypography.micro)
+                .font(KardsFont.micro)
                 .lineLimit(1)
         }
         .padding(.horizontal, 7)

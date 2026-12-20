@@ -26,11 +26,11 @@ struct TopMoversCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Label("Top Gainers / Losers", systemImage: "chart.line.uptrend.xyaxis")
-                        .font(PVTypography.sectionTitle)
+                        .font(KardsFont.sectionTitle)
                     Spacer()
                     Text("vs PRU")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
 
                 if !gainers.isEmpty {
@@ -40,7 +40,7 @@ struct TopMoversCard: View {
                 }
 
                 if !gainers.isEmpty && !losers.isEmpty {
-                    Divider().overlay(PVTheme.borderSubtle)
+                    Divider().overlay(KardsTokens.hairline)
                 }
 
                 if !losers.isEmpty {
@@ -49,21 +49,21 @@ struct TopMoversCard: View {
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
         }
     }
 
     private func moverRow(entry: (item: StockItem, deltaEUR: Double, deltaPct: Double), positive: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: positive ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
-                .foregroundStyle(positive ? PVTheme.positive : PVTheme.negative)
+                .foregroundStyle(positive ? KardsTokens.gain : KardsTokens.loss)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.item.name)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                 Text(entry.item.setName)
                     .font(.caption2)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
                     .lineLimit(1)
             }
             Spacer()
@@ -71,11 +71,11 @@ struct TopMoversCard: View {
                 Text((positive ? "+" : "") + entry.deltaEUR.formattedEUR())
                     .font(.caption.weight(.bold))
                     .monospacedDigit()
-                    .foregroundStyle(positive ? PVTheme.positive : PVTheme.negative)
+                    .foregroundStyle(positive ? KardsTokens.gain : KardsTokens.loss)
                 Text(String(format: "%+.0f %%", entry.deltaPct))
                     .font(.caption2)
                     .monospacedDigit()
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
         }
     }

@@ -98,8 +98,8 @@ struct SettingsView: View {
                 }
                 if QoLPreferences.needsWeeklyBackupReminder {
                     Label("Rappel : aucune sauvegarde depuis > 7 jours.", systemImage: "exclamationmark.shield.fill")
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.warning)
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.warning)
                 }
             }
 
@@ -109,7 +109,7 @@ struct SettingsView: View {
                     LabeledContent("Cartes KR", value: manifest.cardsKR.formatted())
                     LabeledContent("Dernière base", value: String(manifest.generatedAt.prefix(10)))
                 } else {
-                    Text("Base non installée.").foregroundStyle(PVTheme.textSecondary)
+                    Text("Base non installée.").foregroundStyle(KardsTokens.textSecondary)
                 }
                 Button(catalogUpdating ? "Mise à jour…" : "Mettre à jour maintenant") {
                     Task {
@@ -171,8 +171,8 @@ struct SettingsView: View {
             if let statusBanner {
                 Section {
                     Text(statusBanner)
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.positive)
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.gain)
                 }
             }
         }

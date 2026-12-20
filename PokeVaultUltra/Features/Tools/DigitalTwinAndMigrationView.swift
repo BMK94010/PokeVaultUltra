@@ -53,21 +53,21 @@ struct DigitalTwinAndMigrationView: View {
                                     .background(Color.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(card.name).font(PVTypography.cardTitle)
+                                    Text(card.name).font(KardsFont.cardTitle)
                                     Text("\(card.setName) \(card.cardNumber.map { "#\($0)" } ?? "")")
-                                        .font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                     Text("Cote : \(card.marketQuoteUnit.formattedEUR())")
-                                        .font(PVTypography.caption).foregroundStyle(PVTheme.positive)
+                                        .font(KardsFont.caption).foregroundStyle(KardsTokens.gain)
                                     Text("ID : \(digitalTwinHash(for: card).prefix(12))")
                                         .font(.system(.caption2, design: .monospaced))
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
                             .padding(.vertical, 4)
                         }
                     } else {
                         Text("Ajoute au moins une carte au stock pour générer son Digital Twin QR.")
-                            .font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
 
@@ -82,8 +82,8 @@ struct DigitalTwinAndMigrationView: View {
                         exportCSV()
                     } label: {
                         Label("Exporter les \(activeStock.count) articles (\(exportFormat.rawValue))", systemImage: "square.and.arrow.up")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.accent())
                     }
                 }
 
@@ -94,15 +94,15 @@ struct DigitalTwinAndMigrationView: View {
                         exportEncryptedVault()
                     } label: {
                         Label("Générer Backup Chiffré (.pvault)", systemImage: "lock.shield.fill")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.positive)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                     .disabled(backupPassword.count < 4)
                 }
 
                 if let msg = statusMessage {
                     Section {
-                        Text(msg).font(PVTypography.caption).foregroundStyle(PVTheme.positive)
+                        Text(msg).font(KardsFont.caption).foregroundStyle(KardsTokens.gain)
                     }
                 }
             }

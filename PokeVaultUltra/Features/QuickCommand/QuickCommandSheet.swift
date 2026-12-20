@@ -79,16 +79,16 @@ struct QuickCommandSheet: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name)
-                                            .font(PVTypography.cardTitle)
-                                            .foregroundStyle(PVTheme.textPrimary)
+                                            .font(KardsFont.cardTitle)
+                                            .foregroundStyle(KardsTokens.text)
                                         Text("\(item.setName) • \(item.storageLocation.isEmpty ? item.stockBucket.shortLabel : item.storageLocation)")
-                                            .font(PVTypography.caption)
-                                            .foregroundStyle(PVTheme.textSecondary)
+                                            .font(KardsFont.caption)
+                                            .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                     Spacer()
                                     Text(item.effectiveValuationUnit.formattedEUR())
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.accentPrimary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.accent())
                                         .currencyStyle()
                                 }
                             }
@@ -102,10 +102,10 @@ struct QuickCommandSheet: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(parcel.trackingNumber.isEmpty ? "Sans suivi" : parcel.trackingNumber)
-                                        .font(PVTypography.cardTitle)
+                                        .font(KardsFont.cardTitle)
                                     Text("\(parcel.carrier) • \(parcel.recipientName)")
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 StatusBadge(text: parcel.status.label, color: parcel.status.color)
@@ -119,12 +119,12 @@ struct QuickCommandSheet: View {
                         ForEach(matchingClients) { client in
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(client.name).font(PVTypography.cardTitle)
-                                    Text(client.handle).font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                    Text(client.name).font(KardsFont.cardTitle)
+                                    Text(client.handle).font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text(client.totalSpentEUR.formattedEUR())
-                                    .font(PVTypography.caption)
+                                    .font(KardsFont.caption)
                                     .currencyStyle()
                             }
                         }

@@ -160,7 +160,7 @@ struct LiveOverlayAndP2PView: View {
                             .font(.caption.bold().monospacedDigit())
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(roiPct >= 0 ? PVTheme.positive : PVTheme.negative, in: Capsule())
+                            .background(roiPct >= 0 ? KardsTokens.gain : KardsTokens.loss, in: Capsule())
                     }
                     .foregroundStyle(.white)
 
@@ -169,14 +169,14 @@ struct LiveOverlayAndP2PView: View {
                         .foregroundStyle(.white)
 
                     Text("Dernier Hit : \(lastHitName)")
-                        .font(PVTypography.cardTitle)
+                        .font(KardsFont.cardTitle)
                         .foregroundStyle(Color.yellow)
                         .lineLimit(1)
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity)
                 .background(
-                    chromaKeyGreen ? Color(red: 0, green: 0.78, blue: 0.1) : PVTheme.bgSurface,
+                    chromaKeyGreen ? Color(red: 0, green: 0.78, blue: 0.1) : KardsTokens.surface,
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                 )
 
@@ -190,7 +190,7 @@ struct LiveOverlayAndP2PView: View {
                             Label("+1 Booster", systemImage: "plus.circle.fill")
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12))
+                                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12))
                                 .foregroundStyle(KardsTokens.onAccent)
                         }
 
@@ -203,8 +203,8 @@ struct LiveOverlayAndP2PView: View {
                             Label("Reset", systemImage: "arrow.counterclockwise")
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 12)
-                                .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 12))
-                                .foregroundStyle(PVTheme.textPrimary)
+                                .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                .foregroundStyle(KardsTokens.text)
                         }
                     }
 
@@ -219,8 +219,8 @@ struct LiveOverlayAndP2PView: View {
                             .font(.caption.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
-                            .background(amount >= 50 ? PVTheme.positive.opacity(0.22) : PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10))
-                            .foregroundStyle(amount >= 50 ? PVTheme.positive : PVTheme.textPrimary)
+                            .background(amount >= 50 ? KardsTokens.gain.opacity(0.22) : KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
+                            .foregroundStyle(amount >= 50 ? KardsTokens.gain : KardsTokens.text)
                         }
                     }
 
@@ -237,7 +237,7 @@ struct LiveOverlayAndP2PView: View {
                             newHitName = ""
                             if newHitValue >= 50 { Haptics.hitJackpot() } else { Haptics.notification(.success) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(KardsProminentStyle())
                     }
 
                     // #24 Save Live Session to History
@@ -254,21 +254,21 @@ struct LiveOverlayAndP2PView: View {
                             )
                             Haptics.notification(.success)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(KardsQuietStyle())
                     }
 
                     if !liveHistory.sessions.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Historique des lives (\(liveHistory.sessions.count))")
-                                .font(PVTypography.caption.bold())
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption.bold())
+                                .foregroundStyle(KardsTokens.textSecondary)
                             ForEach(liveHistory.sessions.prefix(4)) { s in
                                 HStack {
-                                    Text(s.boxTitle).font(PVTypography.caption).lineLimit(1)
+                                    Text(s.boxTitle).font(KardsFont.caption).lineLimit(1)
                                     Spacer()
                                     Text("\(s.hitsTotalEUR.formattedEUR()) (\(String(format: "%+.0f%%", s.roiPercent)))")
                                         .font(.caption2.bold().monospacedDigit())
-                                        .foregroundStyle(s.roiPercent >= 0 ? PVTheme.positive : PVTheme.negative)
+                                        .foregroundStyle(s.roiPercent >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                 }
                             }
                         }
@@ -276,22 +276,22 @@ struct LiveOverlayAndP2PView: View {
                     }
 
                     Toggle("Fond Vert ChromaKey (OBS / TikTok Studio)", isOn: $chromaKeyGreen)
-                        .tint(PVTheme.positive)
+                        .tint(KardsTokens.gain)
 
                     Button {
                         showPhotoStudio = true
                         Haptics.impact(.medium)
                     } label: {
                         Label("Prendre une Photo Live & Galerie", systemImage: "camera.on.rectangle.fill")
-                            .font(PVTypography.cardTitle)
+                            .font(KardsFont.cardTitle)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
-                            .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 12))
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(KardsTokens.accent())
                     }
                 }
                 .padding(14)
-                .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .padding(16)
         }
@@ -301,16 +301,16 @@ struct LiveOverlayAndP2PView: View {
         List {
             Section("Synchronisation Locale 0 € (MultipeerConnectivity)") {
                 Text(p2p.statusText)
-                    .font(PVTypography.body)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .font(KardsFont.body)
+                    .foregroundStyle(KardsTokens.text)
 
                 Button {
                     p2p.startDiscovery()
                     Haptics.selection()
                 } label: {
                     Label("Activer la détection iPhone ↔ iPad", systemImage: "antenna.radiowaves.left.and.right")
-                        .font(PVTypography.cardTitle)
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .font(KardsFont.cardTitle)
+                        .foregroundStyle(KardsTokens.accent())
                 }
 
                 if !p2p.connectedPeers.isEmpty {
@@ -321,7 +321,7 @@ struct LiveOverlayAndP2PView: View {
                         Haptics.notification(.success)
                     } label: {
                         Label("Envoyer mon coffre (\(stockItems.filter { $0.quantity > 0 }.count) articles)", systemImage: "paperplane.fill")
-                            .foregroundStyle(PVTheme.positive)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                 }
             }

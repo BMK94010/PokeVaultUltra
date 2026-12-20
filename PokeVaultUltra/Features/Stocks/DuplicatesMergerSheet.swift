@@ -28,26 +28,26 @@ struct DuplicatesMergerSheet: View {
                                 VStack(alignment: .leading, spacing: 8) {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(first.name).font(PVTypography.cardTitle)
+                                            Text(first.name).font(KardsFont.cardTitle)
                                             Text("\(first.setName) • \(first.condition.code) • \(first.language.shortCode)")
-                                                .font(PVTypography.caption)
-                                                .foregroundStyle(PVTheme.textSecondary)
+                                                .font(KardsFont.caption)
+                                                .foregroundStyle(KardsTokens.textSecondary)
                                         }
                                         Spacer()
-                                        StatusBadge(text: "\(group.count) fiches → ×\(totalQty)", color: PVTheme.warning)
+                                        StatusBadge(text: "\(group.count) fiches → ×\(totalQty)", color: KardsTokens.warning)
                                     }
 
                                     HStack {
                                         Text("PRU pondéré après fusion : \(newPRU.formattedEUR())")
-                                            .font(PVTypography.caption)
-                                            .foregroundStyle(PVTheme.accentPrimary)
+                                            .font(KardsFont.caption)
+                                            .foregroundStyle(KardsTokens.accent())
                                             .currencyStyle()
                                         Spacer()
                                         Button("Fusionner") {
                                             onMerge(group)
                                         }
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(PVTheme.accentPrimary)
+                                        .buttonStyle(KardsProminentStyle())
+                                        .tint(KardsTokens.accent())
                                     }
                                 }
                                 .padding(.vertical, 4)

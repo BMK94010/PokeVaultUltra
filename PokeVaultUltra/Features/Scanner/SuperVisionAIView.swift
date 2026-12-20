@@ -23,14 +23,14 @@ struct SuperVisionAIView: View {
                     // 1. Devin 4-Session Selector + Keychain API Key
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            PVProSectionHeader(
+                            KardsSection(
                                 "Devin IA · Cartes & Scellé",
                                 subtitle: "4 sessions Fast séparées · Cache SHA-256 (0 crédit doublon)"
                             )
                             Spacer()
-                            PVProPill(
+                            KardsPill(
                                 text: devin.hasSavedDevinKey ? "Devin connecté ✓" : "Clé requise",
-                                tint: devin.hasSavedDevinKey ? PVTheme.positive : PVTheme.accentGold
+                                tint: devin.hasSavedDevinKey ? KardsTokens.gain : KardsTokens.warning
                             )
                         }
 
@@ -47,11 +47,11 @@ struct SuperVisionAIView: View {
                                         Text(ch.rawValue)
                                             .font(.caption.bold())
                                     }
-                                    .foregroundStyle(devin.selectedChannel == ch ? .white : PVTheme.textSecondary)
+                                    .foregroundStyle(devin.selectedChannel == ch ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
                                     .background(
-                                        devin.selectedChannel == ch ? PVTheme.accentViolet : PVTheme.bgElevated,
+                                        devin.selectedChannel == ch ? KardsTokens.info : KardsTokens.surfaceElevated,
                                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     )
                                 }
@@ -61,7 +61,7 @@ struct SuperVisionAIView: View {
 
                         Text("Session active (\(devin.selectedChannel.rawValue)) : \(devin.sessionID(for: devin.selectedChannel).prefix(12))… · Réutilisation persistante (-90 % ACU)")
                             .font(.caption2.monospaced())
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
 
                         HStack(spacing: 8) {
                             SecureField("Clé API Devin (app.devin.ai/settings/api-keys)", text: $devinKeyInput)
@@ -75,11 +75,11 @@ struct SuperVisionAIView: View {
                                     statusBanner = "Clé API Devin enregistrée dans le Keychain iOS ✓"
                                 }
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(KardsProminentStyle())
                             .disabled(devinKeyInput.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // 2. Photo Picker + Single Primary Devin Analyze CTA
                     VStack(spacing: 12) {
@@ -100,7 +100,7 @@ struct SuperVisionAIView: View {
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
 
                         TextField("Note optionnelle pour Devin (ex : verso inclus, prix vendeur…)", text: $extraNote)
@@ -139,14 +139,14 @@ struct SuperVisionAIView: View {
                                      : "Reconnaître, Grader & Coter via Devin (\(devin.selectedChannel.rawValue))")
                                     .font(.subheadline.bold())
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(PVTheme.crimsonGoldGradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                         }
                         .disabled(devin.isRunning || selectedImage == nil)
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     if let status = statusBanner {
                         Text(status)
@@ -155,7 +155,7 @@ struct SuperVisionAIView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
                             .background(
-                                (isErrorBanner ? PVTheme.negative : PVTheme.positive).opacity(0.92),
+                                (isErrorBanner ? KardsTokens.loss : KardsTokens.gain).opacity(0.92),
                                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                             )
                     }
@@ -167,33 +167,33 @@ struct SuperVisionAIView: View {
                                 Text("\(res.cardName) (\(res.language))")
                                     .font(.headline)
                                 Spacer()
-                                PVProPill(text: "État \(res.conditionGrade)", tint: PVTheme.positive, showDot: false)
+                                KardsPill(text: "État \(res.conditionGrade)", tint: KardsTokens.gain, showDot: false)
                             }
                             Text("\(res.setName) · \(res.cardNumber) · \(res.rarity)")
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
 
                             HStack(spacing: 10) {
-                                PVProKPITile(
+                                KardsStatTile(
                                     label: "Cote Devin Estimée",
                                     value: String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","),
-                                    tint: PVTheme.accentGold
+                                    tint: KardsTokens.warning
                                 )
-                                PVProKPITile(
+                                KardsStatTile(
                                     label: "Authenticité",
                                     value: String(res.authenticityNote.prefix(18)),
-                                    tint: PVTheme.positive
+                                    tint: KardsTokens.gain
                                 )
                             }
 
                             Text("Centrage : \(res.centeringNote)\nDéfauts : \(res.defectsNote)")
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
 
                             if !res.viralTikTokHook.isEmpty {
                                 Text("Hook TikTok : « \(res.viralTikTokHook) »")
                                     .font(.caption.bold())
-                                    .foregroundStyle(PVTheme.accentViolet)
+                                    .foregroundStyle(KardsTokens.info)
                             }
 
                             Button {
@@ -206,15 +206,15 @@ struct SuperVisionAIView: View {
                                     .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
-                                    .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                         }
-                        .pvCardSurface()
+                        .kardsCard()
                     }
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentViolet))
+            .background(KardsBackdrop(accent: KardsTokens.info))
             .navigationTitle("Devin IA Expert")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

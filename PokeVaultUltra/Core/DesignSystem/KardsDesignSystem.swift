@@ -14,61 +14,18 @@ enum KardsSurfaceTheme: String, CaseIterable, Identifiable {
 
     var isLight: Bool { self == .papierMineral }
 
-    var canvas: Color {
-        switch self {
-        case .obsidianPro:   return Color(red: 0.012, green: 0.016, blue: 0.024) // #030406 OLED Pure
-        case .titaneBrut:    return Color(red: 0.055, green: 0.059, blue: 0.067) // #0E0F11 Titanium
-        case .papierMineral: return Color(red: 0.965, green: 0.969, blue: 0.976) // #F6F7F9 Daylight Brocante
-        case .holoMidnight:  return Color(red: 0.024, green: 0.020, blue: 0.059) // #06050F Deep Holo
-        }
-    }
-
-    var surface: Color {
-        switch self {
-        case .obsidianPro:   return Color(red: 0.043, green: 0.051, blue: 0.071) // #0B0D12 Ceramic Matte
-        case .titaneBrut:    return Color(red: 0.094, green: 0.100, blue: 0.114)
-        case .papierMineral: return Color.white
-        case .holoMidnight:  return Color(red: 0.059, green: 0.051, blue: 0.125)
-        }
-    }
-
-    var surfaceElevated: Color {
-        switch self {
-        case .obsidianPro:   return Color(red: 0.078, green: 0.090, blue: 0.122)
-        case .titaneBrut:    return Color(red: 0.135, green: 0.142, blue: 0.160)
-        case .papierMineral: return Color(red: 0.933, green: 0.941, blue: 0.953)
-        case .holoMidnight:  return Color(red: 0.095, green: 0.082, blue: 0.188)
-        }
-    }
-
-    var textPrimary: Color {
-        isLight ? Color(red: 0.043, green: 0.051, blue: 0.071) : Color.white.opacity(0.96)
-    }
-
-    var textSecondary: Color {
-        isLight ? Color(red: 0.34, green: 0.37, blue: 0.43) : Color.white.opacity(0.58)
-    }
-
-    var hairline: Color {
-        isLight ? Color.black.opacity(0.09) : Color.white.opacity(0.09)
-    }
+    var canvas: Color { palette.canvas }
+    var surface: Color { palette.surface }
+    var surfaceElevated: Color { palette.surfaceRaised }
+    var textPrimary: Color { palette.text }
+    var textSecondary: Color { palette.textMuted }
+    var hairline: Color { palette.line }
 
     var zenithalHighlight: Color {
-        isLight ? Color.white.opacity(0.85) : Color.white.opacity(0.18)
+        isLight ? Color.white.opacity(0.85) : Color.white.opacity(0.14)
     }
 
-    func accent(for workspace: WorkspaceScope) -> Color {
-        switch workspace {
-        case .perso:
-            return isLight ? Color(red: 0.02, green: 0.56, blue: 0.40) : Color(red: 0.063, green: 0.80, blue: 0.56)
-        case .pro, .all:
-            switch self {
-            case .titaneBrut: return Color(red: 0.89, green: 0.77, blue: 0.48) // Champagne Gold
-            case .holoMidnight: return Color(red: 0.54, green: 0.44, blue: 0.98) // Prism Violet
-            default: return isLight ? Color(red: 0.11, green: 0.36, blue: 0.92) : Color(red: 0.25, green: 0.54, blue: 0.99)
-            }
-        }
-    }
+    func accent(for workspace: WorkspaceScope) -> Color { palette.accent(workspace) }
 
     var icon: String {
         switch self {
@@ -104,13 +61,7 @@ enum KardsFocusMode: String, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Unified 120 Hz Spring Choreography & 5 Signature Haptics + ASMR Sound
-
-enum KardsMotion {
-    static let snappy  = Animation.spring(response: 0.26, dampingFraction: 0.82)
-    static let spatial = Animation.spring(response: 0.42, dampingFraction: 0.86)
-    static let silky   = Animation.spring(response: 0.58, dampingFraction: 0.90)
-}
+// MARK: - Signature haptics and optional sounds
 
 enum KardsSoundHaptics {
     static var soundEnabled: Bool {
@@ -235,43 +186,6 @@ struct KardsCinematicSplashOverlay: View {
             try? await Task.sleep(for: .milliseconds(190))
             onFinished()
         }
-    }
-}
-
-// MARK: - Mineral Ceramic Card Modifier (Zenithal 0.5px Rim + Concentric Radius)
-
-struct KardsMineralCardModifier: ViewModifier {
-    let theme: KardsSurfaceTheme
-    var radius: CGFloat = 20
-    var padding: CGFloat = 16
-    var borderTint: Color? = nil
-
-    func body(content: Content) -> some View {
-        content
-            .padding(padding)
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                borderTint?.opacity(0.55) ?? theme.zenithalHighlight,
-                                borderTint?.opacity(0.18) ?? theme.hairline,
-                                .clear
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.8
-                    )
-            )
-            .shadow(color: theme.isLight ? Color.black.opacity(0.05) : .clear, radius: 10, y: 4)
-    }
-}
-
-extension View {
-    func kardsCard(theme: KardsSurfaceTheme, radius: CGFloat = 20, padding: CGFloat = 16, borderTint: Color? = nil) -> some View {
-        modifier(KardsMineralCardModifier(theme: theme, radius: radius, padding: padding, borderTint: borderTint))
     }
 }
 

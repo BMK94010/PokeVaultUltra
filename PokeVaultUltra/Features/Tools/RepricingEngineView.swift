@@ -32,38 +32,38 @@ struct RepricingEngineView: View {
                     Stepper("Seuil stock dormant : > \(staleDaysThreshold) jours", value: $staleDaysThreshold, in: 7...90, step: 7)
                     VStack(alignment: .leading) {
                         Text("Baisse sur stock dormant : -\(Int(discountPercent)) %")
-                            .font(PVTypography.caption)
+                            .font(KardsFont.caption)
                         Slider(value: $discountPercent, in: 5...25, step: 5)
-                            .tint(PVTheme.accentPrimary)
+                            .tint(KardsTokens.accent())
                     }
                     Toggle("Arrondi psychologique .90 €", isOn: $roundTo90Cents)
-                        .tint(PVTheme.positive)
+                        .tint(KardsTokens.gain)
                 }
 
                 Section("Stock Dormant (\(staleItems.count) articles)") {
                     if staleItems.isEmpty {
                         Text("Aucun article Pro bloqué depuis plus de \(staleDaysThreshold) jours.")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     } else {
                         Button {
                             applyStaleDiscount()
                         } label: {
                             Label("Appliquer -\(Int(discountPercent)) % sur les \(staleItems.count) articles", systemImage: "arrow.down.right.circle.fill")
-                                .font(PVTypography.cardTitle)
-                                .foregroundStyle(PVTheme.warning)
+                                .font(KardsFont.cardTitle)
+                                .foregroundStyle(KardsTokens.warning)
                         }
 
                         ForEach(staleItems.prefix(15)) { item in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.name).font(PVTypography.cardTitle)
-                                    Text(item.setName).font(PVTypography.caption).foregroundStyle(PVTheme.textSecondary)
+                                    Text(item.name).font(KardsFont.cardTitle)
+                                    Text(item.setName).font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text("\(item.targetSalePriceUnit.formattedEUR()) → \(discountedPrice(item.targetSalePriceUnit).formattedEUR())")
-                                    .font(PVTypography.caption.monospacedDigit())
-                                    .foregroundStyle(PVTheme.warning)
+                                    .font(KardsFont.caption.monospacedDigit())
+                                    .foregroundStyle(KardsTokens.warning)
                             }
                         }
                     }
@@ -72,24 +72,24 @@ struct RepricingEngineView: View {
                 Section("Sous-cotés vs Marché (\(underpricedVsMarket.count) articles)") {
                     if underpricedVsMarket.isEmpty {
                         Text("Tous tes prix Pro sont bien alignés sur la cote marché.")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     } else {
                         Button {
                             alignUnderpricedToMarket()
                         } label: {
                             Label("Réaligner les \(underpricedVsMarket.count) articles sur la cote marché", systemImage: "arrow.up.right.circle.fill")
-                                .font(PVTypography.cardTitle)
-                                .foregroundStyle(PVTheme.positive)
+                                .font(KardsFont.cardTitle)
+                                .foregroundStyle(KardsTokens.gain)
                         }
 
                         ForEach(underpricedVsMarket.prefix(15)) { item in
                             HStack {
-                                Text(item.name).font(PVTypography.cardTitle)
+                                Text(item.name).font(KardsFont.cardTitle)
                                 Spacer()
                                 Text("\(item.targetSalePriceUnit.formattedEUR()) → \(formatPrice(item.marketQuoteUnit).formattedEUR())")
-                                    .font(PVTypography.caption.monospacedDigit())
-                                    .foregroundStyle(PVTheme.positive)
+                                    .font(KardsFont.caption.monospacedDigit())
+                                    .foregroundStyle(KardsTokens.gain)
                             }
                         }
                     }
@@ -98,8 +98,8 @@ struct RepricingEngineView: View {
                 if let msg = appliedBanner {
                     Section {
                         Text(msg)
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.positive)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                 }
             }

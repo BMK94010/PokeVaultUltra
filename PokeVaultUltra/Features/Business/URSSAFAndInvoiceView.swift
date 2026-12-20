@@ -58,7 +58,7 @@ struct URSSAFAndInvoiceView: View {
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Compta Pro & Vérif")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -79,29 +79,29 @@ struct URSSAFAndInvoiceView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text("Déclaration Micro-Entreprise (Ventes Pro uniquement)")
-                .font(PVTypography.sectionTitle)
+                .font(KardsFont.sectionTitle)
             Text("Les \(persoCount) ventes Perso (Collection PC) sont automatiquement exclues.")
                 .font(.caption2)
-                .foregroundStyle(PVTheme.textSecondary)
+                .foregroundStyle(KardsTokens.textSecondary)
 
             HStack {
                 VStack(alignment: .leading) {
-                    Text("CA Pro du mois").font(.caption).foregroundStyle(PVTheme.textSecondary)
+                    Text("CA Pro du mois").font(.caption).foregroundStyle(KardsTokens.textSecondary)
                     Text(monthCA.formattedEUR()).font(.title3.bold()).monospacedDigit()
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
-                    Text("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)").font(.caption).foregroundStyle(PVTheme.textSecondary)
-                    Text(monthTax.formattedEUR()).font(.title3.bold()).foregroundStyle(PVTheme.warning).monospacedDigit()
+                    Text("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)").font(.caption).foregroundStyle(KardsTokens.textSecondary)
+                    Text(monthTax.formattedEUR()).font(.title3.bold()).foregroundStyle(KardsTokens.warning).monospacedDigit()
                 }
             }
 
-            Divider().overlay(PVTheme.borderSubtle)
+            Divider().overlay(KardsTokens.hairline)
 
             HStack {
                 Text("Cumul annuel Pro")
                     .font(.caption)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
                 Spacer()
                 Text("\(yearCA.formattedEUR()) / 188 700 €")
                     .font(.caption.bold())
@@ -115,15 +115,15 @@ struct URSSAFAndInvoiceView: View {
                     .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(KardsProminentStyle())
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private var invoiceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Facture Client Micro-Entreprise")
-                .font(PVTypography.sectionTitle)
+                .font(KardsFont.sectionTitle)
             TextField("Client (Nom / Pseudo Vinted)", text: $buyerName).textFieldStyle(.roundedBorder)
             TextField("Désignation (ex: Dracaufeu ex 151 NM)", text: $itemDesc).textFieldStyle(.roundedBorder)
             TextField("Montant TTC (€)", text: $amountText).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
@@ -135,10 +135,10 @@ struct URSSAFAndInvoiceView: View {
                     .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(KardsProminentStyle())
             .disabled(buyerName.isEmpty || itemDesc.isEmpty)
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private var antiFakeSection: some View {
@@ -146,11 +146,11 @@ struct URSSAFAndInvoiceView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Checklist Anti-Contrefaçon")
-                    .font(PVTypography.sectionTitle)
+                    .font(KardsFont.sectionTitle)
                 Spacer()
                 Text("\(passed)/\(checks.count)")
                     .font(.caption.bold())
-                    .foregroundStyle(passed == checks.count ? PVTheme.positive : PVTheme.warning)
+                    .foregroundStyle(passed == checks.count ? KardsTokens.gain : KardsTokens.warning)
             }
 
             ForEach(checks.indices, id: \.self) { i in
@@ -160,10 +160,10 @@ struct URSSAFAndInvoiceView: View {
                 } label: {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: checks[i] ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(checks[i] ? PVTheme.positive : PVTheme.textSecondary)
+                            .foregroundStyle(checks[i] ? KardsTokens.gain : KardsTokens.textSecondary)
                         Text(fakeCheckItems[i])
                             .font(.caption)
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                             .multilineTextAlignment(.leading)
                         Spacer()
                     }
@@ -171,7 +171,7 @@ struct URSSAFAndInvoiceView: View {
                 }
             }
         }
-        .pvCardSurface()
+        .kardsCard()
     }
 
     private func exportURSSAFCSV() {

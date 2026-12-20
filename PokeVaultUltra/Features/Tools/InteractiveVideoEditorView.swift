@@ -186,7 +186,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
         let wasProfitable = currentSnapshot.isProfitable
 
         let event = TimedHitEvent(timestamp: clampedTime, amountEUR: amountEUR, cardName: cardName)
-        withAnimation(PVTheme.bouncySpring) {
+        withAnimation(KardsMotion.expressive) {
             project.events.append(event)
             project.events.sort { $0.timestamp < $1.timestamp }
             project.updatedAt = Date()
@@ -212,7 +212,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
 
     func undoLastHit() {
         guard !project.events.isEmpty else { return }
-        withAnimation(PVTheme.snappySpring) {
+        withAnimation(KardsMotion.snappy) {
             project.events.removeLast()
             project.updatedAt = Date()
         }
@@ -223,7 +223,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
 
     func updateEvent(_ updated: TimedHitEvent) {
         guard let idx = project.events.firstIndex(where: { $0.id == updated.id }) else { return }
-        withAnimation(PVTheme.snappySpring) {
+        withAnimation(KardsMotion.snappy) {
             project.events[idx] = updated
             project.events.sort { $0.timestamp < $1.timestamp }
             project.updatedAt = Date()
@@ -232,7 +232,7 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
     }
 
     func deleteEvent(_ event: TimedHitEvent) {
-        withAnimation(PVTheme.snappySpring) {
+        withAnimation(KardsMotion.snappy) {
             project.events.removeAll { $0.id == event.id }
             project.updatedAt = Date()
         }
@@ -316,14 +316,14 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
     }
 
     func showToast(_ message: String) {
-        withAnimation(PVTheme.snappySpring) {
+        withAnimation(KardsMotion.snappy) {
             toastMessage = message
         }
         Task {
             try? await Task.sleep(nanoseconds: 2_300_000_000)
             await MainActor.run {
                 if self.toastMessage == message {
-                    withAnimation(PVTheme.snappySpring) { self.toastMessage = nil }
+                    withAnimation(KardsMotion.snappy) { self.toastMessage = nil }
                 }
             }
         }
@@ -354,7 +354,7 @@ struct InteractiveVideoEditorView: View {
 
     var body: some View {
         ZStack {
-            PVTheme.bgPrimary.ignoresSafeArea()
+            KardsTokens.canvas.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 topToolbar
@@ -392,10 +392,10 @@ struct InteractiveVideoEditorView: View {
                 VStack {
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .background(PVTheme.positive.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.gain.opacity(0.95), in: Capsule())
                         .shadow(radius: 10)
                         .padding(.top, 56)
                     Spacer()
@@ -471,10 +471,10 @@ struct InteractiveVideoEditorView: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                     .frame(width: 34, height: 34)
-                    .background(PVTheme.bgSurface, in: Circle())
-                    .overlay(Circle().strokeBorder(PVTheme.borderSubtle, lineWidth: 1))
+                    .background(KardsTokens.surface, in: Circle())
+                    .overlay(Circle().strokeBorder(KardsTokens.hairline, lineWidth: 1))
             }
 
             Button {
@@ -484,7 +484,7 @@ struct InteractiveVideoEditorView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "shippingbox.fill")
                         .font(.system(size: 11))
-                        .foregroundStyle(PVTheme.accentGold)
+                        .foregroundStyle(KardsTokens.warning)
                     Text(vm.project.boostersCount > 1
                          ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · \(vm.project.boosterTitle)"
                          : vm.project.boosterTitle)
@@ -493,29 +493,29 @@ struct InteractiveVideoEditorView: View {
                     Text("· \(formatEUR(vm.project.totalBoosterCostEUR))")
                         .font(.system(size: 11, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(PVTheme.accentGold)
+                        .foregroundStyle(KardsTokens.warning)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
-                .foregroundStyle(PVTheme.textPrimary)
+                .foregroundStyle(KardsTokens.text)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .background(PVTheme.bgSurface, in: Capsule())
-                .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: 1))
+                .background(KardsTokens.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
             }
 
             Spacer()
 
             Button {
-                withAnimation(PVTheme.snappySpring) { vm.showSafeZone.toggle() }
+                withAnimation(KardsMotion.snappy) { vm.showSafeZone.toggle() }
                 Haptics.selection()
             } label: {
                 Image(systemName: vm.showSafeZone ? "viewfinder.circle.fill" : "viewfinder.circle")
                     .font(.system(size: 18))
-                    .foregroundStyle(vm.showSafeZone ? PVTheme.accentPrimary : PVTheme.textSecondary)
+                    .foregroundStyle(vm.showSafeZone ? KardsTokens.accent() : KardsTokens.textSecondary)
                     .frame(width: 34, height: 34)
-                    .background(PVTheme.bgSurface, in: Circle())
+                    .background(KardsTokens.surface, in: Circle())
             }
 
             Button {
@@ -532,7 +532,7 @@ struct InteractiveVideoEditorView: View {
                 .padding(.horizontal, 13)
                 .padding(.vertical, 8)
                 .background(
-                    vm.videoURL == nil ? Color.gray.opacity(0.4) : PVTheme.positive,
+                    vm.videoURL == nil ? Color.gray.opacity(0.4) : KardsTokens.gain,
                     in: Capsule()
                 )
             }
@@ -649,8 +649,8 @@ struct InteractiveVideoEditorView: View {
     private func wysiwygGaugeHUD(snapshot: InteractiveGaugeSnapshot, stageWidth: CGFloat) -> some View {
         let hudW = max(116, stageWidth * 0.36)
         let barColor: Color = snapshot.isProfitable
-            ? PVTheme.positive
-            : (snapshot.progressRatio >= 0.5 ? PVTheme.warning : PVTheme.accentCrimson)
+            ? KardsTokens.gain
+            : (snapshot.progressRatio >= 0.5 ? KardsTokens.warning : KardsTokens.loss)
         let theme = vm.project.hudTheme
         let bgFill: Color = switch theme {
         case .pokepoka: Color(red: 0.05, green: 0.06, blue: 0.11).opacity(0.88)
@@ -659,10 +659,10 @@ struct InteractiveVideoEditorView: View {
         case .minimalApple: Color(red: 0.07, green: 0.08, blue: 0.10).opacity(0.84)
         }
         let borderColor: Color = snapshot.isProfitable
-            ? PVTheme.positive.opacity(0.8)
-            : (theme == .goldVIP ? PVTheme.accentGold.opacity(0.8)
+            ? KardsTokens.gain.opacity(0.8)
+            : (theme == .goldVIP ? KardsTokens.warning.opacity(0.8)
                : (theme == .cyberNeon ? Color.cyan.opacity(0.8)
-                  : (theme == .pokepoka ? PVTheme.accentCrimson.opacity(0.65) : Color.white.opacity(0.18))))
+                  : (theme == .pokepoka ? KardsTokens.loss.opacity(0.65) : Color.white.opacity(0.18))))
         let headerTitle = (vm.project.boostersCount > 1
             ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · "
             : "") + vm.project.boosterTitle
@@ -671,18 +671,18 @@ struct InteractiveVideoEditorView: View {
             Text(headerTitle.uppercased())
                 .font(.system(size: 7.2, weight: .black))
                 .tracking(0.4)
-                .foregroundStyle(theme == .goldVIP ? PVTheme.accentGold : (theme == .cyberNeon ? .cyan : PVTheme.textSecondary))
+                .foregroundStyle(theme == .goldVIP ? KardsTokens.warning : (theme == .cyberNeon ? .cyan : KardsTokens.textSecondary))
                 .lineLimit(1)
 
             Text(formatEUR(snapshot.totalValueEUR))
                 .font(.system(size: 16, weight: .heavy, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(snapshot.isProfitable ? PVTheme.positive : .white)
+                .foregroundStyle(snapshot.isProfitable ? KardsTokens.gain : .white)
 
             Text((snapshot.isProfitable ? "RENTABLE " : "Net ") + formatSignedEUR(snapshot.netResultEUR))
                 .font(.system(size: 8.5, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(snapshot.isProfitable ? PVTheme.positive : PVTheme.negative)
+                .foregroundStyle(snapshot.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                 .lineLimit(1)
 
             GeometryReader { barGeo in
@@ -691,7 +691,7 @@ struct InteractiveVideoEditorView: View {
                     Capsule()
                         .fill(barColor)
                         .frame(width: barGeo.size.width * CGFloat(snapshot.progressRatio))
-                        .animation(PVTheme.bouncySpring, value: snapshot.progressRatio)
+                        .animation(KardsMotion.expressive, value: snapshot.progressRatio)
                 }
             }
             .frame(height: 6)
@@ -701,7 +701,7 @@ struct InteractiveVideoEditorView: View {
                     ForEach(snapshot.recentHits.prefix(3)) { hit in
                         Text("\(hit.formattedDelta) \(hit.cardName)")
                             .font(.system(size: 7.5, weight: .semibold))
-                            .foregroundStyle(hit.tier == .maxiHit ? PVTheme.accentGold : .white.opacity(0.85))
+                            .foregroundStyle(hit.tier == .maxiHit ? KardsTokens.warning : .white.opacity(0.85))
                             .lineLimit(1)
                     }
                 }
@@ -727,7 +727,7 @@ struct InteractiveVideoEditorView: View {
         return ZStack {
             if tier == .bigHit || tier == .maxiHit {
                 Circle()
-                    .stroke(tier == .maxiHit ? PVTheme.accentGold : PVTheme.warning, lineWidth: tier == .maxiHit ? 3 : 2)
+                    .stroke(tier == .maxiHit ? KardsTokens.warning : KardsTokens.warning, lineWidth: tier == .maxiHit ? 3 : 2)
                     .frame(width: 96, height: 96)
                     .scaleEffect(0.6 + CGFloat(min(p * 2.4, 1.5)))
                     .opacity(max(0, 0.85 - p * 1.9))
@@ -743,7 +743,7 @@ struct InteractiveVideoEditorView: View {
                 Text(event.formattedDelta)
                     .font(.system(size: tier == .maxiHit ? 30 : (tier == .bigHit ? 26 : 22), weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(tier == .normal ? PVTheme.positive : .white)
+                    .foregroundStyle(tier == .normal ? KardsTokens.gain : .white)
                 if !event.cardName.isEmpty {
                     Text(event.cardName)
                         .font(.system(size: 10, weight: .semibold))
@@ -756,7 +756,7 @@ struct InteractiveVideoEditorView: View {
             .background {
                 if tier == .maxiHit {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(PVTheme.crimsonGoldGradient)
+                        .fill(KardsTokens.accent())
                 } else if tier == .bigHit {
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
                         .fill(LinearGradient(colors: [Color(red: 0.20, green: 0.14, blue: 0.03), Color(red: 0.36, green: 0.24, blue: 0.05)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -767,13 +767,13 @@ struct InteractiveVideoEditorView: View {
             }
             .overlay {
                 if tier == .normal {
-                    Capsule().strokeBorder(PVTheme.positive.opacity(0.9), lineWidth: 1.5)
+                    Capsule().strokeBorder(KardsTokens.gain.opacity(0.9), lineWidth: 1.5)
                 } else {
                     RoundedRectangle(cornerRadius: tier == .maxiHit ? 16 : 15, style: .continuous)
-                        .strokeBorder(PVTheme.accentGold, lineWidth: tier == .maxiHit ? 2.2 : 1.8)
+                        .strokeBorder(KardsTokens.warning, lineWidth: tier == .maxiHit ? 2.2 : 1.8)
                 }
             }
-            .shadow(color: (tier == .normal ? PVTheme.positive : PVTheme.accentGold).opacity(0.55), radius: 14)
+            .shadow(color: (tier == .normal ? KardsTokens.gain : KardsTokens.warning).opacity(0.55), radius: 14)
         }
         .scaleEffect(scale)
         .offset(y: riseY)
@@ -789,21 +789,21 @@ struct InteractiveVideoEditorView: View {
                 HStack {
                     Text(formatTimestamp(vm.currentTime))
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .foregroundStyle(KardsTokens.text)
                     Spacer()
                     Button {
                         vm.showHitsListSheet = true
                         Haptics.selection()
                     } label: {
-                        PVProPill(
+                        KardsPill(
                             text: "\(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : "") · \(formatEUR(vm.currentSnapshot.totalValueEUR))",
-                            tint: vm.currentSnapshot.isProfitable ? PVTheme.positive : PVTheme.accentPrimary
+                            tint: vm.currentSnapshot.isProfitable ? KardsTokens.gain : KardsTokens.accent()
                         )
                     }
                     Spacer()
                     Text(formatTimestamp(vm.duration))
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
 
                 GeometryReader { geo in
@@ -812,17 +812,17 @@ struct InteractiveVideoEditorView: View {
 
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(PVTheme.bgElevated)
+                            .fill(KardsTokens.surfaceElevated)
                             .frame(height: 8)
 
                         Capsule()
-                            .fill(PVTheme.holoGradient)
+                            .fill(KardsTokens.accent())
                             .frame(width: w * CGFloat(progress), height: 8)
 
                         // Colored markers for each placed hit
                         ForEach(vm.project.events) { ev in
                             let xRatio = vm.duration > 0 ? min(max(ev.timestamp / vm.duration, 0), 1) : 0
-                            let markerColor: Color = ev.tier == .maxiHit ? PVTheme.accentCrimson : (ev.tier == .bigHit ? PVTheme.accentGold : PVTheme.positive)
+                            let markerColor: Color = ev.tier == .maxiHit ? KardsTokens.loss : (ev.tier == .bigHit ? KardsTokens.warning : KardsTokens.gain)
                             Circle()
                                 .fill(markerColor)
                                 .frame(width: 11, height: 11)
@@ -861,22 +861,22 @@ struct InteractiveVideoEditorView: View {
                     Text("-1s")
                         .font(.caption.bold())
                         .frame(width: 40, height: 34)
-                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
                 Button { vm.togglePlayPause(); Haptics.light() } label: {
                     Image(systemName: vm.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .frame(width: 50, height: 34)
-                        .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
 
                 Button { vm.seekRelative(by: 1.0); Haptics.light() } label: {
                     Text("+1s")
                         .font(.caption.bold())
                         .frame(width: 40, height: 34)
-                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
                 // Speed cycle 1× -> 1.25× -> 1.5× -> 2×
@@ -890,10 +890,10 @@ struct InteractiveVideoEditorView: View {
                 } label: {
                     Text(String(format: "×%.2g", vm.project.playbackSpeed))
                         .font(.caption.bold().monospacedDigit())
-                        .foregroundStyle(vm.project.playbackSpeed > 1.0 ? PVTheme.accentGold : PVTheme.textPrimary)
+                        .foregroundStyle(vm.project.playbackSpeed > 1.0 ? KardsTokens.warning : KardsTokens.text)
                         .frame(maxWidth: .infinity)
                         .frame(height: 34)
-                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
                 // 1-Tap "Fin Booster" marker for ~1 min Multi-Booster Episode Splitting
@@ -909,7 +909,7 @@ struct InteractiveVideoEditorView: View {
                         .font(.caption.bold())
                         .foregroundStyle(.black)
                         .frame(width: 38, height: 34)
-                        .background(PVObsidian.proLime, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
                 // Trim Start / End quick markers + Multi-Booster ~1 min Episode Splitter
@@ -956,21 +956,21 @@ struct InteractiveVideoEditorView: View {
                 } label: {
                     Image(systemName: "scissors")
                         .font(.caption.bold())
-                        .foregroundStyle((vm.project.trimStartSeconds > 0 || vm.project.trimEndSeconds != nil) ? PVTheme.positive : PVTheme.textPrimary)
+                        .foregroundStyle((vm.project.trimStartSeconds > 0 || vm.project.trimEndSeconds != nil) ? KardsTokens.gain : KardsTokens.text)
                         .frame(width: 38, height: 34)
-                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
                 Button { vm.undoLastHit() } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.caption.bold())
-                        .foregroundStyle(vm.project.events.isEmpty ? PVTheme.textTertiary : PVTheme.negative)
+                        .foregroundStyle(vm.project.events.isEmpty ? KardsTokens.textTertiary : KardsTokens.loss)
                         .frame(width: 38, height: 34)
-                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .disabled(vm.project.events.isEmpty)
             }
-            .foregroundStyle(PVTheme.textPrimary)
+            .foregroundStyle(KardsTokens.text)
 
             // 2-Row Gauge Quick-Add Buttons (Instant tap while video plays!)
             VStack(spacing: 7) {
@@ -995,21 +995,21 @@ struct InteractiveVideoEditorView: View {
                             Text("Perso")
                                 .font(.system(size: 12, weight: .bold))
                         }
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 42)
-                        .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
-                    .buttonStyle(PVScaleButtonStyle())
+                    .buttonStyle(KardsPressStyle())
                 }
             }
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)
         .padding(.bottom, 12)
-        .background(PVTheme.bgSurface)
+        .background(KardsTokens.surface)
         .overlay(alignment: .top) {
-            Rectangle().fill(PVTheme.borderSubtle).frame(height: 1)
+            Rectangle().fill(KardsTokens.hairline).frame(height: 1)
         }
     }
 
@@ -1020,30 +1020,30 @@ struct InteractiveVideoEditorView: View {
             Text(label)
                 .font(.system(size: 12.5, weight: .heavy, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(tier == .maxiHit ? .white : (tier == .bigHit ? PVTheme.accentGold : PVTheme.positive))
+                .foregroundStyle(tier == .maxiHit ? .white : (tier == .bigHit ? KardsTokens.warning : KardsTokens.gain))
                 .frame(maxWidth: .infinity)
                 .frame(height: 42)
                 .background {
                     if tier == .maxiHit {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(PVTheme.crimsonGoldGradient)
+                            .fill(KardsTokens.accent())
                     } else if tier == .bigHit {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(PVTheme.accentGold.opacity(0.14))
+                            .fill(KardsTokens.warning.opacity(0.14))
                     } else {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(PVTheme.bgElevated)
+                            .fill(KardsTokens.surfaceElevated)
                     }
                 }
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(
-                            tier == .maxiHit ? PVTheme.accentGold : (tier == .bigHit ? PVTheme.accentGold.opacity(0.55) : PVTheme.positive.opacity(0.28)),
+                            tier == .maxiHit ? KardsTokens.warning : (tier == .bigHit ? KardsTokens.warning.opacity(0.55) : KardsTokens.gain.opacity(0.28)),
                             lineWidth: 1
                         )
                 )
         }
-        .buttonStyle(PVScaleButtonStyle())
+        .buttonStyle(KardsPressStyle())
     }
 
     // MARK: - Empty Picker Stage
@@ -1054,17 +1054,17 @@ struct InteractiveVideoEditorView: View {
                 VStack(spacing: 10) {
                     Image(systemName: "wand.and.stars")
                         .font(.system(size: 38))
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                         .frame(width: 72, height: 72)
-                        .background(PVTheme.accentPrimary.opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(KardsTokens.accent().opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
                     Text("Monteur Vidéo 9:16 · Jauge Live")
                         .font(.title3.bold())
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .foregroundStyle(KardsTokens.text)
 
                     Text("Choisis une vidéo d'ouverture : appuie sur +0,50 € → +50 € pendant la lecture pour animer la jauge et afficher le pop-up +XX € au centre de l'écran.")
                         .font(.subheadline)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.top, 24)
@@ -1072,16 +1072,16 @@ struct InteractiveVideoEditorView: View {
                 PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
                     Label("Importer une vidéo depuis Photos", systemImage: "photo.on.rectangle.angled")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(PVTheme.holoGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-                .buttonStyle(PVScaleButtonStyle())
+                .buttonStyle(KardsPressStyle())
 
                 if !cloudStore.videos.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        PVProSectionHeader("Tes vidéos récentes", subtitle: "Bibliothèque PokéVault")
+                        KardsSection("Tes vidéos récentes", subtitle: "Bibliothèque PokéVault")
                         ForEach(cloudStore.videos.prefix(8)) { vid in
                             Button {
                                 if FileManager.default.fileExists(atPath: vid.localURL.path) {
@@ -1091,24 +1091,24 @@ struct InteractiveVideoEditorView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: "film.fill")
-                                        .foregroundStyle(PVTheme.accentPrimary)
+                                        .foregroundStyle(KardsTokens.accent())
                                         .frame(width: 40, height: 40)
-                                        .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(vid.title)
                                             .font(.subheadline.bold())
-                                            .foregroundStyle(PVTheme.textPrimary)
+                                            .foregroundStyle(KardsTokens.text)
                                             .lineLimit(1)
                                         Text("Cotes \(formatEUR(vid.totalQuotesEUR)) · Net \(formatSignedEUR(vid.netProfitEUR))")
                                             .font(.caption)
-                                            .foregroundStyle(PVTheme.textSecondary)
+                                            .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                     Spacer()
                                     Image(systemName: "chevron.right")
                                         .font(.caption.bold())
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
-                                .pvCardSurface(padding: 12, cornerRadius: 14)
+                                .kardsCard(padding: 12, radius: 14)
                             }
                             .buttonStyle(.plain)
                         }
@@ -1138,7 +1138,7 @@ struct InteractiveVideoEditorView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(preset.languageTag)
                                             .font(.system(size: 9, weight: .black))
-                                            .foregroundStyle(preset.languageTag == "KR" ? PVTheme.accentGold : PVTheme.accentPrimary)
+                                            .foregroundStyle(preset.languageTag == "KR" ? KardsTokens.warning : KardsTokens.accent())
                                         Text(preset.name)
                                             .font(.caption.bold())
                                             .foregroundStyle(.primary)
@@ -1151,7 +1151,7 @@ struct InteractiveVideoEditorView: View {
                                     .padding(.vertical, 7)
                                     .background(
                                         vm.project.boosterTitle == preset.name
-                                            ? PVTheme.accentPrimary.opacity(0.18)
+                                            ? KardsTokens.accent().opacity(0.18)
                                             : Color.secondary.opacity(0.12),
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     )
@@ -1181,7 +1181,7 @@ struct InteractiveVideoEditorView: View {
                         Spacer()
                         Text(formatEUR(vm.project.totalBoosterCostEUR))
                             .font(.headline.monospacedDigit())
-                            .foregroundStyle(PVTheme.accentGold)
+                            .foregroundStyle(KardsTokens.warning)
                     }
                 }
 
@@ -1242,7 +1242,7 @@ struct InteractiveVideoEditorView: View {
                                     customCardName = tag
                                     Haptics.selection()
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(KardsQuietStyle())
                             }
                         }
                     }
@@ -1287,12 +1287,12 @@ struct InteractiveVideoEditorView: View {
                                 .font(.caption.monospaced())
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 4)
-                                .background(PVTheme.bgElevated, in: Capsule())
+                                .background(KardsTokens.surfaceElevated, in: Capsule())
 
                             VStack(alignment: .leading) {
                                 Text(ev.formattedDelta)
                                     .font(.headline.monospacedDigit())
-                                    .foregroundStyle(ev.tier == .maxiHit ? PVTheme.accentCrimson : (ev.tier == .bigHit ? PVTheme.accentGold : PVTheme.positive))
+                                    .foregroundStyle(ev.tier == .maxiHit ? KardsTokens.loss : (ev.tier == .bigHit ? KardsTokens.warning : KardsTokens.gain))
                                 if !ev.cardName.isEmpty {
                                     Text(ev.cardName).font(.caption).foregroundStyle(.secondary)
                                 }
@@ -1302,7 +1302,7 @@ struct InteractiveVideoEditorView: View {
                                 vm.showHitsListSheet = false
                                 vm.editingEvent = ev
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
                         }
                     }
                     .onDelete { offsets in
@@ -1342,32 +1342,32 @@ struct InteractiveVideoEditorView: View {
 
                 VStack(spacing: 8) {
                     HStack {
-                        PVProKPITile(label: "Total Cotes", value: formatEUR(finalSnap.totalValueEUR), tint: PVTheme.accentPrimary)
-                        PVProKPITile(
+                        KardsStatTile(label: "Total Cotes", value: formatEUR(finalSnap.totalValueEUR), tint: KardsTokens.accent())
+                        KardsStatTile(
                             label: "Bilan Net",
                             value: formatSignedEUR(finalSnap.netResultEUR),
-                            tint: finalSnap.isProfitable ? PVTheme.positive : PVTheme.negative
+                            tint: finalSnap.isProfitable ? KardsTokens.gain : KardsTokens.loss
                         )
                     }
                     Text("\(vm.project.events.count) animations centrales +XX € · Sons ASMR + gling/Maxi Hit · MP4 1080×1920")
                         .font(.caption)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
 
                 if vm.isExporting {
                     VStack(spacing: 10) {
                         ProgressView(value: vm.exportProgress)
-                            .tint(PVTheme.positive)
+                            .tint(KardsTokens.gain)
                         Text("Rendu MP4 1080×1920 en cours… \(Int(vm.exportProgress * 100)) %")
                             .font(.subheadline.bold())
                             .monospacedDigit()
                     }
-                    .pvCardSurface()
+                    .kardsCard()
                 } else if let outURL = vm.exportedVideoURL {
                     VStack(spacing: 12) {
                         Label("Vidéo finale prête & enregistrée !", systemImage: "checkmark.circle.fill")
                             .font(.headline)
-                            .foregroundStyle(PVTheme.positive)
+                            .foregroundStyle(KardsTokens.gain)
 
                         HStack(spacing: 10) {
                             Button {
@@ -1403,7 +1403,7 @@ struct InteractiveVideoEditorView: View {
                                     .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
-                                    .background(PVTheme.accentCrimson, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.loss, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                         }
 
@@ -1414,15 +1414,15 @@ struct InteractiveVideoEditorView: View {
                                 .font(.subheadline.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
                 } else {
                     if let err = vm.exportError {
                         Text(err)
                             .font(.caption)
-                            .foregroundStyle(PVTheme.negative)
+                            .foregroundStyle(KardsTokens.loss)
                     }
 
                     Button {
@@ -1430,18 +1430,18 @@ struct InteractiveVideoEditorView: View {
                     } label: {
                         Label("Exporter MP4 1080×1920", systemImage: "sparkles")
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .buttonStyle(PVScaleButtonStyle())
+                    .buttonStyle(KardsPressStyle())
                 }
 
                 Spacer()
             }
             .padding(16)
-            .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Export Vidéo Finale")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1516,13 +1516,13 @@ private struct EditSingleHitView: View {
                 Section("Calage précis sur la vidéo") {
                     HStack {
                         Button("-0,2 s") { timestamp = max(0.05, timestamp - 0.2) }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
                         Spacer()
                         Text(String(format: "%.1f s", timestamp))
                             .font(.headline.monospacedDigit())
                         Spacer()
                         Button("+0,2 s") { timestamp = min(max(duration - 0.1, 0.1), timestamp + 0.2) }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
                     }
                 }
                 Section("Montant & Carte") {

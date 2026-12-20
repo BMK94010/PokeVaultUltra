@@ -52,30 +52,30 @@ struct MarketPulseTreemapView: View {
                 VStack(spacing: 14) {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         ForEach(segments) { seg in
-                            let tint: Color = seg.roiPercent >= 15 ? PVTheme.positive : (seg.roiPercent >= 0 ? PVLiquidTokens.proAccent : PVTheme.negative)
+                            let tint: Color = seg.roiPercent >= 15 ? KardsTokens.gain : (seg.roiPercent >= 0 ? KardsTokens.accent(.pro) : KardsTokens.loss)
                             Button {
-                                withAnimation(PVLiquidTokens.spatialSpring) {
+                                withAnimation(KardsMotion.standard) {
                                     selectedSegmentID = (selectedSegmentID == seg.id) ? nil : seg.id
                                 }
                                 Haptics.selection()
                             } label: {
                                 VStack(alignment: .leading, spacing: 6) {
                                     HStack {
-                                        Text(seg.title).font(.subheadline.bold()).foregroundStyle(PVTheme.textPrimary)
+                                        Text(seg.title).font(.subheadline.bold()).foregroundStyle(KardsTokens.text)
                                         Spacer()
-                                        PVProPill(text: String(format: "%+.0f%%", seg.roiPercent), tint: tint, showDot: false)
+                                        KardsPill(text: String(format: "%+.0f%%", seg.roiPercent), tint: tint, showDot: false)
                                     }
-                                    PVNumericText(
+                                    KardsNumericText(
                                         value: String(format: "%.0f €", seg.valueEUR),
                                         font: .title3.bold(),
                                         color: tint
                                     )
                                     Text("\(seg.itemsCount) articles · Coût \(String(format: "%.0f €", seg.investedEUR))")
                                         .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-                                .pvLiquidSurface(cornerRadius: 16, padding: 13, accentGlow: selectedSegmentID == seg.id ? tint : nil)
+                                .kardsCard(padding: 13, radius: 16, tint: selectedSegmentID == seg.id ? tint : nil)
                             }
                             .buttonStyle(.plain)
                         }
@@ -83,19 +83,19 @@ struct MarketPulseTreemapView: View {
 
                     if let sel = selectedSegmentID, let seg = segments.first(where: { $0.id == sel }) {
                         VStack(alignment: .leading, spacing: 8) {
-                            PVProSectionHeader("Focus : \(seg.title)", subtitle: "Capital investi \(String(format: "%.2f €", seg.investedEUR)) → Valeur \(String(format: "%.2f €", seg.valueEUR))")
+                            KardsSection("Focus : \(seg.title)", subtitle: "Capital investi \(String(format: "%.2f €", seg.investedEUR)) → Valeur \(String(format: "%.2f €", seg.valueEUR))")
                             Text(seg.roiPercent >= 15
                                  ? "Segment très rentable : pense à relever tes prix Vinted / pokepoka.com sur les cartes en hausse."
                                  : (seg.roiPercent < 0 ? "Segment sous PRU : crée un lot déstockage -10 % ou attends le rebond." : "Segment équilibré : surveille la liquidité."))
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
-                        .pvLiquidSurface(cornerRadius: 16, padding: 14)
+                        .kardsCard(padding: 14, radius: 16)
                     }
                 }
                 .padding(16)
             }
-            .background(PVLiquidTokens.bgLayer0.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Pulsations Marché (Treemap)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

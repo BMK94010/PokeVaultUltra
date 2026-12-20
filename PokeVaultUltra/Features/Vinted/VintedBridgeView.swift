@@ -37,7 +37,7 @@ struct VintedBridgeView: View {
                         Toggle("+10% négo", isOn: $addNegotiationBuffer)
                             .toggleStyle(.button)
                             .font(.caption2.bold())
-                            .tint(PVTheme.accentPrimary)
+                            .tint(KardsTokens.accent())
                     }
                     .padding(.horizontal, 12)
                     .padding(.top, 8)
@@ -46,11 +46,11 @@ struct VintedBridgeView: View {
                     HStack {
                         Text("Prix auto : \(computedPrice(for: item).formattedEUR())")
                             .font(.caption.bold())
-                            .foregroundStyle(PVTheme.positive)
+                            .foregroundStyle(KardsTokens.gain)
                         Spacer()
                         Text("État Vinted : \(item.condition.code)")
-                            .font(PVTypography.micro)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.micro)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     .padding(.horizontal, 14)
                     .padding(.bottom, 4)
@@ -64,7 +64,7 @@ struct VintedBridgeView: View {
                             } label: {
                                 Label("Auto-Remplir tout", systemImage: "bolt.fill")
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(KardsProminentStyle())
                             .tint(.teal)
 
                             Button {
@@ -74,7 +74,7 @@ struct VintedBridgeView: View {
                             } label: {
                                 Label("Copier Titre", systemImage: "doc.on.doc")
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
 
                             Button {
                                 UIPasteboard.general.string = VintedScriptProvider.listingDescription(for: item, style: templateStyle)
@@ -83,14 +83,14 @@ struct VintedBridgeView: View {
                             } label: {
                                 Label("Copier Desc.", systemImage: "text.alignleft")
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
 
                             Button {
                                 linkCurrentURL(for: item)
                             } label: {
                                 Label("Lier annonce", systemImage: "link")
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
                         }
 
                         Button {
@@ -98,7 +98,7 @@ struct VintedBridgeView: View {
                         } label: {
                             Label("Importer ventes", systemImage: "square.and.arrow.down")
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(KardsQuietStyle())
                     }
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 12)
@@ -107,14 +107,14 @@ struct VintedBridgeView: View {
 
                 if let toastMessage {
                     Text(toastMessage)
-                        .font(PVTypography.caption)
-                        .foregroundStyle(PVTheme.positive)
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.gain)
                         .padding(.bottom, 6)
                 }
 
                 VintedWebViewRepresentable(webView: webView)
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Pont Vinted Auto-Fill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

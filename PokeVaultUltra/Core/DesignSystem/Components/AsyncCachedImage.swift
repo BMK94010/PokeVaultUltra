@@ -16,25 +16,26 @@ struct AsyncCachedImage: View {
 
     var body: some View {
         ZStack {
-            PVTheme.bgElevated
+            KardsTokens.surfaceElevated
             if let image = syncCachedImage {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
                     .transition(.opacity.animation(.easeOut(duration: 0.16)))
             } else if isLoading {
-                PVShimmerView()
+                KardsSkeleton()
             } else {
-                VStack(spacing: 5) {
-                    Image(systemName: "sparkles.rectangle.stack")
-                        .kardsFont(20, weight: .medium)
-                        .foregroundStyle(PVTheme.textSecondary.opacity(0.75))
-                    Text(initials(from: fallbackText))
-                        .font(PVTypography.micro)
-                        .foregroundStyle(PVTheme.textSecondary)
-                        .lineLimit(1)
+                VStack(spacing: 4) {
+                    Image(systemName: "rectangle.portrait.slash")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(KardsTokens.textTertiary)
+                    Text(fallbackText)
+                        .font(.caption2)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
                 }
-                .padding(8)
+                .padding(6)
             }
         }
         .task(id: "\(urlString ?? "")|\(localFilename ?? "")") {
@@ -64,11 +65,5 @@ struct AsyncCachedImage: View {
         if !Task.isCancelled {
             loadedImage = fetched
         }
-    }
-
-    private func initials(from text: String) -> String {
-        let words = text.split(separator: " ").prefix(2)
-        let result = words.compactMap { $0.first }.map(String.init).joined()
-        return result.isEmpty ? "PKM" : result.uppercased()
     }
 }

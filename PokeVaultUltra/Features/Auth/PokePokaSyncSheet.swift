@@ -29,8 +29,8 @@ struct PokePokaSyncSheet: View {
                                 Label("Extraire du panel", systemImage: "square.and.arrow.down")
                                     .font(.caption.weight(.semibold))
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(PVTheme.accentPrimary)
+                            .buttonStyle(KardsProminentStyle())
+                            .tint(KardsTokens.accent())
 
                             Button {
                                 showFileImporter = true
@@ -38,26 +38,26 @@ struct PokePokaSyncSheet: View {
                                 Label("Importer JSON", systemImage: "doc.badge.plus")
                                     .font(.caption.weight(.semibold))
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(KardsQuietStyle())
                         }
                         .padding(.horizontal)
                         .padding(.top, 8)
 
                         if let errorMessage {
                             Text(errorMessage)
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.negative)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.loss)
                                 .padding(.horizontal)
                         }
 
                         PokePokaWebViewRepresentable(webView: webView)
-                            .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                             .padding(.horizontal)
                             .padding(.bottom)
                     }
                 }
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Sync PokéPoka")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,7 +102,7 @@ struct PokePokaSyncSheet: View {
             if let statusMessage {
                 Section {
                     Text(statusMessage)
-                        .foregroundStyle(PVTheme.positive)
+                        .foregroundStyle(KardsTokens.gain)
                 }
             }
 
@@ -114,8 +114,8 @@ struct PokePokaSyncSheet: View {
                         .frame(maxWidth: .infinity)
                         .fontWeight(.semibold)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(PVTheme.accentPrimary)
+                .buttonStyle(KardsProminentStyle())
+                .tint(KardsTokens.accent())
 
                 Button("Retour au navigateur", role: .cancel) {
                     previewPayload = nil

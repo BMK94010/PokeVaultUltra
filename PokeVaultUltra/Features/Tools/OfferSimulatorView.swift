@@ -36,11 +36,11 @@ struct OfferSimulatorView: View {
                         } label: {
                             HStack {
                                 Image(systemName: selectedIds.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(PVTheme.accentPrimary)
-                                Text(item.name).foregroundStyle(PVTheme.textPrimary)
+                                    .foregroundStyle(KardsTokens.accent())
+                                Text(item.name).foregroundStyle(KardsTokens.text)
                                 Spacer()
                                 Text(item.effectiveSalePriceUnit.formattedEUR())
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                     .currencyStyle()
                             }
                         }
@@ -78,7 +78,7 @@ struct OfferSimulatorView: View {
                     LabeledContent("PRU total", value: totalPRU.formattedEUR())
                     LabeledContent("Frais + URSSAF", value: (fees + urssaf + supplyCostEUR).formattedEUR())
                     LabeledContent("Marge nette finale", value: netMargin.formattedSignedEUR())
-                        .foregroundStyle(netMargin >= 0 ? PVTheme.positive : PVTheme.negative)
+                        .foregroundStyle(netMargin >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
             .navigationTitle("Simulateur d'offres")

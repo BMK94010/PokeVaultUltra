@@ -111,19 +111,19 @@ struct ProIntelligenceSuiteView: View {
                         HStack(spacing: 8) {
                             ForEach(ProIntelligenceTool.allCases) { tool in
                                 Button {
-                                    withAnimation(PVTheme.snappySpring) { selectedTool = tool }
+                                    withAnimation(KardsMotion.snappy) { selectedTool = tool }
                                     Haptics.selection()
                                 } label: {
                                     Label(tool.rawValue, systemImage: tool.icon)
                                         .font(.caption.bold())
-                                        .foregroundStyle(selectedTool == tool ? .white : PVTheme.textSecondary)
+                                        .foregroundStyle(selectedTool == tool ? KardsTokens.onAccent : KardsTokens.textSecondary)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 9)
                                         .background(
-                                            selectedTool == tool ? PVTheme.accentPrimary : PVTheme.bgSurface,
+                                            selectedTool == tool ? KardsTokens.accent() : KardsTokens.surface,
                                             in: Capsule()
                                         )
-                                        .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: 1))
+                                        .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -134,7 +134,7 @@ struct ProIntelligenceSuiteView: View {
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentPrimary))
+            .background(KardsBackdrop(accent: KardsTokens.accent()))
             .navigationTitle("Intelligence & Arbitrage (10)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -153,86 +153,86 @@ struct ProIntelligenceSuiteView: View {
             let openNet = (expectedHitsValue + estimatedViewsTrafficEUR) - sealedBuyCost
             let recommendOpen = openNet >= sealedNet
             VStack(alignment: .leading, spacing: 12) {
-                PVProSectionHeader("1. Vendre Scellé vs Ouvrir en TikTok", subtitle: "Compare le gain immédiat scellé vs ouverture + trafic PokéPoka")
+                KardsSection("1. Vendre Scellé vs Ouvrir en TikTok", subtitle: "Compare le gain immédiat scellé vs ouverture + trafic PokéPoka")
                 HStack(spacing: 10) {
-                    PVProKPITile(label: "Gain Scellé Net", value: formatSignedEUR(sealedNet), tint: PVTheme.accentPrimary)
-                    PVProKPITile(label: "Gain Ouvrir+TikTok", value: formatSignedEUR(openNet), tint: recommendOpen ? PVTheme.positive : PVTheme.warning)
+                    KardsStatTile(label: "Gain Scellé Net", value: formatSignedEUR(sealedNet), tint: KardsTokens.accent())
+                    KardsStatTile(label: "Gain Ouvrir+TikTok", value: formatSignedEUR(openNet), tint: recommendOpen ? KardsTokens.gain : KardsTokens.warning)
                 }
                 Text(recommendOpen ? "VERDICT : OUVRIR POUR TIKTOK / SHORTS (+\(formatEUR(openNet - sealedNet)) d'avantage estimé)" : "VERDICT : GARDER / VENDRE SCELLÉ (+\(formatEUR(sealedNet - openNet)) d'avantage)")
                     .font(.caption.bold())
-                    .foregroundStyle(recommendOpen ? PVTheme.positive : PVTheme.accentGold)
+                    .foregroundStyle(recommendOpen ? KardsTokens.gain : KardsTokens.warning)
                 numberRow("Coût d'achat (€)", value: $sealedBuyCost)
                 numberRow("Prix vente scellé (€)", value: $sealedResalePrice)
                 numberRow("Moyenne hits estimée (€)", value: $expectedHitsValue)
                 numberRow("Valeur trafic boutique / vues (€)", value: $estimatedViewsTrafficEUR)
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .underpricedArbitrage:
             let flagged = items.filter { $0.quantity > 0 && $0.targetSalePriceUnit > 0 && $0.marketQuoteUnit >= $0.targetSalePriceUnit * 1.15 }
             VStack(alignment: .leading, spacing: 12) {
-                PVProSectionHeader("2. Détecteur d'Arbitrage (+15 %)", subtitle: "Cartes en stock dont la cote dépasse ton prix affiché")
+                KardsSection("2. Détecteur d'Arbitrage (+15 %)", subtitle: "Cartes en stock dont la cote dépasse ton prix affiché")
                 if flagged.isEmpty {
                     Text("Aucune carte sous-cotée (+15 %) détectée — tes prix de vente sont à jour !")
-                        .font(.caption).foregroundStyle(PVTheme.positive)
+                        .font(.caption).foregroundStyle(KardsTokens.gain)
                 } else {
                     ForEach(flagged.prefix(20)) { it in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(it.name).font(.subheadline.bold())
                                 Text("Affiché : \(formatEUR(it.targetSalePriceUnit)) → Cote : \(formatEUR(it.marketQuoteUnit))")
-                                    .font(.caption2.monospacedDigit()).foregroundStyle(PVTheme.textSecondary)
+                                    .font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
-                            PVProPill(text: "+\(formatEUR(it.marketQuoteUnit - it.targetSalePriceUnit))", tint: PVTheme.positive, showDot: false)
+                            KardsPill(text: "+\(formatEUR(it.marketQuoteUnit - it.targetSalePriceUnit))", tint: KardsTokens.gain, showDot: false)
                         }
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .liquidityIndex:
             let scored = items.filter { $0.quantity > 0 }.prefix(25).map { it in
                 (it, ProIntelligenceMath.liquidityScore(language: it.language, marketQuote: it.marketQuoteUnit, condition: it.condition))
             }.sorted { $0.1 > $1.1 }
             VStack(alignment: .leading, spacing: 10) {
-                PVProSectionHeader("3. Indice de Liquidité (0–100)", subtitle: "Vitesse de vente estimée par langue, état et tranche de prix")
+                KardsSection("3. Indice de Liquidité (0–100)", subtitle: "Vitesse de vente estimée par langue, état et tranche de prix")
                 ForEach(scored, id: \.0.id) { pair in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(pair.0.name) [\(pair.0.language.shortCode)]").font(.caption.bold())
                             Text("État \(pair.0.condition.code) · \(formatEUR(pair.0.marketQuoteUnit))")
-                                .font(.caption2.monospacedDigit()).foregroundStyle(PVTheme.textSecondary)
+                                .font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
-                        PVProPill(text: "\(pair.1)/100", tint: pair.1 >= 75 ? PVTheme.positive : (pair.1 >= 50 ? PVTheme.warning : PVTheme.negative), showDot: false)
+                        KardsPill(text: "\(pair.1)/100", tint: pair.1 >= 75 ? KardsTokens.gain : (pair.1 >= 50 ? KardsTokens.warning : KardsTokens.loss), showDot: false)
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .vintedFloorPrice:
             VStack(alignment: .leading, spacing: 10) {
-                PVProSectionHeader("4. Prix Plancher Négociation Vinted", subtitle: "Prix minimum rentable après PRU + URSSAF (12,3 % en Pro)")
+                KardsSection("4. Prix Plancher Négociation Vinted", subtitle: "Prix minimum rentable après PRU + URSSAF (12,3 % en Pro)")
                 ForEach(items.filter { $0.quantity > 0 && $0.purchasePriceUnit > 0 }.prefix(25)) { it in
                     let floor = ProIntelligenceMath.vintedFloorPrice(purchasePrice: it.purchasePriceUnit, urssafPercent: 12.3, isPersonal: it.isPersonal)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(it.name) (\(it.isPersonal ? "Perso" : "Pro"))").font(.caption.bold())
-                            Text("PRU : \(formatEUR(it.purchasePriceUnit))").font(.caption2.monospacedDigit()).foregroundStyle(PVTheme.textSecondary)
+                            Text("PRU : \(formatEUR(it.purchasePriceUnit))").font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
-                        PVProPill(text: "Min \(formatEUR(floor))", tint: PVTheme.accentGold, showDot: false)
+                        KardsPill(text: "Min \(formatEUR(floor))", tint: KardsTokens.warning, showDot: false)
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .pruAllocation:
             let vals = hitValuesText.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) }
             let allocated = ProIntelligenceMath.allocatePRUProrata(boxCostEUR: boxCostInput, hitValuesEUR: vals)
             VStack(alignment: .leading, spacing: 12) {
-                PVProSectionHeader("5. Répartition Auto PRU Display / Coffret", subtitle: "Ventile le coût d'achat au prorata de la valeur de chaque hit")
+                KardsSection("5. Répartition Auto PRU Display / Coffret", subtitle: "Ventile le coût d'achat au prorata de la valeur de chaque hit")
                 numberRow("Coût coffret / display (€)", value: $boxCostInput)
                 TextField("Cotes des hits séparées par virgule (ex: 35, 18, 12, 4)", text: $hitValuesText)
                     .textFieldStyle(.roundedBorder)
@@ -240,49 +240,49 @@ struct ProIntelligenceSuiteView: View {
                     HStack {
                         Text("Hit #\(idx + 1) (Cote \(formatEUR(pair.0)))").font(.caption.bold())
                         Spacer()
-                        Text("PRU : \(formatEUR(pair.1))").font(.caption.bold().monospacedDigit()).foregroundStyle(PVTheme.accentPrimary)
+                        Text("PRU : \(formatEUR(pair.1))").font(.caption.bold().monospacedDigit()).foregroundStyle(KardsTokens.accent())
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .deadStockRadar:
             let dormant = items.filter { $0.quantity > 0 && $0.isDormant }
             let dormantVal = dormant.reduce(0.0) { $0 + $1.totalMarketValue }
             VStack(alignment: .leading, spacing: 10) {
-                PVProSectionHeader("6. Radar Capital Dormant (> 30 j)", subtitle: "Libère du cash réinvestissable en lots -10 % / -15 %")
-                PVProKPITile(label: "Capital Bloqué", value: formatEUR(dormantVal), delta: "\(dormant.count) articles > 30j", tint: dormant.isEmpty ? PVTheme.positive : PVTheme.warning)
+                KardsSection("6. Radar Capital Dormant (> 30 j)", subtitle: "Libère du cash réinvestissable en lots -10 % / -15 %")
+                KardsStatTile(label: "Capital Bloqué", value: formatEUR(dormantVal), delta: "\(dormant.count) articles > 30j", tint: dormant.isEmpty ? KardsTokens.gain : KardsTokens.warning)
                 ForEach(dormant.prefix(15)) { it in
                     HStack {
                         Text(it.name).font(.caption.bold())
                         Spacer()
                         Text("Lot -15 % : \(formatEUR(it.marketQuoteUnit * 0.85))")
-                            .font(.caption2.bold().monospacedDigit()).foregroundStyle(PVTheme.warning)
+                            .font(.caption2.bold().monospacedDigit()).foregroundStyle(KardsTokens.warning)
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .retentionScore:
             let score = ProIntelligenceMath.tiktokRetentionScore(durationSec: vidDurationSec, firstHitSec: vidFirstHitSec, hitCount: vidHitCount, hasMaxiHit: vidHasMaxiHit)
             VStack(alignment: .leading, spacing: 12) {
-                PVProSectionHeader("7. Score de Rétention TikTok / Shorts", subtitle: "Note ta vidéo avant export selon ton rythme de hits")
-                PVProKPITile(label: "Score Viral Estimé", value: "\(score) / 100", delta: score >= 75 ? "Prêt à poster !" : "Accélère le 1er hit", tint: score >= 75 ? PVTheme.positive : PVTheme.warning)
+                KardsSection("7. Score de Rétention TikTok / Shorts", subtitle: "Note ta vidéo avant export selon ton rythme de hits")
+                KardsStatTile(label: "Score Viral Estimé", value: "\(score) / 100", delta: score >= 75 ? "Prêt à poster !" : "Accélère le 1er hit", tint: score >= 75 ? KardsTokens.gain : KardsTokens.warning)
                 numberRow("Durée vidéo (sec)", value: $vidDurationSec)
                 numberRow("Temps avant 1er hit (sec)", value: $vidFirstHitSec)
                 Stepper("Nombre de hits : \(vidHitCount)", value: $vidHitCount, in: 0...20)
                 Toggle("Contient un Maxi Hit (>= 50 €)", isOn: $vidHasMaxiHit)
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .brocanteCashOffer:
             let maxOffer = lotMarketTotalEUR * (buyoutPercent / 100.0)
             let estNetProfit = (lotMarketTotalEUR * 0.877) - maxOffer
             VStack(alignment: .leading, spacing: 12) {
-                PVProSectionHeader("8. Simulateur Rachat Cash Brocante", subtitle: "Calcule ton offre cash max instantanée sur le terrain")
+                KardsSection("8. Simulateur Rachat Cash Brocante", subtitle: "Calcule ton offre cash max instantanée sur le terrain")
                 HStack(spacing: 10) {
-                    PVProKPITile(label: "Offre Cash Max", value: formatEUR(maxOffer), tint: PVTheme.accentGold)
-                    PVProKPITile(label: "Profit Net Estimé", value: formatSignedEUR(estNetProfit), tint: estNetProfit >= 0 ? PVTheme.positive : PVTheme.negative)
+                    KardsStatTile(label: "Offre Cash Max", value: formatEUR(maxOffer), tint: KardsTokens.warning)
+                    KardsStatTile(label: "Profit Net Estimé", value: formatSignedEUR(estNetProfit), tint: estNetProfit >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
                 numberRow("Cote totale du lot (€)", value: $lotMarketTotalEUR)
                 VStack(alignment: .leading) {
@@ -290,12 +290,12 @@ struct ProIntelligenceSuiteView: View {
                     Slider(value: $buyoutPercent, in: 45...75, step: 1)
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .roiByLanguage:
             let langs: [CardLanguage] = [.fr, .kr, .jp, .en]
             VStack(alignment: .leading, spacing: 10) {
-                PVProSectionHeader("9. ROI Réel par Langue (FR vs KR vs JP)", subtitle: "Performance nette de ton stock par marché")
+                KardsSection("9. ROI Réel par Langue (FR vs KR vs JP)", subtitle: "Performance nette de ton stock par marché")
                 ForEach(langs) { lang in
                     let sub = items.filter { $0.quantity > 0 && $0.language == lang }
                     let cost = sub.reduce(0.0) { $0 + $1.totalPurchaseCost }
@@ -304,31 +304,31 @@ struct ProIntelligenceSuiteView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(lang.label) (\(sub.count) cartes)").font(.subheadline.bold())
-                            Text("Investi \(formatEUR(cost)) → Valeur \(formatEUR(val))").font(.caption2.monospacedDigit()).foregroundStyle(PVTheme.textSecondary)
+                            Text("Investi \(formatEUR(cost)) → Valeur \(formatEUR(val))").font(.caption2.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
-                        PVProPill(text: String(format: "%+.0f%%", roi), tint: roi >= 0 ? PVTheme.positive : PVTheme.negative, showDot: false)
+                        KardsPill(text: String(format: "%+.0f%%", roi), tint: roi >= 0 ? KardsTokens.gain : KardsTokens.loss, showDot: false)
                     }
                 }
             }
-            .pvCardSurface()
+            .kardsCard()
 
         case .resellWindow:
             let latest = snapshots.last?.valueEUR ?? 0
             let prev = snapshots.dropLast().last?.valueEUR ?? latest
             let deltaPct = prev > 0 ? ((latest - prev) / prev) * 100.0 : 0
             VStack(alignment: .leading, spacing: 12) {
-                PVProSectionHeader("10. Alerte Fenêtre de Revente", subtitle: "Compare tes snapshots de cotes (Pic de Hype vs Creux)")
-                PVProKPITile(
+                KardsSection("10. Alerte Fenêtre de Revente", subtitle: "Compare tes snapshots de cotes (Pic de Hype vs Creux)")
+                KardsStatTile(
                     label: "Tendance Portefeuille",
                     value: String(format: "%+.1f%%", deltaPct),
                     delta: deltaPct >= 5 ? "Pic de hype : vendre !" : (deltaPct <= -5 ? "Creux : acheter / garder" : "Marché stable"),
-                    tint: deltaPct >= 5 ? PVTheme.positive : (deltaPct <= -5 ? PVTheme.accentGold : PVTheme.accentPrimary)
+                    tint: deltaPct >= 5 ? KardsTokens.gain : (deltaPct <= -5 ? KardsTokens.warning : KardsTokens.accent())
                 )
                 Text("Historique analysé : \(snapshots.count) snapshots de cotes enregistrés.")
-                    .font(.caption).foregroundStyle(PVTheme.textSecondary)
+                    .font(.caption).foregroundStyle(KardsTokens.textSecondary)
             }
-            .pvCardSurface()
+            .kardsCard()
         }
     }
 

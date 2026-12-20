@@ -10,24 +10,24 @@ struct ProgressBanner: View {
             HStack {
                 ProgressView()
                     .scaleEffect(0.8)
-                    .tint(PVTheme.accentPrimary)
+                    .tint(KardsTokens.accent())
                 Text(title)
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.text)
                 Spacer()
                 Text(detail)
-                    .font(PVTypography.micro)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.micro)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
             ProgressView(value: min(max(progress, 0), 1))
-                .tint(PVTheme.accentPrimary)
+                .tint(KardsTokens.accent())
         }
         .padding(12)
-        .background(PVTheme.bgSurface)
-        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+        .background(KardsTokens.surface)
+        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous)
-                .stroke(PVTheme.accentPrimary.opacity(0.4), lineWidth: 1)
+            RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
+                .stroke(KardsTokens.accent().opacity(0.4), lineWidth: 1)
         )
     }
 }

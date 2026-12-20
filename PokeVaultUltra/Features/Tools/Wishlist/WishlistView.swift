@@ -24,17 +24,17 @@ struct WishlistView: View {
                 ForEach(items) { w in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(w.name).font(PVTypography.cardTitle)
+                            Text(w.name).font(KardsFont.cardTitle)
                             Text("\(w.setName) • Cible : \(w.targetPriceEUR.formattedEUR())")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         if w.isTargetReached {
-                            StatusBadge(text: "Prix atteint !", color: PVTheme.positive)
+                            StatusBadge(text: "Prix atteint !", color: KardsTokens.gain)
                         } else {
                             Text(w.currentMarketPriceEUR.formattedEUR())
-                                .font(PVTypography.caption)
+                                .font(KardsFont.caption)
                                 .currencyStyle()
                         }
                     }

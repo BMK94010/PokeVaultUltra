@@ -13,24 +13,24 @@ struct AnalyticsPilotageView: View {
                 // Value by bucket chart
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Répartition par Stock")
-                        .font(PVTypography.cardTitle)
+                        .font(KardsFont.cardTitle)
                     Chart(StockBucket.allCases) { bucket in
                         let val = items.filter { $0.stockBucket == bucket }.reduce(0.0) { $0 + $1.totalMarketValue }
                         BarMark(
                             x: .value("Stock", bucket.shortLabel),
                             y: .value("Valeur (€)", val)
                         )
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                         .cornerRadius(6)
                     }
                     .frame(height: 180)
                 }
-                .pvCardSurface()
+                .kardsCard()
 
                 // Sales by channel chart
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Chiffre d'affaires par Canal")
-                        .font(PVTypography.cardTitle)
+                        .font(KardsFont.cardTitle)
                     Chart(SaleChannel.allCases) { channel in
                         let rev = sales.filter { $0.channel == channel }.reduce(0.0) { $0 + $1.grossAmountEUR }
                         BarMark(
@@ -42,39 +42,39 @@ struct AnalyticsPilotageView: View {
                     }
                     .frame(height: 180)
                 }
-                .pvCardSurface()
+                .kardsCard()
 
                 // Dormant stock radar
                 let dormant = items.filter(\.isDormant).sorted { $0.purchaseDate < $1.purchaseDate }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Radar Stock Dormant (> 30 jours) : \(dormant.count)")
-                        .font(PVTypography.cardTitle)
+                        .font(KardsFont.cardTitle)
                     if dormant.isEmpty {
                         Text("Aucun stock dormant détecté.")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     } else {
                         ForEach(dormant.prefix(8)) { item in
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(item.name).font(PVTypography.caption)
+                                    Text(item.name).font(KardsFont.caption)
                                     Text("\(item.purchaseDate.daysSince()) jours en stock")
-                                        .font(PVTypography.micro)
-                                        .foregroundStyle(PVTheme.warning)
+                                        .font(KardsFont.micro)
+                                        .foregroundStyle(KardsTokens.warning)
                                 }
                                 Spacer()
                                 Text("Décote suggérée : -10 %")
-                                    .font(PVTypography.micro)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.micro)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                         }
                     }
                 }
-                .pvCardSurface()
+                .kardsCard()
             }
             .padding()
         }
-        .background(PVTheme.bgPrimary)
+        .background(KardsTokens.canvas)
         .navigationTitle("Analytics & Pilotage")
     }
 }

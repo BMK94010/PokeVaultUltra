@@ -28,18 +28,18 @@ struct BinderListView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                Text(binder.name).font(PVTypography.cardTitle)
+                                Text(binder.name).font(KardsFont.cardTitle)
                                 Spacer()
                                 if binder.isMasterSet {
-                                    StatusBadge(text: "Master Set", color: PVTheme.accentPrimary)
+                                    StatusBadge(text: "Master Set", color: KardsTokens.accent())
                                 }
                             }
                             if binder.totalCardsInSet > 0 {
                                 ProgressView(value: binder.completionRatio)
-                                    .tint(PVTheme.positive)
+                                    .tint(KardsTokens.gain)
                                 Text("\(binder.ownedUniqueCount) / \(binder.totalCardsInSet) cartes (\(Int(binder.completionRatio * 100)) %)")
-                                    .font(PVTypography.micro)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.micro)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                         }
                         .padding(.vertical, 4)

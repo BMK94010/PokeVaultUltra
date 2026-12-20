@@ -38,8 +38,8 @@ struct ParcelProofHashView: View {
                 Section("Média de preuve (Photo ou Vidéo d'emballage)") {
                     PhotosPicker(selection: $pickedMedia, matching: .any(of: [.images, .videos])) {
                         Label("Sélectionner photo / vidéo & signer SHA-256", systemImage: "lock.shield.fill")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.accent())
                     }
                 }
 
@@ -47,11 +47,11 @@ struct ParcelProofHashView: View {
                     Section("Empreinte Cryptographique Certifiée") {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("SHA-256 (\(fileSizeKB) Ko)")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.positive)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.gain)
                             Text(hash)
                                 .font(.system(.caption2, design: .monospaced))
-                                .foregroundStyle(PVTheme.textPrimary)
+                                .foregroundStyle(KardsTokens.text)
                                 .textSelection(.enabled)
                         }
                         Button {

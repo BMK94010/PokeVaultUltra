@@ -32,7 +32,7 @@ struct VintedListingGeneratorSheet: View {
 
                 if let copiedBanner {
                     Section {
-                        Text(copiedBanner).foregroundStyle(PVTheme.positive)
+                        Text(copiedBanner).foregroundStyle(KardsTokens.gain)
                     }
                 }
             }

@@ -331,7 +331,7 @@ struct KardsStockTriageSwipeView: View {
                             Button("Recommencer") {
                                 index = 0
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(KardsProminentStyle())
                             .tint(accent)
                         }
                         .frame(maxHeight: .infinity)

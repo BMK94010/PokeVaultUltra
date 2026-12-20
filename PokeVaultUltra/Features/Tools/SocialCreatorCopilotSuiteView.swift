@@ -206,7 +206,7 @@ struct SocialCopilotToolDetailView: View {
                 }
                 .padding(16)
             }
-            .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .onChange(of: pickedReplayItem) { _, newItem in
                 guard let newItem else { return }
                 Task {
@@ -237,7 +237,7 @@ struct SocialCopilotToolDetailView: View {
                         .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .background(PVTheme.accentPrimary, in: Capsule())
+                        .background(KardsTokens.accent(), in: Capsule())
                         .padding(.bottom, 16)
                 }
             }
@@ -281,7 +281,7 @@ struct SocialCopilotToolDetailView: View {
             ForEach(steps, id: \.0) { tc, title, desc in
                 cardBox {
                     HStack {
-                        Text(tc).font(.caption.monospacedDigit().bold()).foregroundStyle(PVTheme.accentPrimary)
+                        Text(tc).font(.caption.monospacedDigit().bold()).foregroundStyle(KardsTokens.accent())
                         Text(title).font(.caption.weight(.black))
                     }
                     Text(desc).font(.caption).foregroundStyle(.secondary)
@@ -351,7 +351,7 @@ struct SocialCopilotToolDetailView: View {
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12))
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12))
                 }
             }
         }
@@ -370,7 +370,7 @@ struct SocialCopilotToolDetailView: View {
             ]
             ForEach(blocks, id: \.0) { title, body in
                 cardBox {
-                    Text(title).font(.caption.weight(.black)).foregroundStyle(PVTheme.accentPrimary)
+                    Text(title).font(.caption.weight(.black)).foregroundStyle(KardsTokens.accent())
                     Text(body).font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -418,7 +418,7 @@ struct SocialCopilotToolDetailView: View {
             cardBox {
                 Label("Diagnostic Automatique", systemImage: "stethoscope")
                     .font(.subheadline.bold())
-                    .foregroundStyle(PVTheme.accentPrimary)
+                    .foregroundStyle(KardsTokens.accent())
                 Text(diag).font(.caption)
             }
         }
@@ -433,10 +433,10 @@ struct SocialCopilotToolDetailView: View {
                 PhotosPicker(selection: $pickedReplayItem, matching: .videos) {
                     Label(replayVideoURL == nil ? "Choisir le Replay Live (MP4)" : "Replay Live chargé ✓ (Changer)", systemImage: "film.fill")
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
-                        .background(replayVideoURL == nil ? PVTheme.accentViolet : PVTheme.positive, in: RoundedRectangle(cornerRadius: 10))
+                        .background(replayVideoURL == nil ? KardsTokens.info : KardsTokens.gain, in: RoundedRectangle(cornerRadius: 10))
                 }
                 HStack {
                     TextField("00:14:20", text: $clipTime).textFieldStyle(.roundedBorder).frame(width: 96)
@@ -451,7 +451,7 @@ struct SocialCopilotToolDetailView: View {
                 .font(.caption.bold())
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
-                .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 10))
+                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10))
                 .foregroundStyle(KardsTokens.onAccent)
             }
             ForEach(suiteStore.liveClips) { clip in
@@ -462,7 +462,7 @@ struct SocialCopilotToolDetailView: View {
                             Haptics.selection()
                         } label: {
                             Image(systemName: clip.isClipped ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(clip.isClipped ? PVTheme.positive : .secondary)
+                                .foregroundStyle(clip.isClipped ? KardsTokens.gain : .secondary)
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(clip.timestampText) · \(clip.title)")
@@ -494,10 +494,10 @@ struct SocialCopilotToolDetailView: View {
                             } label: {
                                 Text(isExportingClip ? "…" : "Clip MP4")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 6)
-                                    .background(PVTheme.crimsonGoldGradient, in: Capsule())
+                                    .background(KardsTokens.accent(), in: Capsule())
                             }
                             .disabled(isExportingClip)
                         }
@@ -543,14 +543,14 @@ struct SocialCopilotToolDetailView: View {
                         .font(.caption.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(PVTheme.accentPrimary, in: Capsule())
+                        .background(KardsTokens.accent(), in: Capsule())
                         .foregroundStyle(KardsTokens.onAccent)
                     }
                     ProgressView(value: min(1.0, Double(item.currentEpisode) / Double(max(1, item.targetEpisodes))))
-                        .tint(PVTheme.positive)
+                        .tint(KardsTokens.gain)
                     Text("Épisode \(item.currentEpisode) / \(item.targetEpisodes)")
                         .font(.caption2.bold())
-                        .foregroundStyle(PVTheme.positive)
+                        .foregroundStyle(KardsTokens.gain)
                 }
             }
             cardBox {
@@ -604,17 +604,17 @@ struct SocialCopilotToolDetailView: View {
                 .font(.caption.bold())
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 10))
+                .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10))
                 .foregroundStyle(KardsTokens.onAccent)
             }
             ForEach(suiteStore.weeklyReports) { rep in
                 cardBox {
                     Text(rep.date.formatted(date: .abbreviated, time: .omitted))
-                        .font(.caption.bold()).foregroundStyle(PVTheme.accentPrimary)
+                        .font(.caption.bold()).foregroundStyle(KardsTokens.accent())
                     Text("TikTok : \(rep.tiktokPosts) posts · \(rep.tiktokViews) vues  |  Shorts : \(rep.shortsPosts) posts · \(rep.shortsViews) vues")
                         .font(.caption)
                     Text("+\(rep.newFollowers) abonnés · \(rep.shopVisits) visites pokepoka.com")
-                        .font(.caption.bold()).foregroundStyle(PVTheme.positive)
+                        .font(.caption.bold()).foregroundStyle(KardsTokens.gain)
                 }
             }
         }
@@ -627,7 +627,7 @@ struct SocialCopilotToolDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 16))
+        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func copyableRow(badge: String, text: String) -> some View {
@@ -640,7 +640,7 @@ struct SocialCopilotToolDetailView: View {
                 HStack {
                     Text(badge)
                         .kardsFont(10, weight: .black)
-                        .foregroundStyle(PVTheme.accentPrimary)
+                        .foregroundStyle(KardsTokens.accent())
                     Spacer()
                     Image(systemName: "doc.on.doc")
                         .font(.caption)
@@ -653,7 +653,7 @@ struct SocialCopilotToolDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(PVTheme.bgSurface, in: RoundedRectangle(cornerRadius: 14))
+            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
     }

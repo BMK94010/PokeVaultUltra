@@ -37,26 +37,26 @@ struct BrocanteStealthCounterView: View {
                     VStack(spacing: 6) {
                         Text("OFFRE CASH RACHAT")
                             .font(.caption.bold())
-                            .foregroundStyle(PVTheme.textSecondary)
-                        PVNumericText(
+                            .foregroundStyle(KardsTokens.textSecondary)
+                        KardsNumericText(
                             value: formatEUR(cashOfferEUR),
                             font: .system(size: 44, weight: .black),
-                            color: PVLiquidTokens.proAccent
+                            color: KardsTokens.accent(.pro)
                         )
                         if revealSecretMargin {
                             Text("Profit net estimé (après URSSAF) : \(formatSignedEUR(projectedNetProfitEUR)) · Cote \(formatEUR(totalMarketEUR))")
                                 .font(.caption.bold().monospacedDigit())
-                                .foregroundStyle(projectedNetProfitEUR >= 0 ? PVTheme.positive : PVTheme.negative)
+                                .foregroundStyle(projectedNetProfitEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                         } else {
                             Text("Maintiens le doigt sur le montant pour révéler ta marge secrète")
                                 .font(.caption2)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .pvLiquidSurface(cornerRadius: 20, padding: 18, accentGlow: PVLiquidTokens.proAccent)
+                    .kardsCard(padding: 18, radius: 20, tint: KardsTokens.accent(.pro))
                     .onLongPressGesture(minimumDuration: 0.2, pressing: { isPressing in
-                        withAnimation(PVLiquidTokens.microSpring) { revealSecretMargin = isPressing }
+                        withAnimation(KardsMotion.snappy) { revealSecretMargin = isPressing }
                         if isPressing { Haptics.impact(.soft) }
                     }, perform: {})
 
@@ -66,25 +66,25 @@ struct BrocanteStealthCounterView: View {
                             Text("Barème rachat")
                                 .font(.caption.bold())
                             Spacer()
-                            PVNumericText(value: "\(Int(buyoutPercent)) %", font: .caption.bold(), color: PVTheme.textPrimary)
+                            KardsNumericText(value: "\(Int(buyoutPercent)) %", font: .caption.bold(), color: KardsTokens.text)
                         }
                         Slider(value: $buyoutPercent, in: 45...75, step: 1)
-                            .tint(PVLiquidTokens.proAccent)
+                            .tint(KardsTokens.accent(.pro))
                     }
-                    .pvLiquidSurface(cornerRadius: 14, padding: 12)
+                    .kardsCard(padding: 12, radius: 14)
 
                     // Integrated OLED FinTech Keypad
                     VStack(spacing: 10) {
                         HStack {
-                            PVGlassInput(placeholder: "Nom carte (optionnel)", text: $labelInput, icon: "tag.fill")
-                            PVNumericText(
+                            KardsField(placeholder: "Nom carte (optionnel)", text: $labelInput, icon: "tag.fill")
+                            KardsNumericText(
                                 value: amountInput.isEmpty ? "0,00 €" : "\(amountInput) €",
                                 font: .title3.bold(),
-                                color: PVTheme.textPrimary
+                                color: KardsTokens.text
                             )
                             .frame(minWidth: 92, alignment: .trailing)
                         }
-                        PVFintechKeypad(amountText: $amountInput, confirmTitle: "Ajouter au lot (\(entries.count))") {
+                        KardsAmountPad(amountText: $amountInput, confirmTitle: "Ajouter au lot (\(entries.count))") {
                             let val = Double(amountInput.replacingOccurrences(of: ",", with: ".")) ?? 0
                             guard val > 0 else { return }
                             let title = labelInput.trimmingCharacters(in: .whitespaces).isEmpty ? "Carte #\(entries.count + 1)" : labelInput
@@ -93,21 +93,21 @@ struct BrocanteStealthCounterView: View {
                             labelInput = ""
                         }
                     }
-                    .pvLiquidSurface(cornerRadius: 16, padding: 12)
+                    .kardsCard(padding: 12, radius: 16)
 
                     if !entries.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text("LOT EN COURS (\(entries.count) CARTES)")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                                 Spacer()
                                 Button("Vider") {
                                     entries.removeAll()
                                     Haptics.selection()
                                 }
                                 .font(.caption2.bold())
-                                .foregroundStyle(PVTheme.negative)
+                                .foregroundStyle(KardsTokens.loss)
                             }
                             ForEach(entries) { entry in
                                 HStack {
@@ -115,16 +115,16 @@ struct BrocanteStealthCounterView: View {
                                     Spacer()
                                     Text("Cote \(formatEUR(entry.marketEUR))")
                                         .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
                         }
-                        .pvLiquidSurface(cornerRadius: 14, padding: 12)
+                        .kardsCard(padding: 12, radius: 14)
                     }
                 }
                 .padding(16)
             }
-            .background(PVLiquidTokens.bgLayer0.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Comptoir Brocante Discret")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

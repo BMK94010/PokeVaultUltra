@@ -13,16 +13,16 @@ struct PortfolioHeaderCard: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(PVTheme.positive)
+                            .fill(KardsTokens.gain)
                             .frame(width: 6, height: 6)
                         Text("VALEUR DU COFFRE")
                             .kardsFont(10, weight: .bold)
                             .tracking(0.8)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     Text(totalValue.formattedEUR())
                         .kardsFont(36, weight: .bold, design: .rounded)
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .foregroundStyle(KardsTokens.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .contentTransition(.numericText())
@@ -31,37 +31,37 @@ struct PortfolioHeaderCard: View {
                 Spacer(minLength: 8)
                 StatusBadge(
                     text: unrealizedPercent.formattedSignedPercent(),
-                    color: unrealizedProfit >= 0 ? PVTheme.positive : PVTheme.negative,
+                    color: unrealizedProfit >= 0 ? KardsTokens.gain : KardsTokens.loss,
                     icon: unrealizedProfit >= 0 ? "arrow.up.right" : "arrow.down.right"
                 )
             }
 
             Rectangle()
-                .fill(PVTheme.borderSubtle.opacity(0.8))
+                .fill(KardsTokens.hairline.opacity(0.8))
                 .frame(height: 1)
 
             HStack(spacing: 0) {
-                statColumn(title: "Coût d'achat", value: totalCost.formattedEUR(), color: PVTheme.textPrimary)
+                statColumn(title: "Coût d'achat", value: totalCost.formattedEUR(), color: KardsTokens.text)
                 verticalDivider
                 statColumn(
                     title: "Plus-value",
                     value: unrealizedProfit.formattedSignedEUR(),
-                    color: unrealizedProfit >= 0 ? PVTheme.positive : PVTheme.negative
+                    color: unrealizedProfit >= 0 ? KardsTokens.gain : KardsTokens.loss
                 )
                 verticalDivider
                 statColumn(
                     title: "Net du mois",
                     value: monthlyNetProfit.formattedSignedEUR(),
-                    color: monthlyNetProfit >= 0 ? PVTheme.positive : PVTheme.negative
+                    color: monthlyNetProfit >= 0 ? KardsTokens.gain : KardsTokens.loss
                 )
             }
         }
-        .pvHeroSurface()
+        .kardsCard(.hero, padding: KardsMetrics.s5)
     }
 
     private var verticalDivider: some View {
         Rectangle()
-            .fill(PVTheme.borderSubtle.opacity(0.7))
+            .fill(KardsTokens.hairline.opacity(0.7))
             .frame(width: 1, height: 28)
             .padding(.horizontal, 10)
     }
@@ -69,8 +69,8 @@ struct PortfolioHeaderCard: View {
     private func statColumn(title: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(PVTypography.micro)
-                .foregroundStyle(PVTheme.textSecondary)
+                .font(KardsFont.micro)
+                .foregroundStyle(KardsTokens.textSecondary)
                 .lineLimit(1)
             Text(value)
                 .kardsFont(14, weight: .semibold, design: .rounded)

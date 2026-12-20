@@ -31,10 +31,10 @@ struct PurchasesListView: View {
                     ForEach(purchases) { p in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(p.title).font(PVTypography.cardTitle)
+                                Text(p.title).font(KardsFont.cardTitle)
                                 Text("\(p.date.formattedShortFR()) • \(p.supplier.isEmpty ? "Fournisseur" : p.supplier) • \(p.itemCount) art.")
-                                    .font(PVTypography.caption)
-                                    .foregroundStyle(PVTheme.textSecondary)
+                                    .font(KardsFont.caption)
+                                    .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             Text(p.totalAmountEUR.formattedEUR())
@@ -53,8 +53,8 @@ struct PurchasesListView: View {
             Button { showAdd = true } label: {
                 Label("Enregistrer un achat", systemImage: "plus").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(PVTheme.accentPrimary)
+            .buttonStyle(KardsProminentStyle())
+            .tint(KardsTokens.accent())
             .padding(.horizontal)
             .padding(.bottom, 8)
         }

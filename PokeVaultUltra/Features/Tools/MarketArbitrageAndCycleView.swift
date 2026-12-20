@@ -21,7 +21,7 @@ struct MarketArbitrageAndCycleView: View {
             blockName: "30ᵉ Anniversaire (30th / 30th-c)",
             reprintRisk: "Moyen (vagues 2026–2027)",
             cyclePhase: "Hype Lancement",
-            tint: PVTheme.warning,
+            tint: KardsTokens.warning,
             strategy: "Revendre les doublons chers vite, garder 1 Master Set + UPC scellé long terme."
         ),
         BlockCycleInsight(
@@ -29,7 +29,7 @@ struct MarketArbitrageAndCycleView: View {
             blockName: "Méga-Évolution (ME01–ME06)",
             reprintRisk: "Élevé (en rotation Standard)",
             cyclePhase: "Distribution Active",
-            tint: PVTheme.accentPrimary,
+            tint: KardsTokens.accent(),
             strategy: "Acheter en creux de réimpression, viser les SIR/Alt Art sous-cotées."
         ),
         BlockCycleInsight(
@@ -37,7 +37,7 @@ struct MarketArbitrageAndCycleView: View {
             blockName: "Écarlate & Violet (EV01–EV10)",
             reprintRisk: "Faible (fin de cycle)",
             cyclePhase: "Accumulation / Décollage",
-            tint: PVTheme.positive,
+            tint: KardsTokens.gain,
             strategy: "Zone optimale d'achat sur 151, Évolutions Prismatiques et SIR phares."
         ),
         BlockCycleInsight(
@@ -45,7 +45,7 @@ struct MarketArbitrageAndCycleView: View {
             blockName: "Soleil & Lune (SL1–SL12)",
             reprintRisk: "Nul (Hors Print)",
             cyclePhase: "Haussier Vintage Moderne",
-            tint: PVTheme.positive,
+            tint: KardsTokens.gain,
             strategy: "Conserver les Escouades (Tag Team) & GX Alt Art en NM / Gradé."
         ),
         BlockCycleInsight(
@@ -53,7 +53,7 @@ struct MarketArbitrageAndCycleView: View {
             blockName: "XY & Noir & Blanc",
             reprintRisk: "Nul (Hors Print)",
             cyclePhase: "Rareté Structurelle",
-            tint: PVTheme.accentViolet,
+            tint: KardsTokens.info,
             strategy: "Forte prime sur le Mint/PSA 9-10 ; privilégier l'état impeccable."
         )
     ]
@@ -72,8 +72,8 @@ struct MarketArbitrageAndCycleView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(insight.blockName)
-                                    .font(PVTypography.cardTitle)
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .font(KardsFont.cardTitle)
+                                    .foregroundStyle(KardsTokens.text)
                                 Spacer()
                                 Text(insight.cyclePhase)
                                     .kardsFont(10, weight: .bold)
@@ -83,11 +83,11 @@ struct MarketArbitrageAndCycleView: View {
                                     .foregroundStyle(insight.tint)
                             }
                             Text("Risque Reprint : \(insight.reprintRisk)")
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             Text(insight.strategy)
-                                .font(PVTypography.caption)
-                                .foregroundStyle(PVTheme.textPrimary)
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.text)
                         }
                         .padding(.vertical, 4)
                     }
@@ -96,22 +96,22 @@ struct MarketArbitrageAndCycleView: View {
                 Section("Radar Plus-Values & Arbitrage dans ton Stock (\(topArbitrageItems.count))") {
                     if topArbitrageItems.isEmpty {
                         Text("Ajoute des prix d'achat (PRU) et cotes marché sur tes cartes pour détecter les plus fortes plus-values latentes.")
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     } else {
                         ForEach(topArbitrageItems.prefix(20)) { item in
                             let roi = ((item.marketQuoteUnit - item.purchasePriceUnit) / item.purchasePriceUnit) * 100
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.name).font(PVTypography.cardTitle)
+                                    Text(item.name).font(KardsFont.cardTitle)
                                     Text("PRU \(item.purchasePriceUnit.formattedEUR()) → Cote \(item.marketQuoteUnit.formattedEUR())")
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
                                 Text(String(format: "+%.0f%%", roi))
-                                    .font(PVTypography.cardTitle.monospacedDigit())
-                                    .foregroundStyle(PVTheme.positive)
+                                    .font(KardsFont.cardTitle.monospacedDigit())
+                                    .foregroundStyle(KardsTokens.gain)
                             }
                         }
                     }

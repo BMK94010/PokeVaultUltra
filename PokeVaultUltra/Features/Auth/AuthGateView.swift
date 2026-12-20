@@ -6,7 +6,7 @@ struct AuthGateView: View {
 
     var body: some View {
         ZStack {
-            PVTheme.bgPrimary.ignoresSafeArea()
+            KardsTokens.canvas.ignoresSafeArea()
 
             VStack(spacing: 28) {
                 Spacer()
@@ -14,20 +14,20 @@ struct AuthGateView: View {
                 VStack(spacing: 12) {
                     ZStack {
                         Circle()
-                            .fill(PVTheme.holoGradient.opacity(0.22))
+                            .fill(KardsTokens.accent().opacity(0.22))
                             .frame(width: 96, height: 96)
                         Image(systemName: "shield.lefthalf.filled.badge.checkmark")
                             .kardsFont(44, weight: .semibold)
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .foregroundStyle(KardsTokens.accent())
                     }
 
                     Text("KARDS")
                         .kardsFont(32, weight: .bold, design: .rounded)
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .foregroundStyle(KardsTokens.text)
 
                     Text("Collection, Scanner Vision & Panel Vendeur\n100 % local • 0 €/mois • Offline-first")
-                        .font(PVTypography.body)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .font(KardsFont.body)
+                        .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
                 }
 
@@ -42,9 +42,9 @@ struct AuthGateView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .foregroundStyle(.white)
-                        .background(PVTheme.holoGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(KardsTokens.accent())
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                     }
 
                     Button {
@@ -57,20 +57,20 @@ struct AuthGateView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .foregroundStyle(PVTheme.textPrimary)
-                        .background(PVTheme.bgSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
+                        .foregroundStyle(KardsTokens.text)
+                        .background(KardsTokens.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous)
-                                .stroke(PVTheme.borderSubtle, lineWidth: 1)
+                            RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
+                                .stroke(KardsTokens.hairline, lineWidth: 1)
                         )
                     }
                 }
                 .padding(.horizontal, 24)
 
                 Text("Vos données restent chiffrées sur votre iPhone.\nExport JSON & CSV disponible à tout moment.")
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
 

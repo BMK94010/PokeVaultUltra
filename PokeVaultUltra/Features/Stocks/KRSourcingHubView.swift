@@ -28,7 +28,7 @@ struct KRSourcingHubView: View {
                 VStack(spacing: 16) {
                     // Input Card
                     VStack(alignment: .leading, spacing: 10) {
-                        PVProSectionHeader("Importer Base Coréenne (KR)", subtitle: "Colle le JSON généré par ton analyse photos Bunjang KR")
+                        KardsSection("Importer Base Coréenne (KR)", subtitle: "Colle le JSON généré par ton analyse photos Bunjang KR")
                         HStack(spacing: 8) {
                             Button {
                                 if let clip = UIPasteboard.general.string {
@@ -41,17 +41,17 @@ struct KRSourcingHubView: View {
                                     .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                             Button {
                                 loadDemoKRBatch()
                             } label: {
                                 Label("Exemple KR", systemImage: "sparkles")
                                     .font(.caption.bold())
-                                    .foregroundStyle(PVTheme.textPrimary)
+                                    .foregroundStyle(KardsTokens.text)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 10)
-                                    .background(PVTheme.bgElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                         }
 
@@ -60,37 +60,37 @@ struct KRSourcingHubView: View {
                             .font(.caption.monospaced())
                             .scrollContentBackground(.hidden)
                             .padding(8)
-                            .background(PVTheme.bgPrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                         Button {
                             parseJSON()
                         } label: {
                             Label("Analyser & Filtrer 100 % KR", systemImage: "checkmark.shield.fill")
                                 .font(.subheadline.bold())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
-                                .background(PVTheme.positive, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .background(KardsTokens.gain, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                         }
                         .disabled(jsonInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                         if let err = errorMessage {
                             Text(err)
                                 .font(.caption)
-                                .foregroundStyle(PVTheme.negative)
+                                .foregroundStyle(KardsTokens.loss)
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
 
                     // KPI Summary
                     if let rep = report {
                         HStack(spacing: 10) {
-                            PVProKPITile(label: "Cartes KR", value: "\(rep.validKRCount)", delta: "\(rep.skippedNonKR) non-KR rejetées", tint: PVTheme.accentPrimary)
-                            PVProKPITile(
+                            KardsStatTile(label: "Cartes KR", value: "\(rep.validKRCount)", delta: "\(rep.skippedNonKR) non-KR rejetées", tint: KardsTokens.accent())
+                            KardsStatTile(
                                 label: "À Acheter",
                                 value: "\(rep.buyRecommendedCount)",
                                 delta: String(format: "+%.2f € profit", rep.totalEstimatedProfitEUR).replacingOccurrences(of: ".", with: ","),
-                                tint: PVTheme.positive
+                                tint: KardsTokens.gain
                             )
                         }
 
@@ -106,7 +106,7 @@ struct KRSourcingHubView: View {
                 }
                 .padding(16)
             }
-            .background(PVProAmbientBackdrop(accent: PVTheme.accentGold))
+            .background(KardsBackdrop(accent: KardsTokens.warning))
             .navigationTitle("Sourcing Corée (KR)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -118,10 +118,10 @@ struct KRSourcingHubView: View {
                 if let toast = toastMessage {
                     Text(toast)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(PVTheme.positive.opacity(0.95), in: Capsule())
+                        .background(KardsTokens.gain.opacity(0.95), in: Capsule())
                         .padding(.top, 8)
                 }
             }
@@ -131,7 +131,7 @@ struct KRSourcingHubView: View {
     private func krCardRow(_ card: KRMarketCardRecord) -> some View {
         let isBuy = card.buyDecision.uppercased() == "ACHETER"
         let isImported = importedIDs.contains(card.listingId)
-        let decisionColor: Color = isBuy ? PVTheme.positive : (card.buyDecision.uppercased().contains("NEGOCIER") ? PVTheme.warning : PVTheme.negative)
+        let decisionColor: Color = isBuy ? KardsTokens.gain : (card.buyDecision.uppercased().contains("NEGOCIER") ? KardsTokens.warning : KardsTokens.loss)
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
@@ -139,7 +139,7 @@ struct KRSourcingHubView: View {
                     AsyncImage(url: url) { img in
                         img.resizable().scaledToFill()
                     } placeholder: {
-                        PVTheme.bgElevated
+                        KardsTokens.surfaceElevated
                     }
                     .frame(width: 54, height: 74)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -149,35 +149,35 @@ struct KRSourcingHubView: View {
                     HStack {
                         Text(card.cardNameFr ?? card.cardNameEn ?? card.cardNameKr)
                             .font(.subheadline.bold())
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                             .lineLimit(1)
                         Spacer()
-                        PVProPill(text: card.buyDecision, tint: decisionColor, showDot: false)
+                        KardsPill(text: card.buyDecision, tint: decisionColor, showDot: false)
                     }
                     Text("\(card.cardNameKr) · \(card.setCode ?? "KR") \(card.cardNumber ?? "") · \(card.rarity ?? "")")
                         .font(.caption2)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
 
                     HStack(spacing: 8) {
-                        PVProPill(text: "État \(card.conditionGrade)", tint: PVTheme.accentGold, showDot: false)
+                        KardsPill(text: "État \(card.conditionGrade)", tint: KardsTokens.warning, showDot: false)
                         Text("Rendu : \(formatEUR(card.landedCostEur))")
                             .font(.caption2.monospacedDigit())
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                         Text("Cote : \(formatEUR(card.adjustedQuoteEur))")
                             .font(.caption2.bold().monospacedDigit())
-                            .foregroundStyle(PVTheme.textPrimary)
+                            .foregroundStyle(KardsTokens.text)
                     }
 
                     Text("Profit : \(formatSignedEUR(card.netProfitEur)) (\(String(format: "%+.0f%%", card.roiPercent))) · Vendeur \(card.sellerName)")
                         .font(.caption.bold().monospacedDigit())
-                        .foregroundStyle(card.netProfitEur >= 0 ? PVTheme.positive : PVTheme.negative)
+                        .foregroundStyle(card.netProfitEur >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
 
             if let notes = card.conditionNotes, !notes.isEmpty {
                 Text(notes)
                     .font(.caption2)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .foregroundStyle(KardsTokens.textSecondary)
             }
 
             Button {
@@ -185,14 +185,14 @@ struct KRSourcingHubView: View {
             } label: {
                 Label(isImported ? "Déjà importé en Stock PRO ✓" : "Importer en Stock PRO (Coréen)", systemImage: isImported ? "checkmark.circle.fill" : "plus.circle.fill")
                     .font(.caption.bold())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(KardsTokens.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background(isImported ? Color.gray : PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(isImported ? Color.gray : KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .disabled(isImported)
         }
-        .pvCardSurface(padding: 13, cornerRadius: 16)
+        .kardsCard(padding: 13, radius: 16)
     }
 
     private func parseJSON() {

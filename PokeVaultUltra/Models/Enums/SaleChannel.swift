@@ -35,11 +35,11 @@ enum SaleChannel: String, CaseIterable, Codable, Identifiable, Sendable {
     var badgeColor: Color {
         switch self {
         case .vinted: return Color.teal
-        case .cardmarket: return PVTheme.accentPrimary
+        case .cardmarket: return KardsTokens.accent()
         case .leboncoin: return Color.orange
         case .boutique: return Color.purple
-        case .mainPropre: return PVTheme.positive
-        case .autre: return PVTheme.textSecondary
+        case .mainPropre: return KardsTokens.gain
+        case .autre: return KardsTokens.textSecondary
         }
     }
 }

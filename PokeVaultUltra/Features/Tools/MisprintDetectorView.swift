@@ -58,8 +58,8 @@ struct MisprintDetectorView: View {
                 Section("Analyse Optique de Défaut d'Usine") {
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
                         Label("Analyser une photo (Miscut / Crimp / Décalage)", systemImage: "wand.and.stars")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.accent())
                     }
 
                     if let img = previewImage {
@@ -72,18 +72,18 @@ struct MisprintDetectorView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 if let asym = centeringAsymmetryPct {
                                     Text("Asymétrie bordures : \(Int(asym)) %")
-                                        .font(PVTypography.cardTitle)
-                                        .foregroundStyle(asym >= 22 ? PVTheme.positive : PVTheme.textPrimary)
+                                        .font(KardsFont.cardTitle)
+                                        .foregroundStyle(asym >= 22 ? KardsTokens.gain : KardsTokens.text)
                                 }
                                 if let crimp = topBottomCrimpScore {
                                     Text("Indice crantage haut/bas : \(Int(crimp)) / 100")
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(crimp >= 60 ? PVTheme.warning : PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(crimp >= 60 ? KardsTokens.warning : KardsTokens.textSecondary)
                                 }
                                 if let note = summaryNote {
                                     Text(note)
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 }
                             }
                         }
@@ -106,13 +106,13 @@ struct MisprintDetectorView: View {
                     }
                     LabeledContent("Multiplicateur marché") {
                         Text(detectedType.multiplierLabel)
-                            .font(PVTypography.caption)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     LabeledContent("Fourchette estimée Erreur") {
                         Text("\(estimatedErrorValueLow.formattedEUR()) – \(estimatedErrorValueHigh.formattedEUR())")
-                            .font(PVTypography.cardTitle)
-                            .foregroundStyle(PVTheme.positive)
+                            .font(KardsFont.cardTitle)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                 }
             }

@@ -96,13 +96,13 @@ struct DynamicCommandBarSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PVGlassInput(placeholder: "Rechercher carte, série, KR, outil, action…", text: $query, icon: "magnifyingglass")
+                    KardsField(placeholder: "Rechercher carte, série, KR, outil, action…", text: $query, icon: "magnifyingglass")
 
                     // Predictive Action Chips
                     VStack(alignment: .leading, spacing: 8) {
                         Text("ACTIONS PRÉDICTIVES")
                             .font(.caption2.bold())
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 ForEach(chips) { chip in
@@ -111,10 +111,10 @@ struct DynamicCommandBarSheet: View {
                                     } label: {
                                         Label(chip.title, systemImage: chip.icon)
                                             .font(.caption.bold())
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(KardsTokens.onAccent)
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 9)
-                                            .background(PVLiquidTokens.accent(for: container.activeWorkspace), in: Capsule())
+                                            .background(KardsTokens.accent(container.activeWorkspace), in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -124,10 +124,10 @@ struct DynamicCommandBarSheet: View {
 
                     // Instant Power Shortcuts
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        shortcutTile("Devin IA FR/KR", icon: "sparkles", tint: PVTheme.accentViolet) { showDevinAI = true }
-                        shortcutTile("Intelligence (10)", icon: "brain.head.profile", tint: PVTheme.accentPrimary) { showIntelligence = true }
-                        shortcutTile("Mode Brocante", icon: "banknote.fill", tint: PVTheme.accentGold) { showBrocante = true }
-                        shortcutTile("Fiches Pro/Perso", icon: "doc.text.fill", tint: PVTheme.positive) { showListings = true }
+                        shortcutTile("Devin IA FR/KR", icon: "sparkles", tint: KardsTokens.info) { showDevinAI = true }
+                        shortcutTile("Intelligence (10)", icon: "brain.head.profile", tint: KardsTokens.accent()) { showIntelligence = true }
+                        shortcutTile("Mode Brocante", icon: "banknote.fill", tint: KardsTokens.warning) { showBrocante = true }
+                        shortcutTile("Fiches Pro/Perso", icon: "doc.text.fill", tint: KardsTokens.gain) { showListings = true }
                     }
 
                     // Live Stock Matches
@@ -135,30 +135,30 @@ struct DynamicCommandBarSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(query.isEmpty ? "STOCK RÉCENT" : "RÉSULTATS (\(matchingItems.count))")
                                 .font(.caption2.bold())
-                                .foregroundStyle(PVTheme.textSecondary)
+                                .foregroundStyle(KardsTokens.textSecondary)
                             ForEach(matchingItems) { item in
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name).font(.subheadline.bold())
                                         Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code) · \(item.isPersonal ? "Perso" : "Pro")")
                                             .font(.caption2)
-                                            .foregroundStyle(PVTheme.textSecondary)
+                                            .foregroundStyle(KardsTokens.textSecondary)
                                     }
                                     Spacer()
-                                    PVNumericText(
+                                    KardsNumericText(
                                         value: String(format: "%.2f €", item.marketQuoteUnit).replacingOccurrences(of: ".", with: ","),
                                         font: .caption.bold(),
-                                        color: PVTheme.accentGold
+                                        color: KardsTokens.warning
                                     )
                                 }
-                                .pvLiquidSurface(cornerRadius: 13, padding: 11)
+                                .kardsCard(padding: 11, radius: 13)
                             }
                         }
                     }
                 }
                 .padding(16)
             }
-            .background(PVLiquidTokens.bgLayer0.ignoresSafeArea())
+            .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle("Command Bar v8")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -180,10 +180,10 @@ struct DynamicCommandBarSheet: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon).foregroundStyle(tint)
-                Text(title).font(.caption.bold()).foregroundStyle(PVTheme.textPrimary)
+                Text(title).font(.caption.bold()).foregroundStyle(KardsTokens.text)
                 Spacer()
             }
-            .pvLiquidSurface(cornerRadius: 14, padding: 12, accentGlow: tint)
+            .kardsCard(padding: 12, radius: 14, tint: tint)
         }
         .buttonStyle(.plain)
     }

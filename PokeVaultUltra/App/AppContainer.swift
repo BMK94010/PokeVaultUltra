@@ -84,7 +84,10 @@ final class AppContainer {
     }
 
     var activeWorkspace: WorkspaceScope {
-        didSet { UserDefaults.standard.set(activeWorkspace.rawValue, forKey: "pv.workspaceScope") }
+        didSet {
+            UserDefaults.standard.set(activeWorkspace.rawValue, forKey: "pv.workspaceScope")
+            KardsTokens.apply(workspace: activeWorkspace)
+        }
     }
 
     var urssafRatePercent: Double {

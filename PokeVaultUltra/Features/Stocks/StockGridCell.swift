@@ -25,10 +25,10 @@ struct StockGridCell: View {
                     localFilename: item.localImageFilename,
                     fallbackText: item.name
                 )
-                .aspectRatio(PVTheme.cardAspectRatio, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerSmall, style: .continuous))
+                .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: PVTheme.cornerSmall, style: .continuous)
+                    RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
                         .strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
                 )
 
@@ -36,7 +36,7 @@ struct StockGridCell: View {
                     Button(action: onToggleLabel) {
                         Image(systemName: isSelectedForLabel ? "checkmark.circle.fill" : "circle")
                             .kardsFont(18, weight: .semibold)
-                            .foregroundStyle(isSelectedForLabel ? PVTheme.accentPrimary : .white.opacity(0.9))
+                            .foregroundStyle(isSelectedForLabel ? KardsTokens.accent() : .white.opacity(0.9))
                             .padding(3)
                             .background(.ultraThinMaterial, in: Circle())
                     }
@@ -52,7 +52,7 @@ struct StockGridCell: View {
                     Spacer()
                     HStack {
                         if item.discountPercent > 0 {
-                            StatusBadge(text: "-\(Int(item.discountPercent))%", color: PVTheme.warning)
+                            StatusBadge(text: "-\(Int(item.discountPercent))%", color: KardsTokens.warning)
                         }
                         Spacer()
                         if item.isListedOnVinted {
@@ -71,8 +71,8 @@ struct StockGridCell: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(PVTypography.cardTitle)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .font(KardsFont.cardTitle)
+                    .foregroundStyle(KardsTokens.text)
                     .lineLimit(1)
 
                 HStack(spacing: 4) {
@@ -82,14 +82,14 @@ struct StockGridCell: View {
                         Text("· #\(num)")
                     }
                 }
-                .font(PVTypography.micro)
-                .foregroundStyle(PVTheme.textSecondary)
+                .font(KardsFont.micro)
+                .foregroundStyle(KardsTokens.textSecondary)
 
                 HStack(spacing: 4) {
                     if !item.storageLocation.isEmpty {
-                        StatusBadge(text: item.storageLocation, color: PVTheme.accentPrimary)
+                        StatusBadge(text: item.storageLocation, color: KardsTokens.accent())
                     }
-                    StatusBadge(text: item.language.shortCode, color: PVTheme.textSecondary)
+                    StatusBadge(text: item.language.shortCode, color: KardsTokens.textSecondary)
                 }
             }
 
@@ -97,19 +97,19 @@ struct StockGridCell: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
                         .kardsFont(15, weight: .bold, design: .rounded)
-                        .foregroundStyle(PVTheme.textPrimary)
+                        .foregroundStyle(KardsTokens.text)
                         .contentTransition(.numericText())
                         .currencyStyle()
 
                     if item.purchasePriceUnit > 0 {
                         Text(unitMargin.formattedSignedEUR())
                             .kardsFont(10, weight: .semibold, design: .rounded)
-                            .foregroundStyle(unitMargin >= 0 ? PVTheme.positive : PVTheme.negative)
+                            .foregroundStyle(unitMargin >= 0 ? KardsTokens.gain : KardsTokens.loss)
                             .currencyStyle()
                     } else {
                         Text("Achat \(item.purchasePriceUnit.formattedEUR())")
-                            .font(PVTypography.micro)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .font(KardsFont.micro)
+                            .foregroundStyle(KardsTokens.textSecondary)
                             .currencyStyle()
                     }
                 }
@@ -120,7 +120,7 @@ struct StockGridCell: View {
                     Button(action: onDecrement) {
                         Image(systemName: "minus.circle.fill")
                             .kardsFont(16)
-                            .foregroundStyle(PVTheme.textSecondary)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     Text("×\(item.quantity)")
                         .font(.caption.bold())
@@ -129,7 +129,7 @@ struct StockGridCell: View {
                     Button(action: onIncrement) {
                         Image(systemName: "plus.circle.fill")
                             .kardsFont(16)
-                            .foregroundStyle(PVTheme.accentPrimary)
+                            .foregroundStyle(KardsTokens.accent())
                     }
                 }
                 .buttonStyle(.plain)
@@ -141,11 +141,11 @@ struct StockGridCell: View {
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
-                        .foregroundStyle(.white)
-                        .background(PVTheme.holoGradient)
+                        .foregroundStyle(KardsTokens.onAccent)
+                        .background(KardsTokens.accent())
                         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
-                .buttonStyle(PVScaleButtonStyle(scale: 0.96))
+                .buttonStyle(KardsPressStyle(scale: 0.96))
 
                 Menu {
                     Button("Assistant Vinted", systemImage: "bag.fill", action: onVinted)
@@ -157,13 +157,13 @@ struct StockGridCell: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .kardsFont(13, weight: .bold)
-                        .foregroundStyle(PVTheme.textSecondary)
+                        .foregroundStyle(KardsTokens.textSecondary)
                         .frame(width: 30, height: 30)
-                        .background(PVTheme.bgElevated)
+                        .background(KardsTokens.surfaceElevated)
                         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
             }
         }
-        .pvCardSurface(padding: 10, cornerRadius: 15)
+        .kardsCard(padding: 10, radius: 15)
     }
 }

@@ -34,18 +34,18 @@ struct PreGradingOverlayView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         } else {
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(PVTheme.bgSurface)
+                                .fill(KardsTokens.surface)
                                 .frame(height: 240)
                                 .overlay(
                                     Text("Importez une photo de carte (recto ou verso)")
-                                        .font(PVTypography.caption)
-                                        .foregroundStyle(PVTheme.textSecondary)
+                                        .font(KardsFont.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
                                 )
                         }
 
                         // Millimeter centering overlay
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(metrics.isPSA10CenteringEligible ? PVTheme.positive : PVTheme.warning, lineWidth: 2)
+                            .stroke(metrics.isPSA10CenteringEligible ? KardsTokens.gain : KardsTokens.warning, lineWidth: 2)
                             .opacity(overlayOpacity + 0.35)
                             .padding(18)
                     }
@@ -54,37 +54,37 @@ struct PreGradingOverlayView: View {
                         Label("Importer photo de la carte", systemImage: "photo")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(PVTheme.accentPrimary)
+                    .buttonStyle(KardsProminentStyle())
+                    .tint(KardsTokens.accent())
 
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text(metrics.summaryText)
                                 .font(.subheadline.bold())
-                                .foregroundStyle(metrics.isPSA10CenteringEligible ? PVTheme.positive : PVTheme.warning)
+                                .foregroundStyle(metrics.isPSA10CenteringEligible ? KardsTokens.gain : KardsTokens.warning)
                             Spacer()
                         }
 
                         Toggle("Filtre Contraste Dos (Whitening & Rayures)", isOn: $backContrastEnabled)
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Bord Gauche : \(String(format: "%.1f", leftBorder)) mm").font(PVTypography.micro)
+                            Text("Bord Gauche : \(String(format: "%.1f", leftBorder)) mm").font(KardsFont.micro)
                             Slider(value: $leftBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Bord Droit : \(String(format: "%.1f", rightBorder)) mm").font(PVTypography.micro)
+                            Text("Bord Droit : \(String(format: "%.1f", rightBorder)) mm").font(KardsFont.micro)
                             Slider(value: $rightBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Bord Haut : \(String(format: "%.1f", topBorder)) mm").font(PVTypography.micro)
+                            Text("Bord Haut : \(String(format: "%.1f", topBorder)) mm").font(KardsFont.micro)
                             Slider(value: $topBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Bord Bas : \(String(format: "%.1f", bottomBorder)) mm").font(PVTypography.micro)
+                            Text("Bord Bas : \(String(format: "%.1f", bottomBorder)) mm").font(KardsFont.micro)
                             Slider(value: $bottomBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Opacité grille : \(Int(overlayOpacity * 100)) %").font(PVTypography.micro)
+                            Text("Opacité grille : \(Int(overlayOpacity * 100)) %").font(KardsFont.micro)
                             Slider(value: $overlayOpacity, in: 0...1)
                         }
                     }
-                    .pvCardSurface()
+                    .kardsCard()
                 }
                 .padding()
             }
-            .background(PVTheme.bgPrimary)
+            .background(KardsTokens.canvas)
             .navigationTitle("Pre-Grading & Authenticité")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

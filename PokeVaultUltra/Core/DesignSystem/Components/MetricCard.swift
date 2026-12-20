@@ -6,7 +6,7 @@ struct MetricCard: View {
     var deltaText: String? = nil
     var deltaPositive: Bool? = nil
     var icon: String? = nil
-    var iconTint: Color = PVTheme.accentPrimary
+    var iconTint: Color = KardsTokens.accent()
     var isCurrency: Bool = true
 
     var body: some View {
@@ -21,15 +21,15 @@ struct MetricCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 Text(title)
-                    .font(PVTypography.caption)
-                    .foregroundStyle(PVTheme.textSecondary)
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
                     .lineLimit(1)
             }
 
             if isCurrency {
                 Text(value)
                     .kardsFont(20, weight: .bold, design: .rounded)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .contentTransition(.numericText())
@@ -37,7 +37,7 @@ struct MetricCard: View {
             } else {
                 Text(value)
                     .kardsFont(20, weight: .bold, design: .rounded)
-                    .foregroundStyle(PVTheme.textPrimary)
+                    .foregroundStyle(KardsTokens.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .contentTransition(.numericText())
@@ -45,8 +45,8 @@ struct MetricCard: View {
 
             if let deltaText {
                 let color: Color = {
-                    guard let deltaPositive else { return PVTheme.textSecondary }
-                    return deltaPositive ? PVTheme.positive : PVTheme.negative
+                    guard let deltaPositive else { return KardsTokens.textSecondary }
+                    return deltaPositive ? KardsTokens.gain : KardsTokens.loss
                 }()
                 HStack(spacing: 3) {
                     if let deltaPositive {
@@ -54,12 +54,12 @@ struct MetricCard: View {
                             .kardsFont(10, weight: .bold)
                     }
                     Text(deltaText)
-                        .font(PVTypography.micro)
+                        .font(KardsFont.micro)
                 }
                 .foregroundStyle(color)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pvCardSurface(padding: 13)
+        .kardsCard(padding: 13)
     }
 }
