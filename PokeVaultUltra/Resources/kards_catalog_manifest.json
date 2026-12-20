@@ -1,9 +1,9 @@
 {
-  "schema_version": 2,
-  "generated_at": "2026-12-20T10:42:38Z",
-  "sha256": "178252aabe7b058fcc01cf31c8871cb25a26678ebdf89383c89e6e0ff6dc68d6",
-  "bytes": 1458934,
-  "raw_bytes": 6762496,
+  "schema_version": 3,
+  "generated_at": "2026-12-20T11:38:12Z",
+  "sha256": "e13b89d6e3fcdf04331bdd41e40239df86174db2bdf6d602b3220239991ac852",
+  "bytes": 1481836,
+  "raw_bytes": 7204864,
   "cards_fr": 11219,
   "cards_kr": 4757,
   "sets_fr": 75,
@@ -16,10 +16,14 @@
     "SMP2"
   ],
   "priced_fr": 10845,
-  "priced_fr_A": 5961,
-  "priced_fr_B": 4884,
+  "priced_fr_A": 5951,
+  "priced_fr_B": 4894,
   "priced_kr_estimated": 4752,
   "sealed": 4531,
   "priced_sealed": 3827,
-  "sealed_with_image": 1303
+  "sealed_with_image": 1836,
+  "sealed_with_exact_image": 1303,
+  "fr_without_image": 364,
+  "kr_without_image": 1099,
+  "kr_official_images": 3658
 }
