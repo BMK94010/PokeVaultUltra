@@ -200,12 +200,11 @@ enum VintedNegotiationEngine {
             offerEUR: offerEUR,
             listPriceEUR: listPriceEUR,
             purchaseEUR: purchaseEUR,
-            supplyCostEUR: profile.supplyCostEUR,
+            supplyEUR: profile.supplyCostEUR,
             urssafRatePercent: profile.includeUrssaf ? urssafRatePercent : 0,
             isPersonal: isPersonal,
-            minMarginEUR: profile.minMarginEUR,
             minMarginPercent: profile.minMarginPercent,
-            minRatioOfList: profile.tier2CounterRatio
+            listFloorRatio: profile.tier2CounterRatio
         )
         let floor = base.floorEUR
         let autoAcceptMin = max(floor, listPriceEUR * profile.autoAcceptRatio)

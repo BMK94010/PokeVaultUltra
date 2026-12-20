@@ -98,7 +98,7 @@ struct VintedFavoritesStudioView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
-        .background(k.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(k.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private func copyVariant(_ body: String, item: StockItem?, offerEUR: Double) {
@@ -185,7 +185,7 @@ struct VintedNegotiationView: View {
                                 Text(replyText)
                                     .kardsText(.callout).foregroundStyle(k.text)
                                     .padding(10)
-                                    .background(k.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(k.surface, in: RoundedRectangle(cornerRadius: 10))
                                 KardsButton("Copier la réponse (\(languageCode))", icon: "doc.on.doc.fill", kind: .primary) {
                                     UIPasteboard.general.string = replyText
                                     Haptics.success()

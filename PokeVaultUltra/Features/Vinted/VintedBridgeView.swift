@@ -196,7 +196,7 @@ struct VintedBridgeView: View {
             } else {
                 UIPasteboard.general.string = "\(draft.title)\n\n\(draft.body)"
                 toastMessage = "Texte copié en secours (ouvre le formulaire \(platform.label))."
-                Haptics.warning()
+                Haptics.notification(.warning)
             }
         }
     }

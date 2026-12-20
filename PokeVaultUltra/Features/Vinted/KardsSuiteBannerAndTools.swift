@@ -90,7 +90,7 @@ struct KardsSuiteBannerCard: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(k.surfaceElevated, in: Capsule())
+                            .background(k.surface, in: Capsule())
                             .overlay(Capsule().strokeBorder(k.lineStrong, lineWidth: 1))
                         }
                         .buttonStyle(.plain)

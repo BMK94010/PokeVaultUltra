@@ -77,8 +77,9 @@ enum KardsBridgeProtocol {
         workspace: WorkspaceScope,
         urssafRatePercent: Double,
         store: KardsSuiteStore = .shared,
-        replies: [VintedReply] = VintedReplyLibrary.shared.replies
+        replies: [VintedReply]? = nil
     ) -> KardsBridgeOutgoing {
+        let resolvedReplies = replies ?? VintedReplyLibrary.shared.replies
         let queueItems = items
             .filter { workspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 && !$0.vintedExcludedFromQueue }
             .sorted { $0.effectiveValuationUnit > $1.effectiveValuationUnit }
@@ -109,7 +110,7 @@ enum KardsBridgeProtocol {
             }
         }
 
-        let replyPayloads = replies.map {
+        let replyPayloads = resolvedReplies.map {
             KardsBridgeReplyPayload(id: $0.id, title: $0.title, body: $0.body, category: $0.category)
         }
         let outgoing = KardsBridgeOutgoing(

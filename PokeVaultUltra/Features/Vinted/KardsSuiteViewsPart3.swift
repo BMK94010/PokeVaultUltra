@@ -140,12 +140,7 @@ struct VintedPhotoOrderView: View {
             KardsScreen("Ordre des Photos", spacing: KardsMetrics.s4) {
                 if let item = active {
                     VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                        Picker("Article", selection: Binding(get: { selectedItemId ?? item.id }, set: {
-                            selectedItemId = $0
-                            if let found = items.first(where: { $0.id == $0 }), !found.vintedPhotoOrderRaw.isEmpty {
-                                orderedSlots = found.vintedPhotoOrderRaw.split(separator: "|").map(String.init)
-                            }
-                        })) {
+                        Picker("Article", selection: itemPickerBinding(defaultId: item.id)) {
                             ForEach(items.prefix(30)) { it in Text(it.name).tag(it.id) }
                         }.pickerStyle(.menu)
 
@@ -191,6 +186,18 @@ struct VintedPhotoOrderView: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
         }
+    }
+
+    private func itemPickerBinding(defaultId: UUID) -> Binding<UUID> {
+        Binding(
+            get: { selectedItemId ?? defaultId },
+            set: { newId in
+                selectedItemId = newId
+                if let found = items.first(where: { $0.id == newId }), !found.vintedPhotoOrderRaw.isEmpty {
+                    orderedSlots = found.vintedPhotoOrderRaw.split(separator: "|").map(String.init)
+                }
+            }
+        )
     }
 
     private func exportPhotoToKardsAlbum(item: StockItem) {
