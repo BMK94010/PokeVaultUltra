@@ -21,7 +21,7 @@ struct AsyncCachedImage: View {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
-                    .transition(.opacity.animation(.easeOut(duration: 0.16)))
+                    .transition(.opacity.kardsAnimation(.easeOut(duration: 0.16)))
             } else if isLoading {
                 KardsSkeleton()
             } else {
