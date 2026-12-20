@@ -423,7 +423,7 @@ struct UniversalPortalMenuView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(active ? accent : theme.surface, in: Capsule())
-                .foregroundStyle(active ? .white : theme.textPrimary)
+                .foregroundStyle(active ? KardsTokens.onAccent : theme.textPrimary)
                 .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.7))
         }
         .buttonStyle(.plain)

@@ -38,7 +38,7 @@ struct KRSourcingHubView: View {
                             } label: {
                                 Label("Coller JSON", systemImage: "doc.on.clipboard")
                                     .font(.caption.bold())
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
                                     .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

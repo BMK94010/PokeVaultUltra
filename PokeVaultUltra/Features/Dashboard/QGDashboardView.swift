@@ -122,7 +122,7 @@ struct QGDashboardView: View {
                                     } label: {
                                         Text(tf.rawValue)
                                             .font(.caption.weight(.semibold))
-                                            .foregroundStyle(active ? .white : PVObsidian.textMuted)
+                                            .foregroundStyle(active ? KardsTokens.onAccent : PVObsidian.textMuted)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 7)
                                             .background(active ? accent : PVObsidian.cardElevated, in: Capsule())
@@ -141,7 +141,7 @@ struct QGDashboardView: View {
                             } label: {
                                 Label("Ajouter une carte", systemImage: "plus")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity, minHeight: 48)
                                     .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             }
@@ -331,7 +331,7 @@ struct QGDashboardView: View {
                     } label: {
                         Text(ws == .pro ? "Pro" : (ws == .perso ? "Perso" : "Tout"))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(active ? .white : PVObsidian.textMuted)
+                            .foregroundStyle(active ? KardsTokens.onAccent : PVObsidian.textMuted)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 7)
                             .background(active ? accent : Color.clear, in: Capsule())

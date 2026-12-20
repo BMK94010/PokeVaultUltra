@@ -119,7 +119,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                         withAnimation(PVTheme.snappySpring) { selectedTab = .connections }
                     }
                     .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(KardsTokens.onAccent)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
                     .background(PVTheme.accentPrimary, in: Capsule())

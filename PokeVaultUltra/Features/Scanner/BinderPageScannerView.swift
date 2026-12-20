@@ -69,7 +69,7 @@ struct BinderPageScannerView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                         }
                         .disabled(isScanning)
                     }

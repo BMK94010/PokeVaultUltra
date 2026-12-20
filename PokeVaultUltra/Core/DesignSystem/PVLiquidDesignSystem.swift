@@ -186,7 +186,7 @@ struct PVFintechKeypad: View {
             } label: {
                 Text(confirmTitle)
                     .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(KardsTokens.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             }

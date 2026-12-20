@@ -97,7 +97,7 @@ struct SuperVisionAIView: View {
                                 systemImage: "photo.on.rectangle.angled"
                             )
                             .font(.subheadline.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

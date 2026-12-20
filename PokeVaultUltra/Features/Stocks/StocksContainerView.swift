@@ -198,7 +198,7 @@ struct StocksContainerView: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(active ? PVTheme.accentPrimary : PVTheme.bgSurface, in: Capsule())
-                                    .foregroundStyle(active ? .white : PVTheme.textSecondary)
+                                    .foregroundStyle(active ? KardsTokens.onAccent : PVTheme.textSecondary)
                             }
                         }
                     }
@@ -679,7 +679,7 @@ struct StocksContainerView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? .white : PVTheme.textPrimary)
+            .foregroundStyle(isSelected ? KardsTokens.onAccent : PVTheme.textPrimary)
             .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
             .clipShape(Capsule())
             .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))

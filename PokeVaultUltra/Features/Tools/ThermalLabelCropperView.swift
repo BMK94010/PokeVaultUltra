@@ -64,7 +64,7 @@ struct ThermalLabelCropperView: View {
                                             .font(.caption.weight(.semibold))
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 7)
-                                            .foregroundStyle(selected ? .white : PVTheme.textPrimary)
+                                            .foregroundStyle(selected ? KardsTokens.onAccent : PVTheme.textPrimary)
                                             .background(selected ? PVTheme.accentPrimary : PVTheme.bgElevated)
                                             .clipShape(Capsule())
                                     }
@@ -144,7 +144,7 @@ struct ThermalLabelCropperView: View {
                                     .font(.subheadline.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                                     .background(PVTheme.accentPrimary)
                                     .clipShape(RoundedRectangle(cornerRadius: PVTheme.cornerMedium, style: .continuous))
                             }

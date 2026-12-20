@@ -367,7 +367,7 @@ struct SocialStudioHubView: View {
                     } label: {
                         Label("Lancer le Montage Auto IA (0 €)", systemImage: "sparkles")
                             .font(.subheadline.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 14))
@@ -571,7 +571,7 @@ struct SocialStudioHubView: View {
                                         } label: {
                                             Label("Poster sur \(plat.rawValue)", systemImage: plat.icon)
                                                 .font(.caption2.bold())
-                                                .foregroundStyle(.white)
+                                                .foregroundStyle(KardsTokens.onAccent)
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 6)
                                                 .background(PVTheme.accentPrimary, in: Capsule())

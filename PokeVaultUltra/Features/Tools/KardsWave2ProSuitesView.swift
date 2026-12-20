@@ -340,10 +340,10 @@ struct KardsSystemStudioControlView: View {
                                     } label: {
                                         HStack(spacing: 8) {
                                             Image(systemName: s.icon)
-                                                .foregroundStyle(selected ? .white : accent)
+                                                .foregroundStyle(selected ? KardsTokens.onAccent : accent)
                                             Text(s.rawValue)
                                                 .font(.caption.weight(.semibold))
-                                                .foregroundStyle(selected ? .white : theme.textPrimary)
+                                                .foregroundStyle(selected ? KardsTokens.onAccent : theme.textPrimary)
                                                 .lineLimit(1)
                                             Spacer()
                                         }
@@ -374,7 +374,7 @@ struct KardsSystemStudioControlView: View {
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 8)
                                                 .background(active ? accent : theme.surfaceElevated, in: Capsule())
-                                                .foregroundStyle(active ? .white : theme.textPrimary)
+                                                .foregroundStyle(active ? KardsTokens.onAccent : theme.textPrimary)
                                         }
                                     }
                                 }

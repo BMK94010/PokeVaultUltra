@@ -307,7 +307,7 @@ struct RootNavigationView: View {
             VStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(KardsTokens.onAccent)
                     .frame(width: 54, height: 54)
                     .background(accent, in: Circle())
                     .shadow(color: accent.opacity(0.45), radius: 10, y: 4)

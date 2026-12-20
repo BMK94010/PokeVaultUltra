@@ -234,7 +234,7 @@ struct SocialCopilotToolDetailView: View {
                 if let toastMsg {
                     Text(toastMsg)
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .background(PVTheme.accentPrimary, in: Capsule())
@@ -348,7 +348,7 @@ struct SocialCopilotToolDetailView: View {
                 } label: {
                     Label("Programmer les 7 prochains jours en 1 tap", systemImage: "calendar.badge.plus")
                         .font(.subheadline.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12))
@@ -452,7 +452,7 @@ struct SocialCopilotToolDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 10))
-                .foregroundStyle(.white)
+                .foregroundStyle(KardsTokens.onAccent)
             }
             ForEach(suiteStore.liveClips) { clip in
                 cardBox {
@@ -544,7 +544,7 @@ struct SocialCopilotToolDetailView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(PVTheme.accentPrimary, in: Capsule())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.onAccent)
                     }
                     ProgressView(value: min(1.0, Double(item.currentEpisode) / Double(max(1, item.targetEpisodes))))
                         .tint(PVTheme.positive)
@@ -605,7 +605,7 @@ struct SocialCopilotToolDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 10))
-                .foregroundStyle(.white)
+                .foregroundStyle(KardsTokens.onAccent)
             }
             ForEach(suiteStore.weeklyReports) { rep in
                 cardBox {

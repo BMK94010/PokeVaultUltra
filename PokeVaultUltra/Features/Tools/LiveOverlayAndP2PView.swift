@@ -191,7 +191,7 @@ struct LiveOverlayAndP2PView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
                                 .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(KardsTokens.onAccent)
                         }
 
                         Button {

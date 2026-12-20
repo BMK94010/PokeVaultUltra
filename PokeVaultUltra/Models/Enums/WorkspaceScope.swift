@@ -71,7 +71,7 @@ struct WorkspaceScopeBar: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
-                    .foregroundStyle(selected ? .white : PVTheme.textSecondary)
+                    .foregroundStyle(selected ? KardsTokens.onAccent : PVTheme.textSecondary)
                     .background(selected ? scope.tint : PVTheme.bgSurface)
                     .clipShape(Capsule())
                     .overlay(

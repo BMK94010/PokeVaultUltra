@@ -115,7 +115,7 @@ struct ProductListingGeneratorView: View {
                             } label: {
                                 Label("Copier Fiche Complète 1-Tap", systemImage: "sparkles")
                                     .font(.subheadline.bold())
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
                                     .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

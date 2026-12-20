@@ -490,7 +490,7 @@ struct LabelScannerTabView: View {
                     } label: {
                         Text("Valider")
                             .font(.caption.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(PVTheme.accentPrimary, in: Capsule())
@@ -951,7 +951,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                 } label: {
                                     Label("Prendre la 1ʳᵉ photo maintenant", systemImage: "camera.fill")
                                         .font(.subheadline.bold())
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 16)
                                         .padding(.vertical, 10)
                                         .background(PVTheme.accentPrimary, in: Capsule())
@@ -986,7 +986,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
                                     .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                             }
 
                             PhotosPicker(selection: $pickerItems, maxSelectionCount: 6, matching: .images) {
@@ -1178,7 +1178,7 @@ struct LabelQRStickerSheet: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(KardsTokens.onAccent)
                     }
                     .padding(.horizontal, 24)
                     .sheet(isPresented: $showShare) {

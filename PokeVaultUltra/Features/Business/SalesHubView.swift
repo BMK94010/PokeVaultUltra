@@ -62,7 +62,7 @@ struct SalesHubView: View {
                                 }
                                 .padding(.horizontal, 13)
                                 .padding(.vertical, 8)
-                                .foregroundStyle(isSelected ? .white : PVTheme.textPrimary)
+                                .foregroundStyle(isSelected ? KardsTokens.onAccent : PVTheme.textPrimary)
                                 .background(isSelected ? PVTheme.accentPrimary : PVTheme.bgSurface)
                                 .clipShape(Capsule())
                                 .overlay(Capsule().strokeBorder(PVTheme.borderSubtle, lineWidth: isSelected ? 0 : 1))

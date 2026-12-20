@@ -78,7 +78,7 @@ struct KardsConsignmentManagerView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 44)
                                     .background(accent, in: RoundedRectangle(cornerRadius: 12))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                             }
                             .buttonStyle(.plain)
                             .disabled(ownerName.trimmingCharacters(in: .whitespaces).isEmpty || cardName.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -213,7 +213,7 @@ struct KardsFinancialPDFAndBackupView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 46)
                                     .background(accent, in: RoundedRectangle(cornerRadius: 12))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(KardsTokens.onAccent)
                             }
                             .buttonStyle(.plain)
 
@@ -431,7 +431,7 @@ struct KardsCarouselAndMysteryPackView: View {
                                             .font(.subheadline.weight(.semibold))
                                             .frame(maxWidth: .infinity, minHeight: 48)
                                             .background(accent, in: RoundedRectangle(cornerRadius: 12))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(KardsTokens.onAccent)
                                     }
                                 }
                             }

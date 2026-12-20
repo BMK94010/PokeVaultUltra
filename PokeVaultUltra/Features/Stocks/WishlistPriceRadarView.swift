@@ -64,7 +64,7 @@ struct WishlistPriceRadarView: View {
                         } label: {
                             Label("Activer l'alerte prix cible", systemImage: "bell.badge.fill")
                                 .font(.subheadline.bold())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
                                 .background(PVTheme.accentPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
