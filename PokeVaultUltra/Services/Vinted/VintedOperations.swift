@@ -261,14 +261,28 @@ enum VintedListingMatcher {
 
 // MARK: - Vinted Analytics (Idea 17)
 
+struct VintedSetStat: Equatable, Identifiable {
+    let setName: String
+    let count: Int
+    let revenueEUR: Double
+    var id: String { setName }
+}
+
+struct VintedMonthlyStat: Equatable, Identifiable {
+    let month: String
+    let revenueEUR: Double
+    let profitEUR: Double
+    var id: String { month }
+}
+
 struct VintedAnalyticsSummary: Equatable {
     let totalSalesCount: Int
     let hasEnoughData: Bool
     let averageDaysToSell: Double?
     let sellThrough30dPercent: Double?
     let averageDiscountPercent: Double?
-    let topSets: [(setName: String, count: Int, revenueEUR: Double)]
-    let monthlyRevenue: [(month: String, revenueEUR: Double, profitEUR: Double)]
+    let topSets: [VintedSetStat]
+    let monthlyRevenue: [VintedMonthlyStat]
 }
 
 enum VintedSalesAnalytics {
@@ -301,7 +315,7 @@ enum VintedSalesAnalytics {
         let sellThrough: Double? = (listed30 + sold30) > 0 ? (Double(sold30) / Double(max(1, listed30 + sold30))) * 100.0 : nil
 
         let bySet = Dictionary(grouping: vSales.filter { !$0.setName.isEmpty }) { $0.setName }
-        let topSets = bySet.map { (setName: $0.key, count: $0.value.count, revenueEUR: $0.value.reduce(0) { $0 + $1.grossAmountEUR }) }
+        let topSets = bySet.map { VintedSetStat(setName: $0.key, count: $0.value.count, revenueEUR: $0.value.reduce(0) { $0 + $1.grossAmountEUR }) }
             .sorted { $0.revenueEUR > $1.revenueEUR }
             .prefix(5)
 
@@ -311,9 +325,13 @@ enum VintedSalesAnalytics {
         let byMonth = Dictionary(grouping: vSales) { s -> Date in
             Calendar.current.dateInterval(of: .month, for: s.date)?.start ?? s.date
         }
-        let monthly = byMonth.keys.sorted().suffix(6).map { d -> (String, Double, Double) in
+        let monthly = byMonth.keys.sorted().suffix(6).map { d -> VintedMonthlyStat in
             let list = byMonth[d] ?? []
-            return (fmt.string(from: d), list.reduce(0) { $0 + $1.grossAmountEUR }, list.reduce(0) { $0 + $1.netProfitBeforeTaxEUR })
+            return VintedMonthlyStat(
+                month: fmt.string(from: d),
+                revenueEUR: list.reduce(0) { $0 + $1.grossAmountEUR },
+                profitEUR: list.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
+            )
         }
 
         return VintedAnalyticsSummary(

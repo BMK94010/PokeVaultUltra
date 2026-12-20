@@ -109,20 +109,16 @@ struct VintedListingGeneratorSheet: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 KardsActionBar(
-                    primaryTitle: "Publier sur Vinted",
-                    primaryIcon: "paperplane.fill",
-                    secondaryTitle: "Copier tout",
-                    secondaryIcon: "doc.on.doc",
-                    secondaryAction: {
-                        UIPasteboard.general.string = "\(titleText)\n\nPrix : \(selectedPriceEUR.formattedEUR())\n\n\(descriptionText)"
-                        copiedBanner = "Annonce complète copiée !"
-                        Haptics.success()
-                    },
-                    primaryAction: {
+                    primary: .init("Publier sur Vinted", icon: "paperplane.fill") {
                         item.recordVintedPrice(selectedPriceEUR)
                         try? modelContext.save()
                         VintedPublishFlow.shared.launchSingle(item: item, kind: templateKind, priceEUR: selectedPriceEUR)
                         dismiss()
+                    },
+                    secondary: .init("Copier tout", icon: "doc.on.doc") {
+                        UIPasteboard.general.string = "\(titleText)\n\nPrix : \(selectedPriceEUR.formattedEUR())\n\n\(descriptionText)"
+                        copiedBanner = "Annonce complète copiée !"
+                        Haptics.success()
                     }
                 )
             }
