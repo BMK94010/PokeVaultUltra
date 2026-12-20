@@ -8,22 +8,23 @@ extension VintedHubView {
 
     @ViewBuilder
     var dressingSection: some View {
-        KardsSection(
-            "En ligne (\(onlineItems.count))",
-            actionTitle: onlineItems.isEmpty ? nil : (isBulkMode ? "Terminer" : "Prix en masse")
-        ) {
-            KardsMotion.animate(KardsMotion.quick) {
-                isBulkMode.toggle()
-                if !isBulkMode { selectedForBulk.removeAll() }
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("En ligne (\(onlineItems.count))") {
+                if !onlineItems.isEmpty {
+                    KardsSectionLink(title: isBulkMode ? "Terminer" : "Prix en masse") {
+                        KardsMotion.animate(KardsMotion.quick) {
+                            isBulkMode.toggle()
+                            if !isBulkMode { selectedForBulk.removeAll() }
+                        }
+                    }
+                }
             }
-        } content: {
             if isBulkMode && !onlineItems.isEmpty {
                 bulkRepricingBar
             }
 
             if onlineItems.isEmpty {
                 KardsEmptyState(
-                    icon: "tag",
                     title: "Ton dressing est vide",
                     message: "Prépare tes premières annonces depuis l'onglet À publier : KARDS copie le texte, prépare la photo et ouvre Vinted.",
                     actionTitle: "Voir les cartes à publier"
@@ -44,7 +45,7 @@ extension VintedHubView {
         let targets = onlineItems.filter { selectedForBulk.isEmpty || selectedForBulk.contains($0.id) }
         return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
             Text(selectedForBulk.isEmpty ? "Appliquer à tout le dressing (\(targets.count))" : "\(selectedForBulk.count) sélectionnée(s)")
-                .kardsText(.captionStrong).foregroundStyle(k.textMuted)
+                .kardsText(.caption).fontWeight(.semibold).foregroundStyle(k.textMuted)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: KardsMetrics.s2) {
                     KardsChip("Arrondir x,90 €", isSelected: false) {
@@ -116,7 +117,8 @@ extension VintedHubView {
             Button { detailItem = item } label: {
                 HStack(spacing: KardsMetrics.s3) {
                     KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
-                                   fallbackText: item.name, size: .thumb)
+                                   name: item.name, size: .thumb)
+                        .frame(width: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
                         Text("\(item.setName) · \(item.condition.code) · \(days) j")
@@ -171,16 +173,17 @@ extension VintedHubView {
 
     @ViewBuilder
     var publishSection: some View {
-        KardsSection(
-            "À publier (\(toPublishItems.count))",
-            actionTitle: toPublishItems.count >= 2 ? "Série (5)" : nil
-        ) {
-            VintedPublishFlow.shared.startBatch(items: toPublishItems)
-            container.showKardsToast("Texte + photo prêts, Vinted ouvert")
-        } content: {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("À publier (\(toPublishItems.count))") {
+                if toPublishItems.count >= 2 {
+                    KardsSectionLink(title: "Série (5)") {
+                        VintedPublishFlow.shared.startBatch(items: toPublishItems)
+                        container.showKardsToast("Texte + photo prêts, Vinted ouvert")
+                    }
+                }
+            }
             if toPublishItems.isEmpty {
                 KardsEmptyState(
-                    icon: "checkmark.seal",
                     title: "Tout ton stock est déjà en ligne",
                     message: "Scanne ou ajoute de nouvelles cartes pour les préparer ici."
                 )
@@ -201,7 +204,8 @@ extension VintedHubView {
         )
         return HStack(spacing: KardsMetrics.s3) {
             KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
-                           fallbackText: item.name, size: .thumb)
+                           name: item.name, size: .thumb)
+                .frame(width: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
                 Text("\(item.setName) · \(item.condition.code) · \(suggested.formattedEUR())")
@@ -256,7 +260,6 @@ extension VintedHubView {
 
             if staleItems.isEmpty {
                 KardsEmptyState(
-                    icon: "arrow.clockwise.circle",
                     title: "Aucune annonce ne dort",
                     message: "Les annonces en ligne depuis plus de \(staleDaysThreshold) jours apparaîtront ici."
                 )
@@ -284,7 +287,8 @@ extension VintedHubView {
         return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
             HStack(spacing: KardsMetrics.s3) {
                 KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
-                               fallbackText: item.name, size: .thumb)
+                               name: item.name, size: .thumb)
+                    .frame(width: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
                     Text("En ligne depuis \(days) j · \(item.effectiveVintedPriceEUR.formattedEUR()) (plancher \(floor.formattedEUR()))")

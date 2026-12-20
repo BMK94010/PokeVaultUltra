@@ -13,17 +13,18 @@ extension VintedHubView {
             .sorted { ($0.shipByDate ?? .distantFuture) < ($1.shipByDate ?? .distantFuture) }
 
         VStack(alignment: .leading, spacing: KardsMetrics.s5) {
-            KardsSection("Outils d'expédition") {
+            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                KardsSection("Outils d'expédition")
                 HStack(spacing: KardsMetrics.s2) {
                     KardsButton("Bordereau 10×15", icon: "printer", kind: .secondary) { showThermalCropper = true }
                     KardsButton("Studio photo", icon: "camera.aperture", kind: .secondary) { showPhotoStudio = true }
                 }
             }
 
-            KardsSection("Colis en cours (\(activeParcels.count))") {
+            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                KardsSection("Colis en cours (\(activeParcels.count))")
                 if activeParcels.isEmpty {
                     KardsEmptyState(
-                        icon: "shippingbox",
                         title: "Aucun colis en attente",
                         message: "Quand tu enregistres une vente Vinted, le colis apparaît ici avec sa date limite d'envoi."
                     )
@@ -36,9 +37,10 @@ extension VintedHubView {
                 }
             }
 
-            KardsSection("Checklist anti-arnaque") {
+            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                KardsSection("Checklist anti-arnaque")
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                    ForEach(UltraOptimizationServices.vintedAntiScamChecklist, id: \.self) { line in
+                    ForEach(UltraBusinessCalculators.vintedAntiScamChecklist, id: \.self) { line in
                         HStack(alignment: .top, spacing: KardsMetrics.s2) {
                             Image(systemName: "checkmark.shield.fill").foregroundStyle(k.info)
                             Text(line).kardsText(.caption).foregroundStyle(k.text)
@@ -71,7 +73,7 @@ extension VintedHubView {
                 }
                 Spacer()
                 if let d = deadlineLabel {
-                    Text(d.text).kardsText(.captionStrong).foregroundStyle(d.color)
+                    Text(d.text).kardsText(.caption).fontWeight(.semibold).foregroundStyle(d.color)
                 }
             }
 
@@ -150,7 +152,8 @@ extension VintedHubView {
             }
 
             if !analytics.monthlyRevenue.isEmpty {
-                KardsSection("Chiffre d'affaires Vinted par mois") {
+                VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                    KardsSection("Chiffre d'affaires Vinted par mois")
                     Chart(analytics.monthlyRevenue, id: \.month) { pt in
                         BarMark(x: .value("Mois", pt.month), y: .value("CA €", pt.revenueEUR))
                             .foregroundStyle(k.accent(container.activeWorkspace))
@@ -161,7 +164,8 @@ extension VintedHubView {
             }
 
             if !analytics.topSets.isEmpty {
-                KardsSection("Séries qui partent le mieux") {
+                VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                    KardsSection("Séries qui partent le mieux")
                     VStack(spacing: KardsMetrics.s2) {
                         ForEach(analytics.topSets, id: \.setName) { row in
                             HStack {
@@ -177,7 +181,8 @@ extension VintedHubView {
             }
 
             // DAC7 Personal annual counter
-            KardsSection("Suivi Perso année civile (seuil DAC7)", subtitle: "Indicatif — 30 ventes ou 2 000 € / an. Ceci n'est pas un conseil fiscal.") {
+            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                KardsSection("Suivi Perso année civile (seuil DAC7)", subtitle: "Indicatif — 30 ventes ou 2 000 € / an. Ceci n'est pas un conseil fiscal.")
                 let salesPct = min(1.0, Double(s.personalYearSalesCount) / Double(VintedDressingStats.dac7SalesLimit))
                 let revPct = min(1.0, s.personalYearRevenueEUR / VintedDressingStats.dac7RevenueLimitEUR)
                 let warn = salesPct >= 0.8 || revPct >= 0.8

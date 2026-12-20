@@ -20,7 +20,8 @@ extension VintedHubView {
         let activeItem = candidates.first(where: { $0.id == offerItemId }) ?? candidates.first
         let offerValue = Double(offerAmountText.replacingOccurrences(of: ",", with: ".")) ?? 0
 
-        return KardsSection("Simulateur d'offre", subtitle: "Décide en 1 seconde sans vendre à perte") {
+        return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("Simulateur d'offre", subtitle: "Décide en 1 seconde sans vendre à perte")
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 if let item = activeItem {
                     Picker("Article", selection: Binding(
@@ -60,7 +61,7 @@ extension VintedHubView {
                                 Text(verdict.decision == .counter && verdict.counterEUR != nil
                                      ? "Contre-offre à \(verdict.counterEUR!.formattedEUR())"
                                      : verdict.decision.rawValue)
-                                    .kardsText(.titleM).foregroundStyle(tint)
+                                    .kardsText(.title2).foregroundStyle(tint)
                             }
                             Text("Bénéfice net : \(verdict.netProfitEUR.formattedSignedEUR()) · Plancher : \(verdict.floorEUR.formattedEUR()) · Remise −\(Int(verdict.discountPercent)) %")
                                 .kardsText(.caption).foregroundStyle(k.textMuted)
@@ -103,7 +104,8 @@ extension VintedHubView {
             isPersonal: chosen.first?.isPersonal ?? (container.activeWorkspace == .perso)
         )
 
-        return KardsSection("Constructeur de lots", subtitle: "Remise par paliers + répartition au centime") {
+        return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("Constructeur de lots", subtitle: "Remise par paliers + répartition au centime")
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: KardsMetrics.s2) {
@@ -120,7 +122,7 @@ extension VintedHubView {
                 if let q = quote {
                     if mixed {
                         Text("Un lot doit être tout Pro ou tout Perso.")
-                            .kardsText(.captionStrong).foregroundStyle(k.loss)
+                            .kardsText(.caption).fontWeight(.semibold).foregroundStyle(k.loss)
                     } else {
                         HStack {
                             Text("Remise : −\(Int(bundleDiscount)) %").kardsText(.callout).foregroundStyle(k.textMuted)
@@ -205,9 +207,10 @@ extension VintedHubView {
     }
 
     private var quickRepliesCard: some View {
-        KardsSection("Réponses rapides", actionTitle: "Ajouter") {
-            showNewReplySheet = true
-        } content: {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("Réponses rapides") {
+                KardsSectionLink(title: "Ajouter") { showNewReplySheet = true }
+            }
             VStack(spacing: KardsMetrics.s2) {
                 ForEach(replyLibrary.replies) { reply in
                     Button {
