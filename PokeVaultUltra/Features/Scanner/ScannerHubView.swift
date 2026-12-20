@@ -14,6 +14,7 @@ struct ScannerHubView: View {
     @StateObject private var quadTracker = LiveCardQuadTracker()
     @StateObject private var devinAuto = LiveScannerDevinAutoPipeline()
     @State private var showSuperAI = false
+    @State private var capturedPhotoToAssociate: UIImage? = nil
     @State private var viewModel = ScannerViewModel()
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showScanGuide = false
@@ -169,6 +170,26 @@ struct ScannerHubView: View {
                     // Smart AI Controls Row (IA Vision · Set Lock · Hands-Free · Voice)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
+                            Button {
+                                if let cg = viewModel.lastFrameCGImage {
+                                    capturedPhotoToAssociate = UIImage(cgImage: cg)
+                                    Haptics.impact(.medium)
+                                } else {
+                                    showToast("Attends 1 seconde que la caméra affiche une image…")
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "camera.badge.ellipsis")
+                                    Text("Photo → Carte")
+                                }
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(PVObsidian.persoCyan)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
                             Button {
                                 devinAuto.isAutoDevinEnabled.toggle()
                                 Haptics.selection()
@@ -673,6 +694,19 @@ struct ScannerHubView: View {
             }
             .sheet(isPresented: $showSuperAI) {
                 SuperVisionAIView()
+            }
+            .sheet(isPresented: Binding(
+                get: { capturedPhotoToAssociate != nil },
+                set: { if !$0 { capturedPhotoToAssociate = nil } }
+            )) {
+                if let img = capturedPhotoToAssociate {
+                    ScannerPhotoAssociateSheet(
+                        capturedImage: img,
+                        suggestedCardName: devinAuto.latestResult?.cardName ?? viewModel.topSuggestion?.name
+                    ) { linkedItem in
+                        showToast("Photo associée à \(linkedItem.name) ✓")
+                    }
+                }
             }
             .overlay(alignment: .bottom) {
                 devinAutoOverlay
