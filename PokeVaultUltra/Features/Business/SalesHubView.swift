@@ -43,12 +43,12 @@ struct SalesHubView: View {
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: sec.icon)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .kardsFont(12, weight: .semibold)
                                     Text(sec.title)
                                         .font(.caption.weight(.semibold))
                                     if let badge = sec.badge {
                                         Text("\(badge)")
-                                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                                            .kardsFont(10, weight: .bold, design: .rounded)
                                             .monospacedDigit()
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 1)

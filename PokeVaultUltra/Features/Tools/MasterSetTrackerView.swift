@@ -103,12 +103,12 @@ struct MasterSetTrackerView: View {
                                         .padding(4)
                                 }
                                 Text("#\(entry.l) \(entry.n)")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .kardsFont(10, weight: .semibold)
                                     .foregroundStyle(owned ? PVTheme.textPrimary : PVTheme.textSecondary)
                                     .lineLimit(1)
                                 if let r = entry.r, !r.isEmpty {
                                     Text(r)
-                                        .font(.system(size: 8))
+                                        .kardsFont(8)
                                         .foregroundStyle(Color.yellow)
                                         .lineLimit(1)
                                 }

@@ -65,7 +65,7 @@ struct QuickAlertsSection: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
+                    .kardsFont(12, weight: .semibold)
                     .foregroundStyle(color)
                     .frame(width: 28, height: 28)
                     .background(color.opacity(0.14))
@@ -80,7 +80,7 @@ struct QuickAlertsSection: View {
                 StatusBadge(text: "\(count)", color: color)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .kardsFont(11, weight: .semibold)
                     .foregroundStyle(PVTheme.textSecondary.opacity(0.6))
             }
             .padding(.vertical, 8)

@@ -189,7 +189,7 @@ struct MoreHubView: View {
     private func toolRow(title: String, subtitle: String, icon: String, tint: Color) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+                .kardsFont(14, weight: .semibold)
                 .foregroundStyle(.white)
                 .frame(width: 32, height: 32)
                 .background(tint.gradient)

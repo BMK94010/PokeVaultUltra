@@ -66,7 +66,7 @@ final class AuthManager {
         do {
             let success = try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
-                localizedReason: "Déverrouiller PokéVault Ultra"
+                localizedReason: "Déverrouiller KARDS"
             )
             isUnlocked = success
             if success { Haptics.notification(.success) }

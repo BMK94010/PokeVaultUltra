@@ -1,0 +1,37 @@
+name: Build KARDS Catalog (FR/KR cards, sealed, quotes)
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-catalog
+  cancel-in-progress: true
+
+jobs:
+  build-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build catalog
+        run: python3 tools/build_catalog.py --out build/catalog
+
+      - name: Publish to the catalog-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view catalog-latest >/dev/null 2>&1; then
+            gh release create catalog-latest --latest=false \
+              --title "KARDS catalog (auto-updated)" \
+              --notes "Offline card and sealed catalog downloaded by the app. Rebuilt daily by build-catalog.yml."
+          fi
+          # Manifest last: the app reads it first and only then fetches the database it describes.
+          gh release upload catalog-latest build/catalog/kards_catalog.sqlite.zz --clobber
+          gh release upload catalog-latest build/catalog/manifest.json --clobber

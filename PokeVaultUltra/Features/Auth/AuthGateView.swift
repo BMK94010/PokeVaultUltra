@@ -17,12 +17,12 @@ struct AuthGateView: View {
                             .fill(PVTheme.holoGradient.opacity(0.22))
                             .frame(width: 96, height: 96)
                         Image(systemName: "shield.lefthalf.filled.badge.checkmark")
-                            .font(.system(size: 44, weight: .semibold))
+                            .kardsFont(44, weight: .semibold)
                             .foregroundStyle(PVTheme.accentPrimary)
                     }
 
-                    Text("PokéVault Ultra")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                    Text("KARDS")
+                        .kardsFont(32, weight: .bold, design: .rounded)
                         .foregroundStyle(PVTheme.textPrimary)
 
                     Text("Collection, Scanner Vision & Panel Vendeur\n100 % local • 0 €/mois • Offline-first")

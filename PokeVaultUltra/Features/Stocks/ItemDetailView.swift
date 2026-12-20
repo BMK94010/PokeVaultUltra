@@ -12,6 +12,7 @@ struct ItemDetailView: View {
     @State private var showVintedBridge = false
     @State private var showPhotoStudio = false
     @State private var showFlipCompare = false
+    @State private var show3DViewer = false
     @State private var showLabelPhotosSheet = false
     @StateObject private var labelStore = CardLabelLinkStore.shared
     @State private var showcaseShareURL: URL?
@@ -69,6 +70,34 @@ struct ItemDetailView: View {
                     Spacer()
                 }
                 .pvCardSurface()
+
+                if item.itemType == .sealedProduct {
+                    Kards3DSealedBoxView(name: item.name, category: item.sealedCategory ?? .other,
+                                         tint: PVTheme.accentPrimary, background: PVTheme.bgElevated)
+                        .frame(height: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                } else {
+                    KardsItemQuotePanel(item: item)
+
+                    Button {
+                        show3DViewer = true
+                        Haptics.selection()
+                    } label: {
+                        Label("Voir la carte en 3D", systemImage: "rotate.3d")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(PVTheme.accentPrimary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(PVTheme.accentPrimary)
+                    }
+                    .buttonStyle(.plain)
+                    .sheet(isPresented: $show3DViewer) {
+                        Kards3DCardViewer(title: item.name,
+                                          subtitle: "\(item.setName)\(item.cardNumber.map { " · \($0)" } ?? "")",
+                                          rarity: item.rarity ?? "",
+                                          imageURLString: item.imageURLString,
+                                          localFilename: item.localImageFilename)
+                    }
+                }
 
                 Button {
                     showFlipCompare = true
@@ -296,8 +325,8 @@ struct ItemDetailView: View {
     @MainActor
     private func exportShowcaseImage() {
         let cardView = VStack(spacing: 16) {
-            Text("POKÉVAULT ULTRA")
-                .font(.system(size: 12, weight: .bold))
+            Text("KARDS")
+                .kardsFont(12, weight: .bold)
                 .tracking(2)
                 .foregroundStyle(.white.opacity(0.65))
 
@@ -319,7 +348,7 @@ struct ItemDetailView: View {
                     .foregroundStyle(.white.opacity(0.75))
                 if item.effectiveSalePriceUnit > 0 {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
-                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .kardsFont(28, weight: .black, design: .rounded)
                         .foregroundStyle(PVTheme.positive)
                         .padding(.top, 4)
                 }

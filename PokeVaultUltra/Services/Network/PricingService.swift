@@ -62,6 +62,7 @@ final class PricingService {
                     let number = item.cardNumber
                     let lang = item.language
                     let condition = item.condition
+                    let variant = item.variant
 
                     group.addTask { [tcgdex, pokemonTCG, currencyService] in
                         let quote = await Self.fetchQuote(
@@ -70,6 +71,7 @@ final class PricingService {
                             cardNumber: number,
                             language: lang,
                             condition: condition,
+                            variant: variant,
                             tcgdex: tcgdex,
                             pokemonTCG: pokemonTCG,
                             currencyService: currencyService
@@ -126,22 +128,48 @@ final class PricingService {
         )
     }
 
+    /// Full quote (quick sale / market / mint + confidence) for one card, already adjusted to condition and variant.
+    /// Order: live Cardmarket consensus, then the offline catalog. Korean prints only ever get the catalog estimate:
+    /// no free feed publishes Korean prices, and an English quote would overstate them.
+    static func fetchDetailedQuote(
+        apiCardId: String?,
+        name: String,
+        cardNumber: String?,
+        language: CardLanguage,
+        condition: CardCondition,
+        variant: CardVariant,
+        tcgdex: TCGdexService
+    ) async -> KardsQuote? {
+        if language != .kr, let apiCardId, !apiCardId.isEmpty,
+           let detail = try? await tcgdex.fetchCardDetail(cardId: apiCardId, language: language),
+           let cardmarket = detail.pricing?.cardmarket,
+           let live = KardsQuoteConsensus.quote(from: cardmarket) {
+            return live.adjusted(condition: condition, variant: variant)
+        }
+        let offline = await KardsCatalogEngine.shared.quote(
+            apiCardId: apiCardId, name: name, cardNumber: cardNumber, language: language
+        )
+        return offline?.adjusted(condition: condition, variant: variant)
+    }
+
     private static func fetchQuote(
         apiCardId: String?,
         name: String,
         cardNumber: String?,
         language: CardLanguage,
         condition: CardCondition,
+        variant: CardVariant,
         tcgdex: TCGdexService,
         pokemonTCG: PokemonTCGService,
         currencyService: CurrencyService
     ) async -> Double? {
-        if let apiCardId, !apiCardId.isEmpty {
-            if let detail = try? await tcgdex.fetchCardDetail(cardId: apiCardId, language: language),
-               let eur = detail.bestCardmarketEUR {
-                return (eur * condition.priceMultiplier * 100).rounded() / 100
-            }
+        if let quote = await fetchDetailedQuote(
+            apiCardId: apiCardId, name: name, cardNumber: cardNumber,
+            language: language, condition: condition, variant: variant, tcgdex: tcgdex
+        ) {
+            return quote.marketEUR
         }
+        guard language != .kr else { return nil }
 
         if let cards = try? await pokemonTCG.searchCards(name: name, number: cardNumber),
            let first = cards.first {

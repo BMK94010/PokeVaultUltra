@@ -55,7 +55,7 @@ struct LabelPrinterView: View {
         let controller = UIPrintInteractionController.shared
         let info = UIPrintInfo(dictionary: nil)
         info.outputType = .general
-        info.jobName = "Étiquettes PokéVault Ultra"
+        info.jobName = "Étiquettes KARDS"
         controller.printInfo = info
         controller.printingItem = pdfData
         controller.present(animated: true)

@@ -27,7 +27,7 @@ struct AsyncCachedImage: View {
             } else {
                 VStack(spacing: 5) {
                     Image(systemName: "sparkles.rectangle.stack")
-                        .font(.system(size: 20, weight: .medium))
+                        .kardsFont(20, weight: .medium)
                         .foregroundStyle(PVTheme.textSecondary.opacity(0.75))
                     Text(initials(from: fallbackText))
                         .font(PVTypography.micro)

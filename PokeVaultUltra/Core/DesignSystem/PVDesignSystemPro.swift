@@ -37,7 +37,7 @@ struct PVProSectionHeader<Trailing: View>: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .kardsFont(16, weight: .semibold)
                     .foregroundStyle(PVTheme.textPrimary)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
@@ -65,7 +65,7 @@ struct PVProPill: View {
                     .frame(width: 6, height: 6)
             }
             Text(text)
-                .font(.system(size: 11, weight: .semibold))
+                .kardsFont(11, weight: .semibold)
                 .lineLimit(1)
         }
         .foregroundStyle(tint)
@@ -91,20 +91,20 @@ struct PVProKPITile: View {
             HStack(spacing: 6) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .kardsFont(12, weight: .semibold)
                         .foregroundStyle(tint)
                         .frame(width: 24, height: 24)
                         .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 Text(label.uppercased())
-                    .font(.system(size: 10, weight: .bold))
+                    .kardsFont(10, weight: .bold)
                     .tracking(0.6)
                     .foregroundStyle(PVTheme.textSecondary)
                     .lineLimit(1)
             }
 
             Text(value)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .kardsFont(20, weight: .bold, design: .rounded)
                 .monospacedDigit()
                 .foregroundStyle(PVTheme.textPrimary)
                 .lineLimit(1)
@@ -112,7 +112,7 @@ struct PVProKPITile: View {
 
             if let delta, !delta.isEmpty {
                 Text(delta)
-                    .font(.system(size: 11, weight: .semibold))
+                    .kardsFont(11, weight: .semibold)
                     .monospacedDigit()
                     .foregroundStyle(tint)
                     .lineLimit(1)

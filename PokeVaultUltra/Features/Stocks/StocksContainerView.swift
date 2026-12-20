@@ -127,7 +127,7 @@ struct StocksContainerView: View {
                                 Image(systemName: "sparkles")
                                 Text(viewModel.selectedCondition?.code ?? "État")
                                 Image(systemName: "chevron.down")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .kardsFont(9, weight: .bold)
                             }
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 11)
@@ -254,7 +254,7 @@ struct StocksContainerView: View {
                                             Text(item.effectiveSalePriceUnit.formattedEUR())
                                                 .font(.caption2.bold().monospacedDigit()).foregroundStyle(PVTheme.positive)
                                             if item.isListedOnVinted {
-                                                Text("Vinted").font(.system(size: 9, weight: .bold))
+                                                Text("Vinted").kardsFont(9, weight: .bold)
                                                     .padding(.horizontal, 5).padding(.vertical, 1)
                                                     .background(Color.teal.opacity(0.2), in: Capsule()).foregroundStyle(.teal)
                                             }
@@ -665,7 +665,7 @@ struct StocksContainerView: View {
                 Text(title)
                     .font(.caption.weight(.semibold))
                 Text("\(count)")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .kardsFont(10, weight: .bold, design: .rounded)
                     .monospacedDigit()
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)

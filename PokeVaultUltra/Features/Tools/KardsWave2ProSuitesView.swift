@@ -43,7 +43,7 @@ struct KardsBusinessCommercialHubView: View {
                         // A. Multi-platform net margin comparator
                         VStack(alignment: .leading, spacing: 12) {
                             Text("MARGE NETTE MULTI-PLATEFORMES")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .tracking(1.4)
                                 .foregroundStyle(accent)
 
@@ -68,11 +68,11 @@ struct KardsBusinessCommercialHubView: View {
                             let ratio = min(1.0, annualProCA / tvaCeiling)
                             HStack {
                                 Text("SEUIL FRANCHISE TVA (ACHAT-REVENTE)")
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .kardsFont(11, weight: .bold, design: .monospaced)
                                     .foregroundStyle(theme.textSecondary)
                                 Spacer()
                                 Text(String(format: "%.1f %%", ratio * 100))
-                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .kardsFont(12, weight: .bold, design: .monospaced)
                                     .foregroundStyle(ratio > 0.85 ? .red : accent)
                             }
                             Text(String(format: "%.0f € / %.0f €", annualProCA, tvaCeiling))
@@ -89,7 +89,7 @@ struct KardsBusinessCommercialHubView: View {
                         // C. Mode Journée Salon / Convention
                         VStack(alignment: .leading, spacing: 10) {
                             Text("COMPTEUR JOURNÉE SALON / BROCANTE")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(accent)
                             HStack(spacing: 10) {
                                 compactValueStepper("Ventes cash", value: $salonCashSales, step: 10, theme: theme)
@@ -111,12 +111,12 @@ struct KardsBusinessCommercialHubView: View {
                         // D. Pick-List Optimisée par Emplacement
                         VStack(alignment: .leading, spacing: 10) {
                             Text("PICK-LIST OPTIMISÉE (\(pickListItems.count) LISTÉES)")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(theme.textSecondary)
                             ForEach(pickListItems.prefix(8)) { item in
                                 HStack {
                                     Text(item.storageLocation.isEmpty ? "SANS ADRESSE" : item.storageLocation)
-                                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                        .kardsFont(11, weight: .bold, design: .monospaced)
                                         .foregroundStyle(accent)
                                         .frame(width: 96, alignment: .leading)
                                     Text(item.name)
@@ -156,7 +156,7 @@ struct KardsBusinessCommercialHubView: View {
                 .font(.caption.monospaced())
                 .foregroundStyle(theme.textSecondary)
             Text(String(format: "%+.2f €", net))
-                .font(.system(size: 13.5, weight: .bold, design: .monospaced))
+                .kardsFont(13.5, weight: .bold, design: .monospaced)
                 .foregroundStyle(net >= 0 ? accent : .red)
                 .frame(width: 78, alignment: .trailing)
         }
@@ -243,7 +243,7 @@ struct KardsCollectorVaultHubView: View {
                         // Protection Alert (> 50 €)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("AUDIT PROTECTION (CARTES ≥ 50 €)")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(highValueUnprotected.isEmpty ? .green : .orange)
                             if highValueUnprotected.isEmpty {
                                 Text("Toutes vos pièces ≥ 50 € sont protégées ou gradées.")
@@ -266,7 +266,7 @@ struct KardsCollectorVaultHubView: View {
                         // Master Set Progression
                         VStack(alignment: .leading, spacing: 10) {
                             Text("PROGRESSION PAR SÉRIE")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(theme.textSecondary)
                             ForEach(uniqueSetCounts.prefix(8), id: \.set) { entry in
                                 VStack(alignment: .leading, spacing: 4) {
@@ -297,7 +297,7 @@ struct KardsCollectorVaultHubView: View {
 
     private func kpiBox(title: String, value: String, accent: Color, theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 10.5, weight: .bold, design: .monospaced)).foregroundStyle(theme.textSecondary)
+            Text(title).kardsFont(10.5, weight: .bold, design: .monospaced).foregroundStyle(theme.textSecondary)
             Text(value).font(.title3.bold().monospaced()).foregroundStyle(accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -325,7 +325,7 @@ struct KardsSystemStudioControlView: View {
                         // 4 Adaptive Surfaces
                         VStack(alignment: .leading, spacing: 12) {
                             Text("SURFACE & AMBIANCE KARDS")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .tracking(1.4)
                                 .foregroundStyle(accent)
 
@@ -359,7 +359,7 @@ struct KardsSystemStudioControlView: View {
                         // Focus Mode
                         VStack(alignment: .leading, spacing: 10) {
                             Text("FOCUS MODE ACTIF")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(theme.textSecondary)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {

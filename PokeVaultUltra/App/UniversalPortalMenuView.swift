@@ -39,6 +39,7 @@ enum KardsPortalDestination: String, Identifiable {
     case consignment = "consignment"
     case pdfBackup = "pdf_backup"
     case carouselMystery = "carousel_mystery"
+    case catalogDatabase = "catalog_database"
 
     // 4. Studio 9:16 & Réseaux
     case socialHub = "social_hub"
@@ -138,6 +139,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .tradeCalc, title: "Calculateur d'Échange", subtitle: "Équité Trade-In", icon: "arrow.left.arrow.right", universe: .business),
         .init(destination: .consignment, title: "Dépôt-Vente", subtitle: "Commissions & reversements", icon: "person.badge.key.fill", universe: .business),
         .init(destination: .pdfBackup, title: "Bilan PDF & Backup .kards", subtitle: "Comptable 1 page · Export JSON", icon: "doc.badge.arrow.up.fill", universe: .business),
+        .init(destination: .catalogDatabase, title: "Base Cartes & Scellés", subtitle: "FR · KR · cotes · vue 3D", icon: "cylinder.split.1x2.fill", universe: .business),
         .init(destination: .carouselMystery, title: "Carrousel 9:16 & Mystery", subtitle: "Slide TikTok HD · EV Packs", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux
@@ -162,13 +164,35 @@ struct UniversalPortalMenuView: View {
         .init(destination: .digitalTwin, title: "Export & Migration", subtitle: "Sauvegarde locale", icon: "externaldrive.fill", universe: .system)
     ]
 
+    /// Everyday words mapped to the wording used in tool titles.
+    private static let searchSynonyms: [String: [String]] = [
+        "compta": ["bilan", "urssaf", "facture", "tva"],
+        "comptabilite": ["bilan", "urssaf", "facture", "tva"],
+        "impots": ["urssaf", "tva", "bilan"],
+        "sauvegarde": ["backup", "export"],
+        "prix": ["cote", "marge"],
+        "cotes": ["cote"],
+        "base": ["cartes", "scelles"],
+        "catalogue": ["base"],
+        "coreen": ["kr"],
+        "coree": ["kr"],
+        "video": ["monteur", "studio", "camera"],
+        "colis": ["expedition", "bordereau"],
+        "envoi": ["expedition", "bordereau"],
+        "photo": ["studio photo", "photo"],
+        "boite": ["scelles"],
+        "etiquette": ["etiquettes", "bordereau"]
+    ]
+
     private var filteredTools: [KardsPortalToolItem] {
-        catalog.filter { item in
-            let matchesUni = selectedUniverse == nil || item.universe == selectedUniverse
-            let matchesSearch = searchText.trimmingCharacters(in: .whitespaces).isEmpty
-                || item.title.localizedCaseInsensitiveContains(searchText)
-                || item.subtitle.localizedCaseInsensitiveContains(searchText)
-            return matchesUni && matchesSearch
+        let words = searchText.normalizedForSearch.split(separator: " ").map(String.init)
+        return catalog.filter { item in
+            guard selectedUniverse == nil || item.universe == selectedUniverse else { return false }
+            let haystack = "\(item.title) \(item.subtitle)".normalizedForSearch
+            return words.allSatisfy { word in
+                haystack.contains(word)
+                    || (Self.searchSynonyms[word] ?? []).contains { haystack.contains($0) }
+            }
         }
     }
 
@@ -190,7 +214,7 @@ struct UniversalPortalMenuView: View {
                             KardsMonogram(size: 26, accent: accent)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("PORTAIL KARDS")
-                                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                                    .kardsFont(13, weight: .bold, design: .monospaced)
                                     .tracking(2)
                                     .foregroundStyle(theme.textPrimary)
                                 Text("\(catalog.count) modules · 100 % des fonctions")
@@ -217,7 +241,7 @@ struct UniversalPortalMenuView: View {
                         if searchText.isEmpty && selectedUniverse == nil && !pinnedTools.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("ÉPINGLÉS")
-                                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                    .kardsFont(10.5, weight: .bold, design: .monospaced)
                                     .tracking(1.4)
                                     .foregroundStyle(theme.textSecondary)
                                     .padding(.horizontal, 16)
@@ -270,23 +294,23 @@ struct UniversalPortalMenuView: View {
                                     VStack(alignment: .leading, spacing: 8) {
                                         HStack {
                                             Image(systemName: tool.icon)
-                                                .font(.system(size: 16, weight: .semibold))
+                                                .kardsFont(16, weight: .semibold)
                                                 .foregroundStyle(accent)
                                                 .frame(width: 34, height: 34)
                                                 .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                             Spacer()
                                             if isPinned {
                                                 Image(systemName: "pin.fill")
-                                                    .font(.system(size: 10))
+                                                    .kardsFont(10)
                                                     .foregroundStyle(theme.textSecondary)
                                             }
                                         }
                                         Text(tool.title)
-                                            .font(.system(size: 13.5, weight: .semibold))
+                                            .kardsFont(13.5, weight: .semibold)
                                             .foregroundStyle(theme.textPrimary)
                                             .lineLimit(1)
                                         Text(tool.subtitle)
-                                            .font(.system(size: 11))
+                                            .kardsFont(11)
                                             .foregroundStyle(theme.textSecondary)
                                             .lineLimit(2)
                                             .multilineTextAlignment(.leading)
@@ -396,6 +420,7 @@ struct UniversalPortalMenuView: View {
         case .consignment: KardsConsignmentManagerView()
         case .pdfBackup: KardsFinancialPDFAndBackupView()
         case .carouselMystery: KardsCarouselAndMysteryPackView()
+        case .catalogDatabase: KardsCatalogExplorerView()
         case .videoEditor: InteractiveVideoEditorView()
         case .liveRecorderOBS: LiveVideoRecorderAndOBSView()
         case .socialConnections: SocialAPIConnectionsAndAnalyticsView()

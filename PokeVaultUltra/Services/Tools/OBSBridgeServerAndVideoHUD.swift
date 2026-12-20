@@ -414,7 +414,7 @@ final class OBSLocalHTTPServer: ObservableObject {
         <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>PokéVault Ultra OBS Overlay 9:16</title>
+        <title>KARDS OBS Overlay 9:16</title>
         <style>
           * { box-sizing: border-box; margin: 0; padding: 0; }
           html, body {
@@ -736,7 +736,7 @@ final class OBSLocalHTTPServer: ObservableObject {
 
     static func obsSetupPromptText(overlayURL: String) -> String {
         """
-        PROMPT / CONFIG OBS STUDIO VERTICAL 9:16 ↔ POKÉVAULT ULTRA (0 €)
+        PROMPT / CONFIG OBS STUDIO VERTICAL 9:16 ↔ KARDS (0 €)
 
         1. PROFIL OBS VERTICAL TIKTOK (9:16) :
            - Paramètres → Vidéo :
@@ -746,9 +746,9 @@ final class OBSLocalHTTPServer: ObservableObject {
            - Paramètres → Sortie :
              • Encodeur : NVENC H.264 (ou x264) · Débit vidéo : 6000 Kbps · Audio : 160 Kbps
 
-        2. LIEN DIRECT POKÉVAULT ULTRA → OBS STUDIO (WI-FI LOCAL) :
+        2. LIEN DIRECT KARDS → OBS STUDIO (WI-FI LOCAL) :
            - Vérifie que ton iPhone et ton PC sont sur le même Wi-Fi.
-           - Dans PokéVault Ultra → Outils → Vidéo Cotes & Pont OBS → Active « Serveur OBS Wi-Fi ».
+           - Dans KARDS → Outils → Vidéo Cotes & Pont OBS → Active « Serveur OBS Wi-Fi ».
            - Dans OBS Studio → Sources → + → Navigateur (Browser Source) :
              • Nom : PokéVault HUD Cotes
              • URL : \(overlayURL)
@@ -758,7 +758,7 @@ final class OBSLocalHTTPServer: ObservableObject {
 
         3. CAMÉRA IPHONE EN VERTICAL :
            - Ajoute ta caméra PC ou ton iPhone (Camo / EpocCam / Iriun / câble USB) en dessous de la source « PokéVault HUD Cotes ».
-           - Dès que tu renseignes le prix du booster et ajoutes un hit dans PokéVault Ultra, le petit encart en haut à droite sur OBS se met à jour en direct (Prix départ · Cotes · Bilan RENTABLE / EN COURS).
+           - Dès que tu renseignes le prix du booster et ajoutes un hit dans KARDS, le petit encart en haut à droite sur OBS se met à jour en direct (Prix départ · Cotes · Bilan RENTABLE / EN COURS).
         """
     }
 }

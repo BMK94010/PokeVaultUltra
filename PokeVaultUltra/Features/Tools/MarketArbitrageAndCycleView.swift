@@ -76,7 +76,7 @@ struct MarketArbitrageAndCycleView: View {
                                     .foregroundStyle(PVTheme.textPrimary)
                                 Spacer()
                                 Text(insight.cyclePhase)
-                                    .font(.system(size: 10, weight: .bold))
+                                    .kardsFont(10, weight: .bold)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
                                     .background(insight.tint.opacity(0.18), in: Capsule())

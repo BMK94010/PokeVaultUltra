@@ -55,7 +55,10 @@ final class AppContainer {
 
     // KARDS v11.0 DA & Spatial UX State
     var surfaceTheme: KardsSurfaceTheme {
-        didSet { UserDefaults.standard.set(surfaceTheme.rawValue, forKey: "kards.surfaceTheme") }
+        didSet {
+            UserDefaults.standard.set(surfaceTheme.rawValue, forKey: "kards.surfaceTheme")
+            KardsTokens.apply(surfaceTheme)
+        }
     }
     var focusMode: KardsFocusMode = .all
     var leftHandedMode: Bool {

@@ -192,14 +192,14 @@ struct LotBuyoutEstimatorView: View {
         let tier = offerTier(percent: percent)
         return VStack(spacing: 3) {
             Text(label)
-                .font(.system(size: 10, weight: .semibold))
+                .kardsFont(10, weight: .semibold)
                 .foregroundStyle(PVTheme.textSecondary)
             Text(tier.buyPrice.formattedEUR())
                 .font(.subheadline.bold())
                 .monospacedDigit()
                 .foregroundStyle(tint)
             Text("Net +\(tier.netAfterURSSAF.formattedEUR())")
-                .font(.system(size: 9, weight: .medium))
+                .kardsFont(9, weight: .medium)
                 .monospacedDigit()
                 .foregroundStyle(PVTheme.textSecondary)
         }

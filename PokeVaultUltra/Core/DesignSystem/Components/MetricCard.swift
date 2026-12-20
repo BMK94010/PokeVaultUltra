@@ -14,7 +14,7 @@ struct MetricCard: View {
             HStack(spacing: 7) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 11, weight: .semibold))
+                        .kardsFont(11, weight: .semibold)
                         .foregroundStyle(iconTint)
                         .frame(width: 24, height: 24)
                         .background(iconTint.opacity(0.14))
@@ -28,7 +28,7 @@ struct MetricCard: View {
 
             if isCurrency {
                 Text(value)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .kardsFont(20, weight: .bold, design: .rounded)
                     .foregroundStyle(PVTheme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -36,7 +36,7 @@ struct MetricCard: View {
                     .currencyStyle()
             } else {
                 Text(value)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .kardsFont(20, weight: .bold, design: .rounded)
                     .foregroundStyle(PVTheme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -51,7 +51,7 @@ struct MetricCard: View {
                 HStack(spacing: 3) {
                     if let deltaPositive {
                         Image(systemName: deltaPositive ? "arrow.up.right" : "arrow.down.right")
-                            .font(.system(size: 10, weight: .bold))
+                            .kardsFont(10, weight: .bold)
                     }
                     Text(deltaText)
                         .font(PVTypography.micro)

@@ -65,7 +65,7 @@ struct BrocanteHunterView: View {
                             .clipShape(Capsule())
 
                         Text(estimatedNetProfitEUR.formattedSignedEUR())
-                            .font(.system(size: 44, weight: .black, design: .rounded))
+                            .kardsFont(44, weight: .black, design: .rounded)
                             .foregroundStyle(verdict.color)
                             .contentTransition(.numericText())
                             .currencyStyle()

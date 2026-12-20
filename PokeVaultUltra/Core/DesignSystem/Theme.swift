@@ -2,51 +2,27 @@ import SwiftUI
 import UIKit
 
 enum PVTheme {
-    // v7.0 Quiet Luxury OLED FinTech & Creator Studio Palette
-    static let bgPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x05070B) : UIColor(hex: 0xF4F6FA)
-    })
+    // Legacy names kept for the existing screens; the values come from the active KARDS surface.
+    static var bgPrimary: Color { KardsTokens.canvas }
 
-    static let bgSurface = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x0E121B) : UIColor(hex: 0xFFFFFF)
-    })
+    static var bgSurface: Color { KardsTokens.surface }
 
-    static let bgElevated = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x161C29) : UIColor(hex: 0xEBF0F7)
-    })
+    static var bgElevated: Color { KardsTokens.surfaceElevated }
 
-    static let bgInteractive = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x1E2638) : UIColor(hex: 0xE0E7F3)
-    })
+    static var bgInteractive: Color { KardsTokens.surfaceInteractive }
 
-    static let borderSubtle = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark
-            ? UIColor(white: 1.0, alpha: 0.075)
-            : UIColor(hex: 0xDDE3EE)
-    })
+    static var borderSubtle: Color { KardsTokens.hairline }
 
-    static let borderHighlight = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark
-            ? UIColor(white: 1.0, alpha: 0.16)
-            : UIColor(white: 0.0, alpha: 0.07)
-    })
+    static var borderHighlight: Color { KardsTokens.hairlineStrong }
 
-    static let textPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF7F9FC) : UIColor(hex: 0x0B0E14)
-    })
+    static var textPrimary: Color { KardsTokens.text }
 
-    static let textSecondary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x8F99AD) : UIColor(hex: 0x5B6476)
-    })
+    static var textSecondary: Color { KardsTokens.textSecondary }
 
-    static let textTertiary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x616B80) : UIColor(hex: 0x8892A4)
-    })
+    static var textTertiary: Color { KardsTokens.textTertiary }
 
     // Signature Accents
-    static let accentPrimary = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x4F8CFF) : UIColor(hex: 0x2563EB)
-    })
+    static var accentPrimary: Color { KardsTokens.accent() }
 
     static let accentViolet = Color(UIColor { tc in
         tc.userInterfaceStyle == .dark ? UIColor(hex: 0x9B87FF) : UIColor(hex: 0x6D28D9)
@@ -60,17 +36,11 @@ enum PVTheme {
         tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF5B73B) : UIColor(hex: 0xD97706)
     })
 
-    static let positive = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0x22D37A) : UIColor(hex: 0x15803D)
-    })
+    static var positive: Color { KardsTokens.gain }
 
-    static let negative = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xFB5A73) : UIColor(hex: 0xDC2626)
-    })
+    static var negative: Color { KardsTokens.loss }
 
-    static let warning = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark ? UIColor(hex: 0xF59E0B) : UIColor(hex: 0xD97706)
-    })
+    static var warning: Color { KardsTokens.warning }
 
     static let holoGradient = LinearGradient(
         colors: [accentPrimary, accentViolet],

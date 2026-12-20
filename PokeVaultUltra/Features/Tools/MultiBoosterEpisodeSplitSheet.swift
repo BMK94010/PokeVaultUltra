@@ -40,7 +40,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                         HStack {
                             Text("\(project.boosterEndTimestamps.count) repère(s) « Fin Booster » posé(s)")
                                 .font(.caption.bold())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(KardsTokens.text)
                             Spacer()
                             if !project.boosterEndTimestamps.isEmpty {
                                 Button("Effacer repères", role: .destructive) {
@@ -72,7 +72,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(ep.label)
                                         .font(.subheadline.bold())
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(KardsTokens.text)
                                     Text("\(formatTime(ep.startSeconds)) → \(formatTime(ep.endSeconds)) · Durée finale ~\(Int(outSec.rounded())) s · \(epHits.count) hits")
                                         .font(.caption2.monospacedDigit())
                                         .foregroundStyle(PVObsidian.textMuted)

@@ -41,7 +41,7 @@ struct LiveSellingSessionView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("CA DU LIVE (PRO)")
-                                .font(.system(size: 10, weight: .bold))
+                                .kardsFont(10, weight: .bold)
                                 .foregroundStyle(PVTheme.textSecondary)
                             Text(totalLiveCA.formattedEUR())
                                 .font(.title2.bold())

@@ -16,6 +16,9 @@ struct QGDashboardView: View {
 
     @State private var viewModel = QGDashboardViewModel()
     @State private var scrubbedIndex: Int? = nil
+    @State private var compareMode = false
+    @State private var compareStart: Int? = nil
+    @State private var compareEnd: Int? = nil
     @State private var selectedHolding: StockItem? = nil
     @State private var showQuickAdd = false
     @State private var showQuickSale = false
@@ -109,6 +112,8 @@ struct QGDashboardView: View {
                             interactiveScrubChart(snapshots: filteredSnaps, accent: accent)
                                 .frame(height: 112)
 
+                            dateComparisonRow(snapshots: filteredSnaps, accent: accent)
+
                             // Clean Timeframe Pills
                             HStack(spacing: 6) {
                                 ForEach(ChartTimeframe.allCases) { tf in
@@ -117,6 +122,8 @@ struct QGDashboardView: View {
                                         withAnimation(PVLiquidTokens.microSpring) {
                                             viewModel.selectedTimeframe = tf
                                             scrubbedIndex = nil
+                                            compareStart = nil
+                                            compareEnd = nil
                                         }
                                         Haptics.selection()
                                     } label: {
@@ -240,7 +247,7 @@ struct QGDashboardView: View {
                                             HStack(spacing: 12) {
                                                 Text(item.language.shortCode)
                                                     .font(.caption2.weight(.bold))
-                                                    .foregroundStyle(.white)
+                                                    .foregroundStyle(KardsTokens.text)
                                                     .frame(width: 32, height: 32)
                                                     .background((item.language == .kr ? PVObsidian.persoCyan : accent).opacity(0.22), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                                                 VStack(alignment: .leading, spacing: 2) {
@@ -313,7 +320,7 @@ struct QGDashboardView: View {
             HStack(spacing: 8) {
                 KardsMonogram(size: 20, accent: accent)
                 Text("KARDS // \(container.activeWorkspace == .perso ? "PERSO" : "PRO")")
-                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                    .kardsFont(11.5, weight: .bold, design: .monospaced)
                     .tracking(2)
                     .foregroundStyle(theme.textPrimary)
                 Spacer()
@@ -406,7 +413,7 @@ struct QGDashboardView: View {
             action()
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
+                .kardsFont(14, weight: .medium)
                 .foregroundStyle(PVObsidian.textPrimary)
                 .frame(width: 38, height: 38)
                 .background(PVObsidian.card, in: Circle())
@@ -422,7 +429,7 @@ struct QGDashboardView: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
+                    .kardsFont(16, weight: .semibold)
                     .foregroundStyle(tint)
                     .frame(width: 34, height: 34)
                     .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -443,12 +450,24 @@ struct QGDashboardView: View {
 
     private func interactiveScrubChart(snapshots: [PriceSnapshot], accent: Color) -> some View {
         GeometryReader { geo in
-            let vals = snapshots.map { $0.valueEUR }
-            let points: [Double] = vals.count >= 2 ? vals : [10, 12, 11.5, 14, 15.2, 14.8, 17.5]
+            let points: [Double] = snapshots.map { $0.valueEUR }
             let minV = points.min() ?? 0
             let maxV = max((points.max() ?? 1), minV + 1)
 
             ZStack {
+                if points.count < 2 {
+                    Text("La courbe apparaîtra après deux relevés de cotes.")
+                        .font(.caption)
+                        .foregroundStyle(container.surfaceTheme.textSecondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if let a = compareStart, let b = compareEnd, points.count >= 2, max(a, b) < points.count {
+                    let step = geo.size.width / CGFloat(points.count - 1)
+                    Rectangle()
+                        .fill(accent.opacity(0.14))
+                        .frame(width: max(CGFloat(abs(b - a)) * step, 2), height: geo.size.height)
+                        .position(x: CGFloat(a + b) / 2 * step, y: geo.size.height / 2)
+                }
                 // Soft gradient area under curve
                 Path { path in
                     for (idx, v) in points.enumerated() {
@@ -502,6 +521,15 @@ struct QGDashboardView: View {
                         guard snapshots.count >= 2 else { return }
                         let ratio = min(max(val.location.x / max(geo.size.width, 1), 0), 1)
                         let nextIdx = Int(round(ratio * CGFloat(snapshots.count - 1)))
+                        if compareMode {
+                            let startRatio = min(max(val.startLocation.x / max(geo.size.width, 1), 0), 1)
+                            compareStart = Int(round(startRatio * CGFloat(snapshots.count - 1)))
+                            if nextIdx != compareEnd {
+                                compareEnd = nextIdx
+                                Haptics.selection()
+                            }
+                            return
+                        }
                         if nextIdx != scrubbedIndex {
                             scrubbedIndex = nextIdx
                             Haptics.selection()
@@ -512,6 +540,51 @@ struct QGDashboardView: View {
                     }
             )
         }
+    }
+
+    /// Compare two dates: turn the mode on, then drag across the chart from the first date to the second.
+    private func dateComparisonRow(snapshots: [PriceSnapshot], accent: Color) -> some View {
+        let theme = container.surfaceTheme
+        return HStack(spacing: 10) {
+            Button {
+                compareMode.toggle()
+                compareStart = nil
+                compareEnd = nil
+                Haptics.selection()
+            } label: {
+                Label(compareMode ? "Comparaison active" : "Comparer 2 dates", systemImage: "arrow.left.and.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(compareMode ? accent : theme.textSecondary)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 36)
+                    .background(compareMode ? accent.opacity(0.16) : theme.surfaceElevated, in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            if compareMode {
+                Text(comparisonText(snapshots: snapshots))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(theme.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func comparisonText(snapshots: [PriceSnapshot]) -> String {
+        guard snapshots.count >= 2 else { return "Pas encore assez d'historique." }
+        guard let a = compareStart, let b = compareEnd, a != b, max(a, b) < snapshots.count else {
+            return "Glisse sur la courbe de la première date à la seconde."
+        }
+        if privacyManager.isBlurred { return "•••" }
+        let first = snapshots[min(a, b)]
+        let last = snapshots[max(a, b)]
+        let delta = last.valueEUR - first.valueEUR
+        let percent = first.valueEUR > 0 ? delta / first.valueEUR * 100 : 0
+        let from = first.date.formatted(date: .abbreviated, time: .omitted)
+        let to = last.date.formatted(date: .abbreviated, time: .omitted)
+        return "\(from) → \(to) : \(formatSignedEUR(delta)) (\(String(format: "%+.1f", percent)) %)"
     }
 
     private func formatCleanEUR(_ v: Double) -> String {

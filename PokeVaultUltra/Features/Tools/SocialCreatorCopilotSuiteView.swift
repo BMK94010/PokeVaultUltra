@@ -514,7 +514,7 @@ struct SocialCopilotToolDetailView: View {
             let replies: [(String, String)] = [
                 ("Où tu achètes tes boosters ?", "Directement sur ma boutique pokepoka.com (FR, KR et scellés, livraison Shop2Shop et relais offert dès 100 €) ! Tu ouvres quelle série en ce moment ?"),
                 ("Tu vends cette carte ?", "Oui, tous les hits tirés arrivent en stock sur pokepoka.com le soir même — tu la cherches en FR ou en KR ?"),
-                ("C'est quoi ton appli de cotes ?", "C'est mon appli perso PokéVault Ultra : elle scanne les cartes et calcule la rentabilité du booster en direct !"),
+                ("C'est quoi ton appli de cotes ?", "C'est mon appli perso KARDS : elle scanne les cartes et calcule la rentabilité du booster en direct !"),
                 ("Pas rentable ce booster…", "C'est le jeu de l'ouverture ! On affiche toujours le vrai bilan sans triche — tu veux voir quelle série au prochain épisode ?"),
                 ("Bio TikTok / Shorts optimisée", "Ouvertures Boosters Pokémon ASMR · Cotes & Rentabilité en direct · Boutique FR/KR : pokepoka.com")
             ]
@@ -639,7 +639,7 @@ struct SocialCopilotToolDetailView: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
                     Text(badge)
-                        .font(.system(size: 10, weight: .black))
+                        .kardsFont(10, weight: .black)
                         .foregroundStyle(PVTheme.accentPrimary)
                     Spacer()
                     Image(systemName: "doc.on.doc")

@@ -122,16 +122,16 @@ struct BinderPageScannerView: View {
                                         }
                                         if let c = slot.candidate {
                                             Text(c.name)
-                                                .font(.system(size: 10, weight: .bold))
+                                                .kardsFont(10, weight: .bold)
                                                 .foregroundStyle(PVTheme.textPrimary)
                                                 .lineLimit(1)
                                             Text(c.estimatedEUR > 0 ? c.estimatedEUR.formattedEUR() : c.setName)
-                                                .font(.system(size: 9))
+                                                .kardsFont(9)
                                                 .foregroundStyle(PVTheme.positive)
                                                 .lineLimit(1)
                                         } else {
                                             Text("Non reconnue")
-                                                .font(.system(size: 9))
+                                                .kardsFont(9)
                                                 .foregroundStyle(PVTheme.textSecondary)
                                         }
                                     }

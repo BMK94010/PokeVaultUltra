@@ -55,6 +55,8 @@ struct RootNavigationView: View {
                     }
                 }
             }
+            // Legacy palettes read the surface from KardsTokens: rebuild the screens when it changes.
+            .id(theme)
 
             // In-App Dynamic Island Activity Pill + Global Undo 5s Toast Pill
             VStack(spacing: 8) {
@@ -116,12 +118,25 @@ struct RootNavigationView: View {
         }
         .task {
             SideloadReminderService.scheduleIfNeeded()
+            await refreshCatalogIfNeeded()
             await triggerAutoQuoteRefreshIfNeeded()
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 Task { await triggerAutoQuoteRefreshIfNeeded() }
             }
+        }
+    }
+
+    /// Installs the bundled catalog on first launch, then checks GitHub for a newer one at most once a day.
+    private func refreshCatalogIfNeeded() async {
+        await KardsCatalogEngine.shared.ensureReady()
+        let key = "kards.catalog.lastUpdateCheck"
+        let now = Date().timeIntervalSince1970
+        guard now - UserDefaults.standard.double(forKey: key) >= 86_400 else { return }
+        UserDefaults.standard.set(now, forKey: key)
+        Task.detached(priority: .utility) {
+            _ = await KardsCatalogEngine.shared.updateIfNeeded()
         }
     }
 
@@ -213,7 +228,7 @@ struct RootNavigationView: View {
                         .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
                     if badge > 0 {
                         Text("\(min(badge, 99))")
-                            .font(.system(size: 8.5, weight: .bold))
+                            .kardsFont(8.5, weight: .bold)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
@@ -245,7 +260,7 @@ struct RootNavigationView: View {
             VStack(spacing: 14) {
                 Spacer()
                 Text("ACTIONS ÉCLAIR KARDS")
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .kardsFont(11, weight: .bold, design: .monospaced)
                     .tracking(2)
                     .foregroundStyle(.white.opacity(0.75))
 

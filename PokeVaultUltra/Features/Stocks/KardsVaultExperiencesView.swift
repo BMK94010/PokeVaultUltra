@@ -47,7 +47,7 @@ struct Kards3DBinderView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("CLASSEUR 3×3")
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .kardsFont(11, weight: .bold, design: .monospaced)
                                     .tracking(1.6)
                                     .foregroundStyle(accent)
                                 Text("Page \(currentPage + 1) / \(totalPages) · \(scopedCards.count) cartes")
@@ -96,7 +96,7 @@ struct Kards3DBinderView: View {
 
                                         if !museumMode {
                                             Text(String(format: "%.0f €", item.marketQuoteUnit))
-                                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                                .kardsFont(9.5, weight: .bold, design: .monospaced)
                                                 .foregroundStyle(.white)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 3)
@@ -116,7 +116,7 @@ struct Kards3DBinderView: View {
                                     )
                                     .overlay(
                                         Text("#\(currentPage * 9 + slot + 1)")
-                                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                            .kardsFont(10, weight: .medium, design: .monospaced)
                                             .foregroundStyle(theme.textSecondary.opacity(0.45))
                                     )
                             }
@@ -240,12 +240,12 @@ struct KardsStockTriageSwipeView: View {
                 VStack(spacing: 18) {
                     HStack {
                         Text("TRI RAPIDE STOCK")
-                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .kardsFont(11, weight: .bold, design: .monospaced)
                             .tracking(1.6)
                             .foregroundStyle(accent)
                         Spacer()
                         Text("\(min(index, queue.count)) / \(queue.count)")
-                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .kardsFont(12, weight: .semibold, design: .monospaced)
                             .foregroundStyle(theme.textSecondary)
                     }
                     .padding(.horizontal, 20)
@@ -271,7 +271,7 @@ struct KardsStockTriageSwipeView: View {
                                         .font(.caption)
                                         .foregroundStyle(theme.textSecondary)
                                     Text(String(format: "Cote %.2f €  ·  PRU %.2f €", item.marketQuoteUnit, item.purchasePriceUnit))
-                                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                                        .kardsFont(13, weight: .bold, design: .monospaced)
                                         .foregroundStyle(accent)
                                         .padding(.top, 2)
                                 }
@@ -323,7 +323,7 @@ struct KardsStockTriageSwipeView: View {
                     } else {
                         VStack(spacing: 12) {
                             Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 46))
+                                .kardsFont(46)
                                 .foregroundStyle(accent)
                             Text("Tri terminé")
                                 .font(.title3.bold())
@@ -385,7 +385,7 @@ struct KardsStockTriageSwipeView: View {
 
     private func decisionStamp(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .black, design: .monospaced))
+            .kardsFont(13, weight: .black, design: .monospaced)
             .foregroundStyle(color)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -466,7 +466,7 @@ struct KardsTerminalWallView: View {
                         Text("COTE").frame(width: 66, alignment: .trailing)
                         Text("VAR").frame(width: 62, alignment: .trailing)
                     }
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .kardsFont(10, weight: .bold, design: .monospaced)
                     .foregroundStyle(theme.textSecondary)
                     .padding(.horizontal, 18)
 
@@ -479,27 +479,27 @@ struct KardsTerminalWallView: View {
                                 HStack(spacing: 8) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name)
-                                            .font(.system(size: 13, weight: .semibold))
+                                            .kardsFont(13, weight: .semibold)
                                             .foregroundStyle(theme.textPrimary)
                                             .lineLimit(1)
                                         Text("\(item.language.shortCode) · \(item.condition.code) · ×\(item.quantity)")
-                                            .font(.system(size: 10.5, design: .monospaced))
+                                            .kardsFont(10.5, design: .monospaced)
                                             .foregroundStyle(theme.textSecondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
 
                                     Text(String(format: "%.1f€", item.purchasePriceUnit))
-                                        .font(.system(size: 12, design: .monospaced))
+                                        .kardsFont(12, design: .monospaced)
                                         .foregroundStyle(theme.textSecondary)
                                         .frame(width: 60, alignment: .trailing)
 
                                     Text(String(format: "%.1f€", item.marketQuoteUnit))
-                                        .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                                        .kardsFont(12.5, weight: .bold, design: .monospaced)
                                         .foregroundStyle(theme.textPrimary)
                                         .frame(width: 66, alignment: .trailing)
 
                                     Text(String(format: "%+.0f%%", pct))
-                                        .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                                        .kardsFont(11.5, weight: .bold, design: .monospaced)
                                         .foregroundStyle(pct >= 0 ? Color.green : Color.red)
                                         .frame(width: 62, alignment: .trailing)
                                 }
@@ -649,7 +649,7 @@ struct KardsCardFlipAndCompareView: View {
                                 VStack(spacing: 14) {
                                     KardsMonogram(size: 46, accent: accent)
                                     Text("VERSO & CONTRÔLE")
-                                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                        .kardsFont(12, weight: .bold, design: .monospaced)
                                         .tracking(2)
                                         .foregroundStyle(accent)
                                     Text(item.name)

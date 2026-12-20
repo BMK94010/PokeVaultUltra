@@ -47,7 +47,7 @@ struct SealedCatalogSearchView: View {
                                     Text(product.name)
                                         .font(PVTypography.cardTitle)
                                         .foregroundStyle(PVTheme.textPrimary)
-                                    Text("\(product.setName) • \(product.category.label) • \(product.language.shortCode)")
+                                    Text("\(product.setName) • \(product.category.label)")
                                         .font(PVTypography.caption)
                                         .foregroundStyle(PVTheme.textSecondary)
                                 }
@@ -61,7 +61,7 @@ struct SealedCatalogSearchView: View {
                     }
                 }
             }
-            .searchable(text: $query, prompt: "ETB 151, Display, Évolutions Prismatiques…")
+            .searchable(text: $query, prompt: "151 Elite Trainer Box, Booster Box… (noms en anglais)")
             .navigationTitle("Catalogue Scellés")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -75,7 +75,7 @@ struct SealedCatalogSearchView: View {
             .alert(item: $selectedProduct) { prod in
                 Alert(
                     title: Text("Ajouter \(prod.name) ?"),
-                    message: Text("Cote estimée : \(prod.estimatedMarketEUR.formattedEUR()) — Prix MSRP : \(prod.msrpEUR.formattedEUR())"),
+                    message: Text(prod.estimatedMarketEUR > 0 ? "Cote Cardmarket : \(prod.estimatedMarketEUR.formattedEUR())" : "Pas de cote Cardmarket pour ce produit."),
                     primaryButton: .default(Text("Ajouter au Stock Scellé")) {
                         addSealed(prod)
                     },

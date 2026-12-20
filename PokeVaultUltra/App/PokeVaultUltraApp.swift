@@ -89,7 +89,7 @@ struct PokeVaultUltraApp: App {
             PVTheme.bgPrimary.ignoresSafeArea()
             VStack(spacing: 20) {
                 Image(systemName: "faceid")
-                    .font(.system(size: 56))
+                    .kardsFont(56)
                     .foregroundStyle(PVTheme.accentPrimary)
                 Text("Coffre verrouillé")
                     .font(.title2.bold())

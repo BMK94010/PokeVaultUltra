@@ -35,7 +35,7 @@ struct StockGridCell: View {
                 HStack {
                     Button(action: onToggleLabel) {
                         Image(systemName: isSelectedForLabel ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 18, weight: .semibold))
+                            .kardsFont(18, weight: .semibold)
                             .foregroundStyle(isSelectedForLabel ? PVTheme.accentPrimary : .white.opacity(0.9))
                             .padding(3)
                             .background(.ultraThinMaterial, in: Circle())
@@ -57,7 +57,7 @@ struct StockGridCell: View {
                         Spacer()
                         if item.isListedOnVinted {
                             Text("Vinted")
-                                .font(.system(size: 9, weight: .bold))
+                                .kardsFont(9, weight: .bold)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
                                 .foregroundStyle(.white)
@@ -96,14 +96,14 @@ struct StockGridCell: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .kardsFont(15, weight: .bold, design: .rounded)
                         .foregroundStyle(PVTheme.textPrimary)
                         .contentTransition(.numericText())
                         .currencyStyle()
 
                     if item.purchasePriceUnit > 0 {
                         Text(unitMargin.formattedSignedEUR())
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .kardsFont(10, weight: .semibold, design: .rounded)
                             .foregroundStyle(unitMargin >= 0 ? PVTheme.positive : PVTheme.negative)
                             .currencyStyle()
                     } else {
@@ -119,7 +119,7 @@ struct StockGridCell: View {
                 HStack(spacing: 5) {
                     Button(action: onDecrement) {
                         Image(systemName: "minus.circle.fill")
-                            .font(.system(size: 16))
+                            .kardsFont(16)
                             .foregroundStyle(PVTheme.textSecondary)
                     }
                     Text("×\(item.quantity)")
@@ -128,7 +128,7 @@ struct StockGridCell: View {
                         .contentTransition(.numericText())
                     Button(action: onIncrement) {
                         Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 16))
+                            .kardsFont(16)
                             .foregroundStyle(PVTheme.accentPrimary)
                     }
                 }
@@ -156,7 +156,7 @@ struct StockGridCell: View {
                     Button("Supprimer", systemImage: "trash", role: .destructive, action: onDelete)
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 13, weight: .bold))
+                        .kardsFont(13, weight: .bold)
                         .foregroundStyle(PVTheme.textSecondary)
                         .frame(width: 30, height: 30)
                         .background(PVTheme.bgElevated)

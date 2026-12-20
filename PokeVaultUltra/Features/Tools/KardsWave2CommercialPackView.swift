@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - KARDS v12.0 Commercial Feature Pack
 // 1. Dépôt-Vente  2. Export Bilan Mensuel PDF  3. Carrousel TikTok 5 Slides  4. Backup .kards 1-Tap  5. Mystery Packs & Consommables
@@ -47,7 +48,7 @@ struct KardsConsignmentManagerView: View {
                         // Add new consignment
                         VStack(alignment: .leading, spacing: 10) {
                             Text("NOUVEAU DÉPÔT-VENTE")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(accent)
 
                             TextField("Propriétaire (client / ami)", text: $ownerName)
@@ -158,7 +159,7 @@ struct KardsConsignmentManagerView: View {
 
     private func kpiTile(_ label: String, value: String, accent: Color, theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(theme.textSecondary)
+            Text(label).kardsFont(10, weight: .bold, design: .monospaced).foregroundStyle(theme.textSecondary)
             Text(value).font(.headline.bold().monospaced()).foregroundStyle(accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -176,6 +177,9 @@ struct KardsFinancialPDFAndBackupView: View {
 
     @State private var generatedPDFURL: URL? = nil
     @State private var generatedBackupURL: URL? = nil
+    @State private var isWorking = false
+    @State private var showRestorePicker = false
+    @Environment(\.modelContext) private var modelContext
     @State private var statusMsg: String = ""
 
     var body: some View {
@@ -194,7 +198,7 @@ struct KardsFinancialPDFAndBackupView: View {
                         // Bilan PDF Card
                         VStack(alignment: .leading, spacing: 12) {
                             Text("BILAN COMPTABLE PDF (BANQUE / URSSAF)")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(accent)
                             Text("CA Brut Pro : \(String(format: "%.2f €", totalCA)) · URSSAF : \(String(format: "%.2f €", totalURSSAF)) · Stock Pro : \(String(format: "%.2f €", stockVal))")
                                 .font(.subheadline)
@@ -228,24 +232,37 @@ struct KardsFinancialPDFAndBackupView: View {
                         // Backup .kards 1-Tap
                         VStack(alignment: .leading, spacing: 12) {
                             Text("SAUVEGARDE PORTABLE .KARDS (1-TAP)")
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .kardsFont(11, weight: .bold, design: .monospaced)
                                 .foregroundStyle(.green)
-                            Text("Exporte \(items.count) articles et \(sales.count) ventes dans un fichier `.kards` JSON prêt pour iCloud Drive ou un nouvel iPhone.")
+                            Text("Exporte \(items.count) articles, \(sales.count) ventes et toutes les photos dans un fichier .kards. La restauration ajoute ce qui manque sans rien effacer. L'historique des prix et les classeurs ne sont pas inclus.")
                                 .font(.subheadline)
                                 .foregroundStyle(theme.textSecondary)
 
                             Button {
-                                generatedBackupURL = exportKardsBackup()
-                                statusMsg = generatedBackupURL != nil ? "Sauvegarde .kards prête ✓" : "Erreur export"
-                                Haptics.notification(.success)
+                                Task { await createBackup() }
                             } label: {
                                 Label("Créer la sauvegarde .kards", systemImage: "externaldrive.badge.checkmark")
                                     .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity, minHeight: 46)
+                                    .frame(maxWidth: .infinity, minHeight: 48)
                                     .background(Color.green.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
                                     .foregroundStyle(.green)
                             }
                             .buttonStyle(.plain)
+                            .disabled(isWorking)
+
+                            Button {
+                                showRestorePicker = true
+                            } label: {
+                                Label("Restaurer depuis un fichier .kards", systemImage: "arrow.down.doc")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity, minHeight: 48)
+                                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                                    .foregroundStyle(theme.textPrimary)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isWorking)
+
+                            if isWorking { ProgressView().frame(maxWidth: .infinity) }
 
                             if let bURL = generatedBackupURL {
                                 ShareLink(item: bURL) {
@@ -266,6 +283,11 @@ struct KardsFinancialPDFAndBackupView: View {
                         }
                     }
                     .padding(16)
+                }
+            }
+            .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.data]) { result in
+                if case .success(let url) = result {
+                    Task { await restoreBackup(from: url) }
                 }
             }
             .navigationTitle("Bilan PDF & Backup .kards")
@@ -312,26 +334,32 @@ struct KardsFinancialPDFAndBackupView: View {
         }
     }
 
-    private func exportKardsBackup() -> URL? {
-        let payload: [String: Any] = [
-            "app": "KARDS",
-            "version": "12.0.0",
-            "exportedAt": ISO8601DateFormatter().string(from: Date()),
-            "items": items.map { [
-                "name": $0.name, "setName": $0.setName, "language": $0.languageRaw,
-                "condition": $0.conditionRaw, "quantity": $0.quantity,
-                "pru": $0.purchasePriceUnit, "quote": $0.marketQuoteUnit,
-                "isPersonal": $0.isPersonal, "location": $0.storageLocation
-            ] },
-            "sales": sales.map { [
-                "itemName": $0.itemName, "grossEUR": $0.grossAmountEUR,
-                "feesEUR": $0.platformFeesEUR, "isPersonal": $0.isPersonal
-            ] }
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("KARDS_Backup_\(Int(Date().timeIntervalSince1970)).kards")
-        try? data.write(to: url)
-        return url
+    private func createBackup() async {
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let result = try await KardsBackupService.export(items: items, sales: sales)
+            generatedBackupURL = result.url
+            let size = ByteCountFormatter.string(fromByteCount: Int64(result.bytes), countStyle: .file)
+            statusMsg = "Sauvegarde prête : \(result.itemCount) articles, \(result.saleCount) ventes, \(result.photoCount) photos (\(size))."
+            Haptics.success()
+        } catch {
+            statusMsg = "Sauvegarde impossible : \(error.localizedDescription)"
+            Haptics.error()
+        }
+    }
+
+    private func restoreBackup(from url: URL) async {
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let result = try await KardsBackupService.restore(from: url, context: modelContext)
+            statusMsg = "Restauration terminée : \(result.itemsAdded) articles ajoutés, \(result.itemsSkipped) déjà présents, \(result.salesAdded) ventes, \(result.photosAdded) photos."
+            Haptics.success()
+        } catch {
+            statusMsg = "Restauration impossible : \(error.localizedDescription)"
+            Haptics.error()
+        }
     }
 }
 
@@ -344,7 +372,7 @@ struct KardsCarouselAndMysteryPackView: View {
 
     @State private var selectedTab: Int = 0
     @State private var selectedCardId: UUID? = nil
-    @State private var generatedSlideURL: URL? = nil
+    @State private var generatedSlideURLs: [URL] = []
 
     // Mystery Pack builder
     @State private var packCount: Double = 20
@@ -370,15 +398,17 @@ struct KardsCarouselAndMysteryPackView: View {
                         if selectedTab == 0 {
                             let candidates = items.filter { $0.quantity > 0 }.prefix(12)
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("GÉNÉRATEUR SLIDE HOOK 9:16 (POKEPOKA.COM)")
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                Text("CARROUSEL TIKTOK 5 IMAGES 9:16")
+                                    .kardsFont(11, weight: .bold, design: .monospaced)
                                     .foregroundStyle(accent)
 
                                 ForEach(Array(candidates)) { card in
                                     Button {
                                         selectedCardId = card.id
-                                        generatedSlideURL = renderSlidePNG(for: card)
-                                        KardsSoundHaptics.bigHitCrescendo()
+                                        Task {
+                                            generatedSlideURLs = await renderCarousel(for: card)
+                                            KardsSoundHaptics.bigHitCrescendo()
+                                        }
                                     } label: {
                                         HStack {
                                             VStack(alignment: .leading, spacing: 2) {
@@ -395,11 +425,11 @@ struct KardsCarouselAndMysteryPackView: View {
                                     .buttonStyle(.plain)
                                 }
 
-                                if let url = generatedSlideURL {
-                                    ShareLink(item: url) {
-                                        Label("Exporter la Slide 9:16 HD", systemImage: "square.and.arrow.up")
+                                if !generatedSlideURLs.isEmpty {
+                                    ShareLink(items: generatedSlideURLs) {
+                                        Label("Exporter les \(generatedSlideURLs.count) images du carrousel", systemImage: "square.and.arrow.up")
                                             .font(.subheadline.weight(.semibold))
-                                            .frame(maxWidth: .infinity, minHeight: 46)
+                                            .frame(maxWidth: .infinity, minHeight: 48)
                                             .background(accent, in: RoundedRectangle(cornerRadius: 12))
                                             .foregroundStyle(.white)
                                     }
@@ -415,7 +445,7 @@ struct KardsCarouselAndMysteryPackView: View {
 
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("CALCULATEUR MYSTERY PACKS ÉQUILIBRÉS")
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .kardsFont(11, weight: .bold, design: .monospaced)
                                     .foregroundStyle(accent)
 
                                 Stepper("Nombre de packs : \(Int(packCount))", value: $packCount, in: 5...100, step: 5)
@@ -457,40 +487,84 @@ struct KardsCarouselAndMysteryPackView: View {
         }
     }
 
-    private func renderSlidePNG(for item: StockItem) -> URL? {
+    /// Renders the 5 slides of a TikTok photo carousel: hook, card, details, quote, call to action.
+    private func renderCarousel(for item: StockItem) async -> [URL] {
+        var photo: UIImage?
+        if let local = item.localImageFilename, !local.isEmpty {
+            photo = await ImageCacheManager.shared.loadLocalImage(filename: local)
+        }
+        if photo == nil, let remote = item.imageURLString, !remote.isEmpty {
+            photo = await ImageCacheManager.shared.image(for: remote)
+        }
+        let number = item.cardNumber.map { " · \($0)" } ?? ""
+        let details = [
+            "Extension : \(item.setName)\(number)",
+            "Langue : \(item.language.label)",
+            "État : \(item.condition.code)",
+            item.rarity.map { "Rareté : \($0)" }
+        ].compactMap { $0 }
+        let stamp = Int(Date().timeIntervalSince1970)
+        var urls: [URL] = []
+        for index in 1...5 {
+            let image = Self.slide(index: index, name: item.name, quote: item.marketQuoteUnit, details: details, photo: photo)
+            guard let data = image.pngData() else { continue }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("KARDS_Carrousel_\(stamp)_\(index).png")
+            if (try? data.write(to: url)) != nil { urls.append(url) }
+        }
+        return urls
+    }
+
+    private static func slide(index: Int, name: String, quote: Double, details: [String], photo: UIImage?) -> UIImage {
         let size = CGSize(width: 1080, height: 1920)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        let img = renderer.image { ctx in
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             UIColor(red: 0.02, green: 0.025, blue: 0.04, alpha: 1).setFill()
             ctx.fill(CGRect(origin: .zero, size: size))
 
-            let badgeAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedSystemFont(ofSize: 44, weight: .bold),
-                .foregroundColor: UIColor.systemBlue
-            ]
-            "KARDS // HIT DU JOUR".draw(at: CGPoint(x: 90, y: 180), withAttributes: badgeAttrs)
+            func text(_ string: String, _ rect: CGRect, size: CGFloat, weight: UIFont.Weight,
+                      color: UIColor = .white, mono: Bool = false) {
+                let style = NSMutableParagraphStyle()
+                style.lineBreakMode = .byWordWrapping
+                let font = mono ? UIFont.monospacedSystemFont(ofSize: size, weight: weight)
+                                : UIFont.systemFont(ofSize: size, weight: weight)
+                (string as NSString).draw(in: rect, withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
+            }
 
-            let nameAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 72, weight: .heavy),
-                .foregroundColor: UIColor.white
-            ]
-            item.name.draw(in: CGRect(x: 90, y: 300, width: 900, height: 220), withAttributes: nameAttrs)
+            // Kept inside the TikTok safe area: clear of the top bar, the right action column and the caption.
+            let x: CGFloat = 90
+            let width: CGFloat = 780
+            text("KARDS", CGRect(x: x, y: 190, width: width, height: 60), size: 44, weight: .black, color: .systemBlue, mono: true)
+            text("\(index)/5", CGRect(x: x + 560, y: 190, width: 220, height: 60), size: 40, weight: .semibold, color: .lightGray, mono: true)
 
-            let priceAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedSystemFont(ofSize: 120, weight: .black),
-                .foregroundColor: UIColor.systemGreen
-            ]
-            String(format: "+%.0f €", item.marketQuoteUnit).draw(at: CGPoint(x: 90, y: 1380), withAttributes: priceAttrs)
-
-            let footerAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedSystemFont(ofSize: 38, weight: .semibold),
-                .foregroundColor: UIColor.lightGray
-            ]
-            "Disponible sur pokepoka.com".draw(at: CGPoint(x: 90, y: 1620), withAttributes: footerAttrs)
+            switch index {
+            case 1:
+                text("HIT DU JOUR", CGRect(x: x, y: 520, width: width, height: 120), size: 96, weight: .black, color: .systemBlue)
+                text(name, CGRect(x: x, y: 680, width: width, height: 520), size: 84, weight: .heavy)
+            case 2:
+                if let photo {
+                    let box = CGRect(x: x, y: 330, width: width, height: 1090)
+                    let scale = min(box.width / photo.size.width, box.height / photo.size.height)
+                    let drawn = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+                    photo.draw(in: CGRect(x: box.midX - drawn.width / 2, y: box.midY - drawn.height / 2,
+                                          width: drawn.width, height: drawn.height))
+                } else {
+                    text(name, CGRect(x: x, y: 700, width: width, height: 400), size: 84, weight: .heavy)
+                }
+            case 3:
+                text("LA CARTE", CGRect(x: x, y: 380, width: width, height: 90), size: 64, weight: .black, color: .systemBlue)
+                for (row, line) in details.enumerated() {
+                    text(line, CGRect(x: x, y: 520 + CGFloat(row) * 170, width: width, height: 160), size: 52, weight: .semibold)
+                }
+            case 4:
+                text("COTE MARCHÉ", CGRect(x: x, y: 560, width: width, height: 90), size: 64, weight: .black, color: .systemBlue)
+                text(String(format: "%.0f €", quote), CGRect(x: x, y: 700, width: width, height: 240), size: 200, weight: .black, color: .systemGreen, mono: true)
+                text(name, CGRect(x: x, y: 980, width: width, height: 300), size: 52, weight: .semibold, color: .lightGray)
+            default:
+                text("DISPONIBLE SUR", CGRect(x: x, y: 640, width: width, height: 90), size: 60, weight: .black, color: .systemBlue)
+                text("pokepoka.com", CGRect(x: x, y: 760, width: width, height: 160), size: 110, weight: .heavy)
+                text("Lien en bio", CGRect(x: x, y: 960, width: width, height: 90), size: 56, weight: .semibold, color: .lightGray)
+            }
         }
-        guard let data = img.pngData() else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("KARDS_Slide_\(Int(Date().timeIntervalSince1970)).png")
-        try? data.write(to: url)
-        return url
     }
 }

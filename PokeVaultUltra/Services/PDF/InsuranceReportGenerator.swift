@@ -19,7 +19,7 @@ enum InsuranceReportGenerator {
             let rowAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 9.5), .foregroundColor: UIColor.black]
             let headerAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 10), .foregroundColor: UIColor.black]
 
-            ("DOSSIER D'INVENTAIRE ASSURANCE — POKÉVAULT ULTRA" as NSString).draw(at: CGPoint(x: 36, y: y), withAttributes: titleAttrs)
+            ("DOSSIER D'INVENTAIRE ASSURANCE — KARDS" as NSString).draw(at: CGPoint(x: 36, y: y), withAttributes: titleAttrs)
             y += 28
             ("Généré le \(timestamp) • \(activeItems.count) références • Valeur totale assurée : \(totalValue.formattedEUR())" as NSString)
                 .draw(at: CGPoint(x: 36, y: y), withAttributes: subAttrs)

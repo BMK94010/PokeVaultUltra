@@ -76,8 +76,23 @@ struct TCGdexCardmarketPricingDTO: Codable, Sendable {
     let avg: Double?
     let low: Double?
     let trend: Double?
+    let avg1: Double?
     let avg7: Double?
     let avg30: Double?
+    let updated: String?
+    // Cardmarket "-holo" columns are the reverse-holo price guide.
+    let lowReverse: Double?
+    let trendReverse: Double?
+    let avg7Reverse: Double?
+    let avg30Reverse: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case avg, low, trend, avg1, avg7, avg30, updated
+        case lowReverse = "low-holo"
+        case trendReverse = "trend-holo"
+        case avg7Reverse = "avg7-holo"
+        case avg30Reverse = "avg30-holo"
+    }
 }
 
 struct TCGdexTCGPlayerPricingDTO: Codable, Sendable {

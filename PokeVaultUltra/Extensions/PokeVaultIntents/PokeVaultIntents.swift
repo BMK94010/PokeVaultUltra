@@ -14,7 +14,7 @@ struct OpenScannerIntent: AppIntent {
 /// Action Button shortcut tailored for iPhone 18 Pro rapid burst scanning.
 struct OpenBurstScannerIntent: AppIntent {
     static var title: LocalizedStringResource = "Scanner Rafale (Bouton Action)"
-    static var description = IntentDescription("Lance PokéVault Ultra directement sur le scanner rapide 18 Pro.")
+    static var description = IntentDescription("Lance KARDS directement sur le scanner rapide 18 Pro.")
     static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {
@@ -24,7 +24,7 @@ struct OpenBurstScannerIntent: AppIntent {
 
 struct OpenThermalCropperIntent: AppIntent {
     static var title: LocalizedStringResource = "Découper un bordereau thermique"
-    static var description = IntentDescription("Ouvre PokéVault Ultra pour découper et imprimer un bordereau Vinted 100×150 mm.")
+    static var description = IntentDescription("Ouvre KARDS pour découper et imprimer un bordereau Vinted 100×150 mm.")
     static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {

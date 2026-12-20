@@ -28,7 +28,7 @@ enum AppError: LocalizedError, Sendable, Equatable {
         case .keychainError(let status):
             return "Erreur de sécurité Keychain (code \(status))."
         case .cameraPermissionDenied:
-            return "Accès caméra refusé. Activez-le dans Réglages > PokéVault Ultra."
+            return "Accès caméra refusé. Activez-le dans Réglages > KARDS."
         case .cameraSetupFailed(let detail):
             return "Impossible d'initialiser la caméra : \(detail)"
         case .ocrFailed(let detail):

@@ -186,15 +186,15 @@ struct SocialStudioHubView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     PVMicroLabel(text: "DIRECTOR'S DECK · ASMR 9:16")
                     Text("Studio Créateur")
-                        .font(.system(size: 28, weight: .black, design: .rounded))
-                        .foregroundStyle(.white)
+                        .kardsFont(28, weight: .black, design: .rounded)
+                        .foregroundStyle(KardsTokens.text)
                 }
                 Spacer()
                 HStack(spacing: 4) {
                     Image(systemName: "flame.fill").foregroundStyle(PVObsidian.proLime)
                     Text("\(store.currentStreakDays)j · \(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
                         .font(.caption.bold().monospacedDigit())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(KardsTokens.text)
                 }
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
@@ -210,14 +210,14 @@ struct SocialStudioHubView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "video.fill")
-                            .font(.system(size: 20, weight: .semibold))
+                            .kardsFont(20, weight: .semibold)
                             .foregroundStyle(.white)
                             .frame(width: 40, height: 40)
                             .background(Color.white.opacity(0.18), in: Circle())
                         Spacer(minLength: 8)
                         PVMicroLabel(text: "CAMÉRA & OBS", color: .white.opacity(0.8))
                         Text("Filmer 9:16")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .kardsFont(18, weight: .bold, design: .rounded)
                             .foregroundStyle(.white)
                     }
                     .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
@@ -233,15 +233,15 @@ struct SocialStudioHubView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "wand.and.stars")
-                            .font(.system(size: 22, weight: .bold))
+                            .kardsFont(22, weight: .bold)
                             .foregroundStyle(PVObsidian.persoCyan)
                             .frame(width: 42, height: 42)
                             .background(PVObsidian.persoCyan.opacity(0.15), in: Circle())
                         Spacer(minLength: 8)
                         PVMicroLabel(text: "TIMELINE & SFX")
                         Text("Jauge +XX €")
-                            .font(.system(size: 18, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
+                            .kardsFont(18, weight: .black, design: .rounded)
+                            .foregroundStyle(KardsTokens.text)
                     }
                     .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
                     .pvBento(radius: 24, padding: 16, borderTint: PVObsidian.persoCyan)
@@ -536,7 +536,7 @@ struct SocialStudioHubView: View {
                                             .foregroundStyle(.orange)
                                         ForEach(post.platforms) { p in
                                             Text(p.rawValue)
-                                                .font(.system(size: 10, weight: .bold))
+                                                .kardsFont(10, weight: .bold)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(Color.secondary.opacity(0.16), in: Capsule())
@@ -668,7 +668,7 @@ struct SocialStudioHubView: View {
                                         .font(.subheadline.bold())
                                     if vid.isEditedWithAI {
                                         Text("IA")
-                                            .font(.system(size: 9, weight: .black))
+                                            .kardsFont(9, weight: .black)
                                             .foregroundStyle(.black)
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 2)
@@ -789,7 +789,7 @@ struct SocialStudioHubView: View {
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
                                 Text(tool.subtitle)
-                                    .font(.system(size: 10))
+                                    .kardsFont(10)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
@@ -843,7 +843,7 @@ struct SocialStudioHubView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.category.uppercased())
-                                    .font(.system(size: 10, weight: .black))
+                                    .kardsFont(10, weight: .black)
                                     .foregroundStyle(PVTheme.accentPrimary)
                                 Text(item.hook)
                                     .font(.caption.bold())

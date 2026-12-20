@@ -9,7 +9,7 @@ struct StatusBadge: View {
         HStack(spacing: 4) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
+                    .kardsFont(10, weight: .semibold)
             }
             Text(text)
                 .font(PVTypography.micro)

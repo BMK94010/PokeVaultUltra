@@ -45,7 +45,7 @@ struct ParcelsListView: View {
                                     Button(st.label) {
                                         advanceStatus(parcel: parcel, to: st)
                                     }
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .kardsFont(10, weight: .semibold)
                                     .buttonStyle(.bordered)
                                     .tint(parcel.status == st ? st.color : .secondary)
                                 }
@@ -59,7 +59,7 @@ struct ParcelsListView: View {
                                     Haptics.notification(.success)
                                 } label: {
                                     Label("Msg Protégé", systemImage: "doc.on.doc")
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .kardsFont(10, weight: .semibold)
                                 }
                                 .buttonStyle(.bordered)
                                 .tint(.teal)
@@ -72,7 +72,7 @@ struct ParcelsListView: View {
                                     Haptics.notification(.success)
                                 } label: {
                                     Label("Msg Déposé", systemImage: "paperplane.fill")
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .kardsFont(10, weight: .semibold)
                                 }
                                 .buttonStyle(.bordered)
                                 .tint(PVTheme.accentPrimary)

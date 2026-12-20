@@ -18,8 +18,8 @@ enum SideloadReminderService {
             UserDefaults.standard.set(now, forKey: lastScheduledVersionKey)
 
             let content = UNMutableNotificationContent()
-            content.title = "PokéVault Ultra — Re-signature J-1"
-            content.body = "Pense à rafraîchir PokéVault Ultra dans SideStore / Sideloadly (certificat gratuit 7 jours)."
+            content.title = "KARDS — Re-signature J-1"
+            content.body = "Pense à rafraîchir KARDS dans SideStore / Sideloadly (certificat gratuit 7 jours)."
             content.sound = .default
 
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 6 * 24 * 3600, repeats: false)

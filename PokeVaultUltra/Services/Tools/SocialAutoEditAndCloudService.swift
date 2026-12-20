@@ -217,7 +217,7 @@ final class SocialVideoCloudStore: ObservableObject {
             let content = UNMutableNotificationContent()
             let platStr = post.platforms.map(\.rawValue).joined(separator: " + ")
             content.title = "Heure de publier (\(platStr)) !"
-            content.body = "\(post.title) — Ouvre PokéVault Ultra → Réseaux pour poster en 1 tap."
+            content.body = "\(post.title) — Ouvre KARDS → Réseaux pour poster en 1 tap."
             content.sound = .default
 
             let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: post.scheduledAt)

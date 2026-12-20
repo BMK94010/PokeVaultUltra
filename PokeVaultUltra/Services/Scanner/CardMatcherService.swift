@@ -121,7 +121,8 @@ actor CardMatcherService {
             cardNumber: detail.localId ?? candidate.cardNumber,
             rarity: detail.rarity ?? candidate.rarity,
             imageURL: detail.highImageURL ?? detail.lowImageURL ?? candidate.imageURL,
-            estimatedEUR: detail.bestCardmarketEUR ?? candidate.estimatedEUR,
+            estimatedEUR: detail.pricing?.cardmarket.flatMap { KardsQuoteConsensus.quote(from: $0)?.marketEUR }
+                ?? detail.bestCardmarketEUR ?? candidate.estimatedEUR,
             confidenceScore: candidate.confidenceScore
         )
         detailCache[candidate.id] = enriched

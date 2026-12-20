@@ -18,7 +18,7 @@ struct ParcelProofHashView: View {
         guard let hash = sha256Hex, let dt = certifiedAt else { return "" }
         let df = ISO8601DateFormatter()
         return """
-        CERTIFICAT DE PREUVE D'EMBALLAGE — POKÉVAULT ULTRA
+        CERTIFICAT DE PREUVE D'EMBALLAGE — KARDS
         Date (UTC) : \(df.string(from: dt))
         Acheteur : \(buyerHandle.isEmpty ? "Non précisé" : buyerHandle)
         N° Suivi : \(trackingNumber.isEmpty ? "Non précisé" : trackingNumber)

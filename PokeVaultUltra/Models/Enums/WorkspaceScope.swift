@@ -65,7 +65,7 @@ struct WorkspaceScopeBar: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: scope.icon)
-                            .font(.system(size: 11, weight: .semibold))
+                            .kardsFont(11, weight: .semibold)
                         Text(scope.shortLabel)
                             .font(.caption.weight(.bold))
                     }

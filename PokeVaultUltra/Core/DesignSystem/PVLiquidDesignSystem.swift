@@ -1,12 +1,12 @@
 import SwiftUI
 
-// MARK: - PokéVault Ultra v8.0 Liquid OLED Design System (Zero White Inputs · 120Hz Physics · PRO/PERSO Glow)
+// MARK: - KARDS v8.0 Liquid OLED Design System (Zero White Inputs · 120Hz Physics · PRO/PERSO Glow)
 
 enum PVLiquidTokens {
     // 4-Layer True OLED Palette
-    static let bgLayer0 = Color(red: 0.020, green: 0.027, blue: 0.047) // #05070C
-    static let bgLayer1 = Color(red: 0.051, green: 0.067, blue: 0.110) // #0D111C
-    static let bgLayer2 = Color(red: 0.086, green: 0.110, blue: 0.180) // #161C2E
+    static var bgLayer0: Color { KardsTokens.canvas }
+    static var bgLayer1: Color { KardsTokens.surface }
+    static var bgLayer2: Color { KardsTokens.surfaceElevated }
 
     // Workspace-Aware Accents (PRO = Gold FinTech, PERSO = Violet Gallery)
     static let proAccent = Color(red: 0.96, green: 0.72, blue: 0.23)
