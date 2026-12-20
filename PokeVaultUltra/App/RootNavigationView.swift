@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-// MARK: - KARDS v11.0 Spatial Navigation Shell (Magnetic Floating Capsule + Central KARDS Orb + Radial Menu + Dynamic Activity Pill)
+// MARK: - Navigation shell: floating dock with the scanner orb, toasts, splash
 
 struct RootNavigationView: View {
     @Environment(AppContainer.self) private var container
@@ -12,8 +12,6 @@ struct RootNavigationView: View {
     @Query private var allParcels: [Parcel]
 
     @State private var showSplash = true
-    @State private var showRadialQuickOrb = false
-    @State private var radialSheet: KardsPortalDestination? = nil
 
     private var overdueParcelsCount: Int {
         let cutoff = Date().addingTimeInterval(-86400)
@@ -77,14 +75,8 @@ struct RootNavigationView: View {
                 Spacer()
             }
             .padding(.top, 8)
-            .animation(KardsMotion.snappy, value: container.toastMessage)
-            .animation(KardsMotion.snappy, value: container.activeTaskPillText)
-
-            // Radial Quick Menu Overlay (Long-press on Central KARDS Orb)
-            if showRadialQuickOrb {
-                radialQuickOverlay(theme: theme, accent: accent)
-                    .transition(.opacity)
-            }
+            .kardsAnimation(KardsMotion.snappy, value: container.toastMessage)
+            .kardsAnimation(KardsMotion.snappy, value: container.activeTaskPillText)
 
             // < 0.6s Cinematic KARDS Boot Sequence
             if showSplash {
@@ -99,16 +91,6 @@ struct RootNavigationView: View {
         }
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
             DynamicCommandBarSheet()
-        }
-        .sheet(item: $radialSheet) { dest in
-            switch dest {
-            case .devinAI: SuperVisionAIView()
-            case .binder3D: Kards3DBinderView()
-            case .swipeTinder: KardsStockTriageSwipeView()
-            case .brocanteStealth: BrocanteStealthCounterView()
-            case .videoEditor: InteractiveVideoEditorView()
-            default: UniversalPortalMenuView()
-            }
         }
         .sheet(item: Binding(
             get: { container.incomingThermalPDFURL.map { ShareableURL(url: $0) } },
@@ -150,62 +132,67 @@ struct RootNavigationView: View {
         _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
     }
 
-    // MARK: - Magnetic Floating Capsule Dock + Central KARDS Universal Orb
+    // MARK: - Floating dock
 
+    /// Four spaces around the scanner orb. Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
-        // Left-handed mode is a strict mirror: same four tabs, reversed order.
-        let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house.fill", 0)
-        let vault: (MainTab, String, String, Int) = (.stocks, "Vault", "square.stack.3d.up.fill", 0)
-        let scan: (MainTab, String, String, Int) = (.scanner, "Scan", "camera.viewfinder", 0)
-        let studio: (MainTab, String, String, Int) = (.social, "Studio", "play.rectangle.fill", 0)
-        let sales: (MainTab, String, String, Int) = (.sales, "Ventes", "eurosign.circle.fill", overdueParcelsCount)
-        let leftTabs = container.leftHandedMode ? [studio, sales, scan] : [home, vault]
-        let rightTabs = container.leftHandedMode ? [vault, home] : [scan, sales, studio]
+        let k = theme.palette
+        let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", 0)
+        let stock: (MainTab, String, String, Int) = (.stocks, container.activeWorkspace == .perso ? "Collection" : "Stock", "square.stack", 0)
+        let sales: (MainTab, String, String, Int) = (.sales, "Ventes", "eurosign.circle", overdueParcelsCount)
+        let studio: (MainTab, String, String, Int) = (.social, "Studio", "play.rectangle", 0)
+        let leftTabs = container.leftHandedMode ? [studio, sales] : [home, stock]
+        let rightTabs = container.leftHandedMode ? [stock, home] : [sales, studio]
+        let scanning = container.selectedTab == .scanner
 
-        return HStack(spacing: 4) {
-            ForEach(leftTabs, id: \.0) { t in
-                capsuleItem(t.0, title: t.1, icon: t.2, accent: accent, theme: theme, badge: t.3)
+        return HStack(spacing: 0) {
+            ForEach(leftTabs, id: \.0) { tab in
+                capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
             }
 
-            // Central KARDS Orb (Tap = Universal Portal 100 % features · Long-Press = 5-Action Radial)
             Button {
                 Haptics.impact(.medium)
-                container.showUniversalPortal = true
+                KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
             } label: {
-                ZStack {
-                    Circle()
-                        .fill(accent)
-                        .frame(width: 48, height: 48)
-                        .shadow(color: accent.opacity(0.42), radius: 10, y: 4)
-                    KardsMonogram(size: 22, accent: .white)
-                }
+                Image(systemName: "viewfinder")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(k.onAccent(container.activeWorkspace))
+                    .frame(width: 60, height: 60)
+                    .background(k.accent(container.activeWorkspace), in: Circle())
+                    .overlay(Circle().strokeBorder(k.canvas, lineWidth: scanning ? 0 : 4))
+                    .scaleEffect(scanning ? 1.06 : 1)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KardsPressStyle(scale: 0.94))
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.35).onEnded { _ in
                     Haptics.impact(.heavy)
-                    withAnimation(KardsMotion.snappy) { showRadialQuickOrb = true }
+                    container.showUniversalPortal = true
                 }
             )
-            .accessibilityLabel("Portail Universel KARDS")
-            .padding(.horizontal, 4)
+            .offset(y: -10)
+            .padding(.horizontal, KardsMetrics.s1)
+            .accessibilityLabel("Scanner")
+            .accessibilityHint("Appui long pour ouvrir tous les outils")
+            .accessibilityAddTraits(scanning ? .isSelected : [])
+            .accessibilityAction(named: "Ouvrir tous les outils") { container.showUniversalPortal = true }
 
-            ForEach(rightTabs, id: \.0) { t in
-                capsuleItem(t.0, title: t.1, icon: t.2, accent: accent, theme: theme, badge: t.3)
+            ForEach(rightTabs, id: \.0) { tab in
+                capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, KardsMetrics.s2)
+        .frame(height: 64)
         .background(.ultraThinMaterial, in: Capsule())
-        .background(theme.surface.opacity(0.86), in: Capsule())
-        .overlay(Capsule().strokeBorder(theme.zenithalHighlight, lineWidth: 0.8))
-        .shadow(color: .black.opacity(theme.isLight ? 0.12 : 0.45), radius: 18, y: 8)
-        .padding(.horizontal, 14)
-        .padding(.bottom, 6)
+        .background(k.surfaceFloating.opacity(0.78), in: Capsule())
+        .overlay(Capsule().strokeBorder(k.lineStrong, lineWidth: 1))
+        .shadow(color: .black.opacity(k.isLight ? 0.12 : 0.4), radius: 20, y: 10)
+        .padding(.horizontal, KardsMetrics.s5)
+        .padding(.top, KardsMetrics.s3)
+        .padding(.bottom, KardsMetrics.s1)
         .gesture(
             DragGesture(minimumDistance: 18)
-                .onEnded { val in
-                    if val.translation.height < -24 {
+                .onEnded { value in
+                    if value.translation.height < -24 {
                         Haptics.impact(.light)
                         container.showUniversalPortal = true
                     }
@@ -213,111 +200,40 @@ struct RootNavigationView: View {
         )
     }
 
-    private func capsuleItem(_ tab: MainTab, title: String, icon: String, accent: Color, theme: KardsSurfaceTheme, badge: Int) -> some View {
+    private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let isSelected = container.selectedTab == tab
         return Button {
-            if container.selectedTab != tab {
-                withAnimation(KardsMotion.snappy) {
-                    container.selectedTab = tab
-                }
-                KardsSoundHaptics.curveTick()
-            }
+            guard !isSelected else { return }
+            Haptics.selection()
+            KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = tab }
         } label: {
             VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: icon)
-                        .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
+                    Image(systemName: isSelected ? "\(icon).fill" : icon)
+                        .font(.system(size: 20, weight: .medium))
+                        .frame(height: 24)
                     if badge > 0 {
                         Text("\(min(badge, 99))")
-                            .kardsFont(8.5, weight: .bold)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(k.canvas)
+                            .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(Color.red, in: Capsule())
-                            .offset(x: 8, y: -4)
+                            .background(k.warn, in: Capsule())
+                            .offset(x: 10, y: -5)
                     }
                 }
                 Text(title)
                     .font(.system(size: 10, weight: isSelected ? .semibold : .medium))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(isSelected ? accent : theme.textSecondary)
-            .frame(maxWidth: .infinity, minHeight: KardsTokens.minTouch)
+            .foregroundStyle(isSelected ? k.accent(container.activeWorkspace) : k.textMuted)
+            .frame(maxWidth: .infinity, minHeight: KardsMetrics.touch)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(badge > 0 ? "\(title), \(badge) en attente" : title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    // MARK: - 5-Action Radial Quick Menu
-
-    private func radialQuickOverlay(theme: KardsSurfaceTheme, accent: Color) -> some View {
-        ZStack {
-            Color.black.opacity(0.65)
-                .ignoresSafeArea()
-                .onTapGesture {
-                    withAnimation(KardsMotion.snappy) { showRadialQuickOrb = false }
-                }
-
-            VStack(spacing: 14) {
-                Spacer()
-                Text("ACTIONS ÉCLAIR KARDS")
-                    .kardsFont(11, weight: .bold, design: .monospaced)
-                    .tracking(2)
-                    .foregroundStyle(.white.opacity(0.75))
-
-                HStack(spacing: 14) {
-                    radialBubble("Devin IA", icon: "sparkles", accent: accent) {
-                        showRadialQuickOrb = false; radialSheet = .devinAI
-                    }
-                    radialBubble("Classeur 3D", icon: "book.pages.fill", accent: accent) {
-                        showRadialQuickOrb = false; radialSheet = .binder3D
-                    }
-                    radialBubble("Tri Swipe", icon: "hand.draw.fill", accent: accent) {
-                        showRadialQuickOrb = false; radialSheet = .swipeTinder
-                    }
-                }
-                HStack(spacing: 14) {
-                    radialBubble("Brocante", icon: "tag.fill", accent: accent) {
-                        showRadialQuickOrb = false; radialSheet = .brocanteStealth
-                    }
-                    radialBubble("Jauge 9:16", icon: "film.stack.fill", accent: accent) {
-                        showRadialQuickOrb = false; radialSheet = .videoEditor
-                    }
-                }
-
-                Button("Fermer") {
-                    withAnimation(KardsMotion.snappy) { showRadialQuickOrb = false }
-                }
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 9)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(.bottom, 86)
-            }
-        }
-    }
-
-    private func radialBubble(_ title: String, icon: String, accent: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(KardsTokens.onAccent)
-                    .frame(width: 54, height: 54)
-                    .background(accent, in: Circle())
-                    .shadow(color: accent.opacity(0.45), radius: 10, y: 4)
-                Text(title)
-                    .font(.caption2.bold())
-                    .foregroundStyle(.white)
-            }
-        }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder

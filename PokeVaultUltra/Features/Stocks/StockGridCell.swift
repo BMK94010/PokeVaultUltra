@@ -1,7 +1,9 @@
 import SwiftUI
 
+/// Stock cell: the card picture is the cell. Name and price sit under it; every action lives in the long-press menu.
 struct StockGridCell: View {
     let item: StockItem
+    var isCompact = false
     let isSelectedForLabel: Bool
     let onToggleLabel: () -> Void
     let onIncrement: () -> Void
@@ -12,158 +14,84 @@ struct StockGridCell: View {
     let onAlignQuote: () -> Void
     let onDuplicate: () -> Void
     let onDelete: () -> Void
+    @Environment(\.kards) private var k
 
-    private var unitMargin: Double {
-        item.effectiveSalePriceUnit - item.purchasePriceUnit
-    }
+    private var unitMargin: Double { item.effectiveSalePriceUnit - item.purchasePriceUnit }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            ZStack(alignment: .topLeading) {
-                AsyncCachedImage(
-                    urlString: item.imageURLString,
-                    localFilename: item.localImageFilename,
-                    fallbackText: item.name
-                )
-                .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
-                        .strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
-                )
-
-                HStack {
-                    Button(action: onToggleLabel) {
-                        Image(systemName: isSelectedForLabel ? "checkmark.circle.fill" : "circle")
-                            .kardsFont(18, weight: .semibold)
-                            .foregroundStyle(isSelectedForLabel ? KardsTokens.accent() : .white.opacity(0.9))
-                            .padding(3)
-                            .background(.ultraThinMaterial, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    StatusBadge(text: item.condition.code, color: item.condition.badgeColor)
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
+                           name: item.name, size: isCompact ? .thumb : .medium)
+                .overlay(alignment: .topTrailing) {
+                    if item.quantity > 1 { badge("×\(item.quantity)") }
                 }
-                .padding(6)
-
-                VStack {
-                    Spacer()
-                    HStack {
-                        if item.discountPercent > 0 {
-                            StatusBadge(text: "-\(Int(item.discountPercent))%", color: KardsTokens.warning)
-                        }
-                        Spacer()
-                        if item.isListedOnVinted {
-                            Text("Vinted")
-                                .kardsFont(9, weight: .bold)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .foregroundStyle(.white)
-                                .background(Color.teal.opacity(0.9))
-                                .clipShape(Capsule())
-                        }
+                .overlay(alignment: .topLeading) {
+                    if isSelectedForLabel {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(KardsTokens.accent(), k.canvas)
+                            .padding(KardsMetrics.s2)
+                            .accessibilityLabel("Sélectionné pour étiquette")
                     }
-                    .padding(6)
                 }
-            }
+                .overlay(alignment: .bottomLeading) {
+                    if !isCompact, !item.activeListedPlatforms.isEmpty { badge("En ligne") }
+                }
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
-                    .font(KardsFont.cardTitle)
-                    .foregroundStyle(KardsTokens.text)
+                    .kardsText(isCompact ? .caption : .callout)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(k.text)
                     .lineLimit(1)
-
-                HStack(spacing: 4) {
-                    Text(item.setName)
+                if !isCompact {
+                    Text("\(item.setName) · \(item.condition.code) · \(item.language.shortCode)")
+                        .kardsText(.caption)
+                        .foregroundStyle(k.textMuted)
                         .lineLimit(1)
-                    if let num = item.cardNumber, !num.isEmpty {
-                        Text("· #\(num)")
-                    }
                 }
-                .font(KardsFont.micro)
-                .foregroundStyle(KardsTokens.textSecondary)
-
-                HStack(spacing: 4) {
-                    if !item.storageLocation.isEmpty {
-                        StatusBadge(text: item.storageLocation, color: KardsTokens.accent())
-                    }
-                    StatusBadge(text: item.language.shortCode, color: KardsTokens.textSecondary)
-                }
-            }
-
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: KardsMetrics.s2) {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
-                        .kardsFont(15, weight: .bold, design: .rounded)
-                        .foregroundStyle(KardsTokens.text)
+                        .kardsText(.amountS)
+                        .foregroundStyle(k.text)
                         .contentTransition(.numericText())
                         .currencyStyle()
-
-                    if item.purchasePriceUnit > 0 {
+                    if !isCompact, item.purchasePriceUnit > 0 {
                         Text(unitMargin.formattedSignedEUR())
-                            .kardsFont(10, weight: .semibold, design: .rounded)
-                            .foregroundStyle(unitMargin >= 0 ? KardsTokens.gain : KardsTokens.loss)
-                            .currencyStyle()
-                    } else {
-                        Text("Achat \(item.purchasePriceUnit.formattedEUR())")
-                            .font(KardsFont.micro)
-                            .foregroundStyle(KardsTokens.textSecondary)
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(unitMargin >= 0 ? k.gain : k.loss)
                             .currencyStyle()
                     }
-                }
-
-                Spacer(minLength: 4)
-
-                HStack(spacing: 5) {
-                    Button(action: onDecrement) {
-                        Image(systemName: "minus.circle.fill")
-                            .kardsFont(16)
-                            .foregroundStyle(KardsTokens.textSecondary)
-                    }
-                    Text("×\(item.quantity)")
-                        .font(.caption.bold())
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Button(action: onIncrement) {
-                        Image(systemName: "plus.circle.fill")
-                            .kardsFont(16)
-                            .foregroundStyle(KardsTokens.accent())
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-
-            HStack(spacing: 6) {
-                Button(action: onSell) {
-                    Text("Vendre")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(KardsTokens.onAccent)
-                        .background(KardsTokens.accent())
-                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                }
-                .buttonStyle(KardsPressStyle(scale: 0.96))
-
-                Menu {
-                    Button("Assistant Vinted", systemImage: "bag.fill", action: onVinted)
-                    Button("Aligner sur cote CM", systemImage: "equal.circle", action: onAlignQuote)
-                    Button("Modifier", systemImage: "pencil", action: onEdit)
-                    Button("Dupliquer", systemImage: "plus.square.on.square", action: onDuplicate)
-                    Divider()
-                    Button("Supprimer", systemImage: "trash", role: .destructive, action: onDelete)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .kardsFont(13, weight: .bold)
-                        .foregroundStyle(KardsTokens.textSecondary)
-                        .frame(width: 30, height: 30)
-                        .background(KardsTokens.surfaceElevated)
-                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
             }
         }
-        .kardsCard(padding: 10, radius: 15)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("Vendre", systemImage: "eurosign", action: onSell)
+            Button("Modifier", systemImage: "pencil", action: onEdit)
+            Button("Ajouter 1", systemImage: "plus", action: onIncrement)
+            Button("Retirer 1", systemImage: "minus", action: onDecrement)
+            Button(isSelectedForLabel ? "Retirer des étiquettes" : "Sélectionner pour étiquette", systemImage: "qrcode", action: onToggleLabel)
+            Button("Assistant Vinted", systemImage: "bag", action: onVinted)
+            Button("Aligner le prix sur la cote", systemImage: "equal.circle", action: onAlignQuote)
+            Button("Dupliquer", systemImage: "plus.square.on.square", action: onDuplicate)
+            Divider()
+            Button("Supprimer", systemImage: "trash", role: .destructive, action: onDelete)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(item.name), \(item.setName), \(item.effectiveSalePriceUnit.formattedEUR()), quantité \(item.quantity)")
+        .accessibilityHint("Ouvre la fiche. Appui long pour les actions.")
+        .accessibilityAction(named: "Vendre", onSell)
+        .accessibilityAction(named: "Modifier", onEdit)
+    }
+
+    private func badge(_ text: String) -> some View {
+        Text(text)
+            .font(.caption2.weight(.bold).monospacedDigit())
+            .foregroundStyle(k.text)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(.ultraThinMaterial, in: Capsule())
+            .padding(KardsMetrics.s2)
     }
 }

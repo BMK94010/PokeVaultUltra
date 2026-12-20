@@ -150,8 +150,8 @@ enum KardsMetrics {
     static let buttonPrimary: CGFloat = 56
     static let buttonCompact: CGFloat = 36
     static let rowHeight: CGFloat = 64
-    /// Bottom inset that keeps content clear of the floating dock.
-    static let dockClearance: CGFloat = 120
+    /// Breathing room under the last element; the dock itself is a safe-area inset.
+    static let dockClearance: CGFloat = 32
     /// A Pokémon card is 63 × 88 mm.
     static let cardRatio: CGFloat = 63.0 / 88.0
     /// Corner radius of a card picture, proportional like the real card.

@@ -19,7 +19,7 @@ struct SalesHubView: View {
         [
             (0, "Recettes", "eurosign.circle.fill", sales.count),
             (1, "Colis", "shippingbox.fill", parcels.count),
-            (2, "Prépa & Relance", "checklist", nil),
+            (2, "À préparer", "checklist", nil),
             (3, "Achats", "cart.fill", nil),
             (4, "Fournitures", "tray.full.fill", nil),
             (5, "Clients", "person.2.fill", nil)
@@ -28,50 +28,24 @@ struct SalesHubView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 10) {
-                WorkspaceScopeBar()
-                    .padding(.horizontal, 16)
-
-                salesFunnel
-                    .padding(.horizontal, 16)
+            VStack(spacing: KardsMetrics.s3) {
+                VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                    WorkspaceScopeBar()
+                    monthHero
+                    salesFunnel
+                }
+                .padding(.horizontal, KardsMetrics.s5)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(sections, id: \.id) { sec in
-                            let isSelected = selectedSection == sec.id
-                            Button {
-                                withAnimation(KardsMotion.snappy) {
-                                    selectedSection = sec.id
-                                }
-                                Haptics.selection()
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: sec.icon)
-                                        .kardsFont(12, weight: .semibold)
-                                    Text(sec.title)
-                                        .font(.caption.weight(.semibold))
-                                    if let badge = sec.badge {
-                                        Text("\(badge)")
-                                            .kardsFont(10, weight: .bold, design: .rounded)
-                                            .monospacedDigit()
-                                            .padding(.horizontal, 5)
-                                            .padding(.vertical, 1)
-                                            .background(isSelected ? Color.white.opacity(0.22) : KardsTokens.surfaceElevated)
-                                            .clipShape(Capsule())
-                                    }
-                                }
-                                .padding(.horizontal, 13)
-                                .padding(.vertical, 8)
-                                .foregroundStyle(isSelected ? KardsTokens.onAccent : KardsTokens.text)
-                                .background(isSelected ? KardsTokens.accent() : KardsTokens.surface)
-                                .clipShape(Capsule())
-                                .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: isSelected ? 0 : 1))
+                    HStack(spacing: KardsMetrics.s2) {
+                        ForEach(sections, id: \.id) { section in
+                            KardsChip(section.badge.map { "\(section.title) \($0)" } ?? section.title,
+                                      isSelected: selectedSection == section.id) {
+                                KardsMotion.animate(KardsMotion.quick) { selectedSection = section.id }
                             }
-                            .buttonStyle(KardsPressStyle(scale: 0.96))
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, KardsMetrics.s5)
                 }
 
                 Group {
@@ -87,14 +61,15 @@ struct SalesHubView: View {
                 .transition(.opacity)
             }
             .background(KardsBackdrop(accent: KardsTokens.warning))
-            .navigationTitle("Ventes & Business")
+            .navigationTitle("Ventes")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showVintedBridge = true } label: { Image(systemName: "safari") }
                         .accessibilityLabel("Ouvrir Vinted")
                     Button { showEmailImport = true } label: { Image(systemName: "envelope.badge") }
                         .accessibilityLabel("Importer une vente depuis un e-mail")
-                    Button { showQuickSale = true } label: { Image(systemName: "plus.circle.fill") }
+                    Button { showQuickSale = true } label: { Image(systemName: "plus") }
                         .accessibilityLabel("Enregistrer une vente")
                 }
             }
@@ -104,34 +79,52 @@ struct SalesHubView: View {
         }
     }
 
-    /// To list → online → sold this month, for the active workspace.
-    private var salesFunnel: some View {
-        let theme = container.surfaceTheme
-        let scoped = stockItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
-        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
-        let online = scoped.count - toList
+    private var soldThisMonth: [SaleRecord] {
         let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
-        let soldThisMonth = sales.filter {
-            container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.date >= monthStart
-        }
-        let soldTotal = soldThisMonth.reduce(0) { $0 + $1.grossAmountEUR }
-        return HStack(spacing: 8) {
-            funnelColumn("À lister", value: "\(toList)", detail: "articles", theme: theme)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(theme.textSecondary)
-            funnelColumn("En ligne", value: "\(online)", detail: "articles", theme: theme)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(theme.textSecondary)
-            funnelColumn("Vendu ce mois", value: "\(soldThisMonth.count)", detail: soldTotal.formattedEUR(), theme: theme)
+        return sales.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.date >= monthStart }
+    }
+
+    /// Dominant figure of the screen: revenue of the current month.
+    private var monthHero: some View {
+        let sold = soldThisMonth
+        let revenue = sold.reduce(0) { $0 + $1.grossAmountEUR }
+        let profit = sold.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
+        return KardsHeroNumber(
+            label: "Chiffre d'affaires du mois",
+            value: revenue.formattedEUR(),
+            caption: "\(sold.count) vente\(sold.count > 1 ? "s" : "")"
+        ) {
+            if !sold.isEmpty {
+                KardsDelta(text: "\(profit.formattedSignedEUR()) de marge", direction: profit > 0 ? 1 : (profit < 0 ? -1 : 0))
+            }
         }
     }
 
-    private func funnelColumn(_ title: String, value: String, detail: String, theme: KardsSurfaceTheme) -> some View {
+    /// To list → online → sold this month, for the active universe.
+    private var salesFunnel: some View {
+        let scoped = stockItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
+        let online = scoped.count - toList
+        let toShip = parcels.filter { $0.status == .toPrepare }.count
+        return HStack(spacing: KardsMetrics.s2) {
+            funnelColumn("À lister", value: toList)
+            funnelColumn("En ligne", value: online)
+            funnelColumn("À expédier", value: toShip, alert: toShip > 0)
+        }
+    }
+
+    private func funnelColumn(_ title: String, value: Int, alert: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(theme.textSecondary).lineLimit(1)
-            Text(value).font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(theme.textPrimary)
-            Text(detail).font(.caption2).monospacedDigit().foregroundStyle(theme.textSecondary).lineLimit(1)
+            Text("\(value)")
+                .kardsText(.amountM)
+                .foregroundStyle(alert ? KardsTokens.warning : KardsTokens.text)
+            Text(title)
+                .kardsText(.caption)
+                .foregroundStyle(KardsTokens.textSecondary)
+                .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .kardsCard(theme: theme, radius: 14, padding: 10)
+        .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
         .accessibilityElement(children: .combine)
     }
 
@@ -167,7 +160,7 @@ struct SalesHubView: View {
                     Section { Text(emailImportResult).font(KardsFont.caption) }
                 }
             }
-            .navigationTitle("Mail → Vente")
+            .navigationTitle("Importer un e-mail")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { showEmailImport = false } }

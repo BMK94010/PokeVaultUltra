@@ -70,13 +70,11 @@ struct StocksContainerView: View {
         let duplicates = viewModel.duplicateGroups(from: workspaceItems)
 
         NavigationStack {
-            VStack(spacing: 8) {
-                WorkspaceScopeBar()
-                    .padding(.horizontal, 16)
+            VStack(spacing: KardsMetrics.s3) {
+                stockHeader(filtered: filtered)
 
-                // Row 1: Bucket selector pills (single-pass counts)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: KardsMetrics.s2) {
                         bucketPill(title: "Tout", count: bucketCounts.total, bucket: nil)
                         ForEach(StockBucket.allCases) { bucket in
                             bucketPill(
@@ -86,123 +84,65 @@ struct StocksContainerView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, KardsMetrics.s5)
                 }
 
-                // Row 2: Compact unified action & condition bar (frees vertical space for cards)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        Button {
-                            showAddItem = true
-                            Haptics.selection()
+                    HStack(spacing: KardsMetrics.s2) {
+                        Menu {
+                            ForEach(StockQuickSort.allCases) { sort in
+                                Button {
+                                    quickSort = sort
+                                    Haptics.selection()
+                                } label: {
+                                    Label(sort.rawValue, systemImage: quickSort == sort ? "checkmark" : "")
+                                }
+                            }
                         } label: {
-                            Label("Ajouter", systemImage: "plus")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .foregroundStyle(KardsTokens.onAccent)
-                                .background(KardsTokens.accent())
-                                .clipShape(Capsule())
+                            KardsChip(quickSort.rawValue, icon: "arrow.up.arrow.down")
                         }
-                        .buttonStyle(KardsPressStyle())
+                        .accessibilityLabel("Tri : \(quickSort.rawValue)")
 
                         Menu {
                             Button {
-                                withAnimation(KardsMotion.snappy) { viewModel.selectedCondition = nil }
-                                Haptics.selection()
+                                viewModel.selectedCondition = nil
                             } label: {
                                 Label("Tous les états", systemImage: viewModel.selectedCondition == nil ? "checkmark" : "")
                             }
                             Divider()
-                            ForEach(CardCondition.allCases) { cond in
+                            ForEach(CardCondition.allCases) { condition in
                                 Button {
-                                    withAnimation(KardsMotion.snappy) { viewModel.selectedCondition = cond }
-                                    Haptics.selection()
+                                    viewModel.selectedCondition = condition
                                 } label: {
-                                    Label(cond.code, systemImage: viewModel.selectedCondition == cond ? "checkmark" : "")
+                                    Label(condition.code, systemImage: viewModel.selectedCondition == condition ? "checkmark" : "")
                                 }
                             }
                         } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "sparkles")
-                                Text(viewModel.selectedCondition?.code ?? "État")
-                                Image(systemName: "chevron.down")
-                                    .kardsFont(9, weight: .bold)
-                            }
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 7)
-                            .foregroundStyle(viewModel.selectedCondition == nil ? KardsTokens.text : .white)
-                            .background(viewModel.selectedCondition == nil ? KardsTokens.surface : KardsTokens.accent())
-                            .clipShape(Capsule())
-                            .overlay(
-                                Capsule().strokeBorder(KardsTokens.hairline, lineWidth: viewModel.selectedCondition == nil ? 1 : 0)
-                            )
+                            KardsChip(viewModel.selectedCondition?.code ?? "État", icon: "chevron.down",
+                                      tint: viewModel.selectedCondition == nil ? nil : KardsTokens.accent())
                         }
+                        .accessibilityLabel("Filtrer par état")
 
-                        compactActionPill(title: "Vente", icon: "eurosign") { showFreeSale = true }
-                        compactActionPill(title: "Soldes", icon: "percent") { showBulkDiscount = true }
-                        compactActionPill(title: "Masse", icon: "slider.horizontal.3") { showBatchEdit = true }
-                        compactActionPill(title: "Offre", icon: "function") { showOfferSimulator = true }
+                        ForEach(StockQuickFilter.allCases.filter { $0 != .none }) { filter in
+                            KardsChip(filter.rawValue, isSelected: quickFilter == filter) {
+                                KardsMotion.animate(KardsMotion.quick) {
+                                    quickFilter = quickFilter == filter ? .none : filter
+                                }
+                            }
+                        }
 
                         if !duplicates.isEmpty {
-                            compactActionPill(
-                                title: "Doublons (\(duplicates.count))",
-                                icon: "doc.on.doc",
-                                tint: KardsTokens.warning
-                            ) { showDuplicates = true }
+                            KardsChip("Doublons (\(duplicates.count))", icon: "doc.on.doc", tint: KardsTokens.warning) {
+                                showDuplicates = true
+                            }
                         }
-
                         if !viewModel.selectedForLabels.isEmpty {
-                            compactActionPill(
-                                title: "Étiquettes (\(viewModel.selectedForLabels.count))",
-                                icon: "qrcode",
-                                tint: KardsTokens.info
-                            ) { showLabelPrinter = true }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-
-                // Row 3: QoL Quick Filters (#9) & Quick Sort (#10)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        Menu {
-                            ForEach(StockQuickSort.allCases) { s in
-                                Button {
-                                    quickSort = s
-                                    Haptics.selection()
-                                } label: {
-                                    Label(s.rawValue, systemImage: quickSort == s ? "checkmark" : "")
-                                }
-                            }
-                        } label: {
-                            Label(quickSort.rawValue, systemImage: "arrow.up.arrow.down")
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(KardsTokens.surface, in: Capsule())
-                                .foregroundStyle(KardsTokens.accent())
-                                .overlay(Capsule().strokeBorder(KardsTokens.accent().opacity(0.4), lineWidth: 1))
-                        }
-
-                        ForEach(StockQuickFilter.allCases) { f in
-                            let active = (quickFilter == f)
-                            Button {
-                                withAnimation(KardsMotion.snappy) { quickFilter = f }
-                                Haptics.selection()
-                            } label: {
-                                Text(f.rawValue)
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(active ? KardsTokens.accent() : KardsTokens.surface, in: Capsule())
-                                    .foregroundStyle(active ? KardsTokens.onAccent : KardsTokens.textSecondary)
+                            KardsChip("Étiquettes (\(viewModel.selectedForLabels.count))", icon: "qrcode", tint: KardsTokens.info) {
+                                showLabelPrinter = true
                             }
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, KardsMetrics.s5)
                 }
 
                 if let qolToast {
@@ -226,10 +166,10 @@ struct StocksContainerView: View {
 
                 if filtered.isEmpty {
                     EmptyStateView(
-                        title: "Aucun article trouvé",
-                        message: "Ajoutez une carte manuellement ou utilisez le Scanner Vision.",
+                        title: "Rien à afficher",
+                        message: "Aucun article ne correspond. Change les filtres ou ajoute une carte.",
                         systemImage: "tray",
-                        actionTitle: "Ajouter un article"
+                        actionTitle: "Ajouter au stock"
                     ) {
                         showAddItem = true
                     }
@@ -328,12 +268,13 @@ struct StocksContainerView: View {
                         if viewModel.displayMode == .grid {
                             let activeCols = useCompact3x3Grid ? 3 : gridColumnsCount
                             LazyVGrid(
-                                columns: Array(repeating: GridItem(.flexible(), spacing: activeCols >= 3 ? 8 : 12), count: activeCols),
-                                spacing: activeCols >= 3 ? 8 : 12
+                                columns: Array(repeating: GridItem(.flexible(), spacing: activeCols >= 3 ? KardsMetrics.s3 : KardsMetrics.s4), count: activeCols),
+                                spacing: activeCols >= 3 ? KardsMetrics.s4 : KardsMetrics.s5
                             ) {
                                 ForEach(filtered) { item in
                                     StockGridCell(
                                         item: item,
+                                        isCompact: activeCols >= 3,
                                         isSelectedForLabel: viewModel.selectedForLabels.contains(item.id),
                                         onToggleLabel: { viewModel.toggleLabelSelection(item.id) },
                                         onIncrement: {
@@ -364,7 +305,6 @@ struct StocksContainerView: View {
                                             }
                                         }
                                     )
-                                    .pvHoloCard3D(enabled: item.marketQuoteUnit >= 20)
                                     .contentShape(Rectangle())
                                     .onTapGesture { selectedDetailItem = item }
                                 }
@@ -382,9 +322,9 @@ struct StocksContainerView: View {
                                         }
                                     }
                             )
-                            .padding(.horizontal, 16)
-                            .padding(.top, 4)
-                            .padding(.bottom, 24)
+                            .padding(.horizontal, KardsMetrics.s5)
+                            .padding(.top, KardsMetrics.s1)
+                            .padding(.bottom, KardsMetrics.dockClearance)
                         } else {
                             StockTableView(
                                 items: filtered,
@@ -405,7 +345,7 @@ struct StocksContainerView: View {
                 }
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("VAULT")
+            .navigationTitle(container.activeWorkspace == .perso ? "Collection" : "Stock")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
             .toolbar {
@@ -440,7 +380,13 @@ struct StocksContainerView: View {
                     .accessibilityLabel("Filtres")
 
                     Menu {
-                        Button("Sourcing Corée (KR) · Import JSON", systemImage: "globe.asia.australia.fill") {
+                        Button("Ajouter au stock", systemImage: "plus") { showAddItem = true }
+                        Button("Vendre", systemImage: "eurosign") { showFreeSale = true }
+                        Button("Solder en masse", systemImage: "percent") { showBulkDiscount = true }
+                        Button("Modifier en masse", systemImage: "slider.horizontal.3") { showBatchEdit = true }
+                        Button("Simuler une offre", systemImage: "function") { showOfferSimulator = true }
+                        Divider()
+                        Button("Sourcing Corée", systemImage: "globe.asia.australia") {
                             showKRSourcing = true
                         }
                         Button("Actualiser toutes les cotes", systemImage: "arrow.clockwise") {
@@ -460,6 +406,7 @@ struct StocksContainerView: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
+                    .accessibilityLabel("Actions du stock")
                 }
             }
             .navigationDestination(item: $selectedDetailItem) { item in
@@ -659,55 +606,31 @@ struct StocksContainerView: View {
     }
 
     private func bucketPill(title: String, count: Int, bucket: StockBucket?) -> some View {
-        let isSelected = viewModel.selectedBucket == bucket
-        return Button {
-            withAnimation(KardsMotion.snappy) {
-                viewModel.selectedBucket = bucket
-            }
-            Haptics.selection()
-        } label: {
-            HStack(spacing: 5) {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                Text("\(count)")
-                    .kardsFont(10, weight: .bold, design: .rounded)
-                    .monospacedDigit()
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(isSelected ? Color.white.opacity(0.22) : KardsTokens.surfaceElevated)
-                    .clipShape(Capsule())
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? KardsTokens.onAccent : KardsTokens.text)
-            .background(isSelected ? KardsTokens.accent() : KardsTokens.surface)
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: isSelected ? 0 : 1))
+        KardsChip("\(title) \(count)", isSelected: viewModel.selectedBucket == bucket) {
+            KardsMotion.animate(KardsMotion.quick) { viewModel.selectedBucket = bucket }
         }
-        .buttonStyle(KardsPressStyle(scale: 0.96))
     }
 
-    private func compactActionPill(title: String, icon: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 11)
-                .padding(.vertical, 7)
-                .foregroundStyle(tint ?? KardsTokens.text)
-                .background((tint ?? KardsTokens.text).opacity(tint == nil ? 0.0 : 0.12))
-                .background(tint == nil ? KardsTokens.surface : Color.clear)
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule().strokeBorder(
-                        tint?.opacity(0.35) ?? KardsTokens.hairline,
-                        lineWidth: 1
-                    )
-                )
+    /// Universe switch, item count and total value of what is displayed.
+    private func stockHeader(filtered: [StockItem]) -> some View {
+        let count = filtered.reduce(0) { $0 + $1.quantity }
+        let value = filtered.reduce(0) { $0 + $1.totalMarketValue }
+        return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            WorkspaceScopeBar()
+            HStack(alignment: .firstTextBaseline, spacing: KardsMetrics.s2) {
+                Text(value.formattedEUR())
+                    .kardsText(.amountL)
+                    .foregroundStyle(KardsTokens.text)
+                    .contentTransition(.numericText())
+                    .currencyStyle()
+                Text("· \(count) article\(count > 1 ? "s" : "")")
+                    .kardsText(.callout)
+                    .foregroundStyle(KardsTokens.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
         }
-        .buttonStyle(KardsPressStyle(scale: 0.96))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, KardsMetrics.s5)
     }
 
     private func clearInventory(scope: WorkspaceScope) {

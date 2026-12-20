@@ -17,269 +17,35 @@ struct ItemDetailView: View {
     @State private var showcaseShareURL: URL?
     @State private var gradingCompany: GradingCompany = .psa
     @State private var estimatedGradedPrice: Double = 0
+    @State private var ambient: Color? = nil
+    @Environment(\.kards) private var k
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                if item.quantity == 0 && !item.activeListedPlatforms.isEmpty {
-                    HStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(KardsTokens.warning)
-                        Text("Anti-Double Vente : qté 0 mais toujours listée sur \(item.activeListedPlatforms.map(\.label).joined(separator: ", ")).")
-                            .font(KardsFont.caption)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(KardsTokens.warning.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM))
-                }
-
-                HStack(alignment: .top, spacing: 14) {
-                    AsyncCachedImage(
-                        urlString: item.imageURLString,
-                        localFilename: item.localImageFilename,
-                        fallbackText: item.name
-                    )
-                    .frame(width: 120)
-                    .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS))
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(item.name)
-                            .font(.title3.bold())
-                            .foregroundStyle(KardsTokens.text)
-                        Text("\(item.setName)\(item.cardNumber.map { " • #\($0)" } ?? "")")
-                            .font(KardsFont.caption)
-                            .foregroundStyle(KardsTokens.textSecondary)
-
-                        HStack(spacing: 6) {
-                            StatusBadge(text: item.condition.code, color: item.condition.badgeColor)
-                            StatusBadge(text: item.language.shortCode, color: KardsTokens.accent())
-                            if !item.storageLocation.isEmpty {
-                                StatusBadge(text: item.storageLocation, color: .purple)
-                            }
-                        }
-
-                        Spacer()
-
-                        Text("Qté : \(item.quantity) • \(item.stockBucket.label)")
-                            .font(KardsFont.caption)
-                            .foregroundStyle(KardsTokens.textSecondary)
-                    }
-                    Spacer()
-                }
-                .kardsCard()
-
-                if item.itemType == .sealedProduct {
-                    KardsSealedPhotoView(name: item.name,
-                                         imageURLString: item.imageURLString,
-                                         localFilename: item.localImageFilename,
-                                         theme: KardsTokens.theme)
-                } else {
-                    KardsItemQuotePanel(item: item)
-                }
-
-                Button {
-                    showFlipCompare = true
-                    Haptics.selection()
-                } label: {
-                    Label("Flip 3D Recto/Verso & Comparateur Rideau", systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(KardsTokens.accent().opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .foregroundStyle(KardsTokens.accent())
-                }
-                .buttonStyle(.plain)
-                .sheet(isPresented: $showFlipCompare) {
-                    KardsCardFlipAndCompareView(item: item)
-                }
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    MetricCard(title: "PRU unitaire", value: item.purchasePriceUnit.formattedEUR())
-                    MetricCard(title: "Cote marché", value: item.marketQuoteUnit.formattedEUR())
-                    MetricCard(title: "Prix vente cible", value: item.effectiveSalePriceUnit.formattedEUR())
-                    MetricCard(
-                        title: "Plus-value latente",
-                        value: item.unrealizedProfitTotal.formattedSignedEUR(),
-                        deltaText: item.unrealizedProfitPercent.formattedSignedPercent(),
-                        deltaPositive: item.unrealizedProfitTotal >= 0
-                    )
-                }
-
-                if let history = item.priceHistory, history.count >= 2 {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Historique de cote")
-                            .font(KardsFont.cardTitle)
-                        Chart(history.sorted { $0.date < $1.date }) { snap in
-                            LineMark(
-                                x: .value("Date", snap.date),
-                                y: .value("Cote", snap.valueEUR)
-                            )
-                            .foregroundStyle(KardsTokens.accent())
-                        }
-                        .frame(height: 140)
-                    }
-                    .kardsCard()
-                }
-
-                // Grading ROI Calculator inline
-                if item.itemType == .singleCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Simulateur Rentabilité Grading")
-                            .font(KardsFont.cardTitle)
-                        Picker("Société", selection: $gradingCompany) {
-                            ForEach(GradingCompany.allCases) { g in Text(g.label).tag(g) }
-                        }
-                        .pickerStyle(.segmented)
-
-                        HStack {
-                            Text("Valeur estimée gradée (€)")
-                                .font(KardsFont.caption)
-                            Spacer()
-                            TextField("0", value: $estimatedGradedPrice, format: .number)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 90)
-                                .textFieldStyle(.roundedBorder)
-                        }
-
-                        let roi = GradingROICalculator.evaluate(
-                            rawValueEUR: item.effectiveValuationUnit,
-                            estimatedGradedValueEUR: estimatedGradedPrice,
-                            company: gradingCompany
-                        )
-                        HStack {
-                            Text("Gain net estimé : \(roi.netGainEUR.formattedSignedEUR())")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(roi.isWorthGrading ? KardsTokens.gain : KardsTokens.loss)
-                                .currencyStyle()
-                            Spacer()
-                            StatusBadge(
-                                text: roi.isWorthGrading ? "Rentable" : "À éviter",
-                                color: roi.isWorthGrading ? KardsTokens.gain : KardsTokens.loss
-                            )
-                        }
-                    }
-                    .kardsCard()
-                }
-
-                // Actions
-                VStack(spacing: 10) {
-
-                    HStack(spacing: 10) {
-                        Button {
-                            showVintedListing = true
-                        } label: {
-                            Label("Annonce Vinted", systemImage: "doc.text.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(KardsQuietStyle())
-
-                        Button {
-                            showVintedBridge = true
-                        } label: {
-                            Label("Pont Vinted", systemImage: "safari.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(KardsProminentStyle())
-                        .tint(.teal)
-                    }
-
-                    Button {
-                        QoLClipboardHelper.launchDirectInVintedApp(item: item)
-                    } label: {
-                        Label("Ouvrir direct dans l'app Vinted (texte + photo prêts)", systemImage: "arrow.up.forward.app.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(KardsProminentStyle())
-                    .tint(Color(red: 0.0, green: 0.47, blue: 0.51))
-
-                    Button {
-                        item.isPersonal.toggle()
-                        item.updatedAt = Date()
-                        try? modelContext.save()
-                        Haptics.selection()
-                    } label: {
-                        HStack {
-                            Image(systemName: item.isPersonal ? "heart.fill" : "briefcase.fill")
-                            Text(item.isPersonal ? "Espace : Perso (Collection PC) · Passer en Pro" : "Espace : Pro (Revente) · Passer en Perso")
-                                .font(.caption.weight(.semibold))
-                            Spacer()
-                            Image(systemName: "arrow.left.arrow.right")
-                                .font(.caption2)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .foregroundStyle(item.isPersonal ? Color.cyan : Color.orange)
-                        .background(KardsTokens.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
-                    }
-
-                    Button {
-                        showPhotoStudio = true
-                    } label: {
-                        Label("Photo Live / Associer photo réelle", systemImage: "camera.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(KardsProminentStyle())
-                    .tint(KardsTokens.accent())
-
-                    let linkedLabels = labelStore.links(for: item.id)
-                    Button {
-                        if linkedLabels.isEmpty {
-                            let autoCode = "PV-\(item.id.uuidString.prefix(6).uppercased())"
-                            labelStore.link(code: autoCode, to: item)
-                        }
-                        showLabelPhotosSheet = true
-                        Haptics.selection()
-                    } label: {
-                        Label(
-                            linkedLabels.isEmpty
-                                ? "Créer / Relier une étiquette QR → Photos"
-                                : "Étiquette \(linkedLabels.first?.code ?? "") → Photos & QR",
-                            systemImage: "qrcode.viewfinder"
-                        )
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(KardsQuietStyle())
-                    .tint(.indigo)
-
-                    Button {
-                        exportShowcaseImage()
-                    } label: {
-                        Label("Exporter Fiche Vitrine (Story)", systemImage: "sparkles.rectangle.stack")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(KardsQuietStyle())
-                }
+        KardsScreen(ambient: ambient, spacing: KardsMetrics.s5) {
+            if item.quantity == 0 && !item.activeListedPlatforms.isEmpty {
+                doubleSaleWarning
             }
-            .padding()
-        }
-        .background(KardsTokens.canvas)
-        .safeAreaInset(edge: .bottom) {
-            // Primary action stays within thumb reach whatever the scroll position.
+            heroImage
+            identity
+            if item.itemType != .sealedProduct {
+                KardsItemQuotePanel(item: item)
+            }
+            figures
+            priceHistory
+            if item.itemType == .singleCard {
+                KardsDisclosure("Rentabilité du grading", isOpen: false) { gradingSimulator }
+            }
+            KardsDisclosure("Vendre sur Vinted") { vintedActions }
+            KardsDisclosure("Photos et partage") { mediaActions }
+        } actionBar: {
             if item.quantity > 0 {
-                Button {
-                    showQuickSale = true
-                    Haptics.selection()
-                } label: {
-                    Text("Vendre cet article")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .foregroundStyle(KardsTokens.onAccent)
-                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(KardsTokens.canvas)
+                KardsActionBar(primary: .init("Vendre", icon: "eurosign") { showQuickSale = true })
             }
         }
+        .task(id: item.id) {
+            ambient = await KardsAmbient.tint(urlString: item.imageURLString, localFilename: item.localImageFilename)
+        }
+        .sheet(isPresented: $showFlipCompare) { KardsCardFlipAndCompareView(item: item) }
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -308,6 +74,169 @@ struct ItemDetailView: View {
             get: { showcaseShareURL.map { ShareableURL(url: $0) } },
             set: { if $0 == nil { showcaseShareURL = nil } }
         )) { ShareSheet(activityItems: [$0.url]) }
+    }
+
+    // MARK: - Sections
+
+    private var doubleSaleWarning: some View {
+        HStack(alignment: .top, spacing: KardsMetrics.s3) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(k.warn)
+            Text("Quantité à 0 mais encore en ligne sur \(item.activeListedPlatforms.map(\.label).joined(separator: ", ")). Retire l'annonce.")
+                .kardsText(.callout)
+                .foregroundStyle(k.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kardsCard(tint: k.warn)
+    }
+
+    /// The picture takes the top of the screen: a card at 70 % of the width, a sealed product as a flat photo.
+    @ViewBuilder private var heroImage: some View {
+        if item.itemType == .sealedProduct {
+            KardsSealedPhotoView(name: item.name, imageURLString: item.imageURLString,
+                                 localFilename: item.localImageFilename, theme: KardsTokens.theme)
+        } else {
+            Button {
+                Haptics.selection()
+                showFlipCompare = true
+            } label: {
+                KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
+                               name: item.name, size: .hero)
+                    .containerRelativeFrame(.horizontal) { width, _ in width * 0.7 }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, KardsMetrics.s3)
+            }
+            .buttonStyle(KardsPressStyle(scale: 0.98))
+            .accessibilityHint("Affiche la carte en grand, recto et verso")
+        }
+    }
+
+    private var identity: some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            Text(item.name)
+                .kardsText(.display)
+                .foregroundStyle(k.text)
+                .lineLimit(3)
+                .minimumScaleFactor(0.7)
+            Text("\(item.setName)\(item.cardNumber.map { " · n° \($0)" } ?? "")")
+                .kardsText(.body)
+                .foregroundStyle(k.textMuted)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: KardsMetrics.s2) {
+                    KardsChip(item.condition.code)
+                    KardsChip(item.language.shortCode)
+                    KardsChip("Quantité \(item.quantity)")
+                    KardsChip(item.stockBucket.label)
+                    if !item.storageLocation.isEmpty { KardsChip(item.storageLocation, icon: "mappin") }
+                    KardsChip(item.isPersonal ? "Perso" : "Pro", icon: "arrow.left.arrow.right",
+                              tint: k.accent(item.isPersonal ? .perso : .pro)) {
+                        item.isPersonal.toggle()
+                        item.updatedAt = Date()
+                        try? modelContext.save()
+                    }
+                    .accessibilityHint("Bascule l'article dans l'autre univers")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var figures: some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsHeroNumber(label: "Prix de vente", value: item.effectiveSalePriceUnit.formattedEUR()) {
+                if item.purchasePriceUnit > 0 {
+                    KardsDelta(
+                        text: "\(item.unrealizedProfitTotal.formattedSignedEUR()) · \(item.unrealizedProfitPercent.formattedSignedPercent())",
+                        direction: item.unrealizedProfitTotal > 0 ? 1 : (item.unrealizedProfitTotal < 0 ? -1 : 0)
+                    )
+                }
+            }
+            KardsAdaptiveStack {
+                KardsStatTile(label: "Prix d'achat", value: item.purchasePriceUnit.formattedEUR())
+                KardsStatTile(label: "Cote", value: item.marketQuoteUnit > 0 ? item.marketQuoteUnit.formattedEUR() : "Pas de cote")
+            }
+        }
+    }
+
+    @ViewBuilder private var priceHistory: some View {
+        if let history = item.priceHistory, history.count >= 2 {
+            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                KardsSection("Historique de cote")
+                Chart(history.sorted { $0.date < $1.date }) { snapshot in
+                    LineMark(x: .value("Date", snapshot.date), y: .value("Cote", snapshot.valueEUR))
+                        .interpolationMethod(.monotone)
+                        .foregroundStyle(KardsTokens.accent())
+                    AreaMark(x: .value("Date", snapshot.date), y: .value("Cote", snapshot.valueEUR))
+                        .interpolationMethod(.monotone)
+                        .foregroundStyle(LinearGradient(colors: [KardsTokens.accent().opacity(0.25), .clear],
+                                                        startPoint: .top, endPoint: .bottom))
+                }
+                .frame(height: 160)
+                .accessibilityLabel("Courbe de l'historique de cote")
+            }
+        }
+    }
+
+    private var gradingSimulator: some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            Picker("Société", selection: $gradingCompany) {
+                ForEach(GradingCompany.allCases) { company in Text(company.label).tag(company) }
+            }
+            .pickerStyle(.segmented)
+
+            HStack {
+                Text("Valeur estimée une fois gradée")
+                    .kardsText(.callout)
+                    .foregroundStyle(k.textMuted)
+                Spacer()
+                TextField("0", value: $estimatedGradedPrice, format: .number)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .kardsText(.amountS)
+                    .padding(.horizontal, KardsMetrics.s3)
+                    .frame(width: 110, height: KardsMetrics.touch)
+                    .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
+                    .accessibilityLabel("Valeur estimée une fois gradée, en euros")
+            }
+
+            let roi = GradingROICalculator.evaluate(
+                rawValueEUR: item.effectiveValuationUnit,
+                estimatedGradedValueEUR: estimatedGradedPrice,
+                company: gradingCompany
+            )
+            HStack {
+                Text("Gain net estimé : \(roi.netGainEUR.formattedSignedEUR())")
+                    .kardsText(.bodyStrong)
+                    .foregroundStyle(roi.isWorthGrading ? k.gain : k.loss)
+                    .currencyStyle()
+                Spacer()
+                KardsPill(text: roi.isWorthGrading ? "Rentable" : "À éviter", tint: roi.isWorthGrading ? k.gain : k.loss)
+            }
+        }
+    }
+
+    private var vintedActions: some View {
+        VStack(spacing: KardsMetrics.s2) {
+            KardsButton("Ouvrir dans Vinted", icon: "arrow.up.forward.app", kind: .secondary) {
+                QoLClipboardHelper.launchDirectInVintedApp(item: item)
+            }
+            KardsButton("Générer l'annonce", icon: "doc.text", kind: .secondary) { showVintedListing = true }
+            KardsButton("Assistant Vinted", icon: "safari", kind: .secondary) { showVintedBridge = true }
+        }
+    }
+
+    private var mediaActions: some View {
+        let linkedLabels = labelStore.links(for: item.id)
+        return VStack(spacing: KardsMetrics.s2) {
+            KardsButton("Prendre une photo", icon: "camera", kind: .secondary) { showPhotoStudio = true }
+            KardsButton(linkedLabels.isEmpty ? "Créer une étiquette QR" : "Étiquette \(linkedLabels.first?.code ?? "")",
+                        icon: "qrcode.viewfinder", kind: .secondary) {
+                if linkedLabels.isEmpty {
+                    labelStore.link(code: "PV-\(item.id.uuidString.prefix(6).uppercased())", to: item)
+                }
+                showLabelPhotosSheet = true
+            }
+            KardsButton("Exporter la fiche en image", icon: "square.and.arrow.up", kind: .secondary) { exportShowcaseImage() }
+        }
     }
 
     @MainActor

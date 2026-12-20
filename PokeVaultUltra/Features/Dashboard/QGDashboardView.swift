@@ -1,17 +1,14 @@
 import SwiftUI
 import SwiftData
 
-// MARK: - v10.0 Executive Apple-Pro Accueil (Interactive Scrubbing Chart · Clean · Accessible)
-
+/// Accueil: where the stock stands today. One dominant figure (stock value), the flagship cards shown large.
 struct QGDashboardView: View {
     @Environment(AppContainer.self) private var container
-    @Environment(\.modelContext) private var modelContext
     @Environment(PrivacyManager.self) private var privacyManager
+    @Environment(\.kards) private var k
 
     @Query private var items: [StockItem]
-    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
     @Query private var parcels: [Parcel]
-    @Query private var wishlist: [WishlistItem]
     @Query(sort: \PriceSnapshot.date) private var snapshots: [PriceSnapshot]
 
     @State private var viewModel = QGDashboardViewModel()
@@ -20,380 +17,237 @@ struct QGDashboardView: View {
     @State private var compareStart: Int? = nil
     @State private var compareEnd: Int? = nil
     @State private var selectedHolding: StockItem? = nil
+    @State private var ambient: Color? = nil
     @State private var showQuickAdd = false
     @State private var showQuickSale = false
-    @State private var showIntelligenceSuite = false
-    @State private var showSuperAI = false
-    @State private var showListingGen = false
-    @State private var showWishlistRadar = false
-    @State private var showMarketPulse = false
-    @State private var showBrocanteStealth = false
     @State private var showSettingsSheet = false
-    @State private var show3DBinder = false
-    @State private var showSwipeTriage = false
+    @State private var showBinder = false
     @State private var showTerminalWall = false
-    @State private var showBusinessPro = false
-    @State private var showSystemControl = false
+
+    private var scopedItems: [StockItem] {
+        items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+    }
 
     var body: some View {
         let accent = KardsTokens.accent(container.activeWorkspace)
-        let scopedItems = items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
-        let totalVal = viewModel.portfolioValue(items: scopedItems)
-        let profit = viewModel.unrealizedProfit(items: scopedItems)
-        let profitPct = viewModel.unrealizedProfitPercent(items: scopedItems)
-        let parcelsPending = parcels.filter { $0.status == .toPrepare }.count
+        let scoped = scopedItems
         let filteredSnaps = viewModel.filteredSnapshots(snapshots)
-        let toListCount = scopedItems.filter { $0.quantity > 0 && $0.activeListedPlatforms.isEmpty }.count
-        let risers = risingItemCount(in: scopedItems)
-
-        // Live scrubbed value when dragging finger across chart
-        let displayedValue: Double = {
-            if let idx = scrubbedIndex, idx >= 0, idx < filteredSnaps.count {
-                return filteredSnaps[idx].valueEUR
-            }
-            return totalVal
-        }()
-        let displayedSubtitle: String = {
-            if let idx = scrubbedIndex, idx >= 0, idx < filteredSnaps.count {
-                return filteredSnaps[idx].date.formatted(date: .abbreviated, time: .omitted)
-            }
-            return container.activeWorkspace == .perso ? "Collection personnelle" : "Portefeuille PokéPoka Pro"
-        }()
+        let flagships = Array(scoped.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(8))
 
         NavigationStack {
-            ZStack {
-                container.surfaceTheme.canvas.ignoresSafeArea()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        // 1. KARDS Commercial Top Bar + Focus Mode Strip
-                        topExecutiveHeader(accent: accent)
-
-                        // 2. Hero Portfolio Value + Interactive Touch-Scrub Chart
-                        VStack(alignment: .leading, spacing: 14) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(displayedSubtitle)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(KardsTokens.textSecondary)
-
-                                KardsNumericText(
-                                    value: privacyManager.isBlurred ? "•••• €" : formatCleanEUR(displayedValue),
-                                    font: .system(size: 40, weight: .bold, design: .rounded),
-                                    color: KardsTokens.text
-                                )
-
-                                HStack(spacing: 8) {
-                                    let isPos = profit >= 0
-                                    let badgeColor = isPos ? KardsTokens.accent(.perso) : KardsTokens.loss
-                                    Label(
-                                        privacyManager.isBlurred ? "•••" : String(format: "%+.1f%% · %@", profitPct, formatSignedEUR(profit)),
-                                        systemImage: isPos ? "arrow.up.right" : "arrow.down.right"
-                                    )
-                                    .font(.caption.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(badgeColor)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(badgeColor.opacity(0.14), in: Capsule())
-
-                                    Text("\(scopedItems.reduce(0) { $0 + $1.quantity }) articles")
-                                        .font(.caption)
-                                        .foregroundStyle(KardsTokens.textSecondary)
-                                }
-                            }
-
-                            // Interactive Scrubbing Curve (drag finger across chart!)
-                            interactiveScrubChart(snapshots: filteredSnaps, accent: accent)
-                                .frame(height: 112)
-
-                            dateComparisonRow(snapshots: filteredSnaps, accent: accent)
-
-                            // Clean Timeframe Pills
-                            HStack(spacing: 6) {
-                                ForEach(ChartTimeframe.allCases) { tf in
-                                    let active = viewModel.selectedTimeframe == tf
-                                    Button {
-                                        withAnimation(KardsMotion.snappy) {
-                                            viewModel.selectedTimeframe = tf
-                                            scrubbedIndex = nil
-                                            compareStart = nil
-                                            compareEnd = nil
-                                        }
-                                        Haptics.selection()
-                                    } label: {
-                                        Text(tf.rawValue)
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(active ? KardsTokens.onAccent : KardsTokens.textSecondary)
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 7)
-                                            .background(active ? accent : KardsTokens.surfaceElevated, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        .kardsCard(padding: 18, radius: 22)
-
-                        // 3. Clean Primary Action Row (2 spacious accessible pills)
-                        HStack(spacing: 12) {
-                            Button {
-                                Haptics.selection()
-                                showQuickAdd = true
-                            } label: {
-                                Label("Ajouter une carte", systemImage: "plus")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(KardsTokens.onAccent)
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            }
-                            .buttonStyle(KardsPressStyle())
-
-                            Button {
-                                Haptics.selection()
-                                showQuickSale = true
-                            } label: {
-                                Label("Vendre", systemImage: "eurosign")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(KardsTokens.text)
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KardsTokens.hairline, lineWidth: 1))
-                            }
-                            .buttonStyle(KardsPressStyle())
-                        }
-
-                        // 4. Three tiles: to sell, to ship, today's risers
-                        HStack(spacing: 12) {
-                            dashboardTile("À vendre", value: "\(toListCount)", detail: "pas encore en ligne", alert: false) {
-                                withAnimation(KardsMotion.spatial) { container.selectedTab = .stocks }
-                            }
-                            dashboardTile("À expédier", value: "\(parcelsPending)", detail: "colis à préparer", alert: parcelsPending > 0) {
-                                withAnimation(KardsMotion.spatial) { container.selectedTab = .sales }
-                            }
-                            dashboardTile("Hausses", value: "\(risers)", detail: "au dernier relevé", alert: false) {
-                                showTerminalWall = true
-                            }
-                        }
-
-                        // 6. Interactive Top Holdings (Tap any card -> ItemDetailView)
-                        let topItems = scopedItems.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(5)
-                        if !topItems.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    KardsMicroLabel(text: "ACTIFS PRINCIPAUX")
-                                    Spacer()
-                                    Button("Voir le stock") {
-                                        withAnimation(KardsMotion.standard) { container.selectedTab = .stocks }
-                                    }
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(accent)
-                                }
-
-                                VStack(spacing: 0) {
-                                    ForEach(Array(topItems.enumerated()), id: \.element.id) { idx, item in
-                                        Button {
-                                            Haptics.selection()
-                                            selectedHolding = item
-                                        } label: {
-                                            HStack(spacing: 12) {
-                                                Text(item.language.shortCode)
-                                                    .font(.caption2.weight(.bold))
-                                                    .foregroundStyle(KardsTokens.text)
-                                                    .frame(width: 32, height: 32)
-                                                    .background((item.language == .kr ? KardsTokens.accent(.perso) : accent).opacity(0.22), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                                VStack(alignment: .leading, spacing: 2) {
-                                                    Text(item.name)
-                                                        .font(.subheadline.weight(.semibold))
-                                                        .foregroundStyle(KardsTokens.text)
-                                                        .lineLimit(1)
-                                                    Text("\(item.setName) · \(item.condition.code) · ×\(item.quantity)")
-                                                        .font(.caption)
-                                                        .foregroundStyle(KardsTokens.textSecondary)
-                                                        .lineLimit(1)
-                                                }
-                                                Spacer()
-                                                KardsNumericText(
-                                                    value: privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue),
-                                                    font: .subheadline.weight(.semibold),
-                                                    color: KardsTokens.text
-                                                )
-                                                Image(systemName: "chevron.right")
-                                                    .font(.caption2.weight(.semibold))
-                                                    .foregroundStyle(KardsTokens.textSecondary)
-                                            }
-                                            .padding(.vertical, 11)
-                                            .contentShape(Rectangle())
-                                        }
-                                        .buttonStyle(.plain)
-
-                                        if idx < topItems.count - 1 {
-                                            Rectangle().fill(KardsTokens.hairline).frame(height: 1)
-                                        }
-                                    }
-                                }
-                                .kardsCard(padding: 14, radius: 20)
-                            }
-                        }
-
-                        // 7. System Pulse Health Diodes
-                        SystemPulseHealthBar()
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 10)
-                    .padding(.bottom, 28)
+            KardsScreen(ambient: ambient) {
+                topBar
+                if scoped.isEmpty {
+                    KardsEmptyState(
+                        title: container.activeWorkspace == .perso ? "Ta collection est vide" : "Ton stock est vide",
+                        message: "Scanne ta première carte ou ajoute-la à la main.",
+                        actionTitle: "Ajouter au stock"
+                    ) { showQuickAdd = true }
+                } else {
+                    hero(scoped: scoped, snapshots: filteredSnaps)
+                    chartBlock(snapshots: filteredSnaps, accent: accent)
+                    if !flagships.isEmpty { flagshipCarousel(flagships) }
+                    todayTiles(scoped: scoped)
+                    shortcuts(accent: accent)
+                    SystemPulseHealthBar()
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $selectedHolding) { item in
                 ItemDetailView(item: item)
             }
-            .sheet(isPresented: $showQuickAdd) { EditItemSheet(existingItem: nil) }
-            .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
-            .sheet(isPresented: $showIntelligenceSuite) { ProIntelligenceSuiteView() }
-            .sheet(isPresented: $showSuperAI) { SuperVisionAIView() }
-            .sheet(isPresented: $showListingGen) { ProductListingGeneratorView() }
-            .sheet(isPresented: $showWishlistRadar) { WishlistPriceRadarView() }
-            .sheet(isPresented: $showMarketPulse) { MarketPulseTreemapView() }
-            .sheet(isPresented: $showBrocanteStealth) { BrocanteStealthCounterView() }
-            .sheet(isPresented: $showSettingsSheet) { MoreHubView() }
-            .sheet(isPresented: $show3DBinder) { Kards3DBinderView() }
-            .sheet(isPresented: $showSwipeTriage) { KardsStockTriageSwipeView() }
-            .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
-            .sheet(isPresented: $showBusinessPro) { KardsBusinessCommercialHubView() }
-            .sheet(isPresented: $showSystemControl) { KardsSystemStudioControlView() }
+            .task(id: flagships.first?.id) {
+                let top = flagships.first
+                ambient = await KardsAmbient.tint(urlString: top?.imageURLString, localFilename: top?.localImageFilename)
+            }
+        }
+        .sheet(isPresented: $showQuickAdd) { EditItemSheet(existingItem: nil) }
+        .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
+        .sheet(isPresented: $showSettingsSheet) { MoreHubView() }
+        .sheet(isPresented: $showBinder) { Kards3DBinderView() }
+        .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
+    }
+
+    // MARK: - Top bar
+
+    private var topBar: some View {
+        HStack(spacing: 0) {
+            KardsWorkspaceSwitch()
+            Spacer(minLength: KardsMetrics.s2)
+            KardsIconButton(privacyManager.isBlurred ? "eye.slash" : "eye",
+                            label: privacyManager.isBlurred ? "Afficher les montants" : "Masquer les montants") {
+                KardsMotion.animate(KardsMotion.quick) { privacyManager.toggleBlur() }
+            }
+            KardsIconButton("magnifyingglass", label: "Rechercher") { container.showQuickCommand = true }
+            KardsIconButton("gearshape", label: "Réglages") { showSettingsSheet = true }
         }
     }
 
-    // MARK: - KARDS Focus Mode & Commercial Vault Quick Strip
+    // MARK: - Hero
 
-    private func kardsFocusAndQuickStrip(accent: Color) -> some View {
-        let theme = container.surfaceTheme
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                KardsMonogram(size: 20, accent: accent)
-                Text("KARDS // \(container.activeWorkspace == .perso ? "PERSO" : "PRO")")
-                    .kardsFont(11.5, weight: .bold, design: .monospaced)
-                    .tracking(2)
-                    .foregroundStyle(theme.textPrimary)
-                Spacer()
-                KardsMicroLEDPill(label: theme.rawValue, color: accent, theme: theme)
-                    .onTapGesture { showSystemControl = true; Haptics.selection() }
+    private func hero(scoped: [StockItem], snapshots: [PriceSnapshot]) -> some View {
+        let total = viewModel.portfolioValue(items: scoped)
+        let profit = viewModel.unrealizedProfit(items: scoped)
+        let percent = viewModel.unrealizedProfitPercent(items: scoped)
+        let count = scoped.reduce(0) { $0 + $1.quantity }
+        let scrubbed = scrubbedIndex.flatMap { $0 >= 0 && $0 < snapshots.count ? snapshots[$0] : nil }
+        let label = scrubbed.map { $0.date.formatted(date: .abbreviated, time: .omitted) }
+            ?? (container.activeWorkspace == .perso ? "Valeur de la collection" : "Valeur du stock")
+
+        return KardsHeroNumber(
+            label: label,
+            value: privacyManager.isBlurred ? "••••\u{00A0}€" : formatCleanEUR(scrubbed?.valueEUR ?? total),
+            caption: "\(count) article\(count > 1 ? "s" : "")"
+        ) {
+            if !privacyManager.isBlurred {
+                KardsDelta(
+                    text: "\(formatSignedEUR(profit)) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%",
+                    direction: profit > 0 ? 1 : (profit < 0 ? -1 : 0)
+                )
             }
+        }
+        .padding(.top, KardsMetrics.s4)
+    }
+
+    // MARK: - Chart
+
+    private func chartBlock(snapshots: [PriceSnapshot], accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            interactiveScrubChart(snapshots: snapshots, accent: accent)
+                .frame(height: 148)
+                .accessibilityLabel("Courbe de la valeur du stock")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    kardsShortcutPill("Portail 100%", icon: "square.grid.2x2.fill", accent: accent, theme: theme) {
-                        container.showUniversalPortal = true
-                    }
-                    kardsShortcutPill("Classeur 3D", icon: "book.pages.fill", accent: accent, theme: theme) {
-                        show3DBinder = true
-                    }
-                    kardsShortcutPill("Tri Swipe", icon: "hand.draw.fill", accent: accent, theme: theme) {
-                        showSwipeTriage = true
-                    }
-                    kardsShortcutPill("Mur Cotes", icon: "tablecells.fill", accent: accent, theme: theme) {
-                        showTerminalWall = true
-                    }
-                    kardsShortcutPill("Business Pro", icon: "building.columns.fill", accent: accent, theme: theme) {
-                        showBusinessPro = true
-                    }
-                }
-            }
-        }
-    }
-
-    private func kardsShortcutPill(_ title: String, icon: String, accent: Color, theme: KardsSurfaceTheme, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(theme.textPrimary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.8))
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Top Executive Header
-
-    private func topExecutiveHeader(accent: Color) -> some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 2) {
-                ForEach(WorkspaceScope.allCases) { ws in
-                    let active = container.activeWorkspace == ws
-                    Button {
-                        withAnimation(KardsMotion.standard) {
-                            container.activeWorkspace = ws
+                HStack(spacing: KardsMetrics.s2) {
+                    ForEach(ChartTimeframe.allCases) { timeframe in
+                        KardsChip(timeframe.rawValue, isSelected: viewModel.selectedTimeframe == timeframe) {
+                            KardsMotion.animate(KardsMotion.quick) {
+                                viewModel.selectedTimeframe = timeframe
+                                scrubbedIndex = nil
+                                compareStart = nil
+                                compareEnd = nil
+                            }
                         }
-                        Haptics.selection()
-                    } label: {
-                        Text(ws == .pro ? "Pro" : (ws == .perso ? "Perso" : "Tout"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(active ? KardsTokens.onAccent : KardsTokens.textSecondary)
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 7)
-                            .background(active ? accent : Color.clear, in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    KardsChip("Comparer 2 dates", icon: "arrow.left.and.right", isSelected: compareMode) {
+                        compareMode.toggle()
+                        compareStart = nil
+                        compareEnd = nil
+                    }
                 }
             }
-            .padding(3)
-            .background(KardsTokens.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
-
-            Spacer()
-
-            headerCircle(icon: privacyManager.isBlurred ? "eye.slash" : "eye") {
-                withAnimation(KardsMotion.snappy) { privacyManager.toggleBlur() }
-            }
-            headerCircle(icon: "magnifyingglass") {
-                container.showQuickCommand = true
-            }
-            headerCircle(icon: "gearshape") {
-                showSettingsSheet = true
+            if compareMode {
+                Text(comparisonText(snapshots: snapshots))
+                    .kardsText(.callout)
+                    .foregroundStyle(k.text)
             }
         }
     }
 
-    private func headerCircle(icon: String, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            Image(systemName: icon)
-                .kardsFont(14, weight: .medium)
-                .foregroundStyle(KardsTokens.text)
-                .frame(width: 38, height: 38)
-                .background(KardsTokens.surface, in: Circle())
-                .overlay(Circle().strokeBorder(KardsTokens.hairline, lineWidth: 1))
+    // MARK: - Flagship cards
+
+    private func flagshipCarousel(_ flagships: [StockItem]) -> some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("Pièces maîtresses") {
+                KardsSectionLink(title: "Tout voir") {
+                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .stocks }
+                }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: KardsMetrics.s4) {
+                    ForEach(flagships) { item in
+                        Button {
+                            Haptics.selection()
+                            selectedHolding = item
+                        } label: {
+                            VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                                KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
+                                               name: item.name, size: .medium)
+                                    .frame(width: 156)
+                                Text(item.name)
+                                    .kardsText(.callout)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(k.text)
+                                    .lineLimit(1)
+                                Text(privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue))
+                                    .kardsText(.amountS)
+                                    .foregroundStyle(k.textMuted)
+                            }
+                            .frame(width: 156, alignment: .leading)
+                        }
+                        .buttonStyle(KardsPressStyle())
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Ouvre la fiche")
+                    }
+                }
+                .padding(.horizontal, KardsMetrics.s5)
+            }
+            .padding(.horizontal, -KardsMetrics.s5)
         }
-        .buttonStyle(.plain)
     }
 
-    private func toolCard(_ title: String, subtitle: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
+    // MARK: - Today
+
+    private func todayTiles(scoped: [StockItem]) -> some View {
+        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
+        let toShip = parcels.filter { $0.status == .toPrepare }.count
+        let risers = risingItemCount(in: scoped)
+        return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("Aujourd'hui")
+            KardsAdaptiveStack {
+                todayTile("À vendre", value: toList, detail: "pas encore en ligne", alert: false) {
+                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .stocks }
+                }
+                todayTile("À expédier", value: toShip, detail: "colis à préparer", alert: toShip > 0) {
+                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales }
+                }
+                todayTile("Hausses", value: risers, detail: "au dernier relevé", alert: false) {
+                    showTerminalWall = true
+                }
+            }
+        }
+    }
+
+    private func todayTile(_ title: String, value: Int, detail: String, alert: Bool, action: @escaping () -> Void) -> some View {
         Button {
             Haptics.selection()
             action()
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: icon)
-                    .kardsFont(16, weight: .semibold)
-                    .foregroundStyle(tint)
-                    .frame(width: 34, height: 34)
-                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+                Text(privacyManager.isBlurred ? "••" : "\(value)")
+                    .kardsText(.amountL)
+                    .foregroundStyle(alert ? k.warn : k.text)
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(KardsTokens.text)
-                Text(subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(KardsTokens.textSecondary)
+                    .kardsText(.callout)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(k.text)
+                Text(detail)
+                    .kardsText(.caption)
+                    .foregroundStyle(k.textMuted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
-            .frame(width: 118, alignment: .leading)
-            .kardsCard(padding: 13, radius: 18)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+            .kardsCard(padding: KardsMetrics.s3)
         }
         .buttonStyle(KardsPressStyle())
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Shortcuts
+
+    private func shortcuts(accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+            KardsSection("Raccourcis") {
+                KardsSectionLink(title: "Tous les outils") { container.showUniversalPortal = true }
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: KardsMetrics.s3), GridItem(.flexible())], spacing: KardsMetrics.s3) {
+                KardsActionSquare(title: "Ajouter au stock", icon: "plus", tint: accent) { showQuickAdd = true }
+                KardsActionSquare(title: "Vendre", icon: "eurosign", tint: accent) { showQuickSale = true }
+                KardsActionSquare(title: "Mur de cotes", icon: "tablecells", tint: accent) { showTerminalWall = true }
+                KardsActionSquare(title: "Classeur", icon: "book.pages", tint: accent) { showBinder = true }
+            }
+        }
     }
 
     // MARK: - Interactive Touch-Scrubbing Chart
@@ -407,8 +261,8 @@ struct QGDashboardView: View {
             ZStack {
                 if points.count < 2 {
                     Text("La courbe apparaîtra après deux relevés de cotes.")
-                        .font(.caption)
-                        .foregroundStyle(container.surfaceTheme.textSecondary)
+                        .kardsText(.callout)
+                        .foregroundStyle(k.textMuted)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 if let a = compareStart, let b = compareEnd, points.count >= 2, max(a, b) < points.count {
@@ -454,13 +308,13 @@ struct QGDashboardView: View {
                     let normY = (points[idx] - minV) / (maxV - minV)
                     let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
                     Rectangle()
-                        .fill(Color.white.opacity(0.28))
+                        .fill(k.lineStrong)
                         .frame(width: 1, height: geo.size.height)
                         .position(x: x, y: geo.size.height / 2)
                     Circle()
                         .fill(accent)
                         .frame(width: 10, height: 10)
-                        .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(k.canvas, lineWidth: 2))
                         .position(x: x, y: y)
                 }
             }
@@ -486,36 +340,10 @@ struct QGDashboardView: View {
                         }
                     }
                     .onEnded { _ in
-                        withAnimation(KardsMotion.snappy) { scrubbedIndex = nil }
+                        KardsMotion.animate(KardsMotion.snappy) { scrubbedIndex = nil }
                     }
             )
         }
-    }
-
-    private func dashboardTile(_ title: String, value: String, detail: String, alert: Bool, action: @escaping () -> Void) -> some View {
-        let theme = container.surfaceTheme
-        return Button {
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(theme.textSecondary)
-                Text(privacyManager.isBlurred ? "••" : value)
-                    .font(.title2.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(alert ? KardsTokens.loss : theme.textPrimary)
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(theme.textSecondary)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .kardsCard(theme: theme, radius: 18, padding: 12)
-        }
-        .buttonStyle(KardsPressStyle())
-        .accessibilityElement(children: .combine)
     }
 
     /// Items whose latest quote is above the one recorded before it.
@@ -530,36 +358,6 @@ struct QGDashboardView: View {
             guard let previous = pair.previous else { return false }
             return pair.latest > previous
         }.count
-    }
-
-    /// Compare two dates: turn the mode on, then drag across the chart from the first date to the second.
-    private func dateComparisonRow(snapshots: [PriceSnapshot], accent: Color) -> some View {
-        let theme = container.surfaceTheme
-        return HStack(spacing: 10) {
-            Button {
-                compareMode.toggle()
-                compareStart = nil
-                compareEnd = nil
-                Haptics.selection()
-            } label: {
-                Label(compareMode ? "Comparaison active" : "Comparer 2 dates", systemImage: "arrow.left.and.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(compareMode ? accent : theme.textSecondary)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 36)
-                    .background(compareMode ? accent.opacity(0.16) : theme.surfaceElevated, in: Capsule())
-            }
-            .buttonStyle(.plain)
-
-            if compareMode {
-                Text(comparisonText(snapshots: snapshots))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(theme.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 0)
-        }
     }
 
     private func comparisonText(snapshots: [PriceSnapshot]) -> String {

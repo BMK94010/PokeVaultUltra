@@ -35,8 +35,8 @@ enum WorkspaceScope: String, CaseIterable, Identifiable, Codable, Sendable {
     var tint: Color {
         switch self {
         case .all: return KardsTokens.accent()
-        case .pro: return Color.orange
-        case .perso: return Color.cyan
+        case .pro: return KardsTokens.accent(.pro)
+        case .perso: return KardsTokens.accent(.perso)
         }
     }
 
@@ -50,36 +50,12 @@ enum WorkspaceScope: String, CaseIterable, Identifiable, Codable, Sendable {
 }
 
 /// Reusable compact segmented bar to switch between Pro, Perso, and All anywhere in the app.
+/// Universe switch placed at the top of a root screen.
 struct WorkspaceScopeBar: View {
-    @Environment(AppContainer.self) private var container
-
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(WorkspaceScope.allCases) { scope in
-                let selected = container.activeWorkspace == scope
-                Button {
-                    withAnimation(KardsMotion.snappy) {
-                        container.activeWorkspace = scope
-                    }
-                    Haptics.selection()
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: scope.icon)
-                            .kardsFont(11, weight: .semibold)
-                        Text(scope.shortLabel)
-                            .font(.caption.weight(.bold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .foregroundStyle(selected ? KardsTokens.onAccent : KardsTokens.textSecondary)
-                    .background(selected ? scope.tint : KardsTokens.surface)
-                    .clipShape(Capsule())
-                    .overlay(
-                        Capsule().strokeBorder(KardsTokens.hairline, lineWidth: selected ? 0 : 1)
-                    )
-                }
-                .buttonStyle(KardsPressStyle(scale: 0.97))
-            }
+        HStack {
+            KardsWorkspaceSwitch()
+            Spacer(minLength: 0)
         }
     }
 }
