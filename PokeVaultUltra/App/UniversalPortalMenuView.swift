@@ -140,7 +140,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .tradeCalc, title: "Calculateur d'Échange", subtitle: "Équité Trade-In", icon: "arrow.left.arrow.right", universe: .business),
         .init(destination: .consignment, title: "Dépôt-Vente", subtitle: "Commissions & reversements", icon: "person.badge.key.fill", universe: .business),
         .init(destination: .pdfBackup, title: "Bilan PDF & Backup .kards", subtitle: "Comptable 1 page · Export JSON", icon: "doc.badge.arrow.up.fill", universe: .business),
-        .init(destination: .catalogDatabase, title: "Base Cartes & Scellés", subtitle: "FR · KR · cotes · scellés 3D", icon: "cylinder.split.1x2.fill", universe: .business),
+        .init(destination: .catalogDatabase, title: "Base Cartes & Scellés", subtitle: "FR · KR · cotes · photos scellés", icon: "cylinder.split.1x2.fill", universe: .business),
         .init(destination: .carouselMystery, title: "Carrousel 9:16 & Mystery", subtitle: "Slide TikTok HD · EV Packs", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux

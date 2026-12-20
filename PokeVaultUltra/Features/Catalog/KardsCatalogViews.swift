@@ -550,6 +550,57 @@ struct KardsCatalogCardDetailView: View {
 
 // MARK: - Sealed
 
+/// Flat product photo of a sealed item. Falls back to the catalog photo with the same product name,
+/// then to a neutral placeholder.
+struct KardsSealedPhotoView: View {
+    let name: String
+    var imageURLString: String? = nil
+    var localFilename: String? = nil
+    let theme: KardsSurfaceTheme
+    var height: CGFloat = 280
+
+    @State private var catalogURL: String?
+
+    private var resolvedURL: String? {
+        if let imageURLString, !imageURLString.isEmpty { return imageURLString }
+        return catalogURL
+    }
+
+    private var hasPhoto: Bool {
+        resolvedURL != nil || !(localFilename ?? "").isEmpty
+    }
+
+    var body: some View {
+        Group {
+            if hasPhoto {
+                AsyncCachedImage(urlString: resolvedURL, localFilename: localFilename,
+                                 fallbackText: name, contentMode: .fit)
+                    .padding(12)
+                    // Product shots have a white studio background: keep the panel white on every surface.
+                    .background(Color.white)
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "shippingbox")
+                        .font(.largeTitle)
+                    Text("Pas de photo pour ce produit")
+                        .font(.caption)
+                }
+                .foregroundStyle(theme.textSecondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(theme.surfaceElevated)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: hasPhoto ? height : 140)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .task(id: name) {
+            guard (imageURLString ?? "").isEmpty, (localFilename ?? "").isEmpty else { return }
+            catalogURL = await KardsCatalogEngine.shared.sealedImageURL(named: name)
+        }
+        .accessibilityLabel(hasPhoto ? "Photo de \(name)" : "Pas de photo pour \(name)")
+    }
+}
+
 struct KardsSealedRow: View {
     let product: KardsSealedProduct
     let theme: KardsSurfaceTheme
@@ -601,16 +652,9 @@ struct KardsSealedDetailView: View {
         let accent = theme.accent(for: container.activeWorkspace)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Kards3DSealedBoxView(name: product.name, category: product.category,
-                                     tint: accent, background: theme.surface,
-                                     imageURLString: product.imageURL.isEmpty ? nil : product.imageURL)
-                    .frame(height: 320)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                Text(product.imageURL.isEmpty
-                     ? "Pas de photo trouvée pour ce produit : maquette aux proportions du type de produit."
-                     : "Maquette 3D construite à partir de la photo TCGplayer. Les côtés reprennent la couleur de l'emballage, pas leur vraie illustration.")
-                    .font(.caption2)
-                    .foregroundStyle(theme.textSecondary)
+                KardsSealedPhotoView(name: product.name,
+                                     imageURLString: product.imageURL.isEmpty ? nil : product.imageURL,
+                                     theme: theme)
 
                 Text(product.name).font(.title3.weight(.bold)).foregroundStyle(theme.textPrimary)
                 Text("\(product.category.label) · \(product.expansionName)")

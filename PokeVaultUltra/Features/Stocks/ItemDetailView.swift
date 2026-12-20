@@ -71,12 +71,10 @@ struct ItemDetailView: View {
                 .pvCardSurface()
 
                 if item.itemType == .sealedProduct {
-                    Kards3DSealedBoxView(name: item.name, category: item.sealedCategory ?? .other,
-                                         tint: PVTheme.accentPrimary, background: PVTheme.bgElevated,
+                    KardsSealedPhotoView(name: item.name,
                                          imageURLString: item.imageURLString,
-                                         localFilename: item.localImageFilename)
-                        .frame(height: 280)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                         localFilename: item.localImageFilename,
+                                         theme: KardsTokens.theme)
                 } else {
                     KardsItemQuotePanel(item: item)
                 }
