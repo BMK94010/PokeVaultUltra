@@ -22,10 +22,7 @@ struct ReListingAndPickListView: View {
     }
 
     private var staleVintedItems: [StockItem] {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -21, to: Date()) ?? Date()
-        return scopedItems.filter {
-            $0.quantity > 0 && $0.createdAt <= cutoff
-        }
+        VintedDressingStats.staleItems(items: items, workspace: container.activeWorkspace, thresholdDays: 21)
     }
 
     private var pickListGroups: [PickListGroup] {

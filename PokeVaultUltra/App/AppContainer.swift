@@ -8,6 +8,7 @@ enum MainTab: Int, CaseIterable, Identifiable {
     case social = 3
     case sales = 4
     case more = 5
+    case vinted = 6
 
     var id: Int { rawValue }
 
@@ -19,6 +20,7 @@ enum MainTab: Int, CaseIterable, Identifiable {
         case .social: return "Réseaux"
         case .sales: return "Ventes"
         case .more: return "Plus"
+        case .vinted: return "Vinted"
         }
     }
 
@@ -30,6 +32,7 @@ enum MainTab: Int, CaseIterable, Identifiable {
         case .social: return "sparkles.tv.fill"
         case .sales: return "eurosign.circle.fill"
         case .more: return "ellipsis.circle.fill"
+        case .vinted: return "tag.fill"
         }
     }
 }
@@ -124,6 +127,8 @@ final class AppContainer {
         guard url.scheme?.lowercased() == "pokevault" else { return }
         if url.host == "scanner" {
             selectedTab = .scanner
+        } else if url.host == "vinted" {
+            selectedTab = .vinted
         } else if url.host == "item", let uuidString = url.pathComponents.last, let uuid = UUID(uuidString: uuidString) {
             deepLinkedItemId = uuid
             selectedTab = .stocks

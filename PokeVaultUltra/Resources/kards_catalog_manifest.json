@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-20T11:38:12Z",
+  "generated_at": "2026-12-20T15:15:13Z",
   "sha256": "e13b89d6e3fcdf04331bdd41e40239df86174db2bdf6d602b3220239991ac852",
   "bytes": 1481836,
   "raw_bytes": 7204864,
@@ -25,5 +25,8 @@
   "sealed_with_exact_image": 1303,
   "fr_without_image": 364,
   "kr_without_image": 1099,
-  "kr_official_images": 3658
+  "kr_official_images": 3658,
+  "sha256_zz": "3fda4980aac4c23a5dd33991fae60758f6cc664e705212f58eee13fd00485683",
+  "size_zz": 1482397,
+  "kr_real_shop_quotes": 182
 }

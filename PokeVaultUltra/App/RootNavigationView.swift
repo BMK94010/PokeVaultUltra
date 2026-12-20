@@ -20,6 +20,12 @@ struct RootNavigationView: View {
         }.count
     }
 
+    private var vintedPendingCount: Int {
+        let doubleSale = VintedDressingStats.doubleSaleItems(items: allItems, workspace: container.activeWorkspace).count
+        let toShip = allParcels.filter { $0.status == .toPrepare }.count
+        return doubleSale + toShip
+    }
+
     private let autoRefreshKey = "pv.lastAutoQuoteRefresh"
     private let autoRefreshIntervalSeconds: TimeInterval = 6 * 3600
 
@@ -134,15 +140,16 @@ struct RootNavigationView: View {
 
     // MARK: - Floating dock
 
-    /// Four spaces around the scanner orb. Left-handed mode mirrors the order.
+    /// Five spaces around the scanner orb (Home, Stock | Orb | Vinted, Sales, Studio). Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
         let k = theme.palette
         let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", 0)
         let stock: (MainTab, String, String, Int) = (.stocks, container.activeWorkspace == .perso ? "Collection" : "Stock", "square.stack", 0)
+        let vinted: (MainTab, String, String, Int) = (.vinted, "Vinted", "tag", vintedPendingCount)
         let sales: (MainTab, String, String, Int) = (.sales, "Ventes", "eurosign.circle", overdueParcelsCount)
         let studio: (MainTab, String, String, Int) = (.social, "Studio", "play.rectangle", 0)
-        let leftTabs = container.leftHandedMode ? [studio, sales] : [home, stock]
-        let rightTabs = container.leftHandedMode ? [stock, home] : [sales, studio]
+        let leftTabs = container.leftHandedMode ? [studio, sales, vinted] : [home, stock]
+        let rightTabs = container.leftHandedMode ? [stock, home] : [vinted, sales, studio]
         let scanning = container.selectedTab == .scanner
 
         return HStack(spacing: 0) {
@@ -245,6 +252,7 @@ struct RootNavigationView: View {
         case .scanner:   ScannerHubView()
         case .social:    SocialStudioHubView()
         case .sales:     SalesHubView()
+        case .vinted:    VintedHubView()
         case .more:      MoreHubView()
         }
     }

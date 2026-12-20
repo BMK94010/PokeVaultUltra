@@ -5,6 +5,15 @@ struct ParsedEmailSale: Sendable, Equatable {
     let itemName: String
     let amountEUR: Double
     let buyerName: String
+    let orderRef: String?
+
+    init(channel: SaleChannel, itemName: String, amountEUR: Double, buyerName: String, orderRef: String? = nil) {
+        self.channel = channel
+        self.itemName = itemName
+        self.amountEUR = amountEUR
+        self.buyerName = buyerName
+        self.orderRef = orderRef
+    }
 }
 
 enum EmailSaleParserService {
@@ -66,11 +75,21 @@ enum EmailSaleParserService {
             buyerName = String(emailText[swiftRange])
         }
 
+        var orderRef: String? = nil
+        let refPattern = #"(?:commande|transaction|order|réf\.?|ref\.?)\s*[#:\-№]?\s*([A-Z0-9\-]{5,24})"#
+        if let r = try? NSRegularExpression(pattern: refPattern, options: [.caseInsensitive]),
+           let m = r.firstMatch(in: emailText, range: NSRange(emailText.startIndex..., in: emailText)),
+           m.range(at: 1).location != NSNotFound,
+           let swiftRange = Range(m.range(at: 1), in: emailText) {
+            orderRef = String(emailText[swiftRange])
+        }
+
         return ParsedEmailSale(
             channel: channel,
             itemName: itemName,
             amountEUR: amount,
-            buyerName: buyerName
+            buyerName: buyerName,
+            orderRef: orderRef
         )
     }
 }

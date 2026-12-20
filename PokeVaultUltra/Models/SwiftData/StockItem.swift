@@ -40,6 +40,15 @@ final class StockItem {
     var isListedInShop: Bool = false
     var isListedOnVinted: Bool = false
     var vintedListingURL: String?
+    var vintedStatusRaw: String? = nil
+    var vintedListedAt: Date? = nil
+    var vintedLastRefreshAt: Date? = nil
+    var vintedPriceEUR: Double? = nil
+    var vintedPriceHistoryRaw: String = ""
+    var vintedFavoritesCount: Int = 0
+    var vintedViewsCount: Int = 0
+    var vintedPhotoOrderRaw: String = ""
+    var vintedExcludedFromQueue: Bool = false
     var isListedOnCardmarket: Bool = false
     var cardmarketURL: String?
     var isListedOnLeboncoin: Bool = false
@@ -218,5 +227,52 @@ final class StockItem {
             conditionRaw,
             variantRaw
         ].joined(separator: "|")
+    }
+
+    var vintedStatus: VintedListingStatus? {
+        get {
+            if let raw = vintedStatusRaw, let parsed = VintedListingStatus(rawValue: raw) {
+                return parsed
+            }
+            return isListedOnVinted ? .online : nil
+        }
+        set {
+            vintedStatusRaw = newValue?.rawValue
+            isListedOnVinted = newValue?.isActiveOnVinted ?? false
+        }
+    }
+
+    var effectiveVintedPriceEUR: Double {
+        if let v = vintedPriceEUR, v > 0 { return v }
+        if effectiveSalePriceUnit > 0 { return effectiveSalePriceUnit }
+        return effectiveValuationUnit
+    }
+
+    var vintedAgeAnchorDate: Date {
+        vintedLastRefreshAt ?? vintedListedAt ?? updatedAt
+    }
+
+    var vintedPriceHistoryPoints: [(date: Date, priceEUR: Double)] {
+        vintedPriceHistoryRaw
+            .split(separator: ";")
+            .compactMap { entry -> (Date, Double)? in
+                let parts = entry.split(separator: "|")
+                guard parts.count == 2,
+                      let ts = Double(parts[0]),
+                      let price = Double(parts[1]) else { return nil }
+                return (Date(timeIntervalSince1970: ts), price)
+            }
+            .sorted { $0.date < $1.date }
+    }
+
+    func recordVintedPrice(_ priceEUR: Double, at date: Date = Date()) {
+        let rounded = (priceEUR * 100).rounded() / 100
+        vintedPriceEUR = rounded
+        let entry = "\(Int(date.timeIntervalSince1970))|\(String(format: "%.2f", rounded))"
+        if vintedPriceHistoryRaw.isEmpty {
+            vintedPriceHistoryRaw = entry
+        } else {
+            vintedPriceHistoryRaw += ";\(entry)"
+        }
     }
 }

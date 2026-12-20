@@ -466,6 +466,11 @@ def build(out_dir, workers, limit_sets, priority_json=None):
         print(f"[kr] {s['id']:10s} ko={len(ko_ids):3d} ja={len(ja_ids):3d}", flush=True)
 
     enrich_images(rows, workers)
+    try:
+        from kr_shop_prices import apply_kr_shop_prices
+        apply_kr_shop_prices(rows, now)
+    except Exception as e:
+        print(f"[kr-shops] skipped: {e}", flush=True)
 
     # ---------- SQLite + FTS5 ----------
     db_path = os.path.join(out_dir, "kards_catalog.sqlite")

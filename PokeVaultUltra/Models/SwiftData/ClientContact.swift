@@ -11,6 +11,8 @@ final class ClientContact {
     var phone: String = ""
     var totalSpentEUR: Double = 0.0
     var orderCount: Int = 0
+    var isBlocked: Bool = false
+    var lastOrderAt: Date? = nil
     var notes: String = ""
     var createdAt: Date = Date()
 

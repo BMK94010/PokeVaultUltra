@@ -13,6 +13,9 @@ final class Parcel {
     var createdAt: Date = Date()
     var shippedAt: Date?
     var deliveredAt: Date?
+    var shipByDate: Date? = nil
+    var proofHash: String? = nil
+    var labelPDFFilename: String? = nil
     var suppliesDeducted: Bool = false
     var notes: String = ""
 

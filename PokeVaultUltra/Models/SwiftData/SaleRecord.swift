@@ -20,6 +20,7 @@ final class SaleRecord {
     var clientId: UUID?
     var parcelId: UUID?
     var isPersonal: Bool = false
+    var vintedOrderRef: String? = nil
     var notes: String = ""
 
     init(
