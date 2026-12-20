@@ -47,6 +47,7 @@ final class PricingService {
 
         var updated = 0
         var failed = 0
+        var rises: [KardsRiseAlerts.Rise] = []
         let total = eligible.count
         let batchSize = 4
 
@@ -89,6 +90,9 @@ final class PricingService {
             let now = Date()
             for (itemId, quote) in results {
                 if let item = batch.first(where: { $0.id == itemId }), let quote, quote > 0 {
+                    if let rise = KardsRiseAlerts.rise(name: item.name, oldEUR: item.marketQuoteUnit, newEUR: quote) {
+                        rises.append(rise)
+                    }
                     item.marketQuoteUnit = quote
                     item.lastQuoteUpdate = now
                     let snap = PriceSnapshot(
@@ -109,6 +113,8 @@ final class PricingService {
             statusDetail = "\(end)/\(total) cartes"
             try? await Task.sleep(nanoseconds: 150_000_000)
         }
+
+        KardsRiseAlerts.notify(rises)
 
         // Save global portfolio snapshot
         let totalValue = items.reduce(0.0) { $0 + $1.totalMarketValue }
@@ -145,6 +151,13 @@ final class PricingService {
            let cardmarket = detail.pricing?.cardmarket,
            let live = KardsQuoteConsensus.quote(from: cardmarket) {
             return live.adjusted(condition: condition, variant: variant)
+        }
+        if language == .kr {
+            let key = KardsKoreanPriceBook.key(cardId: apiCardId, name: name, number: cardNumber)
+            if let own = await KardsKoreanPriceBook.shared.quote(for: key) {
+                // The user's own observations already describe the card as he saw it: no condition scaling.
+                return own
+            }
         }
         let offline = await KardsCatalogEngine.shared.quote(
             apiCardId: apiCardId, name: name, cardNumber: cardNumber, language: language

@@ -37,7 +37,9 @@ struct KardsPriceBar: View {
 
     private var sourceLine: String {
         var parts: [String] = []
-        if quote.source.hasPrefix("estimate") {
+        if quote.isManual {
+            parts.append("Tes relevés (Bunjang)")
+        } else if quote.source.hasPrefix("estimate") {
             parts.append("Estimation d'après la cote japonaise")
         } else {
             parts.append("Cardmarket")
@@ -60,7 +62,7 @@ struct KardsPriceBar: View {
             HStack(alignment: .top, spacing: 8) {
                 KardsConfidenceBadge(confidence: quote.confidence)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(quote.confidence.explanation)
+                    Text(quote.explanation)
                         .font(.caption)
                         .foregroundStyle(theme.textPrimary)
                     Text(sourceLine)
@@ -103,19 +105,33 @@ struct KardsPriceBar: View {
 /// Live quote block for a stock item (card detail screen).
 struct KardsItemQuotePanel: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.modelContext) private var modelContext
     let item: StockItem
 
     @State private var quote: KardsQuote?
     @State private var isLoading = true
+    @State private var reloadToken = 0
 
     var body: some View {
+        VStack(spacing: 12) {
+            quoteBlock
+            if item.language == .kr {
+                KardsKoreanPriceHistoryView(
+                    priceKey: KardsKoreanPriceBook.key(cardId: item.apiCardId, name: item.name, number: item.cardNumber),
+                    onChange: { reloadToken += 1 }
+                )
+            }
+        }
+    }
+
+    private var quoteBlock: some View {
         let theme = container.surfaceTheme
-        Group {
+        return Group {
             if let quote {
                 KardsPriceBar(
                     quote: quote,
                     theme: theme,
-                    footnote: "Ajusté à l'état \(item.condition.code)" + (item.variant == .reverse ? " et à la version Reverse" : "")
+                    footnote: quote.isManual ? nil : "Ajusté à l'état \(item.condition.code)" + (item.variant == .reverse ? " et à la version Reverse" : "")
                 )
             } else if isLoading {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 60)
@@ -129,7 +145,7 @@ struct KardsItemQuotePanel: View {
                     .kardsCard(theme: theme, padding: 14)
             }
         }
-        .task(id: item.id) {
+        .task(id: "\(item.id)|\(reloadToken)") {
             isLoading = true
             quote = await PricingService.fetchDetailedQuote(
                 apiCardId: item.apiCardId,
@@ -141,7 +157,142 @@ struct KardsItemQuotePanel: View {
                 tcgdex: container.tcgdexService
             )
             isLoading = false
+            // A price the user just recorded becomes the item's quote right away.
+            if let quote, quote.isManual, !item.isManualPriceOverride, item.marketQuoteUnit != quote.marketEUR {
+                item.marketQuoteUnit = quote.marketEUR
+                item.lastQuoteUpdate = Date()
+                try? modelContext.save()
+            }
         }
+    }
+}
+
+// MARK: - Own Korean prices
+
+/// Lists the prices the user recorded for a Korean card and lets him add one (in won or in euros).
+struct KardsKoreanPriceHistoryView: View {
+    @Environment(AppContainer.self) private var container
+    let priceKey: String
+    var onChange: () -> Void = {}
+
+    @State private var observations: [KoreanPriceObservation] = []
+    @State private var amountText = ""
+    @State private var inWon = true
+    @State private var note = ""
+    @State private var errorText: String?
+    @FocusState private var amountFocused: Bool
+
+    var body: some View {
+        let theme = container.surfaceTheme
+        let accent = theme.accent(for: container.activeWorkspace)
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Tes prix coréens")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(theme.textPrimary)
+            Text("Note ici les prix vus sur Bunjang. Dès qu'il y en a un, il remplace l'estimation calculée.")
+                .font(.caption2)
+                .foregroundStyle(theme.textSecondary)
+
+            HStack(spacing: 8) {
+                TextField(inWon ? "Prix en ₩" : "Prix en €", text: $amountText)
+                    .keyboardType(.decimalPad)
+                    .focused($amountFocused)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: KardsTokens.minTouch)
+                    .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+                Picker("Devise", selection: $inWon) {
+                    Text("₩").tag(true)
+                    Text("€").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 96)
+            }
+            TextField("Note (état, vendeur…)", text: $note)
+                .padding(.horizontal, 12)
+                .frame(minHeight: KardsTokens.minTouch)
+                .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+
+            Button("Ajouter ce prix") { Task { await add() } }
+                .buttonStyle(KardsButtonStyle(kind: .secondary, workspace: container.activeWorkspace))
+                .disabled(parsedAmount == nil)
+
+            if let errorText {
+                Text(errorText).font(.caption).foregroundStyle(KardsTokens.loss)
+            }
+
+            ForEach(observations) { observation in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(observation.priceEUR.formatted(.currency(code: "EUR")))
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(theme.textPrimary)
+                        Text(detail(for: observation))
+                            .font(.caption2)
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    Spacer()
+                    Button {
+                        Task { await remove(observation) }
+                    } label: {
+                        Image(systemName: "trash")
+                            .foregroundStyle(KardsTokens.loss)
+                            .frame(width: KardsTokens.minTouch, height: KardsTokens.minTouch)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Supprimer ce prix")
+                }
+            }
+            .tint(accent)
+        }
+        .kardsCard(theme: theme, padding: 14)
+        .task(id: priceKey) { await reload() }
+    }
+
+    private var parsedAmount: Double? {
+        let value = Double(amountText.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: " ", with: ""))
+        return (value ?? 0) > 0 ? value : nil
+    }
+
+    private func detail(for observation: KoreanPriceObservation) -> String {
+        var parts = [observation.date.formatted(date: .abbreviated, time: .omitted), observation.source]
+        if let won = observation.priceKRW {
+            parts.append("\(won.formatted(.number.precision(.fractionLength(0)))) ₩")
+        }
+        if !observation.note.isEmpty { parts.append(observation.note) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func reload() async {
+        observations = await KardsKoreanPriceBook.shared.observations(for: priceKey)
+    }
+
+    private func add() async {
+        guard let amount = parsedAmount else { return }
+        errorText = nil
+        var observation = KoreanPriceObservation(priceEUR: amount, note: note.trimmingCharacters(in: .whitespaces))
+        if inWon {
+            _ = await container.currencyService.convertToEUR(amount: 1, from: "KRW")
+            guard let rate = await container.currencyService.currentRates()["KRW"], rate > 0 else {
+                errorText = "Taux won/euro indisponible pour l'instant. Saisis le prix en euros."
+                return
+            }
+            observation.priceKRW = amount
+            observation.priceEUR = (amount / rate * 100).rounded() / 100
+        }
+        await KardsKoreanPriceBook.shared.add(observation, for: priceKey)
+        amountText = ""
+        note = ""
+        amountFocused = false
+        Haptics.success()
+        await reload()
+        onChange()
+    }
+
+    private func remove(_ observation: KoreanPriceObservation) async {
+        await KardsKoreanPriceBook.shared.remove(id: observation.id, for: priceKey)
+        await reload()
+        onChange()
     }
 }
 
@@ -425,6 +576,17 @@ struct KardsCatalogCardDetailView: View {
     @Environment(\.modelContext) private var modelContext
 
     let card: KardsCatalogCard
+    @State private var ownQuote: KardsQuote?
+
+    private var koreanPriceKey: String {
+        KardsKoreanPriceBook.key(cardId: card.cardId, name: card.name, number: card.numberLabel)
+    }
+
+    private func loadOwnQuote() async {
+        guard card.language == .kr else { return }
+        ownQuote = await KardsKoreanPriceBook.shared.quote(for: koreanPriceKey)
+    }
+
     @State private var twins: [KardsCatalogCard] = []
     @State private var added = false
 
@@ -434,12 +596,17 @@ struct KardsCatalogCardDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 artwork(theme: theme)
                 identity(theme: theme)
-                if let quote = card.quote {
+                if let own = ownQuote {
+                    KardsPriceBar(quote: own, theme: theme)
+                } else if let quote = card.quote {
                     KardsPriceBar(quote: quote, theme: theme, footnote: "Référence état NM")
                 } else {
                     Text("Pas de cote disponible pour cette carte.")
                         .font(.caption)
                         .foregroundStyle(theme.textSecondary)
+                }
+                if card.language == .kr {
+                    KardsKoreanPriceHistoryView(priceKey: koreanPriceKey, onChange: { Task { await loadOwnQuote() } })
                 }
                 twinsSection(theme: theme)
             }
@@ -450,16 +617,26 @@ struct KardsCatalogCardDetailView: View {
         .navigationTitle(card.name)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { addButton(theme: theme) }
-        .task { twins = await KardsCatalogEngine.shared.twins(of: card) }
+        .task {
+            twins = await KardsCatalogEngine.shared.twins(of: card)
+            await loadOwnQuote()
+        }
     }
 
     private func artwork(theme: KardsSurfaceTheme) -> some View {
-        AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL,
-                         localFilename: nil, fallbackText: card.name, contentMode: .fit)
-            .aspectRatio(63.0 / 88.0, contentMode: .fit)
-            .frame(maxWidth: 260)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .frame(maxWidth: .infinity)
+        VStack(spacing: 6) {
+            AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL,
+                             localFilename: nil, fallbackText: card.name, contentMode: .fit)
+                .aspectRatio(63.0 / 88.0, contentMode: .fit)
+                .frame(maxWidth: 260)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            if let note = card.imageNote {
+                Text(note)
+                    .font(.caption2)
+                    .foregroundStyle(theme.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func identity(theme: KardsSurfaceTheme) -> some View {
@@ -533,8 +710,8 @@ struct KardsCatalogCardDetailView: View {
             rarity: card.rarity,
             imageURLString: card.imageURL.isEmpty ? nil : card.imageURL,
             language: card.language,
-            marketQuoteUnit: card.quote?.marketEUR ?? 0,
-            lastQuoteUpdate: card.quote == nil ? nil : Date()
+            marketQuoteUnit: (ownQuote ?? card.quote)?.marketEUR ?? 0,
+            lastQuoteUpdate: (ownQuote ?? card.quote) == nil ? nil : Date()
         )
         item.isPersonal = container.activeWorkspace == .perso
         modelContext.insert(item)
@@ -655,6 +832,11 @@ struct KardsSealedDetailView: View {
                 KardsSealedPhotoView(name: product.name,
                                      imageURLString: product.imageURL.isEmpty ? nil : product.imageURL,
                                      theme: theme)
+                if !product.imageURL.isEmpty, !product.imageIsExact {
+                    Text("Photo du produit le plus proche trouvé, pas forcément exactement celui-ci.")
+                        .font(.caption2)
+                        .foregroundStyle(theme.textSecondary)
+                }
 
                 Text(product.name).font(.title3.weight(.bold)).foregroundStyle(theme.textPrimary)
                 Text("\(product.category.label) · \(product.expansionName)")

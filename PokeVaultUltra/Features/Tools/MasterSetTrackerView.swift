@@ -15,6 +15,29 @@ struct MasterSetTrackerView: View {
 
     @State private var selectedSetId: String = PriorityBlocksCatalog.shared.availableSets.first?.id ?? "30th"
     @State private var filter: FilterMode = .all
+    @State private var completionCost: CompletionCost?
+
+    struct CompletionCost {
+        let missing: Int
+        let unpriced: Int
+        let total: Double
+        let priciest: (name: String, price: Double)?
+    }
+
+    /// Market price of every card of the set that is not in stock.
+    private func loadCompletionCost() async {
+        let cards = await KardsCatalogEngine.shared.cards(inSet: selectedSetId, language: .fr)
+        guard !cards.isEmpty else { completionCost = nil; return }
+        let owned = ownedCardIds
+        let missing = cards.filter { !owned.contains($0.cardId.lowercased()) }
+        let priced = missing.compactMap { card in card.quote.map { (name: card.name, price: $0.marketEUR) } }
+        completionCost = CompletionCost(
+            missing: missing.count,
+            unpriced: missing.count - priced.count,
+            total: priced.reduce(0) { $0 + $1.price },
+            priciest: priced.max { $0.price < $1.price }
+        )
+    }
 
     private var sets: [CatalogSetOption] {
         PriorityBlocksCatalog.shared.availableSets
@@ -72,6 +95,31 @@ struct MasterSetTrackerView: View {
                         ProgressView(value: completionPct)
                             .tint(PVTheme.positive)
 
+                        if let cost = completionCost {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text("Coût pour finir le set")
+                                        .font(.subheadline)
+                                        .foregroundStyle(PVTheme.textSecondary)
+                                    Spacer()
+                                    Text(cost.total.formattedEUR())
+                                        .font(.subheadline.weight(.bold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(PVTheme.textPrimary)
+                                }
+                                Text(cost.unpriced > 0
+                                     ? "\(cost.missing) cartes manquantes, dont \(cost.unpriced) sans cote (non comptées). Cotes Cardmarket état NM."
+                                     : "\(cost.missing) cartes manquantes. Cotes Cardmarket état NM.")
+                                    .font(.caption2)
+                                    .foregroundStyle(PVTheme.textSecondary)
+                                if let priciest = cost.priciest {
+                                    Text("La plus chère : \(priciest.name) (\(priciest.price.formattedEUR()))")
+                                        .font(.caption2)
+                                        .foregroundStyle(PVTheme.textSecondary)
+                                }
+                            }
+                        }
+
                         Picker("Filtre", selection: $filter) {
                             ForEach(FilterMode.allCases) { f in
                                 Text(f.rawValue).tag(f)
@@ -121,6 +169,7 @@ struct MasterSetTrackerView: View {
                 .padding(14)
             }
             .background(PVTheme.bgPrimary.ignoresSafeArea())
+            .task(id: "\(selectedSetId)|\(ownedCount)") { await loadCompletionCost() }
             .navigationTitle("Master Set 3×3")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

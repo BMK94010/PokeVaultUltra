@@ -21,9 +21,22 @@ struct KardsCatalogCard: Identifiable, Sendable, Hashable {
     let illustrator: String
     let dexId: Int?
     let imageURL: String
+    /// Where the picture comes from: "" (this exact print), "kr-official" (official Korean scan),
+    /// "ja" (Japanese print of the same card), "alt:en" / "alt:es"… (same card in another language).
+    let imageSource: String
     let quote: KardsQuote?
 
     var id: String { "\(language.rawValue):\(cardId)" }
+
+    /// Shown under the picture when it is not a scan of this exact print.
+    var imageNote: String? {
+        if imageSource == "ja" { return "Image de la version japonaise (même illustration)." }
+        if imageSource.hasPrefix("alt:") {
+            let names = ["en": "anglaise", "es": "espagnole", "it": "italienne", "de": "allemande", "pt": "portugaise"]
+            return "Image de la version \(names[String(imageSource.dropFirst(4))] ?? "étrangère") (même illustration)."
+        }
+        return nil
+    }
     var numberLabel: String { setTotal > 0 ? "\(localId)/\(setTotal)" : localId }
 }
 
@@ -51,6 +64,14 @@ struct KardsQuote: Sendable, Hashable {
     let updatedAt: Date?
 
     var isEstimate: Bool { confidence == .c }
+    /// True when the quote comes from prices the user recorded himself.
+    var isManual: Bool { source.hasPrefix("manual") }
+
+    var explanation: String {
+        guard isManual else { return confidence.explanation }
+        let count = Int(source.dropFirst("manual:".count)) ?? 1
+        return count == 1 ? "1 prix relevé par toi" : "Médiane de tes \(count) prix relevés"
+    }
 
     /// Near Mint reference adjusted to the card condition and variant.
     func adjusted(condition: CardCondition, variant: CardVariant) -> KardsQuote {
@@ -112,8 +133,10 @@ struct KardsSealedProduct: Identifiable, Sendable, Hashable {
     let expansionName: String
     let quote: KardsQuote?
     let dateAdded: String
-    /// Product photo hosted by TCGplayer. Empty when no exact name match exists.
+    /// Product photo hosted by TCGplayer. Empty when no close enough product exists.
     let imageURL: String
+    /// False when the photo is the closest product found rather than an exact name match.
+    let imageIsExact: Bool
 
     var id: Int { productId }
     var cardmarketURL: URL? { URL(string: "https://www.cardmarket.com/fr/Pokemon/Products?idProduct=\(productId)") }
@@ -130,9 +153,9 @@ enum KardsCatalogUpdateOutcome: Sendable, Equatable {
 actor KardsCatalogEngine {
     static let shared = KardsCatalogEngine()
 
-    static let supportedSchemaVersion = 2
+    static let supportedSchemaVersion = 3
     private static let releaseBase = "https://github.com/BMK94010/PokeVaultUltra/releases/download/catalog-latest"
-    private static let manifestDefaultsKey = "kards.catalog.manifest.v2"
+    private static let manifestDefaultsKey = "kards.catalog.manifest.v3"
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     private var db: OpaquePointer?
@@ -231,7 +254,7 @@ actor KardsCatalogEngine {
         c.card_id, c.language, c.set_id, c.set_code, c.set_name, c.set_total, c.local_id, c.name, c.name_fr,
         c.name_native, c.category, c.rarity, c.variants, c.illustrator, c.dex_id, c.image_url,
         c.price_low, c.price_market, c.price_mint, c.price_reverse, c.confidence, c.liquidity,
-        c.price_source, c.price_updated
+        c.price_source, c.price_updated, c.image_source
         """
 
     func counts() -> (fr: Int, kr: Int) {
@@ -341,7 +364,7 @@ actor KardsCatalogEngine {
 
     private static let sealedColumns = """
         s.product_id, s.name, s.category, s.expansion_id, s.expansion_name,
-        s.price_low, s.price_market, s.price_mint, s.confidence, s.liquidity, s.price_updated, s.date_added, s.image_url
+        s.price_low, s.price_market, s.price_mint, s.confidence, s.liquidity, s.price_updated, s.date_added, s.image_url, s.image_exact
         """
 
     func sealedCount() -> Int {
@@ -407,7 +430,8 @@ actor KardsCatalogEngine {
             expansionName: text(stmt, 4),
             quote: quote,
             dateAdded: text(stmt, 11),
-            imageURL: text(stmt, 12)
+            imageURL: text(stmt, 12),
+            imageIsExact: sqlite3_column_int(stmt, 13) == 1
         )
     }
 
@@ -482,6 +506,7 @@ actor KardsCatalogEngine {
             illustrator: text(stmt, 13),
             dexId: dexIsNull ? nil : Int(sqlite3_column_int(stmt, 14)),
             imageURL: text(stmt, 15),
+            imageSource: text(stmt, 24),
             quote: quote
         )
     }

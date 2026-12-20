@@ -8,6 +8,8 @@ struct SettingsView: View {
     @Environment(PrivacyManager.self) private var privacyManager
 
     @State private var cacheSizeMB: Double = 0
+    @State private var riseAlertsEnabled = KardsRiseAlerts.isEnabled
+    @State private var riseThreshold = KardsRiseAlerts.thresholdPercent
     @State private var catalogManifest: KardsCatalogManifest?
     @State private var catalogUpdating = false
     @State private var showPokepokaSheet = false
@@ -40,6 +42,29 @@ struct SettingsView: View {
             Section("Apparence") {
                 KardsSurfacePicker()
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+            }
+
+            Section {
+                Toggle("Alerte quand une carte monte", isOn: $riseAlertsEnabled)
+                    .onChange(of: riseAlertsEnabled) { _, enabled in
+                        KardsRiseAlerts.isEnabled = enabled
+                        guard enabled else { return }
+                        Task {
+                            if await KardsRiseAlerts.requestAuthorization() == false {
+                                riseAlertsEnabled = false
+                                KardsRiseAlerts.isEnabled = false
+                                statusBanner = "Autorise les notifications de KARDS dans Réglages pour recevoir les alertes."
+                            }
+                        }
+                    }
+                if riseAlertsEnabled {
+                    Stepper("À partir de +\(Int(riseThreshold)) %", value: $riseThreshold, in: 5...100, step: 5)
+                        .onChange(of: riseThreshold) { _, value in KardsRiseAlerts.thresholdPercent = value }
+                }
+            } header: {
+                Text("Alertes de hausse")
+            } footer: {
+                Text("La comparaison se fait à chaque mise à jour des cotes, donc quand tu ouvres l'app. Pas d'alerte si l'app reste fermée.")
             }
 
             Section("Fiscalité Micro-Entreprise") {

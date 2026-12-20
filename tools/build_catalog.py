@@ -14,7 +14,7 @@ API = "https://api.tcgdex.net/v2"
 UA = {"User-Agent": "KARDS-DataEngine/13.0 (+https://github.com/BMK94010/PokeVaultUltra)"}
 FR_PREFIXES = ("30th", "me", "sv", "sm", "xy", "g1", "dc1", "bw", "dv1")
 KR_PREFIXES = ("SM", "SV")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Share of the Japanese Cardmarket quote used to ESTIMATE a Korean print (no free KR price feed exists).
 KR_RATIO = {"common": 0.50, "holo": 0.45, "art": 0.42, "chase": 0.52, "promo": 0.60}
@@ -201,6 +201,109 @@ def load_sealed_images(workers):
     return index
 
 
+# Words that must be identical on both sides for an approximate photo match.
+_IMG_STRICT = {"booster", "display", "etb", "tin", "blister", "collection", "bundle", "deck", "case", "3pack", "2pack",
+               "1pack", "premium", "binder", "poster", "mini", "kit", "stadium", "battle", "build", "sleeved",
+               "limited", "jumbo", "half", "pc", "ultra", "super", "special", "figure", "pin", "playmat", "coin"}
+
+
+class SealedImageMatcher:
+    """Exact name-key match first; otherwise the closest TCGplayer product with the same product-type words and
+    the same numbers, when at least 70 % of the words overlap. Approximate matches are flagged as such."""
+
+    def __init__(self, index):
+        self.index = index
+        self.by_token = {}
+        for key, url in index.items():
+            for token in key:
+                if token not in _IMG_STRICT:
+                    self.by_token.setdefault(token, []).append((key, url))
+
+    @staticmethod
+    def _numbers(key):
+        return {t for t in key if any(ch.isdigit() for ch in t)}
+
+    def match(self, name):
+        key = image_key(name)
+        if key in self.index:
+            return self.index[key], 1
+        if len(key) < 2:
+            return "", 0
+        best, best_score = "", 0.0
+        seen = set()
+        for token in key:
+            for other, url in self.by_token.get(token, ()):
+                if other in seen:
+                    continue
+                seen.add(other)
+                if (key & _IMG_STRICT) != (other & _IMG_STRICT) or self._numbers(key) != self._numbers(other):
+                    continue
+                score = len(key & other) / len(key | other)
+                if score > best_score:
+                    best, best_score = url, score
+        return (best, 0) if best_score >= 0.7 else ("", 0)
+
+
+KR_OFFICIAL_IMAGES = "https://pokemoncard.co.kr/public-assets/home/data/cards.image_www/data/wmimages"
+
+
+def url_exists(url):
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers=UA, method="HEAD")
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status == 200 and "image" in (r.headers.get("content-type") or "")
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                return False
+            time.sleep(1 + attempt)
+        except Exception:
+            time.sleep(1 + attempt)
+    return False
+
+
+def enrich_images(rows, workers):
+    """Fills `image_source` for every card and finds a picture for the cards that have none.
+    - Korean cards: the official Korean scan from pokemoncard.co.kr when it exists ("kr-official"),
+      otherwise the Japanese print from TCGdex ("ja").
+    - French cards without a scan: the same card in another language from TCGdex ("alt:en", "alt:es"...)."""
+    for r in rows:
+        r["image_source"] = ("ja" if r["image_url"] else "") if r["language"] == "kr" else ""
+
+    def kr_block(set_id):
+        if set_id.startswith("SV"):
+            return "SV"
+        if set_id.startswith("SM"):
+            return "SM"
+        return "S" if set_id.startswith("S") else "MEGA"
+
+    def probe(r):
+        number = r["local_id"].zfill(3) if r["local_id"].isdigit() else r["local_id"]
+        url = f"{KR_OFFICIAL_IMAGES}/{kr_block(r['set_id'])}/{r['set_id']}/{r['set_id']}_{number}.webp"
+        return r, url, url_exists(url)
+
+    kr = [r for r in rows if r["language"] == "kr"]
+    with ThreadPoolExecutor(max_workers=min(workers, 8)) as pool:
+        for r, url, ok in pool.map(probe, kr):
+            if ok:
+                r["image_url"], r["image_source"] = url, "kr-official"
+
+    missing = {}
+    for r in rows:
+        if r["language"] == "fr" and not r["image_url"]:
+            missing.setdefault(r["set_id"], []).append(r)
+    for set_id, cards in missing.items():
+        for lang in ("en", "es", "it", "de", "pt"):
+            todo = [r for r in cards if not r["image_url"]]
+            if not todo:
+                break
+            detail = get(f"{API}/{lang}/sets/{urllib.parse.quote(set_id)}") or {}
+            images = {c.get("localId"): c.get("image") for c in detail.get("cards") or [] if c.get("image")}
+            for r in todo:
+                if r["local_id"] in images:
+                    r["image_url"], r["image_source"] = images[r["local_id"]] + "/high.webp", f"alt:{lang}"
+
+
 def load_sealed(now, workers=8):
     """Real sealed products and quotes from Cardmarket's public daily catalog files (all languages pooled)."""
     products = get(f"{CM_FILES}/productList/products_nonsingles_6.json")
@@ -223,7 +326,7 @@ def load_sealed(now, workers=8):
             exp_names[exp] = boosters[0][: -len(" Booster")]
         else:
             exp_names[exp] = os.path.commonprefix([i["name"] for i in items]).strip(" :-") if len(items) > 1 else ""
-    images = load_sealed_images(workers)
+    matcher = SealedImageMatcher(load_sealed_images(workers))
     out = []
     for p in products["products"]:
         cat = sealed_category(p["name"], p.get("categoryName"))
@@ -233,13 +336,14 @@ def load_sealed(now, workers=8):
         cm["updated"] = updated
         c = consensus(cm)
         g, liq = grade(c, cm, now)
+        image_url, image_exact = matcher.match(p["name"])
         out.append({
             "product_id": p["idProduct"], "name": p["name"], "category": cat,
             "expansion_id": p["idExpansion"], "expansion_name": exp_names.get(p["idExpansion"], ""),
             "price_low": c and round(c["low"], 2), "price_market": c and round(c["market"], 2),
             "price_mint": c and round(c["mint"], 2), "confidence": g if c else "", "liquidity": liq,
             "price_updated": updated, "date_added": (p.get("dateAdded") or "")[:10],
-            "image_url": images.get(image_key(p["name"]), ""),
+            "image_url": image_url, "image_exact": image_exact,
         })
     return out
 
@@ -361,6 +465,8 @@ def build(out_dir, workers, limit_sets, priority_json=None):
             stats["kr_native"] += 1 if native else 0
         print(f"[kr] {s['id']:10s} ko={len(ko_ids):3d} ja={len(ja_ids):3d}", flush=True)
 
+    enrich_images(rows, workers)
+
     # ---------- SQLite + FTS5 ----------
     db_path = os.path.join(out_dir, "kards_catalog.sqlite")
     if os.path.exists(db_path):
@@ -374,7 +480,7 @@ def build(out_dir, workers, limit_sets, priority_json=None):
             local_id TEXT, normalized_number TEXT, name TEXT NOT NULL, name_fr TEXT, name_native INTEGER,
             category TEXT, rarity TEXT, variants TEXT, illustrator TEXT, dex_id INTEGER, image_url TEXT,
             price_low REAL, price_market REAL, price_mint REAL, price_reverse REAL,
-            confidence TEXT, liquidity INTEGER, price_source TEXT, price_updated TEXT,
+            confidence TEXT, liquidity INTEGER, price_source TEXT, price_updated TEXT, image_source TEXT,
             PRIMARY KEY (card_id, language));
         CREATE INDEX idx_cards_number ON cards(normalized_number);
         CREATE INDEX idx_cards_set ON cards(set_id, language);
@@ -387,7 +493,7 @@ def build(out_dir, workers, limit_sets, priority_json=None):
             product_id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
             expansion_id INTEGER, expansion_name TEXT,
             price_low REAL, price_market REAL, price_mint REAL, confidence TEXT, liquidity INTEGER,
-            price_updated TEXT, date_added TEXT, image_url TEXT);
+            price_updated TEXT, date_added TEXT, image_url TEXT, image_exact INTEGER);
         CREATE INDEX idx_sealed_exp ON sealed(expansion_id);
         CREATE VIRTUAL TABLE sealed_fts USING fts5(
             name, expansion_name, content='sealed', content_rowid='product_id',
@@ -427,6 +533,10 @@ def build(out_dir, workers, limit_sets, priority_json=None):
         "priced_kr_estimated": priced("kr"),
         "sealed": len(sealed), "priced_sealed": sum(1 for r in sealed if r["price_market"]),
         "sealed_with_image": sum(1 for r in sealed if r["image_url"]),
+        "sealed_with_exact_image": sum(1 for r in sealed if r["image_exact"]),
+        "fr_without_image": sum(1 for r in rows if r["language"] == "fr" and not r["image_url"]),
+        "kr_without_image": sum(1 for r in rows if r["language"] == "kr" and not r["image_url"]),
+        "kr_official_images": sum(1 for r in rows if r["image_source"] == "kr-official"),
     }
     json.dump(manifest, open(os.path.join(out_dir, "manifest.json"), "w"), indent=2)
     print(json.dumps(manifest, indent=2))

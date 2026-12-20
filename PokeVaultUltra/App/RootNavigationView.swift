@@ -158,8 +158,9 @@ struct RootNavigationView: View {
         let vault: (MainTab, String, String, Int) = (.stocks, "Vault", "square.stack.3d.up.fill", 0)
         let scan: (MainTab, String, String, Int) = (.scanner, "Scan", "camera.viewfinder", 0)
         let studio: (MainTab, String, String, Int) = (.social, "Studio", "play.rectangle.fill", 0)
-        let leftTabs = container.leftHandedMode ? [studio, scan] : [home, vault]
-        let rightTabs = container.leftHandedMode ? [vault, home] : [scan, studio]
+        let sales: (MainTab, String, String, Int) = (.sales, "Ventes", "eurosign.circle.fill", overdueParcelsCount)
+        let leftTabs = container.leftHandedMode ? [studio, sales, scan] : [home, vault]
+        let rightTabs = container.leftHandedMode ? [vault, home] : [scan, sales, studio]
 
         return HStack(spacing: 4) {
             ForEach(leftTabs, id: \.0) { t in
