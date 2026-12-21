@@ -1,0 +1,268 @@
+import Foundation
+import Observation
+import SwiftUI
+import SwiftData
+
+// MARK: - FIFO Validation Queue Store for Mini-Deck Empilé (Crash-Safe Buffer + Undo + Auto-Add)
+
+@MainActor
+protocol KardsVaultRepositoryProtocol: AnyObject {
+    func addCardToVault(_ card: ScannedCardResult) async
+    func removeCardFromVault(jobId: String) async
+}
+
+@MainActor
+final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
+    private let modelContext: ModelContext
+    private let isPersonalProvider: () -> Bool
+    private var insertedByJobId: [String: StockItem] = [:]
+
+    init(modelContext: ModelContext, isPersonalProvider: @escaping () -> Bool) {
+        self.modelContext = modelContext
+        self.isPersonalProvider = isPersonalProvider
+    }
+
+    func addCardToVault(_ card: ScannedCardResult) async {
+        let lang: CardLanguage = {
+            switch card.language.uppercased() {
+            case "KR": return .kr
+            case "JP": return .jp
+            case "EN": return .en
+            default: return .fr
+            }
+        }()
+        let cond: CardCondition = {
+            guard let raw = card.conditionEstimate?.uppercased() else { return .nearMint }
+            return CardCondition.allCases.first(where: { $0.code.uppercased() == raw }) ?? .nearMint
+        }()
+        let bucket: StockBucket = {
+            switch card.sessionCategory {
+            case .sealedFR, .sealedKR: return .sealed
+            case .cardsKR: return .binderKR
+            case .cardsFR, .grading: return .binderFR
+            }
+        }()
+
+        let item = StockItem(
+            stockBucket: bucket,
+            name: card.name,
+            setName: card.setName,
+            cardNumber: card.number,
+            rarity: card.rarity,
+            imageURLString: card.imageUrl?.absoluteString,
+            language: lang,
+            condition: cond,
+            quantity: 1,
+            purchasePriceUnit: 0,
+            targetSalePriceUnit: max(0, card.priceEur),
+            marketQuoteUnit: max(0, card.priceEur),
+            notes: "Validé Mini-Deck [job:\(card.jobId)]"
+        )
+        item.isPersonal = isPersonalProvider()
+        modelContext.insert(item)
+        KardsPersistence.save(modelContext)
+        insertedByJobId[card.jobId] = item
+    }
+
+    func removeCardFromVault(jobId: String) async {
+        if let item = insertedByJobId.removeValue(forKey: jobId) {
+            modelContext.delete(item)
+            KardsPersistence.save(modelContext)
+        }
+    }
+}
+
+struct UndoableValidationAction: Equatable, Sendable {
+    enum ActionType: Equatable, Sendable {
+        case accepted
+        case discarded
+        case requeued
+    }
+    let card: ScannedCardResult
+    let type: ActionType
+    let timestamp: Date
+}
+
+@MainActor
+@Observable
+final class ValidationQueueStore {
+    private(set) var readyCards: [ScannedCardResult] = []
+    var pendingDevinJobsCount: Int = 0
+    private(set) var lastAction: UndoableValidationAction?
+    var isAutoAddEnabled: Bool = false
+    var inspectedCard: ScannedCardResult? = nil
+    var bridgeState: BridgeConnectionState = .disconnected
+
+    private var seenJobIds: Set<String> = []
+    private var undoClearTask: Task<Void, Never>?
+    private var observerIds: [UUID] = []
+
+    private let vaultRepository: KardsVaultRepositoryProtocol
+    private let bridgeManager: DevinBridgeClientProtocol
+    private let hapticEngine: RarityHapticEngine
+    private let persistBuffer: Bool
+
+    private static var bufferFileURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = base.appendingPathComponent("KardsMiniDeck", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("pending_validation_queue.json")
+    }
+
+    init(
+        vaultRepository: KardsVaultRepositoryProtocol,
+        bridgeManager: DevinBridgeClientProtocol = DevinBridgeManager.shared,
+        hapticEngine: RarityHapticEngine = .shared,
+        persistBuffer: Bool = true
+    ) {
+        self.vaultRepository = vaultRepository
+        self.bridgeManager = bridgeManager
+        self.hapticEngine = hapticEngine
+        self.persistBuffer = persistBuffer
+        if persistBuffer {
+            restoreBufferFromDisk()
+        }
+    }
+
+    var currentCard: ScannedCardResult? { readyCards.first }
+    var remainingCount: Int { max(0, readyCards.count - 1) }
+
+    func startListeningToBridge() {
+        Task {
+            let stateId = await DevinBridgeManager.shared.onStateChange { [weak self] newState in
+                Task { @MainActor in self?.bridgeState = newState }
+            }
+            let cardId = await DevinBridgeManager.shared.onCardReady { [weak self] card in
+                Task { @MainActor in self?.enqueue(card) }
+            }
+            await MainActor.run {
+                self.observerIds = [stateId, cardId]
+            }
+            await DevinBridgeManager.shared.connectStream()
+        }
+    }
+
+    func stopListeningToBridge() {
+        let ids = observerIds
+        observerIds = []
+        Task {
+            await DevinBridgeManager.shared.removeObservers(ids: ids)
+        }
+    }
+
+    /// Strict FIFO enqueue with job_id deduplication.
+    func enqueue(_ result: ScannedCardResult) {
+        guard !seenJobIds.contains(result.jobId) else { return }
+        seenJobIds.insert(result.jobId)
+
+        if pendingDevinJobsCount > 0 {
+            pendingDevinJobsCount -= 1
+        }
+
+        let wasEmpty = readyCards.isEmpty
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+            readyCards.append(result)
+        }
+        persistBufferIfNeeded()
+
+        if wasEmpty {
+            hapticEngine.playCardArrived(isHighValue: result.isHighValue)
+        }
+    }
+
+    /// Swipe Right / Quick Tap ✓ -> Add to vault immediately and advance queue in < 180ms.
+    func acceptCurrentCard() {
+        guard let card = readyCards.first else { return }
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
+            readyCards.removeFirst()
+        }
+        persistBufferIfNeeded()
+        hapticEngine.playAcceptFeedback(priceEur: card.priceEur, rarity: card.rarity)
+        scheduleUndoToast(UndoableValidationAction(card: card, type: .accepted, timestamp: .now))
+
+        Task {
+            await vaultRepository.addCardToVault(card)
+        }
+    }
+
+    /// Swipe Left (short = discard, deep <= -160pt = requeue to Devin /queue).
+    func rejectCurrentCard(requeueToDevin: Bool = false) {
+        guard let card = readyCards.first else { return }
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
+            readyCards.removeFirst()
+        }
+        persistBufferIfNeeded()
+        hapticEngine.playRejectFeedback()
+        scheduleUndoToast(
+            UndoableValidationAction(
+                card: card,
+                type: requeueToDevin ? .requeued : .discarded,
+                timestamp: .now
+            )
+        )
+
+        if requeueToDevin {
+            pendingDevinJobsCount += 1
+            seenJobIds.remove(card.jobId)
+            Task {
+                await bridgeManager.requeueJob(jobId: card.jobId, category: card.sessionCategory)
+            }
+        }
+    }
+
+    /// Swipe Up -> Open full card inspection sheet without blocking incoming WebSocket results.
+    func inspectCurrentCard() {
+        guard let card = readyCards.first else { return }
+        hapticEngine.playSelectionTick()
+        inspectedCard = card
+    }
+
+    /// Undo toast action (within 4 seconds).
+    func undoLastAction() {
+        guard let action = lastAction else { return }
+        undoClearTask?.cancel()
+        lastAction = nil
+
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+            readyCards.insert(action.card, at: 0)
+        }
+        seenJobIds.insert(action.card.jobId)
+        persistBufferIfNeeded()
+
+        if action.type == .accepted {
+            Task {
+                await vaultRepository.removeCardFromVault(jobId: action.card.jobId)
+            }
+        }
+    }
+
+    private func scheduleUndoToast(_ action: UndoableValidationAction) {
+        undoClearTask?.cancel()
+        lastAction = action
+        undoClearTask = Task {
+            try? await Task.sleep(for: .seconds(4.0))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) {
+                if self.lastAction == action {
+                    self.lastAction = nil
+                }
+            }
+        }
+    }
+
+    private func persistBufferIfNeeded() {
+        guard persistBuffer else { return }
+        if let data = try? JSONEncoder().encode(readyCards) {
+            try? data.write(to: Self.bufferFileURL, options: .atomic)
+        }
+    }
+
+    private func restoreBufferFromDisk() {
+        guard let data = try? Data(contentsOf: Self.bufferFileURL),
+              let saved = try? JSONDecoder().decode([ScannedCardResult].self, from: data),
+              !saved.isEmpty else { return }
+        readyCards = saved
+        seenJobIds = Set(saved.map(\.jobId))
+    }
+}

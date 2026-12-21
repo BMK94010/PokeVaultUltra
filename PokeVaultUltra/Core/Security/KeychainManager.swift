@@ -14,6 +14,9 @@ enum KeychainKey: String, Sendable {
     case tiktokOAuthTokens = "com.pokevault.tiktok.oauthTokens"
     case devinAPIKey = "com.pokevault.devin.apiKey"
     case devinCardSessionID = "com.pokevault.devin.cardSessionID"
+    case devinBridgeAPIKey = "com.pokevault.devin.bridgeAPIKey"
+    case devinBridgeBaseURL = "com.pokevault.devin.bridgeBaseURL"
+    case devinBridgeHMACSecret = "com.pokevault.devin.bridgeHMACSecret"
 }
 
 actor KeychainManager {

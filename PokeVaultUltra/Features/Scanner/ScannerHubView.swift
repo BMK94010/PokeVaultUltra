@@ -44,6 +44,7 @@ struct ScannerHubView: View {
     @State var lotBudgetInput = ""
     @State var showTurboPresetsBar = true
     @State var volumeMonitor = VolumeButtonTriggerMonitor()
+    @State var validationStore: ValidationQueueStore? = nil
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -130,6 +131,15 @@ struct ScannerHubView: View {
             }
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
+                if validationStore == nil {
+                    let repo = SwiftDataKardsVaultRepository(
+                        modelContext: modelContext,
+                        isPersonalProvider: { container.activeWorkspace == .perso }
+                    )
+                    let store = ValidationQueueStore(vaultRepository: repo)
+                    store.startListeningToBridge()
+                    validationStore = store
+                }
                 if viewModel.lastBurstLocation.isEmpty {
                     viewModel.lastBurstLocation = QoLPreferences.lastStorageLocation
                 }
@@ -142,8 +152,33 @@ struct ScannerHubView: View {
             }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
+                validationStore?.stopListeningToBridge()
                 volumeMonitor.stop()
                 cameraManager.stop()
+            }
+            .onChange(of: devinAuto.latestResult?.cardName) { _, _ in
+                guard let res = devinAuto.latestResult, let store = validationStore else { return }
+                let category: SessionCategory = res.language.uppercased() == "KR" ? .cardsKR : .cardsFR
+                let mapped = ScannedCardResult(
+                    jobId: "devin_\(UUID().uuidString.prefix(8))",
+                    sessionCategory: category,
+                    confidence: 0.96,
+                    autoAddEligible: true,
+                    receivedAt: Date(),
+                    externalId: "\(res.setName)-\(res.cardNumber)",
+                    name: res.cardName,
+                    setName: res.setName,
+                    number: res.cardNumber,
+                    rarity: res.rarity,
+                    language: res.language,
+                    conditionEstimate: res.conditionGrade,
+                    gradingEstimate: nil,
+                    priceEur: max(0, res.estimatedMarketEUR),
+                    priceTrend7d: nil,
+                    imageUrl: devinAuto.latestOfficialScanURL.flatMap(URL.init(string:)),
+                    localThumbnailPath: nil
+                )
+                store.enqueue(mapped)
             }
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
                 if let uuid, let item = allItems.first(where: { $0.id == uuid }) {

@@ -34,6 +34,14 @@ struct SettingsView: View {
 
         Form {
             Group {
+            Section("Connexion IA Devin & Bridge") {
+                NavigationLink {
+                    DevinConnectionView()
+                } label: {
+                    Label("Connexion Devin (API Key & Mini-Deck)", systemImage: "bolt.horizontal.circle.fill")
+                }
+            }
+
             Section("Sécurité & Discrétion") {
                 Toggle("Verrouillage Face ID / Touch ID", isOn: $bindableAuth.isFaceIDEnabled)
                 Toggle("Mode Discrétion (flouter les prix)", isOn: $bindablePrivacy.isBlurred)

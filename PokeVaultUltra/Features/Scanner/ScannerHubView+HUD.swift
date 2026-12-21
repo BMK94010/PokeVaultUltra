@@ -132,6 +132,33 @@ extension ScannerHubView {
             }
         }
 
+        // Mini-Deck Empilé (FIFO 0-friction validation dock — never interrupts camera)
+        if let store = validationStore {
+            if store.currentCard != nil || store.pendingDevinJobsCount > 0 || store.lastAction != nil {
+                VStack(spacing: 4) {
+                    HStack {
+                        Spacer()
+                        Button {
+                            store.isAutoAddEnabled.toggle()
+                            Haptics.selection()
+                        } label: {
+                            Label(store.isAutoAddEnabled ? "Auto ⚡ ON" : "Auto ⚡", systemImage: "bolt.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(store.isAutoAddEnabled ? .black : .white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(store.isAutoAddEnabled ? Color.yellow : Color.black.opacity(0.6), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 16)
+
+                    BottomValidationDock(store: store)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+
         // INSTANT TOP 5 INTERACTIVE SELECTION (Zero modal wait!)
         if let suggestion = viewModel.topSuggestion {
             VStack(spacing: 6) {

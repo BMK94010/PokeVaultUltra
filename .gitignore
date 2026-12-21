@@ -6,3 +6,8 @@ Payload/
 *.xcworkspace/xcuserdata/
 DerivedData/
 .swiftpm/
+devin-bridge/.venv/
+devin-bridge/.env
+.pytest_cache/
+__pycache__/
+*.pyc
