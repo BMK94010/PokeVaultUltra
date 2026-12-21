@@ -37,9 +37,10 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
         }()
         let bucket: StockBucket = {
             switch card.sessionCategory {
-            case .sealedFR, .sealedKR: return .sealed
+            case .sealedFR, .sealedKR: return .sealedFR
             case .cardsKR: return .binderKR
-            case .cardsFR, .grading: return .binderFR
+            case .grading: return .graded
+            case .cardsFR: return .binderFR
             }
         }()
 

@@ -88,7 +88,7 @@ actor DevinBridgeManager: DevinBridgeClientProtocol {
         let latencyMs = max(1, Int(Date().timeIntervalSince(start) * 1000))
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-            throw AppError.networkError("Bridge HTTP \(code)")
+            throw AppError.httpError(statusCode: code, message: "Bridge Ping")
         }
         updateState(.connected(latencyMs: latencyMs))
         return latencyMs
@@ -121,7 +121,7 @@ actor DevinBridgeManager: DevinBridgeClientProtocol {
         let (_, response) = try await session.data(for: req)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-            throw AppError.networkError("Turbo scan HTTP \(code)")
+            throw AppError.httpError(statusCode: code, message: "Turbo Scan")
         }
     }
 

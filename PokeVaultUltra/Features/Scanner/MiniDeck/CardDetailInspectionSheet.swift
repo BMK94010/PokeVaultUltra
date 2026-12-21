@@ -49,7 +49,7 @@ struct CardDetailInspectionSheet: View {
                     HStack(spacing: 10) {
                         statBox(title: "Cote Raw", value: String(format: "%.2f €", card.priceEur), tint: k.gain)
                         statBox(title: "PSA 9 est.", value: String(format: "%.0f €", card.priceEur * 1.45), tint: k.info)
-                        statBox(title: "PSA 10 est.", value: String(format: "%.0f €", card.priceEur * 2.80), tint: k.warning)
+                        statBox(title: "PSA 10 est.", value: String(format: "%.0f €", card.priceEur * 2.80), tint: KardsTokens.warning)
                     }
 
                     HStack(spacing: 10) {
