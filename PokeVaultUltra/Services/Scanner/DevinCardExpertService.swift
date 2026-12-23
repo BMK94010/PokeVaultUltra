@@ -156,7 +156,7 @@ final class DevinCardExpertService: ObservableObject {
         for attempt in 1...48 {
             try await Task.sleep(nanoseconds: 2_500_000_000)
             progressLabel = "Devin analyse la carte… (\(Int(Double(attempt) * 2.5))s)"
-            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, previous: previousOutput ?? nil) {
+            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, previous: previousOutput) {
                 localCache[hashKey] = result
                 saveCache()
                 progressLabel = "Analyse Devin terminée ✓"
