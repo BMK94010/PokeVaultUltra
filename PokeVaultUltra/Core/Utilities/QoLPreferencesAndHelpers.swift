@@ -10,6 +10,18 @@ enum QoLPreferences {
         set { defaults.set(newValue, forKey: "qol.autoTargetPrice") }
     }
 
+    /// Live scanner: add a recognized card to the stock without tapping (ON by default).
+    static var scannerAutoAdd: Bool {
+        get { defaults.object(forKey: "qol.scannerAutoAdd.v1") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "qol.scannerAutoAdd.v1") }
+    }
+
+    /// Mini-Deck: auto-validate high-confidence Devin results after 2 s (ON by default).
+    static var miniDeckAutoAdd: Bool {
+        get { defaults.object(forKey: "qol.miniDeckAutoAdd.v1") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "qol.miniDeckAutoAdd.v1") }
+    }
+
     static var autoTargetMarkupPercent: Double {
         get { defaults.object(forKey: "qol.autoTargetMarkup") as? Double ?? 5.0 }
         set { defaults.set(newValue, forKey: "qol.autoTargetMarkup") }

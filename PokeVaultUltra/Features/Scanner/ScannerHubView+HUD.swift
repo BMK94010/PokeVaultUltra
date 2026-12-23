@@ -178,6 +178,7 @@ extension ScannerHubView {
                             .background(store.isAutoAddEnabled ? Color.yellow : Color.black.opacity(0.55), in: Capsule())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(store.isAutoAddEnabled ? "Désactiver la validation automatique" : "Activer la validation automatique")
                 }
                 .padding(.horizontal, 16)
 

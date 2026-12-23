@@ -279,6 +279,20 @@ final class PokeVaultUltraTests: XCTestCase {
         ))
     }
 
+    func testHandsFreeAutoAddThreshold() {
+        let now = Date()
+        XCTAssertTrue(TurboBurstEvaluator.shouldAutoAdd(
+            candidateId: "card-B", confidence: 0.89,
+            isTurboMode: false, isBurstMode: false, isHandsFree: true,
+            lastCardId: "card-A", lastAddedAt: now.addingTimeInterval(-2), now: now
+        ))
+        XCTAssertFalse(TurboBurstEvaluator.shouldAutoAdd(
+            candidateId: "card-B", confidence: 0.80,
+            isTurboMode: false, isBurstMode: false, isHandsFree: true,
+            lastCardId: "card-A", lastAddedAt: now.addingTimeInterval(-2), now: now
+        ))
+    }
+
     func testOBSLiveOverlayProfitabilityAndHTML() {
         var state = OBSLiveOverlayState(boosterTitle: "30e Anniv", boosterStartPriceEUR: 6.0, boostersCount: 2, hits: [])
         XCTAssertEqual(state.totalCostEUR, 12.0, accuracy: 0.01)

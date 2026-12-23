@@ -90,7 +90,9 @@ final class ValidationQueueStore {
     private(set) var readyCards: [ScannedCardResult] = []
     var pendingDevinJobsCount: Int = 0
     private(set) var lastAction: UndoableValidationAction?
-    var isAutoAddEnabled: Bool = false
+    var isAutoAddEnabled: Bool = QoLPreferences.miniDeckAutoAdd {
+        didSet { QoLPreferences.miniDeckAutoAdd = isAutoAddEnabled }
+    }
     var inspectedCard: ScannedCardResult? = nil
     var bridgeState: BridgeConnectionState = .disconnected
 

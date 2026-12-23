@@ -33,7 +33,9 @@ final class ScannerViewModel {
     var mode: ScannerMode = .cardToInventory
     var isBurstMode: Bool = false
     var isTurboBurstMode: Bool = false
-    var isHandsFreeAutoAdd: Bool = false
+    var isHandsFreeAutoAdd: Bool = QoLPreferences.scannerAutoAdd {
+        didSet { QoLPreferences.scannerAutoAdd = isHandsFreeAutoAdd }
+    }
     var isVoiceFeedbackEnabled: Bool = false
     var isAutoSetLockEnabled: Bool = true
     var autoCapturePhotoAndLabel: Bool = false

@@ -243,7 +243,7 @@ extension ScannerHubView {
                     viewModel.isHandsFreeAutoAdd.toggle()
                     Haptics.selection()
                 } label: {
-                    Label("Main Libre", systemImage: "hand.raised.slash.fill")
+                    Label(viewModel.isHandsFreeAutoAdd ? "Auto-ajout ON" : "Auto-ajout OFF", systemImage: viewModel.isHandsFreeAutoAdd ? "bolt.fill" : "bolt.slash.fill")
                         .font(.caption2.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -251,6 +251,7 @@ extension ScannerHubView {
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                 }
+                .accessibilityLabel(viewModel.isHandsFreeAutoAdd ? "Désactiver l'ajout automatique au stock" : "Activer l'ajout automatique au stock")
 
                 Button {
                     viewModel.isTurboBurstMode.toggle()

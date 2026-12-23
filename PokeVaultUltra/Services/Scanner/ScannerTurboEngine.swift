@@ -96,7 +96,7 @@ struct TurboBurstEvaluator {
         now: Date = Date()
     ) -> Bool {
         guard isTurboMode || isBurstMode || isHandsFree else { return false }
-        let threshold: Double = isTurboMode ? 0.85 : (isBurstMode ? 0.88 : 0.92)
+        let threshold: Double = isTurboMode ? 0.85 : 0.88
         guard confidence >= threshold else { return false }
 
         let elapsed = now.timeIntervalSince(lastAddedAt)
