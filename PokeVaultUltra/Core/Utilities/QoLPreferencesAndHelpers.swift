@@ -22,6 +22,12 @@ enum QoLPreferences {
         set { defaults.set(newValue, forKey: "qol.miniDeckAutoAdd.v1") }
     }
 
+    /// Minimum recognition confidence for hands-free auto-add (0.80 / 0.88 / 0.95).
+    static var autoAddThreshold: Double {
+        get { defaults.object(forKey: "qol.autoAddThreshold.v1") as? Double ?? 0.88 }
+        set { defaults.set(newValue, forKey: "qol.autoAddThreshold.v1") }
+    }
+
     static var autoTargetMarkupPercent: Double {
         get { defaults.object(forKey: "qol.autoTargetMarkup") as? Double ?? 5.0 }
         set { defaults.set(newValue, forKey: "qol.autoTargetMarkup") }

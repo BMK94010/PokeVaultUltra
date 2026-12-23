@@ -226,7 +226,7 @@ extension ScannerHubView {
         }
     }
 
-    func quickAddSuggestion(_ card: MatchedCardCandidate) {
+    func quickAddSuggestion(_ card: MatchedCardCandidate, isAutomatic: Bool = false) {
         // Smart anti-duplicate: if exact same card already exists in the active workspace, increment quantity!
         if let existing = existingStockMatch(for: card) {
             existing.quantity += 1
@@ -240,7 +240,10 @@ extension ScannerHubView {
             viewModel.burstSessionValueEUR += card.estimatedEUR
             Haptics.duplicateWarning()
             viewModel.speakCardConfirmation(name: card.name, eurPrice: card.estimatedEUR)
-            showUndo(message: "\(card.name) → ×\(existing.quantity)") {
+            if isAutomatic {
+                KardsAutoAddLog.shared.record(name: card.name, confidence: card.confidenceScore, source: "OCR", quantity: existing.quantity, latency: viewModel.lastAutoAddLatency)
+            }
+            showUndo(message: "Déjà en stock · \(card.name) ×\(existing.quantity)") {
                 existing.quantity = max(0, existing.quantity - 1)
                 try? modelContext.save()
             }
@@ -303,7 +306,10 @@ extension ScannerHubView {
             Haptics.notification(.success)
         }
         viewModel.speakCardConfirmation(name: card.name, eurPrice: card.estimatedEUR)
-        showUndo(message: "+1 \(card.name) (\(item.isPersonal ? "Perso" : "Pro"))") {
+        if isAutomatic {
+            KardsAutoAddLog.shared.record(name: card.name, confidence: card.confidenceScore, source: "OCR", quantity: 1, latency: viewModel.lastAutoAddLatency)
+        }
+        showUndo(message: "Nouvelle carte · \(card.name) (\(item.isPersonal ? "Perso" : "Pro"))") {
             modelContext.delete(item)
             try? modelContext.save()
         }

@@ -215,7 +215,7 @@ struct BottomValidationDock: View {
         autoAddTask = Task {
             try? await Task.sleep(for: .seconds(2.0))
             guard !Task.isCancelled else { return }
-            store.acceptCurrentCard()
+            store.acceptCurrentCard(expectedJobId: card.jobId, isAutomatic: true)
         }
     }
 

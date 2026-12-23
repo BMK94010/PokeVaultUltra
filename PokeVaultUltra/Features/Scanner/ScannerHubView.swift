@@ -124,7 +124,7 @@ struct ScannerHubView: View {
             .task {
                 let matcher = CardMatcherService(tcgdex: container.tcgdexService)
                 viewModel.onHandsFreeAutoAdd = { card in
-                    quickAddSuggestion(card)
+                    quickAddSuggestion(card, isAutomatic: true)
                 }
                 cameraManager.onSampleBuffer = { buffer in
                     quadTracker.process(pixelBuffer: buffer)
@@ -174,6 +174,9 @@ struct ScannerHubView: View {
                 volumeMonitor.stop()
                 cameraManager.stop()
             }
+            .onChange(of: validationStore?.lastAddedSerial ?? 0) { _, _ in
+                if let message = validationStore?.lastAddedMessage { showToast(message) }
+            }
             .onChange(of: devinAuto.resultSerial) { _, _ in
                 guard let res = devinAuto.latestResult, let store = validationStore else { return }
                 let langUpper = res.language.uppercased()
@@ -199,7 +202,6 @@ struct ScannerHubView: View {
                 )
                 if devinAuto.lastResultWasQueued {
                     store.addDirectly(mapped)
-                    showToast("Ajouté au stock : \(res.cardName)")
                 } else {
                     store.enqueue(mapped)
                 }

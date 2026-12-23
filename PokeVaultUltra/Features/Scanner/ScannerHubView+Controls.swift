@@ -56,6 +56,19 @@ extension ScannerHubView {
             HStack(spacing: 8) {
                 devinQueueButton
 
+                if KardsAutoAddLog.shared.sessionCount > 0 {
+                    Label("\(KardsAutoAddLog.shared.sessionCount)", systemImage: "bolt.fill")
+                        .font(.caption.bold())
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(KardsTokens.gain.opacity(0.9), in: Capsule())
+                        .foregroundStyle(.white)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Auto-ajout : \(KardsAutoAddLog.shared.sessionCount) cartes cette session")
+                }
+
                 if let store = validationStore, !store.addedHistory.isEmpty {
                     Button {
                         if let removed = store.removeLastAdded() {

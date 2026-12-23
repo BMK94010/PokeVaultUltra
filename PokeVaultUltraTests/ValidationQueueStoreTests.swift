@@ -1,4 +1,5 @@
 import XCTest
+import SwiftData
 @testable import PokeVaultUltra
 
 @MainActor
@@ -6,8 +7,9 @@ private final class MockVaultRepository: KardsVaultRepositoryProtocol {
     var addedJobIds: [String] = []
     var removedJobIds: [String] = []
 
-    func addCardToVault(_ card: ScannedCardResult) async {
+    func addCardToVault(_ card: ScannedCardResult) async -> Int {
         addedJobIds.append(card.jobId)
+        return 1
     }
 
     func removeCardFromVault(jobId: String) async {
@@ -129,5 +131,53 @@ final class ValidationQueueStoreTests: XCTestCase {
         XCTAssertFalse(lowConf.isHighValue)
 
         XCTAssertEqual(LocalCardCache.hammingDistance("ff00aa5511223344", "ff00aa5511223347"), 2)
+    }
+
+    /// 5. Un minuteur d'auto-ajout en retard ne valide jamais la carte suivante
+    func testStaleAutoAddTimerIsIgnored() {
+        let store = ValidationQueueStore(vaultRepository: MockVaultRepository(), bridgeManager: MockBridgeClient(), persistBuffer: false)
+        store.enqueue(makeCard(id: "A", name: "Card A"))
+        store.enqueue(makeCard(id: "B", name: "Card B"))
+        store.acceptCurrentCard()
+        store.acceptCurrentCard(expectedJobId: "A", isAutomatic: true)
+        XCTAssertEqual(store.currentCard?.jobId, "B")
+    }
+
+    /// 6. File Devin : ajout direct puis bouton « Retirer »
+    func testAddDirectlyThenRemoveLastAdded() async {
+        let vault = MockVaultRepository()
+        let store = ValidationQueueStore(vaultRepository: vault, bridgeManager: MockBridgeClient(), persistBuffer: false)
+        store.addDirectly(makeCard(id: "Q1", name: "Queued 1"))
+        store.addDirectly(makeCard(id: "Q2", name: "Queued 2"))
+        XCTAssertEqual(store.addedHistory.map(\.jobId), ["Q1", "Q2"])
+        XCTAssertEqual(store.removeLastAdded()?.jobId, "Q2")
+        XCTAssertEqual(store.addedHistory.map(\.jobId), ["Q1"])
+        try? await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(vault.addedJobIds, ["Q1", "Q2"])
+        XCTAssertEqual(vault.removedJobIds, ["Q2"])
+    }
+
+    /// 7. Bout en bout : ScannedCardResult → store → StockItem SwiftData (doublon = quantité +1)
+    func testEndToEndStockItemWithDuplicateIncrement() async throws {
+        let schema = Schema([StockItem.self, Binder.self, SaleRecord.self, PurchaseRecord.self, Parcel.self,
+                             SupplyItem.self, ClientContact.self, WishlistItem.self, OpeningSession.self, PriceSnapshot.self])
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let context = container.mainContext
+        let repo = SwiftDataKardsVaultRepository(modelContext: context, isPersonalProvider: { false })
+
+        let first = await repo.addCardToVault(makeCard(id: "E1", name: "Pikachu", price: 12))
+        let second = await repo.addCardToVault(makeCard(id: "E2", name: "Pikachu", price: 14))
+        XCTAssertEqual(first, 1)
+        XCTAssertEqual(second, 2)
+
+        var items = try context.fetch(FetchDescriptor<StockItem>())
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items.first?.quantity, 2)
+        XCTAssertEqual(items.first?.language, .jp)
+        XCTAssertEqual(items.first?.marketQuoteUnit ?? 0, 14, accuracy: 0.001)
+
+        await repo.removeCardFromVault(jobId: "E2")
+        items = try context.fetch(FetchDescriptor<StockItem>())
+        XCTAssertEqual(items.first?.quantity, 1)
     }
 }

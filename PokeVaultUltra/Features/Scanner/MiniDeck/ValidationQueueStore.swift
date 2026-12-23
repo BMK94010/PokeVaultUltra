@@ -7,7 +7,9 @@ import SwiftData
 
 @MainActor
 protocol KardsVaultRepositoryProtocol: AnyObject {
-    func addCardToVault(_ card: ScannedCardResult) async
+    /// Returns the stock quantity after the add (> 1 when an identical card was already in stock).
+    @discardableResult
+    func addCardToVault(_ card: ScannedCardResult) async -> Int
     func removeCardFromVault(jobId: String) async
 }
 
@@ -16,13 +18,15 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
     private let modelContext: ModelContext
     private let isPersonalProvider: () -> Bool
     private var insertedByJobId: [String: StockItem] = [:]
+    private var incrementedByJobId: [String: StockItem] = [:]
 
     init(modelContext: ModelContext, isPersonalProvider: @escaping () -> Bool) {
         self.modelContext = modelContext
         self.isPersonalProvider = isPersonalProvider
     }
 
-    func addCardToVault(_ card: ScannedCardResult) async {
+    @discardableResult
+    func addCardToVault(_ card: ScannedCardResult) async -> Int {
         let lang: CardLanguage = {
             switch card.language.uppercased() {
             case "KR": return .kr
@@ -44,6 +48,15 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
             }
         }()
 
+        if let existing = existingItem(for: card, language: lang) {
+            existing.quantity += 1
+            if card.priceEur > 0 { existing.marketQuoteUnit = card.priceEur }
+            existing.updatedAt = Date()
+            KardsPersistence.save(modelContext)
+            incrementedByJobId[card.jobId] = existing
+            return existing.quantity
+        }
+
         let item = StockItem(
             stockBucket: bucket,
             name: card.name,
@@ -63,10 +76,31 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
         modelContext.insert(item)
         KardsPersistence.save(modelContext)
         insertedByJobId[card.jobId] = item
+        return 1
+    }
+
+    private func existingItem(for card: ScannedCardResult, language: CardLanguage) -> StockItem? {
+        let name = card.name
+        guard !name.isEmpty else { return nil }
+        let descriptor = FetchDescriptor<StockItem>(predicate: #Predicate { $0.name == name && $0.quantity > 0 })
+        let personal = isPersonalProvider()
+        do {
+            return try modelContext.fetch(descriptor).first { item in
+                (item.cardNumber ?? "") == card.number
+                    && item.language == language
+                    && item.isPersonal == personal
+            }
+        } catch {
+            return nil
+        }
     }
 
     func removeCardFromVault(jobId: String) async {
-        if let item = insertedByJobId.removeValue(forKey: jobId) {
+        if let item = incrementedByJobId.removeValue(forKey: jobId) {
+            item.quantity = max(0, item.quantity - 1)
+            item.updatedAt = Date()
+            KardsPersistence.save(modelContext)
+        } else if let item = insertedByJobId.removeValue(forKey: jobId) {
             modelContext.delete(item)
             KardsPersistence.save(modelContext)
         }
@@ -92,6 +126,9 @@ final class ValidationQueueStore {
     private(set) var lastAction: UndoableValidationAction?
     /// Cards added to the stock during this scan session, newest last (for the « − Retirer » button).
     private(set) var addedHistory: [ScannedCardResult] = []
+    /// Toast text for the last stock add (« Nouvelle carte » vs « Déjà en stock ×N »), bumped by `lastAddedSerial`.
+    private(set) var lastAddedMessage: String?
+    private(set) var lastAddedSerial = 0
     var isAutoAddEnabled: Bool = QoLPreferences.miniDeckAutoAdd {
         didSet { QoLPreferences.miniDeckAutoAdd = isAutoAddEnabled }
     }
@@ -182,9 +219,24 @@ final class ValidationQueueStore {
         seenJobIds.insert(card.jobId)
         hapticEngine.playAcceptFeedback(priceEur: card.priceEur, rarity: card.rarity)
         scheduleUndoToast(UndoableValidationAction(card: card, type: .accepted, timestamp: .now))
+        addToVault(card, logSource: "Devin /queue")
+    }
+
+    private func addToVault(_ card: ScannedCardResult, logSource: String?) {
         addedHistory.append(card)
         Task {
-            await vaultRepository.addCardToVault(card)
+            let quantity = await vaultRepository.addCardToVault(card)
+            lastAddedMessage = quantity > 1 ? "Déjà en stock · \(card.name) ×\(quantity)" : "Nouvelle carte · \(card.name)"
+            lastAddedSerial += 1
+            if let logSource {
+                KardsAutoAddLog.shared.record(
+                    name: card.name,
+                    confidence: card.confidence,
+                    source: logSource,
+                    quantity: quantity,
+                    latency: Date().timeIntervalSince(card.receivedAt)
+                )
+            }
         }
     }
 
@@ -204,19 +256,17 @@ final class ValidationQueueStore {
     }
 
     /// Swipe Right / Quick Tap ✓ -> Add to vault immediately and advance queue in < 180ms.
-    func acceptCurrentCard() {
+    /// `expectedJobId` prevents a late auto-add timer from validating the next card after a manual tap.
+    func acceptCurrentCard(expectedJobId: String? = nil, isAutomatic: Bool = false) {
         guard let card = readyCards.first else { return }
+        if let expectedJobId, card.jobId != expectedJobId { return }
         withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
             readyCards.removeFirst()
         }
         persistBufferIfNeeded()
         hapticEngine.playAcceptFeedback(priceEur: card.priceEur, rarity: card.rarity)
         scheduleUndoToast(UndoableValidationAction(card: card, type: .accepted, timestamp: .now))
-        addedHistory.append(card)
-
-        Task {
-            await vaultRepository.addCardToVault(card)
-        }
+        addToVault(card, logSource: isAutomatic ? "Devin auto" : nil)
     }
 
     /// Swipe Left (short = discard, deep <= -160pt = requeue to Devin /queue).

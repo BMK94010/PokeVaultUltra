@@ -256,6 +256,8 @@ extension ScannerHubView {
         NavigationStack {
             Form {
                 Group {
+                KardsAutoAddSettingsSection()
+
                 Section("IA utilisée") {
                     Label("Uniquement tes sessions Devin FR / JP", systemImage: "sparkles")
                     Text("Aucune autre IA n'est appelée. La photo part vers ta session Devin, puis KARDS recherche la carte dans le catalogue et les prix.")

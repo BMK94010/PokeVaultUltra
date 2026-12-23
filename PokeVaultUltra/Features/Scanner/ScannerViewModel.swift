@@ -86,6 +86,10 @@ final class ScannerViewModel {
     private var lastDismissedAt: Date = .distantPast
     private var lastAutoAddedCardId: String?
     private var lastAutoAddedAt: Date = .distantPast
+    private var trackedCandidateId: String?
+    private var trackedCandidateSince: Date = Date()
+    /// Seconds between the first frame showing the card and its automatic add.
+    private(set) var lastAutoAddLatency: Double?
 
     func lockSet(_ option: CatalogSetOption?) {
         lockedSetId = option?.id
@@ -273,6 +277,10 @@ final class ScannerViewModel {
                     resolved = rawBest
                 }
                 guard let best = resolved else { return }
+                if best.id != trackedCandidateId {
+                    trackedCandidateId = best.id
+                    trackedCandidateSince = Date()
+                }
 
                 // Skip if user just dismissed this exact card within the last 2.2 seconds
                 if best.id == lastDismissedCardId && Date().timeIntervalSince(lastDismissedAt) < 2.2 {
@@ -291,6 +299,7 @@ final class ScannerViewModel {
                 ) {
                     lastAutoAddedCardId = best.id
                     lastAutoAddedAt = Date()
+                    lastAutoAddLatency = Date().timeIntervalSince(trackedCandidateSince)
                     AudioServicesPlaySystemSound(1108)
                     Haptics.notification(.success)
                     recordInHistory(best)

@@ -93,10 +93,12 @@ struct TurboBurstEvaluator {
         isHandsFree: Bool,
         lastCardId: String?,
         lastAddedAt: Date,
-        now: Date = Date()
+        now: Date = Date(),
+        threshold baseThreshold: Double? = nil
     ) -> Bool {
         guard isTurboMode || isBurstMode || isHandsFree else { return false }
-        let threshold: Double = isTurboMode ? 0.85 : 0.88
+        let base = baseThreshold ?? QoLPreferences.autoAddThreshold
+        let threshold: Double = isTurboMode ? min(0.85, base) : base
         guard confidence >= threshold else { return false }
 
         let elapsed = now.timeIntervalSince(lastAddedAt)
