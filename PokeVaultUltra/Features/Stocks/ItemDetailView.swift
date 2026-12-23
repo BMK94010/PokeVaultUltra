@@ -1,30 +1,29 @@
 import SwiftUI
 import SwiftData
-import Charts
 import PhotosUI
 import UIKit
 
 struct ItemDetailView: View {
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext
+    @Environment(\.kards) var k
     let item: StockItem
 
-    @State private var showEdit = false
-    @State private var showQuickSale = false
-    @State private var showVintedListing = false
-    @State private var showVintedBridge = false
-    @State private var showPhotoStudio = false
-    @State private var showDirectCamera = false
-    @State private var pickedPhotoItems: [PhotosPickerItem] = []
-    @State private var photoToast: String?
-    @State private var showFlipCompare = false
-    @State private var showLabelPhotosSheet = false
-    @StateObject private var labelStore = CardLabelLinkStore.shared
-    @StateObject private var photoGallery = VaultPhotoGalleryStore.shared
-    @State private var showcaseShareURL: URL?
-    @State private var gradingCompany: GradingCompany = .psa
-    @State private var estimatedGradedPrice: Double = 0
-    @State private var ambient: Color? = nil
-    @Environment(\.kards) private var k
+    @State var showEdit = false
+    @State var showQuickSale = false
+    @State var showVintedListing = false
+    @State var showVintedBridge = false
+    @State var showPhotoStudio = false
+    @State var showDirectCamera = false
+    @State var pickedPhotoItems: [PhotosPickerItem] = []
+    @State var photoToast: String?
+    @State var showFlipCompare = false
+    @State var showLabelPhotosSheet = false
+    @StateObject var labelStore = CardLabelLinkStore.shared
+    @StateObject var photoGallery = VaultPhotoGalleryStore.shared
+    @State var showcaseShareURL: URL?
+    @State var gradingCompany: GradingCompany = .psa
+    @State var estimatedGradedPrice: Double = 0
+    @State var ambient: Color? = nil
 
     var body: some View {
         KardsScreen(ambient: ambient, spacing: KardsMetrics.s5) {
@@ -34,7 +33,13 @@ struct ItemDetailView: View {
             heroImage
             identity
             quickActionsStrip
-            vintedPhotosSection
+            ItemDetailPhotosSection(
+                item: item,
+                photoGallery: photoGallery,
+                pickedPhotoItems: $pickedPhotoItems,
+                photoToast: $photoToast,
+                onTakePhoto: { showDirectCamera = true }
+            )
             if item.itemType != .sealedProduct {
                 KardsItemQuotePanel(item: item)
             }
@@ -57,9 +62,7 @@ struct ItemDetailView: View {
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Modifier") { showEdit = true }
-            }
+            ToolbarItem(placement: .topBarTrailing) { Button("Modifier") { showEdit = true } }
         }
         .onAppear {
             if estimatedGradedPrice == 0 {
@@ -73,9 +76,7 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView(preselectedItem: item) }
         .fullScreenCover(isPresented: $showDirectCamera) {
             NativeCameraCaptureView(sourceType: .camera) { image in
-                Task { @MainActor in
-                    await attachCapturedPhoto(image)
-                }
+                Task { @MainActor in await attachCapturedPhoto(image) }
             }
         }
         .onChange(of: pickedPhotoItems) { _, newItems in
@@ -108,8 +109,6 @@ struct ItemDetailView: View {
         )) { ShareSheet(activityItems: [$0.url]) }
     }
 
-    // MARK: - Sections
-
     private var doubleSaleWarning: some View {
         HStack(alignment: .top, spacing: KardsMetrics.s3) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(k.warn)
@@ -121,7 +120,6 @@ struct ItemDetailView: View {
         .kardsCard(tint: k.warn)
     }
 
-    /// The picture takes the top of the screen: a card at 70 % of the width, a sealed product as a flat photo.
     @ViewBuilder private var heroImage: some View {
         if item.itemType == .sealedProduct {
             KardsSealedPhotoView(name: item.name, imageURLString: item.imageURLString,
@@ -175,15 +173,9 @@ struct ItemDetailView: View {
     private var quickActionsStrip: some View {
         let vintedTeal = Color(kardsHex: 0x09B1BA)
         return HStack(spacing: 10) {
-            quickActionButton(icon: "camera.fill", title: "Photo", tint: KardsTokens.accent()) {
-                showDirectCamera = true
-            }
-            quickActionButton(icon: "tag.fill", title: "Publier Vinted", tint: vintedTeal) {
-                showVintedBridge = true
-            }
-            quickActionButton(icon: "eurosign", title: "Vendre", tint: k.gain) {
-                showQuickSale = true
-            }
+            quickActionButton(icon: "camera.fill", title: "Photo", tint: KardsTokens.accent()) { showDirectCamera = true }
+            quickActionButton(icon: "tag.fill", title: "Publier Vinted", tint: vintedTeal) { showVintedBridge = true }
+            quickActionButton(icon: "eurosign", title: "Vendre", tint: k.gain) { showQuickSale = true }
             quickActionButton(icon: "plus", title: "Qté +1", tint: k.info) {
                 item.quantity += 1
                 item.updatedAt = Date()
@@ -215,106 +207,6 @@ struct ItemDetailView: View {
         .buttonStyle(KardsPressStyle())
     }
 
-    private var vintedPhotosSection: some View {
-        let linkedPhotos = photoGallery.photos(for: item.id)
-        let filenames = photoGallery.photoFilenames(for: item)
-        let vintedTeal = Color(kardsHex: 0x09B1BA)
-
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Photos Vinted (\(filenames.count))")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(k.text)
-                    Text("Injectées automatiquement lors de la publication")
-                        .font(.system(size: 11))
-                        .foregroundStyle(k.textMuted)
-                }
-                Spacer()
-                PhotosPicker(selection: $pickedPhotoItems, maxSelectionCount: 10, matching: .images) {
-                    Label("Galerie", systemImage: "photo.on.rectangle.angled")
-                        .font(.system(size: 11.5, weight: .bold))
-                        .foregroundStyle(KardsTokens.accent())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(KardsTokens.accent().opacity(0.14), in: Capsule())
-                }
-            }
-
-            if let photoToast {
-                Text(photoToast)
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(k.gain)
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    // 1-tap Camera capture tile
-                    Button {
-                        Haptics.impact(.medium)
-                        showDirectCamera = true
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundStyle(vintedTeal)
-                            Text("Prendre\nphoto")
-                                .font(.system(size: 10.5, weight: .bold))
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(k.text)
-                        }
-                        .frame(width: 82, height: 108)
-                        .background(vintedTeal.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(vintedTeal.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
-                        )
-                    }
-                    .buttonStyle(KardsPressStyle())
-
-                    ForEach(Array(filenames.enumerated()), id: \.element) { idx, filename in
-                        ZStack(alignment: .topLeading) {
-                            AsyncCachedImage(urlString: nil, localFilename: filename, fallbackText: item.name)
-                                .frame(width: 82, height: 108)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(idx == 0 ? vintedTeal : Color.white.opacity(0.14), lineWidth: idx == 0 ? 2 : 1)
-                                )
-
-                            Text(idx == 0 ? "1 · Une" : "\(idx + 1)")
-                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(idx == 0 ? vintedTeal : Color.black.opacity(0.65), in: Capsule())
-                                .padding(5)
-                        }
-                        .contextMenu {
-                            Button("Mettre en photo principale", systemImage: "star.fill") {
-                                item.localImageFilename = filename
-                                item.updatedAt = Date()
-                                try? modelContext.save()
-                                Haptics.success()
-                            }
-                            if let entry = linkedPhotos.first(where: { $0.filename == filename }) {
-                                Button("Retirer cette photo", systemImage: "trash", role: .destructive) {
-                                    photoGallery.delete(photoId: entry.id)
-                                    if item.localImageFilename == filename {
-                                        item.localImageFilename = photoGallery.photos(for: item.id).first?.filename
-                                        try? modelContext.save()
-                                    }
-                                    Haptics.selection()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .kardsCard(padding: 14, radius: 20, tint: filenames.isEmpty ? nil : vintedTeal.opacity(0.3))
-    }
-
     @MainActor
     private func attachCapturedPhoto(_ image: UIImage) async {
         if let entry = await photoGallery.addPhoto(image, linkedItem: item, note: "Vinted") {
@@ -326,157 +218,6 @@ struct ItemDetailView: View {
             Haptics.success()
             let total = photoGallery.photoFilenames(for: item).count
             photoToast = "Photo enregistrée (\(total) prête\(total > 1 ? "s" : "") pour Vinted)"
-        }
-    }
-
-    private var figures: some View {
-        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsHeroNumber(label: "Prix de vente", value: item.effectiveSalePriceUnit.formattedEUR()) {
-                if item.purchasePriceUnit > 0 {
-                    KardsDelta(
-                        text: "\(item.unrealizedProfitTotal.formattedSignedEUR()) · \(item.unrealizedProfitPercent.formattedSignedPercent())",
-                        direction: item.unrealizedProfitTotal > 0 ? 1 : (item.unrealizedProfitTotal < 0 ? -1 : 0)
-                    )
-                }
-            }
-            KardsAdaptiveStack {
-                KardsStatTile(label: "Prix d'achat", value: item.purchasePriceUnit.formattedEUR())
-                KardsStatTile(label: "Cote", value: item.marketQuoteUnit > 0 ? item.marketQuoteUnit.formattedEUR() : "Pas de cote")
-            }
-        }
-    }
-
-    @ViewBuilder private var priceHistory: some View {
-        if let history = item.priceHistory, history.count >= 2 {
-            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                KardsSection("Historique de cote")
-                Chart(history.sorted { $0.date < $1.date }) { snapshot in
-                    LineMark(x: .value("Date", snapshot.date), y: .value("Cote", snapshot.valueEUR))
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(KardsTokens.accent())
-                    AreaMark(x: .value("Date", snapshot.date), y: .value("Cote", snapshot.valueEUR))
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(LinearGradient(colors: [KardsTokens.accent().opacity(0.25), .clear],
-                                                        startPoint: .top, endPoint: .bottom))
-                }
-                .frame(height: 160)
-                .accessibilityLabel("Courbe de l'historique de cote")
-            }
-        }
-    }
-
-    private var gradingSimulator: some View {
-        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            Picker("Société", selection: $gradingCompany) {
-                ForEach(GradingCompany.allCases) { company in Text(company.label).tag(company) }
-            }
-            .pickerStyle(.segmented)
-
-            HStack {
-                Text("Valeur estimée une fois gradée")
-                    .kardsText(.callout)
-                    .foregroundStyle(k.textMuted)
-                Spacer()
-                TextField("0", value: $estimatedGradedPrice, format: .number)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .kardsText(.amountS)
-                    .padding(.horizontal, KardsMetrics.s3)
-                    .frame(width: 110, height: KardsMetrics.touch)
-                    .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
-                    .accessibilityLabel("Valeur estimée une fois gradée, en euros")
-            }
-
-            let roi = GradingROICalculator.evaluate(
-                rawValueEUR: item.effectiveValuationUnit,
-                estimatedGradedValueEUR: estimatedGradedPrice,
-                company: gradingCompany
-            )
-            HStack {
-                Text("Gain net estimé : \(roi.netGainEUR.formattedSignedEUR())")
-                    .kardsText(.bodyStrong)
-                    .foregroundStyle(roi.isWorthGrading ? k.gain : k.loss)
-                    .currencyStyle()
-                Spacer()
-                KardsPill(text: roi.isWorthGrading ? "Rentable" : "À éviter", tint: roi.isWorthGrading ? k.gain : k.loss)
-            }
-        }
-    }
-
-    private var vintedActions: some View {
-        VStack(spacing: KardsMetrics.s2) {
-            KardsButton("Ouvrir dans Vinted", icon: "arrow.up.forward.app", kind: .secondary) {
-                QoLClipboardHelper.launchDirectInVintedApp(item: item)
-            }
-            KardsButton("Générer l'annonce", icon: "doc.text", kind: .secondary) { showVintedListing = true }
-            KardsButton("Assistant Vinted", icon: "safari", kind: .secondary) { showVintedBridge = true }
-        }
-    }
-
-    private var mediaActions: some View {
-        let linkedLabels = labelStore.links(for: item.id)
-        return VStack(spacing: KardsMetrics.s2) {
-            KardsButton("Prendre une photo", icon: "camera", kind: .secondary) { showPhotoStudio = true }
-            KardsButton(linkedLabels.isEmpty ? "Créer une étiquette QR" : "Étiquette \(linkedLabels.first?.code ?? "")",
-                        icon: "qrcode.viewfinder", kind: .secondary) {
-                if linkedLabels.isEmpty {
-                    labelStore.link(code: "PV-\(item.id.uuidString.prefix(6).uppercased())", to: item)
-                }
-                showLabelPhotosSheet = true
-            }
-            KardsButton("Exporter la fiche en image", icon: "square.and.arrow.up", kind: .secondary) { exportShowcaseImage() }
-        }
-    }
-
-    @MainActor
-    private func exportShowcaseImage() {
-        let cardView = VStack(spacing: 16) {
-            Text("KARDS")
-                .kardsFont(12, weight: .bold)
-                .tracking(2)
-                .foregroundStyle(.white.opacity(0.65))
-
-            AsyncCachedImage(
-                urlString: item.imageURLString,
-                localFilename: item.localImageFilename,
-                fallbackText: item.name
-            )
-            .frame(width: 240, height: 335)
-            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
-            .shadow(color: KardsTokens.accent().opacity(0.4), radius: 20, y: 10)
-
-            VStack(spacing: 6) {
-                Text(item.name)
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                Text("\(item.setName)\(item.cardNumber.map { " · #\($0)" } ?? "") · \(item.language.shortCode) · \(item.condition.code)")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.75))
-                if item.effectiveSalePriceUnit > 0 {
-                    Text(item.effectiveSalePriceUnit.formattedEUR())
-                        .kardsFont(28, weight: .black, design: .rounded)
-                        .foregroundStyle(KardsTokens.gain)
-                        .padding(.top, 4)
-                }
-            }
-        }
-        .padding(32)
-        .frame(width: 420, height: 640)
-        .background(
-            LinearGradient(
-                colors: [Color(red: 0.05, green: 0.05, blue: 0.09), Color(red: 0.11, green: 0.12, blue: 0.22)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-
-        let renderer = ImageRenderer(content: cardView)
-        renderer.scale = 3.0
-        if let uiImage = renderer.uiImage, let data = uiImage.pngData() {
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Vitrine_\(item.name.replacingOccurrences(of: " ", with: "_")).png")
-            try? data.write(to: url, options: .atomic)
-            showcaseShareURL = url
-            Haptics.notification(.success)
         }
     }
 }
