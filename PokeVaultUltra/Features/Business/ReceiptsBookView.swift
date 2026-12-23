@@ -49,31 +49,40 @@ struct ReceiptsBookView: View {
                 List {
                     Group {
                     ForEach(filtered) { sale in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(sale.receiptNumber)
-                                        .font(KardsFont.micro)
+                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
                                         .foregroundStyle(KardsTokens.textSecondary)
                                     StatusBadge(text: sale.channel.label, color: sale.channel.badgeColor)
                                 }
-                                Text(sale.itemName).font(KardsFont.cardTitle)
-                                Text("\(sale.date.formattedShortFR())\(sale.buyerName.isEmpty ? "" : " • \(sale.buyerName)")")
-                                    .font(KardsFont.micro)
+                                Text(sale.itemName)
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(KardsTokens.text)
+                                    .lineLimit(1)
+                                Text("\(sale.date.formattedShortFR())\(sale.buyerName.isEmpty ? "" : " · \(sale.buyerName)")")
+                                    .font(.system(size: 11))
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
+                            VStack(alignment: .trailing, spacing: 3) {
                                 Text(sale.grossAmountEUR.formattedEUR())
-                                    .font(.subheadline.bold())
-                                    .currencyStyle()
+                                    .font(.system(size: 14.5, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(KardsTokens.text)
                                 let net = sale.netProfitAfterURSSAF(ratePercent: container.urssafRatePercent)
                                 Text("Net \(net.formattedSignedEUR())")
-                                    .font(KardsFont.micro)
+                                    .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
-                                    .currencyStyle()
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background((net >= 0 ? KardsTokens.gain : KardsTokens.loss).opacity(0.12), in: Capsule())
                             }
                         }
+                        .kardsCard(padding: 12, radius: 16)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
                     .onDelete { idx in
                         for i in idx { modelContext.delete(filtered[i]) }

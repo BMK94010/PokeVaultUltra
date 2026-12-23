@@ -89,16 +89,15 @@ extension ScannerHubView {
                         showToast("Attends 1 seconde que la caméra affiche une image…")
                     }
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Image(systemName: "camera.badge.ellipsis")
                         Text("Photo → Carte")
                     }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(KardsTokens.accent(.perso))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
+                    .font(.system(size: 11, weight: .bold))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(Color(kardsHex: 0xE5C16E), in: Capsule())
+                    .foregroundStyle(Color(kardsHex: 0x12100B))
                 }
 
                 Button {

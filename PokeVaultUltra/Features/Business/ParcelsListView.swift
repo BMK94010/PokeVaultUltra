@@ -79,6 +79,10 @@ struct ParcelsListView: View {
                                 .tint(KardsTokens.accent())
                             }
                         }
+                        .kardsCard(padding: 12, radius: 16)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                         .padding(.vertical, 4)
                     }
                     .onDelete { idx in

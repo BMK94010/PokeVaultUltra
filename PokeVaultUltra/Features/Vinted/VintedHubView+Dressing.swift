@@ -101,36 +101,61 @@ extension VintedHubView {
     private func dressingRow(_ item: StockItem) -> some View {
         let days = item.vintedAgeAnchorDate.daysSince()
         let selected = selectedForBulk.contains(item.id)
+        let isJP = item.language == .jp
 
-        return HStack(spacing: KardsMetrics.s3) {
+        return HStack(spacing: 12) {
             if isBulkMode {
                 Button {
                     if selected { selectedForBulk.remove(item.id) } else { selectedForBulk.insert(item.id) }
                     Haptics.selection()
                 } label: {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? k.accent(container.activeWorkspace) : k.textMuted)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(selected ? Color(kardsHex: 0x09B1BA) : k.textMuted)
                 }
                 .accessibilityLabel(selected ? "Désélectionner \(item.name)" : "Sélectionner \(item.name)")
             }
 
             Button { detailItem = item } label: {
-                HStack(spacing: KardsMetrics.s3) {
+                HStack(spacing: 12) {
                     KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
                                    name: item.name, size: .thumb)
-                        .frame(width: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
-                        Text("\(item.setName) · \(item.condition.code) · \(days) j")
-                            .kardsText(.caption).foregroundStyle(days >= staleDaysThreshold ? k.warn : k.textMuted)
-                            .lineLimit(1)
+                        .frame(width: 44)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 5) {
+                            Text(item.name)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(k.text)
+                                .lineLimit(1)
+                            Text(item.language.shortCode)
+                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : k.textMuted)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background((isJP ? Color(kardsHex: 0x5BA8FF) : k.textMuted).opacity(0.14), in: Capsule())
+                        }
+                        HStack(spacing: 6) {
+                            Text("\(item.setName) · \(item.condition.code)")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(k.textMuted)
+                                .lineLimit(1)
+                            Text("\(days) j")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(days >= staleDaysThreshold ? k.warn : k.textMuted)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background((days >= staleDaysThreshold ? k.warn : k.textMuted).opacity(0.12), in: Capsule())
+                        }
                     }
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(item.effectiveVintedPriceEUR.formattedEUR())
-                            .kardsText(.amountS).foregroundStyle(k.text)
+                            .font(.system(size: 14.5, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(k.text)
                         if item.vintedStatus == .reserved {
-                            Text("Réservé").kardsText(.micro).foregroundStyle(k.warn)
+                            Text("Réservé")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(k.warn)
                         }
                     }
                 }
@@ -138,13 +163,15 @@ extension VintedHubView {
             .buttonStyle(.plain)
 
             Button { openQuickSale(for: item) } label: {
-                Image(systemName: "eurosign.circle.fill")
+                Image(systemName: "eurosign")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(k.gain)
                     .frame(width: 34, height: 34)
+                    .background(k.gain.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .accessibilityLabel("Marquer \(item.name) vendu sur Vinted")
         }
-        .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
+        .kardsCard(padding: 11, radius: 18)
         .contextMenu {
             Button("Vendu sur Vinted", systemImage: "eurosign.circle") { openQuickSale(for: item) }
             Button("Modifier l'annonce", systemImage: "doc.text") { listingItem = item }
@@ -198,35 +225,59 @@ extension VintedHubView {
     }
 
     private func publishRow(_ item: StockItem) -> some View {
+        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let photoCount = VaultPhotoGalleryStore.shared.photoFilenames(for: item).count
         let suggested = VintedScriptProvider.psychologicalPrice(
             from: max(item.effectiveVintedPriceEUR, item.marketQuoteUnit),
             addNegotiationBuffer: true
         )
-        return HStack(spacing: KardsMetrics.s3) {
-            KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
-                           name: item.name, size: .thumb)
-                .frame(width: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
-                Text("\(item.setName) · \(item.condition.code) · \(suggested.formattedEUR())")
-                    .kardsText(.caption).foregroundStyle(k.textMuted).lineLimit(1)
+        return HStack(spacing: 12) {
+            Button { detailItem = item } label: {
+                HStack(spacing: 12) {
+                    KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
+                                   name: item.name, size: .thumb)
+                        .frame(width: 44)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.name)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(k.text)
+                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text("\(item.condition.code) · \(suggested.formattedEUR())")
+                                .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                                .foregroundStyle(k.textMuted)
+                                .lineLimit(1)
+                            Label(photoCount > 0 ? "\(photoCount)" : "+ Photo", systemImage: "camera.fill")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(photoCount > 0 ? vintedTeal : k.warn)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background((photoCount > 0 ? vintedTeal : k.warn).opacity(0.14), in: Capsule())
+                        }
+                    }
+                }
             }
-            Spacer(minLength: 4)
-            Button { listingItem = item } label: {
-                Image(systemName: "doc.text")
-                    .foregroundStyle(k.textMuted)
-                    .frame(width: 34, height: 34)
-            }
-            .accessibilityLabel("Modifier le texte d'annonce de \(item.name)")
+            .buttonStyle(.plain)
 
-            Button("Publier") {
-                VintedPublishFlow.shared.launchSingle(item: item, priceEUR: suggested)
-                container.showKardsToast("Texte copié · Vinted ouvert")
+            Spacer(minLength: 4)
+
+            Button {
+                Haptics.impact(.medium)
+                bridgeItem = item
+            } label: {
+                Text("Publier")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background(
+                        LinearGradient(colors: [vintedTeal, Color(kardsHex: 0x068E96)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: Capsule()
+                    )
             }
-            .buttonStyle(KardsProminentStyle())
-            .controlSize(.small)
+            .buttonStyle(KardsPressStyle())
         }
-        .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
+        .kardsCard(padding: 11, radius: 18)
         .contextMenu {
             Button("Publier via l'assistant intégré", systemImage: "safari") { bridgeItem = item }
             Button("Marquer déjà en ligne", systemImage: "checkmark.circle") {

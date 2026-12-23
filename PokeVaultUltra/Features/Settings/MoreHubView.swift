@@ -32,6 +32,32 @@ struct MoreHubView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        Button { showLiveVideoOBSRecorder = true; Haptics.impact(.medium) } label: {
+                            quickHubCard(title: "Studio 9:16", subtitle: "Caméra Pro & OBS", icon: "video.badge.waveform.fill", tint: Color(kardsHex: 0xFF4557))
+                        }
+                        .buttonStyle(.plain)
+
+                        Button { showLivePhotoGallery = true; Haptics.selection() } label: {
+                            quickHubCard(title: "Studio Photo", subtitle: "Galerie & Cartes", icon: "camera.on.rectangle.fill", tint: KardsTokens.accent())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button { showMasterSet3x3 = true; Haptics.selection() } label: {
+                            quickHubCard(title: "Master Sets", subtitle: "Grille 3×3 réelle", icon: "square.grid.3x3.topleft.filled", tint: KardsTokens.gain)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button { showBrocante = true; Haptics.selection() } label: {
+                            quickHubCard(title: "Brocante", subtitle: "Hors-ligne & Lots", icon: "tag.fill", tint: KardsTokens.warning)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
+                }
+
                 Group {
                 Section("Studio Photo & Galerie Dédiée") {
                     Button { showLivePhotoGallery = true; Haptics.selection() } label: {
@@ -188,6 +214,28 @@ struct MoreHubView: View {
                 set: { if $0 == nil { insurancePDFURL = nil } }
             )) { ShareSheet(activityItems: [$0.url]) }
         }
+    }
+
+    private func quickHubCard(title: String, subtitle: String, icon: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 34, height: 34)
+                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(KardsTokens.text)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.35))
     }
 
     private func toolRow(title: String, subtitle: String, icon: String, tint: Color) -> some View {

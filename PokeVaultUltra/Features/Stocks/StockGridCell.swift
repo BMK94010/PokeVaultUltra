@@ -19,7 +19,9 @@ struct StockGridCell: View {
     private var unitMargin: Double { item.effectiveSalePriceUnit - item.purchasePriceUnit }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let isJP = item.language == .jp
+        VStack(alignment: .leading, spacing: isCompact ? 6 : 8) {
             KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
                            name: item.name, size: isCompact ? .thumb : .medium)
                 .overlay(alignment: .topTrailing) {
@@ -30,41 +32,61 @@ struct StockGridCell: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.title3)
                             .foregroundStyle(KardsTokens.accent(), k.canvas)
-                            .padding(KardsMetrics.s2)
+                            .padding(6)
                             .accessibilityLabel("Sélectionné pour étiquette")
+                    } else if !isCompact {
+                        Text(item.language.shortCode)
+                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2.5)
+                            .background(Color.black.opacity(0.62), in: Capsule())
+                            .padding(6)
                     }
                 }
                 .overlay(alignment: .bottomLeading) {
-                    if !isCompact, !item.activeListedPlatforms.isEmpty { badge("En ligne") }
+                    if !isCompact, item.isListedOnVinted {
+                        Text("Vinted")
+                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(vintedTeal, in: Capsule())
+                            .padding(6)
+                    } else if !isCompact, !item.activeListedPlatforms.isEmpty {
+                        badge("En ligne")
+                    }
                 }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .kardsText(isCompact ? .caption : .callout)
-                    .fontWeight(.semibold)
+                    .font(.system(size: isCompact ? 11.5 : 13.5, weight: .semibold))
                     .foregroundStyle(k.text)
                     .lineLimit(1)
                 if !isCompact {
-                    Text("\(item.setName) · \(item.condition.code) · \(item.language.shortCode)")
-                        .kardsText(.caption)
+                    Text("\(item.setName) · \(item.condition.code)")
+                        .font(.system(size: 11))
                         .foregroundStyle(k.textMuted)
                         .lineLimit(1)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: KardsMetrics.s2) {
+                HStack(alignment: .center, spacing: 6) {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
-                        .kardsText(.amountS)
+                        .font(.system(size: isCompact ? 12 : 14, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(k.text)
                         .contentTransition(.numericText())
-                        .currencyStyle()
+                    Spacer(minLength: 2)
                     if !isCompact, item.purchasePriceUnit > 0 {
                         Text(unitMargin.formattedSignedEUR())
-                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(unitMargin >= 0 ? k.gain : k.loss)
-                            .currencyStyle()
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background((unitMargin >= 0 ? k.gain : k.loss).opacity(0.12), in: Capsule())
                     }
                 }
             }
         }
+        .kardsCard(padding: isCompact ? 6 : 9, radius: isCompact ? 14 : 18)
         .contentShape(Rectangle())
         .contextMenu {
             Button("Vendre", systemImage: "eurosign", action: onSell)

@@ -34,21 +34,28 @@ extension InteractiveVideoEditorView {
 
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(KardsTokens.surfaceElevated)
+                            .fill(Color.white.opacity(0.10))
                             .frame(height: 8)
 
                         Capsule()
-                            .fill(KardsTokens.accent())
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(kardsHex: 0x6B93FF), Color(kardsHex: 0x09B1BA)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .frame(width: w * CGFloat(progress), height: 8)
 
                         // Colored markers for each placed hit
                         ForEach(vm.project.events) { ev in
                             let xRatio = vm.duration > 0 ? min(max(ev.timestamp / vm.duration, 0), 1) : 0
-                            let markerColor: Color = ev.tier == .maxiHit ? KardsTokens.loss : (ev.tier == .bigHit ? KardsTokens.warning : KardsTokens.gain)
+                            let markerColor: Color = ev.tier == .maxiHit ? Color(kardsHex: 0xFF4557) : (ev.tier == .bigHit ? Color(kardsHex: 0xE5C16E) : Color(kardsHex: 0x2CE080))
                             Circle()
                                 .fill(markerColor)
-                                .frame(width: 11, height: 11)
+                                .frame(width: 12, height: 12)
                                 .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                                .shadow(color: markerColor.opacity(0.6), radius: 4)
                                 .position(x: w * CGFloat(xRatio), y: 12)
                                 .onTapGesture {
                                     vm.seek(to: ev.timestamp)
@@ -58,10 +65,10 @@ extension InteractiveVideoEditorView {
                         }
 
                         // Playhead
-                        Circle()
+                        Capsule()
                             .fill(Color.white)
-                            .frame(width: 16, height: 16)
-                            .shadow(color: .black.opacity(0.4), radius: 3)
+                            .frame(width: 4, height: 22)
+                            .shadow(color: Color(kardsHex: 0x6B93FF).opacity(0.8), radius: 5)
                             .position(x: w * CGFloat(progress), y: 12)
                     }
                     .frame(height: 24)

@@ -69,8 +69,12 @@ final class DevinCardExpertService: ObservableObject {
     @Published var lastSessionURL: String? = nil
     @Published var lastCacheHit: Bool = false
     @Published var customSessionIDs: [String: String] = [:]
+    @Published var useUnifiedBot: Bool = false
+    @Published var unifiedBotID: String = ""
 
     private let customMapKey = "pv.devin.channelSessionMap.v1"
+    private let unifiedBotEnabledKey = "pv.devin.unifiedBotEnabled.v1"
+    private let unifiedBotIDKey = "pv.devin.unifiedBotID.v1"
     private var localCache: [String: SuperAICardAnalysis] = [:]
 
     private var cacheFileURL: URL {
@@ -82,11 +86,33 @@ final class DevinCardExpertService: ObservableObject {
            let map = try? JSONDecoder().decode([String: String].self, from: d) {
             customSessionIDs = map
         }
+        useUnifiedBot = UserDefaults.standard.bool(forKey: unifiedBotEnabledKey)
+        unifiedBotID = UserDefaults.standard.string(forKey: unifiedBotIDKey) ?? ""
         loadCache()
         Task { await refreshKeyStatus() }
     }
 
+    func saveUnifiedBot(enabled: Bool, rawIDOrURL: String) {
+        useUnifiedBot = enabled
+        let trimmed = rawIDOrURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized: String
+        if let range = trimmed.range(of: "/bots/") {
+            let suffix = String(trimmed[range.upperBound...]).split(separator: "/").first.map(String.init) ?? ""
+            normalized = suffix.hasPrefix("bot-") ? suffix : (suffix.isEmpty ? "" : "bot-\(suffix)")
+        } else if !trimmed.isEmpty && !trimmed.hasPrefix("bot-") && !trimmed.hasPrefix("devin-") {
+            normalized = "bot-\(trimmed)"
+        } else {
+            normalized = trimmed
+        }
+        unifiedBotID = normalized
+        UserDefaults.standard.set(enabled, forKey: unifiedBotEnabledKey)
+        UserDefaults.standard.set(normalized, forKey: unifiedBotIDKey)
+    }
+
     func sessionID(for channel: DevinCardChannel) -> String {
+        if useUnifiedBot && !unifiedBotID.isEmpty {
+            return unifiedBotID
+        }
         let custom = customSessionIDs[channel.rawValue]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return custom.isEmpty ? channel.defaultSessionID : custom
     }

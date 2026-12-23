@@ -1,6 +1,8 @@
 import SwiftUI
 import SwiftData
 import Charts
+import PhotosUI
+import UIKit
 
 struct ItemDetailView: View {
     @Environment(\.modelContext) private var modelContext
@@ -11,9 +13,13 @@ struct ItemDetailView: View {
     @State private var showVintedListing = false
     @State private var showVintedBridge = false
     @State private var showPhotoStudio = false
+    @State private var showDirectCamera = false
+    @State private var pickedPhotoItems: [PhotosPickerItem] = []
+    @State private var photoToast: String?
     @State private var showFlipCompare = false
     @State private var showLabelPhotosSheet = false
     @StateObject private var labelStore = CardLabelLinkStore.shared
+    @StateObject private var photoGallery = VaultPhotoGalleryStore.shared
     @State private var showcaseShareURL: URL?
     @State private var gradingCompany: GradingCompany = .psa
     @State private var estimatedGradedPrice: Double = 0
@@ -27,6 +33,8 @@ struct ItemDetailView: View {
             }
             heroImage
             identity
+            quickActionsStrip
+            vintedPhotosSection
             if item.itemType != .sealedProduct {
                 KardsItemQuotePanel(item: item)
             }
@@ -36,7 +44,7 @@ struct ItemDetailView: View {
                 KardsDisclosure("Rentabilité du grading", isOpen: false) { gradingSimulator }
             }
             KardsDisclosure("Vendre sur Vinted") { vintedActions }
-            KardsDisclosure("Photos et partage") { mediaActions }
+            KardsDisclosure("Étiquette QR et partage") { mediaActions }
         } actionBar: {
             if item.quantity > 0 {
                 KardsActionBar(primary: .init("Vendre", icon: "eurosign") { showQuickSale = true })
@@ -63,6 +71,30 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
         .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
         .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView(preselectedItem: item) }
+        .fullScreenCover(isPresented: $showDirectCamera) {
+            NativeCameraCaptureView(sourceType: .camera) { image in
+                Task { @MainActor in
+                    await attachCapturedPhoto(image)
+                }
+            }
+        }
+        .onChange(of: pickedPhotoItems) { _, newItems in
+            guard !newItems.isEmpty else { return }
+            Task { @MainActor in
+                var added = 0
+                for pickerItem in newItems {
+                    if let data = try? await pickerItem.loadTransferable(type: Data.self),
+                       let uiImage = UIImage(data: data) {
+                        await attachCapturedPhoto(uiImage)
+                        added += 1
+                    }
+                }
+                pickedPhotoItems = []
+                if added > 0 {
+                    photoToast = "\(added) photo\(added > 1 ? "s" : "") associée\(added > 1 ? "s" : "") pour Vinted"
+                }
+            }
+        }
         .sheet(isPresented: $showLabelPhotosSheet) {
             LabelLinkedCardPhotosSheet(
                 item: item,
@@ -138,6 +170,163 @@ struct ItemDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var quickActionsStrip: some View {
+        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        return HStack(spacing: 10) {
+            quickActionButton(icon: "camera.fill", title: "Photo", tint: KardsTokens.accent()) {
+                showDirectCamera = true
+            }
+            quickActionButton(icon: "tag.fill", title: "Publier Vinted", tint: vintedTeal) {
+                showVintedBridge = true
+            }
+            quickActionButton(icon: "eurosign", title: "Vendre", tint: k.gain) {
+                showQuickSale = true
+            }
+            quickActionButton(icon: "plus", title: "Qté +1", tint: k.info) {
+                item.quantity += 1
+                item.updatedAt = Date()
+                try? modelContext.save()
+                Haptics.selection()
+            }
+        }
+    }
+
+    private func quickActionButton(icon: String, title: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(tint)
+                    .frame(width: 34, height: 34)
+                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(k.text)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .kardsCard(padding: 10, radius: 16, tint: tint.opacity(0.35))
+        }
+        .buttonStyle(KardsPressStyle())
+    }
+
+    private var vintedPhotosSection: some View {
+        let linkedPhotos = photoGallery.photos(for: item.id)
+        let filenames = photoGallery.photoFilenames(for: item)
+        let vintedTeal = Color(kardsHex: 0x09B1BA)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Photos Vinted (\(filenames.count))")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(k.text)
+                    Text("Injectées automatiquement lors de la publication")
+                        .font(.system(size: 11))
+                        .foregroundStyle(k.textMuted)
+                }
+                Spacer()
+                PhotosPicker(selection: $pickedPhotoItems, maxSelectionCount: 10, matching: .images) {
+                    Label("Galerie", systemImage: "photo.on.rectangle.angled")
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundStyle(KardsTokens.accent())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(KardsTokens.accent().opacity(0.14), in: Capsule())
+                }
+            }
+
+            if let photoToast {
+                Text(photoToast)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(k.gain)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    // 1-tap Camera capture tile
+                    Button {
+                        Haptics.impact(.medium)
+                        showDirectCamera = true
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundStyle(vintedTeal)
+                            Text("Prendre\nphoto")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(k.text)
+                        }
+                        .frame(width: 82, height: 108)
+                        .background(vintedTeal.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(vintedTeal.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
+                        )
+                    }
+                    .buttonStyle(KardsPressStyle())
+
+                    ForEach(Array(filenames.enumerated()), id: \.element) { idx, filename in
+                        ZStack(alignment: .topLeading) {
+                            AsyncCachedImage(urlString: nil, localFilename: filename, fallbackText: item.name)
+                                .frame(width: 82, height: 108)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(idx == 0 ? vintedTeal : Color.white.opacity(0.14), lineWidth: idx == 0 ? 2 : 1)
+                                )
+
+                            Text(idx == 0 ? "1 · Une" : "\(idx + 1)")
+                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(idx == 0 ? vintedTeal : Color.black.opacity(0.65), in: Capsule())
+                                .padding(5)
+                        }
+                        .contextMenu {
+                            Button("Mettre en photo principale", systemImage: "star.fill") {
+                                item.localImageFilename = filename
+                                item.updatedAt = Date()
+                                try? modelContext.save()
+                                Haptics.success()
+                            }
+                            if let entry = linkedPhotos.first(where: { $0.filename == filename }) {
+                                Button("Retirer cette photo", systemImage: "trash", role: .destructive) {
+                                    photoGallery.delete(photoId: entry.id)
+                                    if item.localImageFilename == filename {
+                                        item.localImageFilename = photoGallery.photos(for: item.id).first?.filename
+                                        try? modelContext.save()
+                                    }
+                                    Haptics.selection()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .kardsCard(padding: 14, radius: 20, tint: filenames.isEmpty ? nil : vintedTeal.opacity(0.3))
+    }
+
+    @MainActor
+    private func attachCapturedPhoto(_ image: UIImage) async {
+        if let entry = await photoGallery.addPhoto(image, linkedItem: item, note: "Vinted") {
+            if (item.localImageFilename ?? "").isEmpty {
+                item.localImageFilename = entry.filename
+            }
+            item.updatedAt = Date()
+            try? modelContext.save()
+            Haptics.success()
+            let total = photoGallery.photoFilenames(for: item).count
+            photoToast = "Photo enregistrée (\(total) prête\(total > 1 ? "s" : "") pour Vinted)"
+        }
     }
 
     private var figures: some View {

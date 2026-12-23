@@ -45,11 +45,11 @@ extension InteractiveVideoEditorView {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(KardsTokens.text)
-                    .frame(width: 34, height: 34)
-                    .background(KardsTokens.surface, in: Circle())
-                    .overlay(Circle().strokeBorder(KardsTokens.hairline, lineWidth: 1))
+                    .frame(width: 36, height: 36)
+                    .background(KardsTokens.surfaceElevated, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
             }
             .accessibilityLabel("Fermer")
 
@@ -57,28 +57,28 @@ extension InteractiveVideoEditorView {
                 vm.showBoosterSettings = true
                 Haptics.selection()
             } label: {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     Image(systemName: "shippingbox.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(KardsTokens.warning)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color(kardsHex: 0xE5C16E))
                     Text(vm.project.boostersCount > 1
                          ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · \(vm.project.boosterTitle)"
                          : vm.project.boosterTitle)
-                        .font(.system(size: 11.5, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                         .lineLimit(1)
                     Text("· \(formatEUR(vm.project.totalBoosterCostEUR))")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(KardsTokens.warning)
+                        .foregroundStyle(Color(kardsHex: 0xE5C16E))
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
                 .foregroundStyle(KardsTokens.text)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(KardsTokens.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(KardsTokens.surfaceElevated, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
             }
 
             Spacer()
@@ -88,10 +88,11 @@ extension InteractiveVideoEditorView {
                 Haptics.selection()
             } label: {
                 Image(systemName: vm.showSafeZone ? "viewfinder.circle.fill" : "viewfinder.circle")
-                    .font(.system(size: 18))
-                    .foregroundStyle(vm.showSafeZone ? KardsTokens.accent() : KardsTokens.textSecondary)
-                    .frame(width: 34, height: 34)
-                    .background(KardsTokens.surface, in: Circle())
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(vm.showSafeZone ? Color(kardsHex: 0x6B93FF) : KardsTokens.textSecondary)
+                    .frame(width: 36, height: 36)
+                    .background(KardsTokens.surfaceElevated, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
             }
             .accessibilityLabel(vm.showSafeZone ? "Masquer les marges TikTok" : "Afficher les marges TikTok")
 
@@ -100,16 +101,18 @@ extension InteractiveVideoEditorView {
                 Haptics.medium()
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "square.and.arrow.up.fill")
-                        .font(.system(size: 11, weight: .bold))
-                    Text("Exporter")
+                    Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 12, weight: .bold))
+                    Text("Exporter")
+                        .font(.system(size: 12.5, weight: .bold))
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 8)
+                .foregroundStyle(vm.videoURL == nil ? .white.opacity(0.5) : Color(kardsHex: 0x06080D))
+                .padding(.horizontal, 14)
+                .frame(height: 36)
                 .background(
-                    vm.videoURL == nil ? KardsTokens.textSecondary.opacity(0.4) : KardsTokens.gain,
+                    vm.videoURL == nil
+                        ? AnyShapeStyle(KardsTokens.surfaceElevated)
+                        : AnyShapeStyle(LinearGradient(colors: [Color(kardsHex: 0x2CE080), Color(kardsHex: 0x09B1BA)], startPoint: .topLeading, endPoint: .bottomTrailing)),
                     in: Capsule()
                 )
             }

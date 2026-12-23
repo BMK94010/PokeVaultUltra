@@ -8,6 +8,8 @@ struct DevinConnectionView: View {
     @State private var baseURLInput: String = ""
     @State private var apiKeyInput: String = ""
     @State private var hmacSecretInput: String = ""
+    @State private var useUnifiedBot: Bool = DevinCardExpertService.shared.useUnifiedBot
+    @State private var unifiedBotInput: String = DevinCardExpertService.shared.unifiedBotID
     @State private var connectionState: BridgeConnectionState = .disconnected
     @State private var pingResultText: String? = nil
     @State private var isPinging: Bool = false
@@ -65,6 +67,41 @@ struct DevinConnectionView: View {
                 Text("Identifiants (Stockés dans le Keychain iOS)")
             } footer: {
                 Text("Aucune clé n'est jamais enregistrée dans UserDefaults ni dans le code. Seul le Keychain iOS est utilisé.")
+            }
+
+            Section {
+                Toggle("Router les scans vers mon Bot Devin", isOn: $useUnifiedBot)
+                    .onChange(of: useUnifiedBot) { _, val in
+                        DevinCardExpertService.shared.saveUnifiedBot(enabled: val, rawIDOrURL: unifiedBotInput)
+                    }
+                if useUnifiedBot {
+                    TextField("bot-xxxx ou lien https://app.devin.ai/…/bots/…", text: $unifiedBotInput)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button {
+                        DevinCardExpertService.shared.saveUnifiedBot(enabled: true, rawIDOrURL: unifiedBotInput)
+                        unifiedBotInput = DevinCardExpertService.shared.unifiedBotID
+                        statusBanner = "Bot Devin enregistré : \(unifiedBotInput)"
+                        Haptics.success()
+                    } label: {
+                        Label("Enregistrer le Bot Devin", systemImage: "cpu.fill")
+                    }
+                } else {
+                    ForEach(DevinCardChannel.allCases) { ch in
+                        HStack {
+                            Label(ch.rawValue, systemImage: ch.icon)
+                                .font(.footnote.weight(.semibold))
+                            Spacer()
+                            Text(String(ch.defaultSessionID.prefix(8)) + "…")
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Sessions Devin (FR + JP) ou Bot persistant")
+            } footer: {
+                Text("Active le Bot Devin si tu veux un agent unique à mémoire permanente, sinon KARDS répartit automatiquement entre tes 4 sessions Fast FR & JP.")
             }
 
             Section("Actions") {

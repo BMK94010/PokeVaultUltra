@@ -92,6 +92,25 @@ final class VaultPhotoGalleryStore: ObservableObject {
         photos.removeAll { $0.id == photoId }
         persist()
     }
+
+    /// All gallery photos explicitly linked to a given StockItem, ordered oldest-first (recto -> verso -> détails).
+    func photos(for itemId: UUID) -> [VaultGalleryPhoto] {
+        photos
+            .filter { $0.linkedStockItemId == itemId }
+            .sorted { $0.capturedAt < $1.capturedAt }
+    }
+
+    /// Ordered, deduplicated local image filenames for a StockItem (main photo first, then every associated gallery photo).
+    func photoFilenames(for item: StockItem) -> [String] {
+        var result: [String] = []
+        if let main = item.localImageFilename, !main.isEmpty {
+            result.append(main)
+        }
+        for p in photos(for: item.id) where !result.contains(p.filename) {
+            result.append(p.filename)
+        }
+        return result
+    }
 }
 
 /// Native UIKit Camera Wrapper for instant in-app photo capture (falls back to photo library on Simulator)
