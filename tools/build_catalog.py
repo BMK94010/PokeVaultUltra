@@ -557,7 +557,7 @@ def build(out_dir, workers, limit_sets, priority_json=None):
     print(json.dumps(manifest, indent=2))
     if priority_json:
         export_priority_json(rows, priority_json)
-    if stats["fr"] < 1000 and not limit_sets:
+    if (stats["fr"] < 1000 or stats["jp"] < 500) and not limit_sets:
         sys.exit("catalog suspiciously small, refusing to publish")
 
 
