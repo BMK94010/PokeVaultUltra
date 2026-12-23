@@ -405,4 +405,14 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertTrue(html.contains("1920px"))
         XCTAssertTrue(html.contains("/api/state.json"))
     }
+
+    func testURSSAFCalendarDeadlines() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+        let entries = KardsCalendarService.urssafEntries(year: 2027, calendar: calendar)
+        XCTAssertEqual(entries.map(\.title), ["Déclaration URSSAF T4 2026", "Déclaration URSSAF T1 2027",
+                                               "Déclaration URSSAF T2 2027", "Déclaration URSSAF T3 2027"])
+        XCTAssertEqual(entries.map { calendar.component(.day, from: $0.start) }, [31, 30, 31, 31])
+        XCTAssertEqual(Set(entries.map(\.key)).count, 4)
+    }
 }

@@ -163,6 +163,15 @@ struct SettingsView: View {
                 Button("Importer une sauvegarde JSON") { showBackupImporter = true }
             }
 
+            Section("Agenda iPhone") {
+                NavigationLink {
+                    KardsCalendarView()
+                } label: {
+                    Label("URSSAF, colis et relances Vinted", systemImage: "calendar.badge.plus")
+                        .frame(minHeight: 44)
+                }
+            }
+
             Section("Retours") {
                 Toggle("Vibrations", isOn: $hapticsEnabled)
                     .frame(minHeight: 44)
