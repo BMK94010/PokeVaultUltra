@@ -2,9 +2,11 @@ import SwiftUI
 import SwiftData
 
 struct MoreHubView: View {
+    @Environment(AppContainer.self) private var container
     @Query private var items: [StockItem]
 
     @State private var showTrade = false
+    @State private var showFiscal = false
     @State private var showLotSplit = false
     @State private var showOffer = false
     @State private var showPhotoStudio = false
@@ -33,7 +35,28 @@ struct MoreHubView: View {
         NavigationStack {
             List {
                 Section {
+                    NavigationLink { KardsV21HubView() } label: { v21Banner }
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 12))
+                        .listRowBackground(Color.clear)
+                }
+
+                Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        Button {
+                            Haptics.selection()
+                            KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social }
+                        } label: {
+                            quickHubCard(title: "Studio Réseaux", subtitle: "TikTok & Shorts 9:16", icon: "play.rectangle.fill", tint: KardsTokens.studio)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Studio Réseaux, TikTok et Shorts")
+
+                        Button { showFiscal = true; Haptics.selection() } label: {
+                            quickHubCard(title: "Fiscalité", subtitle: "DAC7 & micro-entreprise", icon: "building.columns.fill", tint: KardsTokens.info)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Fiscalité et trésorerie")
+
                         Button { showLiveVideoOBSRecorder = true; Haptics.impact(.medium) } label: {
                             quickHubCard(title: "Studio 9:16", subtitle: "Caméra Pro & OBS", icon: "video.badge.waveform.fill", tint: KardsTokens.loss)
                         }
@@ -59,11 +82,6 @@ struct MoreHubView: View {
                 }
 
                 Group {
-                Section("Nouveautés v21") {
-                    NavigationLink { KardsV21HubView() } label: {
-                        toolRow(title: "5 outils pros v21", subtitle: "Drop & Rip, Repricing, Master Sets, Photo IA, Fiscalité", icon: "sparkles.rectangle.stack.fill", tint: KardsTokens.accent())
-                    }
-                }
 
                 Section("Studio Photo & Galerie Dédiée") {
                     Button { showLivePhotoGallery = true; Haptics.selection() } label: {
@@ -183,6 +201,7 @@ struct MoreHubView: View {
             .sheet(isPresented: $showLotSplit) { LotSplitView() }
             .sheet(isPresented: $showOffer) { OfferSimulatorView() }
             .sheet(isPresented: $showPhotoStudio) { StudioPhotoView() }
+            .sheet(isPresented: $showFiscal) { NavigationStack { FiscalDashboardView() } }
             .sheet(isPresented: $showLabels) { LabelPrinterView(items: items.filter { $0.quantity > 0 }) }
             .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
@@ -220,6 +239,33 @@ struct MoreHubView: View {
                 set: { if $0 == nil { insurancePDFURL = nil } }
             )) { ShareSheet(activityItems: [$0.url]) }
         }
+    }
+
+    private var v21Banner: some View {
+        HStack(spacing: KardsMetrics.s3) {
+            KardsIconBadge(icon: "sparkles", tint: KardsTokens.studio)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nouveautés v21")
+                    .font(.headline)
+                    .foregroundStyle(KardsTokens.text)
+                Text("Drop & Rip · Repricing · Master Sets · Photo IA · Fiscalité")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(KardsMetrics.s4)
+        .background(
+            LinearGradient(colors: [KardsTokens.studio.opacity(0.22), KardsTokens.surface],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
+                .strokeBorder(KardsTokens.studio.opacity(0.35), lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     private func quickHubCard(title: String, subtitle: String, icon: String, tint: Color) -> some View {

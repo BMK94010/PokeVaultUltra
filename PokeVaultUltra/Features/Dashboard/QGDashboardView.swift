@@ -10,6 +10,7 @@ struct QGDashboardView: View {
     @Query private var items: [StockItem]
     @Query private var parcels: [Parcel]
     @Query(sort: \PriceSnapshot.date) private var snapshots: [PriceSnapshot]
+    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
 
     @State private var viewModel = QGDashboardViewModel()
     @State private var scrubbedIndex: Int? = nil
@@ -36,6 +37,7 @@ struct QGDashboardView: View {
 
         NavigationStack {
             KardsScreen(ambient: ambient) {
+                greeting
                 topBar
                 if scoped.isEmpty {
                     KardsEmptyState(
@@ -44,8 +46,7 @@ struct QGDashboardView: View {
                         actionTitle: "Ajouter au stock"
                     ) { showQuickAdd = true }
                 } else {
-                    hero(scoped: scoped, snapshots: filteredSnaps)
-                    chartBlock(snapshots: filteredSnaps, accent: accent)
+                    heroCard(scoped: scoped, snapshots: filteredSnaps, accent: accent)
                     if !flagships.isEmpty { flagshipCarousel(flagships) }
                     todayTiles(scoped: scoped)
                     shortcuts(accent: accent)
@@ -88,6 +89,90 @@ struct QGDashboardView: View {
             KardsIconButton("magnifyingglass", label: "Rechercher") { container.showQuickCommand = true }
             KardsIconButton("gearshape", label: "Réglages") { showSettingsSheet = true }
         }
+    }
+
+    // MARK: - Greeting & hero card
+
+    private var greeting: some View {
+        let hour = Calendar.current.component(.hour, from: Date())
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
+                .font(.caption.weight(.semibold))
+                .tracking(1.2)
+                .foregroundStyle(k.textMuted)
+            Text(hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour")
+                .font(.largeTitle.weight(.heavy))
+                .foregroundStyle(k.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func heroCard(scoped: [StockItem], snapshots: [PriceSnapshot], accent: Color) -> some View {
+        let total = viewModel.portfolioValue(items: scoped)
+        let cost = viewModel.portfolioCost(items: scoped)
+        let profit = viewModel.unrealizedProfit(items: scoped)
+        let fr = scoped.filter { $0.language == .fr }.reduce(0) { $0 + $1.totalMarketValue }
+        let jp = scoped.filter { $0.language == .jp }.reduce(0) { $0 + $1.totalMarketValue }
+        let frShare = total > 0 ? Int((fr / total * 100).rounded()) : 0
+        let jpShare = total > 0 ? Int((jp / total * 100).rounded()) : 0
+        let margin = cost > 0 ? profit / cost * 100 : 0
+        let shape = RoundedRectangle(cornerRadius: KardsMetrics.rL + 4, style: .continuous)
+        return VStack(alignment: .leading, spacing: KardsMetrics.s4) {
+            ZStack(alignment: .topTrailing) {
+                hero(scoped: scoped, snapshots: snapshots)
+                HStack(spacing: KardsMetrics.s1) {
+                    sharePill("FR \(frShare) %", tint: KardsTokens.accent(.pro))
+                    sharePill("JP \(jpShare) %", tint: KardsTokens.accent(.perso))
+                }
+                .padding(.top, KardsMetrics.s2)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Répartition : français \(frShare) %, japonais \(jpShare) %")
+            }
+            chartBlock(snapshots: snapshots, accent: accent)
+            if !privacyManager.isBlurred {
+                HStack(spacing: KardsMetrics.s4) {
+                    heroStat("Achat", formatCleanEUR(cost), color: k.text)
+                    heroStat("Plus-value", formatSignedEUR(profit), color: profit >= 0 ? k.gain : k.loss)
+                    heroStat("Marge", String(format: "%+.0f %%", margin), color: margin >= 0 ? k.gain : k.loss)
+                }
+            }
+        }
+        .padding(KardsMetrics.s5)
+        .background(
+            LinearGradient(colors: [accent.opacity(0.20), k.surface, k.surface],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: shape
+        )
+        .overlay(shape.strokeBorder(k.line, lineWidth: 1))
+        .shadow(color: .black.opacity(k.isLight ? 0.08 : 0.4), radius: 24, y: 12)
+    }
+
+    private func sharePill(_ text: String, tint: Color) -> some View {
+        Text(text)
+            .font(.caption.weight(.bold))
+            .monospacedDigit()
+            .foregroundStyle(tint)
+            .padding(.horizontal, KardsMetrics.s2)
+            .padding(.vertical, KardsMetrics.s1)
+            .background(tint.opacity(0.16), in: Capsule())
+    }
+
+    private func heroStat(_ label: String, _ value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(k.textFaint)
+            Text(value)
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Hero
@@ -226,10 +311,14 @@ struct QGDashboardView: View {
         let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
         let toShip = parcels.filter { $0.status == .toPrepare }.count
         let risers = risingItemCount(in: scoped)
+        let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
+        let monthSales = sales.filter { $0.date >= monthStart && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+        let monthProfit = monthSales.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
         return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             KardsSection("Aujourd'hui")
-            KardsAdaptiveStack {
-                todayTile("À vendre", value: toList, detail: "hors ligne", icon: "tag.fill", tint: Color(kardsHex: 0x09B1BA), alert: false) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: KardsMetrics.s3), GridItem(.flexible(), spacing: KardsMetrics.s3)],
+                      spacing: KardsMetrics.s3) {
+                todayTile("À vendre", value: toList, detail: "hors ligne", icon: "tag.fill", tint: KardsTokens.vinted, alert: false) {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
                 }
                 todayTile("À expédier", value: toShip, detail: "colis prêts", icon: "shippingbox.fill", tint: k.warn, alert: toShip > 0) {
@@ -237,6 +326,11 @@ struct QGDashboardView: View {
                 }
                 todayTile("Hausses", value: risers, detail: "dernier relevé", icon: "chart.line.uptrend.xyaxis", tint: k.gain, alert: false) {
                     showTerminalWall = true
+                }
+                todayTile("Vendu ce mois", value: monthSales.count,
+                          detail: privacyManager.isBlurred ? "bénéfice masqué" : "\(formatSignedEUR(monthProfit)) net",
+                          icon: "eurosign.circle.fill", tint: k.gain, alert: false) {
+                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales }
                 }
             }
         }
@@ -285,10 +379,10 @@ struct QGDashboardView: View {
                 KardsSectionLink(title: "Tout ouvrir") { container.showUniversalPortal = true }
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: KardsMetrics.s3), GridItem(.flexible(), spacing: KardsMetrics.s3)], spacing: KardsMetrics.s3) {
-                KardsActionSquare(title: "Suite Vinted", icon: "tag.fill", tint: Color(kardsHex: 0x09B1BA)) {
+                KardsActionSquare(title: "Suite Vinted", icon: "tag.fill", tint: KardsTokens.vinted) {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
                 }
-                KardsActionSquare(title: "Studio 9:16", icon: "video.badge.waveform.fill", tint: Color(kardsHex: 0xFF4557)) {
+                KardsActionSquare(title: "Studio 9:16", icon: "video.badge.waveform.fill", tint: KardsTokens.studio) {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .social }
                 }
                 KardsActionSquare(title: "Ajouter au stock", icon: "plus", tint: accent) { showQuickAdd = true }

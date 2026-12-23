@@ -43,6 +43,10 @@ enum KardsTokens {
     static var onAccent: Color { palette.onAccent(workspace) }
     static func onAccentColor(for scope: WorkspaceScope) -> Color { palette.onAccent(scope) }
 
+    /// Brand colors of the selling and video spaces, identical on every theme.
+    static var vinted: Color { Color(kardsHex: 0x09B1BA) }
+    static var studio: Color { Color(kardsHex: 0xA78BFA) }
+
     /// Neutral tint that stays visible on every surface: white on dark surfaces, black on the light one.
     static func overlay(_ opacity: Double) -> Color {
         theme.isLight ? Color.black.opacity(opacity) : Color.white.opacity(opacity)

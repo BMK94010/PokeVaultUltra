@@ -140,16 +140,15 @@ struct RootNavigationView: View {
 
     // MARK: - Floating dock
 
-    /// Five spaces around the scanner orb (Home, Stock | Orb | Vinted, Sales, Studio). Left-handed mode mirrors the order.
+    /// Four spaces around the scanner orb (Accueil, Collection | Orb | Vendre, Plus). Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
         let k = theme.palette
         let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", 0)
         let stock: (MainTab, String, String, Int) = (.stocks, container.activeWorkspace == .perso ? "Collection" : "Stock", "square.stack", 0)
-        let vinted: (MainTab, String, String, Int) = (.vinted, "Vinted", "tag", vintedPendingCount)
-        let sales: (MainTab, String, String, Int) = (.sales, "Ventes", "eurosign.circle", overdueParcelsCount)
-        let studio: (MainTab, String, String, Int) = (.social, "Studio", "play.rectangle", 0)
-        let leftTabs = container.leftHandedMode ? [studio, sales, vinted] : [home, stock]
-        let rightTabs = container.leftHandedMode ? [stock, home] : [vinted, sales, studio]
+        let sell: (MainTab, String, String, Int) = (.vinted, "Vendre", "tag", vintedPendingCount + overdueParcelsCount)
+        let more: (MainTab, String, String, Int) = (.more, "Plus", "square.grid.2x2", 0)
+        let leftTabs = container.leftHandedMode ? [more, sell] : [home, stock]
+        let rightTabs = container.leftHandedMode ? [stock, home] : [sell, more]
         let scanning = container.selectedTab == .scanner
 
         return HStack(spacing: 0) {
@@ -230,12 +229,13 @@ struct RootNavigationView: View {
     }
 
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
-        let isSelected = container.selectedTab == tab
+        let current = container.selectedTab
+        let isSelected = current == tab || (tab == .vinted && current == .sales) || (tab == .more && current == .social)
         let isVintedHighlight = (tab == .vinted)
-        let vintedColor = Color(kardsHex: 0x09B1BA)
+        let vintedColor = KardsTokens.vinted
         let activeColor = isVintedHighlight ? vintedColor : k.accent(container.activeWorkspace)
         return Button {
-            guard !isSelected else { return }
+            guard container.selectedTab != tab else { return }
             Haptics.selection()
             KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = tab }
         } label: {
@@ -295,8 +295,7 @@ struct RootNavigationView: View {
         case .stocks:    StocksContainerView()
         case .scanner:   ScannerHubView()
         case .social:    SocialStudioHubView()
-        case .sales:     SalesHubView()
-        case .vinted:    VintedHubView()
+        case .sales, .vinted: KardsSellHubView()
         case .more:      MoreHubView()
         }
     }
