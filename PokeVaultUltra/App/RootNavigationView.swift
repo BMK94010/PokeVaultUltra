@@ -92,6 +92,7 @@ struct RootNavigationView: View {
             }
         }
         .preferredColorScheme(theme.preferredScheme)
+        .background { keyboardShortcutsOverlay }
         .sheet(isPresented: $bindableContainer.showUniversalPortal) {
             UniversalPortalMenuView()
         }
@@ -135,6 +136,30 @@ struct RootNavigationView: View {
         guard now - last >= autoRefreshIntervalSeconds else { return }
         UserDefaults.standard.set(now, forKey: autoRefreshKey)
         _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
+    }
+
+    @ViewBuilder
+    private var keyboardShortcutsOverlay: some View {
+        Group {
+            Button("") { container.showQuickCommand = true }
+                .keyboardShortcut("k", modifiers: .command)
+            Button("") { container.showUniversalPortal = true }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+            Button("") { container.selectedTab = .dashboard }
+                .keyboardShortcut("1", modifiers: .command)
+            Button("") { container.selectedTab = .stocks }
+                .keyboardShortcut("2", modifiers: .command)
+            Button("") { container.selectedTab = .scanner }
+                .keyboardShortcut("3", modifiers: .command)
+            Button("") { container.selectedTab = .vinted }
+                .keyboardShortcut("4", modifiers: .command)
+            Button("") { container.selectedTab = .sales }
+                .keyboardShortcut("5", modifiers: .command)
+        }
+        .labelsHidden()
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder
