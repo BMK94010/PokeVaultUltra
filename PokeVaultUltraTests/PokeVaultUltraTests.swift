@@ -279,6 +279,24 @@ final class PokeVaultUltraTests: XCTestCase {
         ))
     }
 
+    func testDevinChatJSONFallbackParsing() {
+        let reply = "Voici le JSON :\n```json\n{\"cardName\":\"Arceus V\",\"setName\":\"Stars Étincelantes\",\"cardNumber\":\"122/172\",\"estimatedMarketEUR\":\"4,50 €\"}\n```"
+        let analysis = DevinCardExpertService.parseAnalysisJSON(in: reply)
+        XCTAssertEqual(analysis?.cardName, "Arceus V")
+        XCTAssertEqual(analysis?.cardNumber, "122/172")
+        XCTAssertEqual(analysis?.language, "FR")
+        XCTAssertEqual(analysis?.estimatedMarketEUR ?? 0, 4.5, accuracy: 0.001)
+        XCTAssertNil(DevinCardExpertService.parseAnalysisJSON(in: "Analyse en cours…"))
+
+        let json: [String: Any] = ["messages": [
+            ["type": "devin_message", "message": "{\"cardName\":\"Ancienne\"}"],
+            ["type": "user_message", "message": "photo"],
+            ["type": "devin_message", "message": "{\"cardName\":\"Nouvelle\",\"estimatedMarketEUR\":12}"]
+        ]]
+        XCTAssertEqual(DevinCardExpertService.analysisFromMessages(json, after: 1)?.cardName, "Nouvelle")
+        XCTAssertNil(DevinCardExpertService.analysisFromMessages(json, after: 3))
+    }
+
     func testHandsFreeAutoAddThreshold() {
         let now = Date()
         XCTAssertTrue(TurboBurstEvaluator.shouldAutoAdd(

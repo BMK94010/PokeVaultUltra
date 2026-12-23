@@ -171,13 +171,17 @@ final class DevinCardExpertService: ObservableObject {
         progressLabel = "Analyse par session Devin \(channel.rawValue)…"
 
         let shortPrompt = """
-        Analyse cette carte (\(channel.rawValue)) et renvoie uniquement `provide_structured_output` (nom, série, numéro, langue, rareté, état MT-PO, défauts, cote EUR marché réelle, authenticité, hook TikTok, titre SEO, et cardImageURL = URL du scan officiel haute qualité si dispo) puis attends. \(extraNote)
+        Analyse cette carte (\(channel.rawValue)). Si l'outil `provide_structured_output` existe, utilise-le ; sinon réponds UNIQUEMENT par un objet JSON valide avec exactement ces clés : {"cardName","setName","cardNumber","language","rarity","conditionGrade","centeringNote","defectsNote","estimatedMarketEUR","authenticityNote","viralTikTokHook","listingTitleSEO","cardImageURL"} (estimatedMarketEUR = nombre, cote EUR marché réelle ; cardImageURL = scan officiel haute qualité si dispo). Puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
         // The session keeps its previous structured_output: remember it so an old card is never returned.
-        let baseline: String?
+        var baseline: String?
+        var messageBaseline = 0
         do {
-            baseline = try await fetchSession(sessionID: sid, apiKey: apiKey).flatMap { Self.structuredSignature($0) }
+            if let snapshot = try await fetchSession(sessionID: sid, apiKey: apiKey) {
+                baseline = Self.structuredSignature(snapshot)
+                messageBaseline = Self.messageCount(snapshot)
+            }
         } catch {
             baseline = nil
         }
@@ -188,7 +192,7 @@ final class DevinCardExpertService: ObservableObject {
             try await Task.sleep(nanoseconds: 2_500_000_000)
             let seconds = attempt * 5 / 2
             progressLabel = seconds < 20 ? "Réveil de la session Devin… (\(seconds)s)" : "Devin analyse la carte… (\(seconds)s)"
-            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, baseline: baseline) {
+            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, baseline: baseline, messageBaseline: messageBaseline) {
                 localCache[hashKey] = result
                 saveCache()
                 progressLabel = "Analyse Devin terminée ✓"
@@ -255,14 +259,78 @@ final class DevinCardExpertService: ObservableObject {
         return String(data: data, encoding: .utf8)
     }
 
-    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String, baseline: String?) async throws -> SuperAICardAnalysis? {
-        guard let json = try await fetchSession(sessionID: sessionID, apiKey: apiKey),
-              let signature = Self.structuredSignature(json),
-              signature != baseline,
-              let sData = signature.data(using: .utf8) else {
+    /// Reads the answer from structured_output, or from the JSON Devin wrote in the chat when the tool is unavailable.
+    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String, baseline: String?, messageBaseline: Int) async throws -> SuperAICardAnalysis? {
+        guard let json = try await fetchSession(sessionID: sessionID, apiKey: apiKey) else { return nil }
+        if let signature = Self.structuredSignature(json), signature != baseline,
+           let structured = json["structured_output"] as? [String: Any],
+           let analysis = Self.analysis(from: structured) {
+            return analysis
+        }
+        return Self.analysisFromMessages(json, after: messageBaseline)
+    }
+
+    nonisolated static func messageCount(_ json: [String: Any]) -> Int {
+        (json["messages"] as? [[String: Any]])?.count ?? 0
+    }
+
+    nonisolated static func analysisFromMessages(_ json: [String: Any], after index: Int) -> SuperAICardAnalysis? {
+        guard let messages = json["messages"] as? [[String: Any]], messages.count > index else { return nil }
+        for message in messages[index...].reversed() {
+            let type = (message["type"] as? String) ?? ""
+            guard type.contains("devin") else { continue }
+            if let analysis = parseAnalysisJSON(in: (message["message"] as? String) ?? "") {
+                return analysis
+            }
+        }
+        return nil
+    }
+
+    nonisolated static func parseAnalysisJSON(in text: String) -> SuperAICardAnalysis? {
+        guard let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"), start < end,
+              let data = String(text[start...end]).data(using: .utf8) else { return nil }
+        let parsed: Any
+        do {
+            parsed = try JSONSerialization.jsonObject(with: data)
+        } catch {
             return nil
         }
-        return try? JSONDecoder().decode(SuperAICardAnalysis.self, from: sData)
+        guard let object = parsed as? [String: Any] else { return nil }
+        return analysis(from: object)
+    }
+
+    nonisolated static func analysis(from object: [String: Any]) -> SuperAICardAnalysis? {
+        func string(_ keys: String...) -> String {
+            for key in keys {
+                if let value = object[key] as? String, !value.isEmpty { return value }
+                if let value = object[key] as? NSNumber { return value.stringValue }
+            }
+            return ""
+        }
+        let name = string("cardName", "name", "nom")
+        guard !name.isEmpty else { return nil }
+        let rawPrice = object["estimatedMarketEUR"] ?? object["priceEur"] ?? object["prix"]
+        let price: Double = (rawPrice as? NSNumber)?.doubleValue
+            ?? Double(((rawPrice as? String) ?? "").replacingOccurrences(of: ",", with: ".").filter { "0123456789.".contains($0) })
+            ?? 0
+        let language = string("language", "langue")
+        let condition = string("conditionGrade", "condition", "etat")
+        let image = string("cardImageURL", "imageUrl", "imageURL")
+        return SuperAICardAnalysis(
+            cardName: name,
+            setName: string("setName", "serie", "série", "set"),
+            cardNumber: string("cardNumber", "number", "numero"),
+            language: language.isEmpty ? "FR" : language,
+            rarity: string("rarity", "rarete", "rareté"),
+            conditionGrade: condition.isEmpty ? "NM" : condition,
+            centeringNote: string("centeringNote"),
+            defectsNote: string("defectsNote", "defauts", "défauts"),
+            estimatedMarketEUR: max(0, price),
+            authenticityNote: string("authenticityNote"),
+            viralTikTokHook: string("viralTikTokHook"),
+            listingTitleSEO: string("listingTitleSEO"),
+            cardImageURL: image.isEmpty ? nil : image
+        )
     }
 
     /// Checks the API key and every FR/JP session (or the Bot) the scanner will use.
