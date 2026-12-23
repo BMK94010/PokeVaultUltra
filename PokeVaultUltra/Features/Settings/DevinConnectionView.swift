@@ -19,6 +19,9 @@ struct DevinConnectionView: View {
     @State private var hasDevinKey: Bool = DevinCardExpertService.shared.hasSavedDevinKey
     @State private var sessionReport: [String] = []
     @State private var isTestingSessions: Bool = false
+    @State private var recreatingChannel: DevinCardChannel? = nil
+    @AppStorage("pv.devin.timeoutSeconds.v1") private var devinTimeout: Double = 150
+    @ObservedObject private var devinService = DevinCardExpertService.shared
 
     private var ledColor: Color {
         switch connectionState {
@@ -154,6 +157,65 @@ struct DevinConnectionView: View {
                 Text("Clé API Devin (scan IA)")
             } footer: {
                 Text("La clé reste dans le Keychain de l'iPhone. Une session en veille se réveille au premier scan (jusqu'à 1 min).")
+            }
+
+            if !devinService.failedChannels.isEmpty {
+                Section {
+                    ForEach(DevinCardChannel.allCases.filter { devinService.failedChannels.contains($0) }, id: \.self) { channel in
+                        Button {
+                            recreatingChannel = channel
+                            Task {
+                                do {
+                                    try await devinService.recreateSession(for: channel)
+                                    statusBanner = "Nouvelle session \(channel.rawValue) créée et enregistrée."
+                                    Haptics.success()
+                                } catch {
+                                    statusBanner = error.localizedDescription
+                                }
+                                recreatingChannel = nil
+                            }
+                        } label: {
+                            HStack {
+                                Label("Recréer la session \(channel.rawValue)", systemImage: "arrow.triangle.2.circlepath")
+                                Spacer()
+                                if recreatingChannel == channel { ProgressView() }
+                            }
+                        }
+                        .disabled(recreatingChannel != nil)
+                        .accessibilityLabel("Recréer la session Devin \(channel.rawValue)")
+                    }
+                } header: {
+                    Text("Sessions à recréer")
+                } footer: {
+                    Text("Crée une nouvelle session Devin et met à jour son ID dans l'app.")
+                }
+            }
+
+            Section {
+                Picker("Délai d'attente Devin", selection: $devinTimeout) {
+                    Text("60 s").tag(60.0)
+                    Text("150 s").tag(150.0)
+                    Text("300 s").tag(300.0)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel("Délai d'attente de la réponse Devin")
+                Button {
+                    Task {
+                        do {
+                            try await devinService.wakeSession(.fr)
+                            statusBanner = "Session Cartes FR en cours de réveil."
+                        } catch {
+                            statusBanner = error.localizedDescription
+                        }
+                    }
+                } label: {
+                    Label("Réveiller la session Cartes FR", systemImage: "alarm")
+                }
+                .accessibilityLabel("Réveiller la session Devin Cartes FR avant de scanner")
+            } header: {
+                Text("Réponse Devin")
+            } footer: {
+                Text("Lire l'état des sessions est gratuit. Réveiller une session envoie un court message et consomme un peu de crédits.")
             }
 
             Section("Actions") {

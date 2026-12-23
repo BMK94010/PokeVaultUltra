@@ -140,10 +140,15 @@ extension ScannerHubView {
             Haptics.impact(.medium)
             showToast("Photo envoyée à Devin (/queue)")
         } label: {
-            Label(
-                devinAuto.queuedCount > 0 ? "File Devin · \(devinAuto.queuedCount)" : "File Devin",
-                systemImage: "tray.and.arrow.up.fill"
-            )
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(devinStateColor)
+                    .frame(width: 8, height: 8)
+                Label(
+                    devinAuto.queuedCount > 0 ? "File Devin · \(devinAuto.queuedCount)" : "File Devin",
+                    systemImage: "tray.and.arrow.up.fill"
+                )
+            }
             .font(.caption.bold())
             .lineLimit(1)
             .fixedSize()
@@ -153,7 +158,22 @@ extension ScannerHubView {
             .foregroundStyle(KardsTokens.onAccent)
         }
         .buttonStyle(KardsPressStyle())
-        .accessibilityLabel("Envoyer la photo à Devin en file d'attente, puis l'ajouter au stock")
+        .accessibilityLabel("Envoyer la photo à Devin en file d'attente, puis l'ajouter au stock. Devin : \(devinStateText)")
+    }
+
+    /// FR card session state for the scanner indicator (« prête », « en veille », « réveil… »).
+    var devinStateText: String {
+        if devinService.isRunning { return "réveil ou analyse en cours" }
+        return devinService.sessionStates[DevinCardChannel.fr.rawValue] ?? "état inconnu"
+    }
+
+    var devinStateColor: Color {
+        switch devinStateText {
+        case "prête": return KardsTokens.gain
+        case "en veille": return KardsTokens.warning
+        case "terminée", "erreur": return KardsTokens.loss
+        default: return KardsTokens.info
+        }
     }
 
     var scannerToolsRow: some View {

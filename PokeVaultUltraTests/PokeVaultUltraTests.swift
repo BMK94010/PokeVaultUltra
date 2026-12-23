@@ -297,6 +297,15 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertNil(DevinCardExpertService.analysisFromMessages(json, after: 3))
     }
 
+    func testDevinSessionStatesAndErrors() {
+        XCTAssertEqual(DevinCardExpertService.humanState("suspended"), "en veille")
+        XCTAssertEqual(DevinCardExpertService.humanState("finished"), "terminée")
+        XCTAssertEqual(DevinCardExpertService.humanState("blocked"), "prête")
+        XCTAssertTrue(DevinCardAPIError.httpError(401, "").errorDescription?.contains("Clé Devin") == true)
+        XCTAssertTrue(DevinCardAPIError.httpError(404, "").errorDescription?.contains("Recréer") == true)
+        XCTAssertTrue(DevinCardAPIError.httpError(429, "").errorDescription?.contains("Quota") == true)
+    }
+
     func testHandsFreeAutoAddThreshold() {
         let now = Date()
         XCTAssertTrue(TurboBurstEvaluator.shouldAutoAdd(

@@ -25,8 +25,23 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         let ocrHint: String
         let isSealed: Bool
         let tcgdex: TCGdexService
+        let file: String
+    }
+    /// On-disk copy of the queue so photos survive an app close (Application Support/KardsDevinQueue).
+    private struct StoredPhoto: Codable {
+        let file: String
+        let ocrHint: String
+        let isSealed: Bool
     }
     private var photoQueue: [QueuedPhoto] = []
+    private var activeQueuedPhoto: QueuedPhoto?
+
+    private static var queueDirectory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("KardsDevinQueue", isDirectory: true)
+    }
+    private static var queueIndexURL: URL { queueDirectory.appendingPathComponent("queue.json") }
 
     private var lastTriggerTime: Date = .distantPast
     private var consecutiveLockedFrames: Int = 0
@@ -74,15 +89,59 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
 
     /// Sends the photo to the Devin session with /queue; each result is added to the stock in order.
     func enqueueToDevin(image: UIImage, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService) {
-        photoQueue.append(QueuedPhoto(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex))
+        let file = "\(UUID().uuidString).jpg"
+        do {
+            try FileManager.default.createDirectory(at: Self.queueDirectory, withIntermediateDirectories: true)
+            if let jpeg = image.jpegData(compressionQuality: 0.8) {
+                try jpeg.write(to: Self.queueDirectory.appendingPathComponent(file), options: .atomic)
+            }
+        } catch {
+            lastError = "Photo non sauvegardée pour la file : \(error.localizedDescription)"
+        }
+        photoQueue.append(QueuedPhoto(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex, file: file))
         queuedCount += 1
+        saveQueueIndex()
+        processNextQueuedPhoto()
+    }
+
+    /// Restarts photos left in the queue when the app was closed.
+    func resumePersistedQueue(tcgdex: TCGdexService) {
+        guard photoQueue.isEmpty, activeQueuedPhoto == nil,
+              FileManager.default.fileExists(atPath: Self.queueIndexURL.path) else { return }
+        let stored: [StoredPhoto]
+        do {
+            stored = try JSONDecoder().decode([StoredPhoto].self, from: Data(contentsOf: Self.queueIndexURL))
+        } catch {
+            lastError = "File Devin illisible : \(error.localizedDescription)"
+            return
+        }
+        for item in stored {
+            guard let image = UIImage(contentsOfFile: Self.queueDirectory.appendingPathComponent(item.file).path) else { continue }
+            photoQueue.append(QueuedPhoto(image: image, ocrHint: item.ocrHint, isSealed: item.isSealed, tcgdex: tcgdex, file: item.file))
+        }
+        queuedCount = photoQueue.count
+        if !photoQueue.isEmpty {
+            statusText = "Reprise de la file Devin (\(photoQueue.count))…"
+        }
         processNextQueuedPhoto()
     }
 
     private func processNextQueuedPhoto() {
         guard !isProcessing, !photoQueue.isEmpty else { return }
         let next = photoQueue.removeFirst()
+        activeQueuedPhoto = next
         triggerDevinAnalysis(image: next.image, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)
+    }
+
+    private func saveQueueIndex() {
+        let pending = ([activeQueuedPhoto].compactMap { $0 } + photoQueue)
+            .map { StoredPhoto(file: $0.file, ocrHint: $0.ocrHint, isSealed: $0.isSealed) }
+        do {
+            try FileManager.default.createDirectory(at: Self.queueDirectory, withIntermediateDirectories: true)
+            try JSONEncoder().encode(pending).write(to: Self.queueIndexURL, options: .atomic)
+        } catch {
+            lastError = "File Devin non sauvegardée : \(error.localizedDescription)"
+        }
     }
 
     private func triggerDevinAnalysis(
@@ -141,7 +200,14 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     }
 
     private func finishQueuedJob(_ queued: Bool) {
-        if queued { queuedCount = max(0, queuedCount - 1) }
+        if queued {
+            queuedCount = max(0, queuedCount - 1)
+            if let done = activeQueuedPhoto {
+                try? FileManager.default.removeItem(at: Self.queueDirectory.appendingPathComponent(done.file))
+            }
+            activeQueuedPhoto = nil
+            saveQueueIndex()
+        }
         processNextQueuedPhoto()
     }
 

@@ -28,6 +28,12 @@ enum QoLPreferences {
         set { defaults.set(newValue, forKey: "qol.autoAddThreshold.v1") }
     }
 
+    /// How long the app waits for a Devin answer (60 / 150 / 300 s).
+    static var devinTimeoutSeconds: Double {
+        get { defaults.object(forKey: "pv.devin.timeoutSeconds.v1") as? Double ?? 150 }
+        set { defaults.set(newValue, forKey: "pv.devin.timeoutSeconds.v1") }
+    }
+
     static var autoTargetMarkupPercent: Double {
         get { defaults.object(forKey: "qol.autoTargetMarkup") as? Double ?? 5.0 }
         set { defaults.set(newValue, forKey: "qol.autoTargetMarkup") }

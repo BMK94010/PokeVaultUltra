@@ -48,12 +48,18 @@ enum DevinCardAPIError: LocalizedError {
             return "Ajoute ta clé API Devin (apk_user_…) dans les réglages ci-dessous (stockée dans le Keychain)."
         case .imageCompressionFailed:
             return "Impossible de compresser l'image en 640px."
+        case .httpError(401, _), .httpError(403, _):
+            return "Clé Devin invalide ou expirée : recolle-la dans Réglages → Connexion Devin."
+        case .httpError(404, _):
+            return "Session Devin introuvable (supprimée ou terminée) : appuie sur « Recréer » dans Réglages → Connexion Devin."
+        case .httpError(429, _):
+            return "Quota Devin atteint : attends quelques minutes ou vérifie tes crédits Devin."
         case .httpError(let code, let detail):
             return "Erreur Devin API (\(code)) : \(detail)"
         case .invalidAttachmentResponse:
             return "L'upload de la photo vers Devin a échoué."
         case .timeoutWaitingForDevin:
-            return "Devin met plus de 2 min à répondre (session en réveil ?) — réessaie ou ouvre la session sur app.devin.ai."
+            return "Devin n'a pas répondu en \(Int(QoLPreferences.devinTimeoutSeconds)) s (session en réveil ?) : réessaie, ou augmente le délai dans Réglages → Connexion Devin."
         }
     }
 }
@@ -71,6 +77,10 @@ final class DevinCardExpertService: ObservableObject {
     @Published var customSessionIDs: [String: String] = [:]
     @Published var useUnifiedBot: Bool = false
     @Published var unifiedBotID: String = ""
+    /// Human state per channel : « prête », « en veille », « réveil… », « terminée », « erreur ».
+    @Published var sessionStates: [String: String] = [:]
+    /// Channels whose session is gone (404 / finished / expired) and can be recreated.
+    @Published var failedChannels: Set<DevinCardChannel> = []
 
     private let customMapKey = "pv.devin.channelSessionMap.v1"
     private let unifiedBotEnabledKey = "pv.devin.unifiedBotEnabled.v1"
@@ -193,14 +203,17 @@ final class DevinCardExpertService: ObservableObject {
         }
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
 
-        // 4. Poll GET /v1/sessions/{id} for a new structured_output (max ~150s, a sleeping session needs time to wake)
-        for attempt in 1...60 {
+        // 4. Poll GET /v1/sessions/{id} (free, no ACU) until the timeout chosen in Réglages (60 / 150 / 300 s)
+        if sessionStates[channel.rawValue] != "prête" { sessionStates[channel.rawValue] = "réveil…" }
+        let maxAttempts = max(1, Int(QoLPreferences.devinTimeoutSeconds / 2.5))
+        for attempt in 1...maxAttempts {
             try await Task.sleep(nanoseconds: 2_500_000_000)
             let seconds = attempt * 5 / 2
             progressLabel = seconds < 20 ? "Réveil de la session Devin… (\(seconds)s)" : "Devin analyse la carte… (\(seconds)s)"
             if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, baseline: baseline, messageBaseline: messageBaseline) {
                 localCache[hashKey] = result
                 saveCache()
+                sessionStates[channel.rawValue] = "prête"
                 progressLabel = "Analyse Devin terminée ✓"
                 return result
             }
@@ -339,6 +352,69 @@ final class DevinCardExpertService: ObservableObject {
         )
     }
 
+    nonisolated static func humanState(_ raw: String) -> String {
+        let s = raw.lowercased()
+        if s.contains("suspend") { return "en veille" }
+        if s.contains("finished") || s.contains("expired") || s.contains("stopped") { return "terminée" }
+        return "prête"
+    }
+
+    /// Reads every session status (GET only, 0 ACU) for the scanner indicator.
+    func refreshSessionStates() async {
+        let apiKey = (await KeychainManager.shared.readString(for: .devinAPIKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !apiKey.isEmpty else { return }
+        for channel in DevinCardChannel.allCases {
+            do {
+                let json = try await fetchSession(sessionID: sessionID(for: channel), apiKey: apiKey)
+                let raw = (json?["status_enum"] as? String) ?? (json?["status"] as? String) ?? ""
+                sessionStates[channel.rawValue] = Self.humanState(raw)
+            } catch {
+                sessionStates[channel.rawValue] = "erreur"
+            }
+        }
+    }
+
+    /// Sends a one-word message so a sleeping session is awake before the first scan (uses a few credits).
+    func wakeSession(_ channel: DevinCardChannel) async throws {
+        let apiKey = (await KeychainManager.shared.readString(for: .devinAPIKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !apiKey.isEmpty else { throw DevinCardAPIError.missingAPIKey }
+        sessionStates[channel.rawValue] = "réveil…"
+        try await sendMessage(sessionID: sessionID(for: channel), message: "Réveil KARDS : réponds seulement OK puis attends.", apiKey: apiKey)
+    }
+
+    /// Creates a new session for a channel whose session is gone, and stores its ID (pv.devin.channelSessionMap.v1).
+    func recreateSession(for channel: DevinCardChannel) async throws {
+        let apiKey = (await KeychainManager.shared.readString(for: .devinAPIKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !apiKey.isEmpty else { throw DevinCardAPIError.missingAPIKey }
+        guard let url = URL(string: "https://api.devin.ai/v1/sessions") else { return }
+        let prompt = """
+        Tu es la session KARDS « \(channel.rawValue) ». Pour chaque photo reçue, identifie la carte ou le produit et donne sa cote EUR. \
+        Réponds UNIQUEMENT par un objet JSON {"cardName","setName","cardNumber","language","rarity","estimatedMarketEUR","cardImageURL"}, \
+        sans texte ni recommandation, puis attends le message suivant. Pour l'instant réponds seulement OK.
+        """
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: [
+            "prompt": prompt,
+            "title": "KARDS · \(channel.rawValue)",
+            "idempotent": false
+        ])
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        try validateHTTP(resp, data: data)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard let newID = json?["session_id"] as? String, !newID.isEmpty else {
+            throw DevinCardAPIError.httpError(0, "Réponse sans session_id")
+        }
+        setCustomSessionID(newID, for: channel)
+        failedChannels.remove(channel)
+        sessionStates[channel.rawValue] = "prête"
+    }
+
     /// Checks the API key and every FR/JP session (or the Bot) the scanner will use.
     func testSessions() async -> [String] {
         let apiKey = (await KeychainManager.shared.readString(for: .devinAPIKey) ?? "")
@@ -352,8 +428,18 @@ final class DevinCardExpertService: ObservableObject {
             do {
                 let json = try await fetchSession(sessionID: sid, apiKey: apiKey)
                 let status = (json?["status_enum"] as? String) ?? (json?["status"] as? String) ?? "ok"
-                lines.append("✓ \(channel.rawValue) : \(status)")
+                let state = Self.humanState(status)
+                sessionStates[channel.rawValue] = state
+                if state == "terminée" {
+                    failedChannels.insert(channel)
+                    lines.append("✗ \(channel.rawValue) : session terminée")
+                } else {
+                    failedChannels.remove(channel)
+                    lines.append("✓ \(channel.rawValue) : \(state)")
+                }
             } catch {
+                if case DevinCardAPIError.httpError(404, _) = error { failedChannels.insert(channel) }
+                sessionStates[channel.rawValue] = "erreur"
                 lines.append("✗ \(channel.rawValue) : \(error.localizedDescription)")
             }
         }

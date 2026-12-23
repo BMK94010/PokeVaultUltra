@@ -10,6 +10,8 @@ struct PokeVaultUltraApp: App {
 
     init() {
         KardsAppearance.install()
+        // Devin is the only AI: drop the legacy Gemini/OpenAI key if it is still in the Keychain.
+        Task { await KeychainManager.shared.delete(for: .aiVisionAPIKey) }
         if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
         }

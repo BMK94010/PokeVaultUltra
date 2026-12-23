@@ -12,6 +12,7 @@ struct ScannerHubView: View {
     @State var cameraManager = CameraManager()
     @StateObject var quadTracker = LiveCardQuadTracker()
     @StateObject var devinAuto = LiveScannerDevinAutoPipeline()
+    @ObservedObject var devinService = DevinCardExpertService.shared
     @State var showSuperAI = false
     @State var capturedPhotoToAssociate: UIImage? = nil
     @State var viewModel = ScannerViewModel()
@@ -123,6 +124,8 @@ struct ScannerHubView: View {
             .navigationBarHidden(true)
             .task {
                 let matcher = CardMatcherService(tcgdex: container.tcgdexService)
+                devinAuto.resumePersistedQueue(tcgdex: container.tcgdexService)
+                Task { await DevinCardExpertService.shared.refreshSessionStates() }
                 viewModel.onHandsFreeAutoAdd = { card in
                     quickAddSuggestion(card, isAutomatic: true)
                 }
