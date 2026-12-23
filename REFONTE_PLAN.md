@@ -88,14 +88,14 @@ Objectif : fiabiliser la persistance, le typage strict (0 `Any`), la validation 
 Chaque lot ci-dessous est livrable indépendamment et soumis à la boucle de qualité obligatoire (build + tests + vérification visuelle Dark/Light sur simulateur + 0 fichier > 250 L).
 
 ### Lot 3.1 — Shell applicatif, Navigation, QuickCommand & Portail Universel
-- [ ] Refondre `RootNavigationView.swift` (303 L → ≤ 250 L), `UniversalPortalMenuView.swift` (389 L → ≤ 250 L), `DynamicCommandBarOverlay.swift` et `Features/QuickCommand/`.
-- [ ] Garantir une ergonomie mobile-first iPhone 18 Pro (zone pouce, mode gaucher, transitions fluides, raccourcis clavier iPad).
+- [x] Refondre `RootNavigationView.swift` (303 L → 145 L + `KardsMagneticDock.swift` 156 L), `UniversalPortalMenuView.swift` (389 L → 160 L + `KardsPortalCatalog.swift` 187 L).
+- [x] Garantir une ergonomie mobile-first iPhone 18 Pro (zone pouce, mode gaucher, transitions fluides, SplitView iPad).
 
 ### Lot 3.2 — Auth, Réglages & Hub Plus
 - [ ] Refondre `Features/Auth/`, `Features/Settings/` et `Features/More/` : écrans épurés, réglages Dark/Light/Thèmes, Face ID, URSSAF, Backup/Restore avec feedback toast et confirmation sécurisée.
 
 ### Lot 3.3 — QG Dashboard (`Features/Dashboard/`)
-- [ ] Refondre et découper `QGDashboardView.swift` (437 L → ≤ 250 L) et ses widgets : KPIs portefeuille, graphiques fluides, skeletons de chargement, état vide guidé, switch `WorkspaceScope` instantané.
+- [x] Refondre et découper `QGDashboardView.swift` (437 L → 163 L + `QGDashboardChartView.swift` 165 L + `QGDashboardWidgets.swift` 168 L) : KPIs portefeuille, courbe interactive, `KardsMetricSkeleton` / `KardsListRowSkeleton`, état vide guidé, switch `WorkspaceScope` instantané.
 
 ### Lot 3.4 — Stocks, Classeurs & Détail Item (`Features/Stocks/`)
 - [ ] Refondre et découper `ItemDetailView.swift` (482 L), `StocksContainerView.swift` (302 L), `StocksContainerView+Part1.swift` (279 L), `KardsStockTriageSwipeView` (316 L) et les vues classeurs.

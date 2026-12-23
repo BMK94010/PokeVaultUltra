@@ -5,7 +5,6 @@ import SwiftData
 struct QGDashboardView: View {
     @Environment(AppContainer.self) private var container
     @Environment(PrivacyManager.self) private var privacyManager
-    @Environment(\.kards) private var k
 
     @Query private var items: [StockItem]
     @Query private var parcels: [Parcel]
@@ -37,7 +36,10 @@ struct QGDashboardView: View {
         NavigationStack {
             KardsScreen(ambient: ambient) {
                 topBar
-                if scoped.isEmpty {
+                if container.pricingService.isSyncing && scoped.isEmpty {
+                    KardsMetricSkeleton()
+                    ForEach(0..<3, id: \.self) { _ in KardsListRowSkeleton() }
+                } else if scoped.isEmpty {
                     KardsEmptyState(
                         title: container.activeWorkspace == .perso ? "Ta collection est vide" : "Ton stock est vide",
                         message: "Scanne ta première carte ou ajoute-la à la main.",
@@ -45,10 +47,43 @@ struct QGDashboardView: View {
                     ) { showQuickAdd = true }
                 } else {
                     hero(scoped: scoped, snapshots: filteredSnaps)
-                    chartBlock(snapshots: filteredSnaps, accent: accent)
-                    if !flagships.isEmpty { flagshipCarousel(flagships) }
-                    todayTiles(scoped: scoped)
-                    shortcuts(accent: accent)
+                    QGDashboardChartView(
+                        snapshots: filteredSnaps,
+                        accent: accent,
+                        isBlurred: privacyManager.isBlurred,
+                        selectedTimeframe: $viewModel.selectedTimeframe,
+                        scrubbedIndex: $scrubbedIndex,
+                        compareMode: $compareMode,
+                        compareStart: $compareStart,
+                        compareEnd: $compareEnd
+                    )
+                    if !flagships.isEmpty {
+                        QGFlagshipCarouselView(
+                            flagships: flagships,
+                            isBlurred: privacyManager.isBlurred,
+                            onSeeAll: { KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .stocks } },
+                            onSelect: { selectedHolding = $0 }
+                        )
+                    }
+                    QGTodayTilesView(
+                        toList: scoped.filter { $0.activeListedPlatforms.isEmpty }.count,
+                        toShip: parcels.filter { $0.status == .toPrepare }.count,
+                        risers: risingItemCount(in: scoped),
+                        isBlurred: privacyManager.isBlurred,
+                        onVinted: { KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted } },
+                        onSales: { KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales } },
+                        onTerminalWall: { showTerminalWall = true }
+                    )
+                    QGShortcutsGridView(
+                        accent: accent,
+                        onOpenPortal: { container.showUniversalPortal = true },
+                        onVinted: { KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted } },
+                        onStudio: { KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .social } },
+                        onQuickAdd: { showQuickAdd = true },
+                        onQuickSale: { showQuickSale = true },
+                        onTerminalWall: { showTerminalWall = true },
+                        onBinder: { showBinder = true }
+                    )
                     SystemPulseHealthBar()
                 }
             }
@@ -75,8 +110,6 @@ struct QGDashboardView: View {
         .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
     }
 
-    // MARK: - Top bar
-
     private var topBar: some View {
         HStack(spacing: 0) {
             KardsWorkspaceSwitch()
@@ -90,8 +123,6 @@ struct QGDashboardView: View {
         }
     }
 
-    // MARK: - Hero
-
     private func hero(scoped: [StockItem], snapshots: [PriceSnapshot]) -> some View {
         let total = viewModel.portfolioValue(items: scoped)
         let profit = viewModel.unrealizedProfit(items: scoped)
@@ -100,13 +131,10 @@ struct QGDashboardView: View {
         let scrubbed = scrubbedIndex.flatMap { $0 >= 0 && $0 < snapshots.count ? snapshots[$0] : nil }
         let label = scrubbed.map { $0.date.formatted(date: .abbreviated, time: .omitted) }
             ?? (container.activeWorkspace == .perso ? "Valeur de la collection" : "Valeur du stock")
-
-        let deltaText: String = {
-            if abs(percent) < 0.05 && abs(profit) > 0.01 {
-                return formatSignedEUR(profit)
-            }
-            return "\(formatSignedEUR(profit)) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%"
-        }()
+        let signed = String(format: "%+.0f €", profit)
+        let deltaText = (abs(percent) < 0.05 && abs(profit) > 0.01)
+            ? signed
+            : "\(signed) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%"
 
         return KardsHeroNumber(
             label: label,
@@ -114,288 +142,12 @@ struct QGDashboardView: View {
             caption: "\(count) article\(count > 1 ? "s" : "")"
         ) {
             if !privacyManager.isBlurred {
-                KardsDelta(
-                    text: deltaText,
-                    direction: profit > 0 ? 1 : (profit < 0 ? -1 : 0)
-                )
+                KardsDelta(text: deltaText, direction: profit > 0 ? 1 : (profit < 0 ? -1 : 0))
             }
         }
         .padding(.top, KardsMetrics.s2)
     }
 
-    // MARK: - Chart
-
-    private func chartBlock(snapshots: [PriceSnapshot], accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            interactiveScrubChart(snapshots: snapshots, accent: accent)
-                .frame(height: 148)
-                .accessibilityLabel("Courbe de la valeur du stock")
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: KardsMetrics.s2) {
-                    ForEach(ChartTimeframe.allCases) { timeframe in
-                        KardsChip(timeframe.rawValue, isSelected: viewModel.selectedTimeframe == timeframe) {
-                            KardsMotion.animate(KardsMotion.quick) {
-                                viewModel.selectedTimeframe = timeframe
-                                scrubbedIndex = nil
-                                compareStart = nil
-                                compareEnd = nil
-                            }
-                        }
-                    }
-                    KardsChip("Comparer", icon: "arrow.left.and.right", isSelected: compareMode) {
-                        compareMode.toggle()
-                        compareStart = nil
-                        compareEnd = nil
-                    }
-                }
-                .padding(.horizontal, KardsMetrics.s5)
-            }
-            .padding(.horizontal, -KardsMetrics.s5)
-            if compareMode {
-                Text(comparisonText(snapshots: snapshots))
-                    .kardsText(.callout)
-                    .foregroundStyle(k.text)
-            }
-        }
-    }
-
-    // MARK: - Flagship cards
-
-    private func flagshipCarousel(_ flagships: [StockItem]) -> some View {
-        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsSection("Pièces maîtresses") {
-                KardsSectionLink(title: "Tout voir") {
-                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .stocks }
-                }
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: KardsMetrics.s3) {
-                    ForEach(flagships) { item in
-                        Button {
-                            Haptics.selection()
-                            selectedHolding = item
-                        } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                ZStack(alignment: .topTrailing) {
-                                    KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
-                                                   name: item.name, size: .medium)
-                                        .frame(width: 146)
-                                    Text(item.language.shortCode)
-                                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 3)
-                                        .background(.ultraThinMaterial, in: Capsule())
-                                        .padding(6)
-                                }
-                                Text(item.name)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(k.text)
-                                    .lineLimit(1)
-                                HStack {
-                                    Text(privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue))
-                                        .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                                        .foregroundStyle(k.text)
-                                    Spacer(minLength: 4)
-                                    if !privacyManager.isBlurred && item.unrealizedProfitTotal != 0 {
-                                        let pos = item.unrealizedProfitTotal > 0
-                                        Text(item.unrealizedProfitTotal.formattedSignedEUR())
-                                            .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
-                                            .foregroundStyle(pos ? k.gain : k.loss)
-                                    }
-                                }
-                            }
-                            .frame(width: 146, alignment: .leading)
-                            .kardsCard(padding: 10)
-                        }
-                        .buttonStyle(KardsPressStyle())
-                        .accessibilityElement(children: .combine)
-                        .accessibilityHint("Ouvre la fiche")
-                    }
-                }
-                .padding(.horizontal, KardsMetrics.s5)
-            }
-            .padding(.horizontal, -KardsMetrics.s5)
-        }
-    }
-
-    // MARK: - Today
-
-    private func todayTiles(scoped: [StockItem]) -> some View {
-        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
-        let toShip = parcels.filter { $0.status == .toPrepare }.count
-        let risers = risingItemCount(in: scoped)
-        return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsSection("Aujourd'hui")
-            KardsAdaptiveStack {
-                todayTile("À vendre", value: toList, detail: "hors ligne", icon: "tag.fill", tint: Color(kardsHex: 0x09B1BA), alert: false) {
-                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
-                }
-                todayTile("À expédier", value: toShip, detail: "colis prêts", icon: "shippingbox.fill", tint: k.warn, alert: toShip > 0) {
-                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales }
-                }
-                todayTile("Hausses", value: risers, detail: "dernier relevé", icon: "chart.line.uptrend.xyaxis", tint: k.gain, alert: false) {
-                    showTerminalWall = true
-                }
-            }
-        }
-    }
-
-    private func todayTile(_ title: String, value: Int, detail: String, icon: String, tint: Color, alert: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(alert ? k.warn : tint)
-                        .frame(width: 26, height: 26)
-                        .background((alert ? k.warn : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    Spacer()
-                }
-                Text(privacyManager.isBlurred ? "••" : "\(value)")
-                    .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(alert ? k.warn : k.text)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(k.text)
-                        .lineLimit(1)
-                    Text(detail)
-                        .font(.system(size: 11))
-                        .foregroundStyle(k.textMuted)
-                        .lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-            .kardsCard(padding: KardsMetrics.s3, tint: alert ? k.warn : nil)
-        }
-        .buttonStyle(KardsPressStyle())
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Shortcuts
-
-    private func shortcuts(accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsSection("Pôles rapides") {
-                KardsSectionLink(title: "Tout ouvrir") { container.showUniversalPortal = true }
-            }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: KardsMetrics.s3), GridItem(.flexible(), spacing: KardsMetrics.s3)], spacing: KardsMetrics.s3) {
-                KardsActionSquare(title: "Suite Vinted", icon: "tag.fill", tint: Color(kardsHex: 0x09B1BA)) {
-                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
-                }
-                KardsActionSquare(title: "Studio 9:16", icon: "video.badge.waveform.fill", tint: Color(kardsHex: 0xFF4557)) {
-                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .social }
-                }
-                KardsActionSquare(title: "Ajouter au stock", icon: "plus", tint: accent) { showQuickAdd = true }
-                KardsActionSquare(title: "Vendre", icon: "eurosign", tint: k.gain) { showQuickSale = true }
-                KardsActionSquare(title: "Mur de cotes", icon: "tablecells", tint: k.info) { showTerminalWall = true }
-                KardsActionSquare(title: "Classeurs", icon: "book.pages", tint: k.warn) { showBinder = true }
-            }
-        }
-    }
-
-    // MARK: - Interactive Touch-Scrubbing Chart
-
-    private func interactiveScrubChart(snapshots: [PriceSnapshot], accent: Color) -> some View {
-        GeometryReader { geo in
-            let points: [Double] = snapshots.map { $0.valueEUR }
-            let minV = points.min() ?? 0
-            let maxV = max((points.max() ?? 1), minV + 1)
-
-            ZStack {
-                if points.count < 2 {
-                    Text("La courbe apparaîtra après deux relevés de cotes.")
-                        .kardsText(.callout)
-                        .foregroundStyle(k.textMuted)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                if let a = compareStart, let b = compareEnd, points.count >= 2, max(a, b) < points.count {
-                    let step = geo.size.width / CGFloat(points.count - 1)
-                    Rectangle()
-                        .fill(accent.opacity(0.14))
-                        .frame(width: max(CGFloat(abs(b - a)) * step, 2), height: geo.size.height)
-                        .position(x: CGFloat(a + b) / 2 * step, y: geo.size.height / 2)
-                }
-                // Soft gradient area under curve
-                Path { path in
-                    for (idx, v) in points.enumerated() {
-                        let x = geo.size.width * CGFloat(idx) / CGFloat(max(points.count - 1, 1))
-                        let normY = (v - minV) / (maxV - minV)
-                        let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
-                        if idx == 0 {
-                            path.move(to: CGPoint(x: x, y: geo.size.height))
-                            path.addLine(to: CGPoint(x: x, y: y))
-                        } else {
-                            path.addLine(to: CGPoint(x: x, y: y))
-                        }
-                    }
-                    path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
-                    path.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [accent.opacity(0.24), accent.opacity(0.0)], startPoint: .top, endPoint: .bottom))
-
-                // Crisp curve stroke
-                Path { path in
-                    for (idx, v) in points.enumerated() {
-                        let x = geo.size.width * CGFloat(idx) / CGFloat(max(points.count - 1, 1))
-                        let normY = (v - minV) / (maxV - minV)
-                        let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
-                        if idx == 0 { path.move(to: CGPoint(x: x, y: y)) }
-                        else { path.addLine(to: CGPoint(x: x, y: y)) }
-                    }
-                }
-                .stroke(accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-
-                // Live finger-scrub hairline & dot
-                if let idx = scrubbedIndex, idx >= 0, idx < points.count {
-                    let x = geo.size.width * CGFloat(idx) / CGFloat(max(points.count - 1, 1))
-                    let normY = (points[idx] - minV) / (maxV - minV)
-                    let y = geo.size.height * (1.0 - CGFloat(normY) * 0.85 - 0.08)
-                    Rectangle()
-                        .fill(k.lineStrong)
-                        .frame(width: 1, height: geo.size.height)
-                        .position(x: x, y: geo.size.height / 2)
-                    Circle()
-                        .fill(accent)
-                        .frame(width: 10, height: 10)
-                        .overlay(Circle().strokeBorder(k.canvas, lineWidth: 2))
-                        .position(x: x, y: y)
-                }
-            }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { val in
-                        guard snapshots.count >= 2 else { return }
-                        let ratio = min(max(val.location.x / max(geo.size.width, 1), 0), 1)
-                        let nextIdx = Int(round(ratio * CGFloat(snapshots.count - 1)))
-                        if compareMode {
-                            let startRatio = min(max(val.startLocation.x / max(geo.size.width, 1), 0), 1)
-                            compareStart = Int(round(startRatio * CGFloat(snapshots.count - 1)))
-                            if nextIdx != compareEnd {
-                                compareEnd = nextIdx
-                                Haptics.selection()
-                            }
-                            return
-                        }
-                        if nextIdx != scrubbedIndex {
-                            scrubbedIndex = nextIdx
-                            Haptics.selection()
-                        }
-                    }
-                    .onEnded { _ in
-                        KardsMotion.animate(KardsMotion.snappy) { scrubbedIndex = nil }
-                    }
-            )
-        }
-    }
-
-    /// Items whose latest quote is above the one recorded before it.
     private func risingItemCount(in scoped: [StockItem]) -> Int {
         let ids = Set(scoped.map(\.id))
         var lastTwo: [UUID: (previous: Double?, latest: Double)] = [:]
@@ -409,29 +161,7 @@ struct QGDashboardView: View {
         }.count
     }
 
-    private func comparisonText(snapshots: [PriceSnapshot]) -> String {
-        guard snapshots.count >= 2 else { return "Pas encore assez d'historique." }
-        guard let a = compareStart, let b = compareEnd, a != b, max(a, b) < snapshots.count else {
-            return "Glisse sur la courbe de la première date à la seconde."
-        }
-        if privacyManager.isBlurred { return "•••" }
-        let first = snapshots[min(a, b)]
-        let last = snapshots[max(a, b)]
-        let delta = last.valueEUR - first.valueEUR
-        let percent = first.valueEUR > 0 ? delta / first.valueEUR * 100 : 0
-        let from = first.date.formatted(date: .abbreviated, time: .omitted)
-        let to = last.date.formatted(date: .abbreviated, time: .omitted)
-        return "\(from) → \(to) : \(formatSignedEUR(delta)) (\(String(format: "%+.1f", percent)) %)"
-    }
-
     private func formatCleanEUR(_ v: Double) -> String {
-        if abs(v) >= 1000 {
-            return String(format: "%.0f €", v)
-        }
-        return String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
-    }
-
-    private func formatSignedEUR(_ v: Double) -> String {
-        String(format: "%+.0f €", v)
+        abs(v) >= 1000 ? String(format: "%.0f €", v) : String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
     }
 }
