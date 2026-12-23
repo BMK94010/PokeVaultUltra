@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import WebKit
 import UniformTypeIdentifiers
 
 struct PokePokaSyncSheet: View {
@@ -8,191 +7,183 @@ struct PokePokaSyncSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
 
-    @State private var webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    @State private var panelURL: String = PokePokaCloudSyncClient.defaultBaseURL
+    @State private var apiToken: String = ""
     @State private var selectedMode: PokePokaImportMode = .merge
     @State private var previewPayload: PokePokaSyncPayloadDTO?
     @State private var showFileImporter = false
+    @State private var isBusy = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
 
+    private let syncService = PokePokaSyncService()
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            Form {
+                Section("Compte Google lié") {
+                    LabeledContent("Compte autorisé", value: PokePokaCloudSyncClient.linkedGoogleEmail)
+                    TextField("URL du panel", text: $panelURL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    SecureField("Clé d'appairage (ppk_…)", text: $apiToken)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button {
+                        Task { await saveAndVerify() }
+                    } label: {
+                        Label("Enregistrer et tester la connexion", systemImage: "checkmark.shield.fill")
+                    }
+                    .disabled(isBusy || apiToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
+                Section("Synchronisation Live pokepoka.com") {
+                    Button {
+                        Task { await pullFromPanel() }
+                    } label: {
+                        Label("Importer depuis pokepoka.com (Pull)", systemImage: "arrow.down.circle.fill")
+                    }
+                    .disabled(isBusy)
+
+                    Button {
+                        Task { await pushToPanel() }
+                    } label: {
+                        Label("Envoyer mon stock vers pokepoka.com (Push)", systemImage: "arrow.up.circle.fill")
+                    }
+                    .disabled(isBusy)
+
+                    Button {
+                        showFileImporter = true
+                    } label: {
+                        Label("Importer un fichier JSON manuel", systemImage: "doc.badge.plus")
+                    }
+                    .disabled(isBusy)
+                }
+
+                if let statusMessage {
+                    Section {
+                        Text(statusMessage)
+                            .font(.subheadline)
+                            .foregroundStyle(KardsTokens.gain)
+                    }
+                }
+
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
+                            .font(.subheadline)
+                            .foregroundStyle(KardsTokens.loss)
+                    }
+                }
+
                 if let payload = previewPayload {
-                    previewView(payload)
-                } else {
-                    VStack(spacing: 12) {
-                        HStack(spacing: 10) {
-                            Button {
-                                extractFromWebView()
-                            } label: {
-                                Label("Extraire du panel", systemImage: "square.and.arrow.down")
-                                    .font(.footnote.weight(.semibold))
+                    Section("Aperçu des données reçues") {
+                        LabeledContent("Articles en stock", value: "\(payload.stockItems.count)")
+                        LabeledContent("Ventes / Recettes", value: "\(payload.sales.count)")
+                        LabeledContent("Achats", value: "\(payload.purchases.count)")
+                        LabeledContent("Colis", value: "\(payload.parcels.count)")
+                        LabeledContent("Fournitures", value: "\(payload.supplies.count)")
+                        LabeledContent("Clients", value: "\(payload.clients.count)")
+
+                        Picker("Mode", selection: $selectedMode) {
+                            ForEach(PokePokaImportMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
                             }
-                            .buttonStyle(KardsProminentStyle())
-                            .tint(KardsTokens.accent())
-
-                            Button {
-                                showFileImporter = true
-                            } label: {
-                                Label("Importer JSON", systemImage: "doc.badge.plus")
-                                    .font(.footnote.weight(.semibold))
-                            }
-                            .buttonStyle(KardsQuietStyle())
                         }
-                        .padding(.horizontal)
-                        .padding(.top, 8)
+                        .pickerStyle(.segmented)
 
-                        if let errorMessage {
-                            Text(errorMessage)
-                                .font(KardsFont.caption)
-                                .foregroundStyle(KardsTokens.loss)
-                                .padding(.horizontal)
+                        Button {
+                            applyImport(payload)
+                        } label: {
+                            Text("Confirmer l'import (\(selectedMode.rawValue))")
+                                .frame(maxWidth: .infinity)
+                                .fontWeight(.semibold)
                         }
-
-                        PokePokaWebViewRepresentable(webView: webView)
-                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
-                            .padding(.horizontal)
-                            .padding(.bottom)
+                        .buttonStyle(KardsProminentStyle())
+                        .tint(KardsTokens.accent())
                     }
                 }
             }
-            .background(KardsTokens.canvas)
-            .navigationTitle("Synchronisation PokéPoka")
+            .navigationTitle("Synchro pokepoka.com")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }
                 }
             }
-            .fileImporter(
-                isPresented: $showFileImporter,
-                allowedContentTypes: [.json]
-            ) { result in
-                handleJSONImport(result)
-            }
-            .onAppear {
-                if let url = URL(string: "https://pokepoka.com") {
-                    webView.load(URLRequest(url: url))
+            .task {
+                if let creds = await PokePokaCloudSyncClient.shared.loadCredentials() {
+                    panelURL = creds.baseURL
+                    apiToken = creds.token
                 }
             }
-        }
-    }
-
-    private func previewView(_ payload: PokePokaSyncPayloadDTO) -> some View {
-        Form {
-            Group {
-            Section("Aperçu des données détectées") {
-                LabeledContent("Articles en stock", value: "\(payload.stockItems.count)")
-                LabeledContent("Ventes / Recettes", value: "\(payload.sales.count)")
-                LabeledContent("Achats", value: "\(payload.purchases.count)")
-                LabeledContent("Colis", value: "\(payload.parcels.count)")
-                LabeledContent("Fournitures", value: "\(payload.supplies.count)")
-                LabeledContent("Clients", value: "\(payload.clients.count)")
-            }
-
-            Section("Stratégie d'import") {
-                Picker("Mode", selection: $selectedMode) {
-                    ForEach(PokePokaImportMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+            .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.json]) { result in
+                switch result {
+                case .success(let url):
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let data = try Data(contentsOf: url)
+                        previewPayload = try syncService.parsePayload(from: data)
+                        errorMessage = nil
+                    } catch {
+                        errorMessage = "JSON invalide : \(error.localizedDescription)"
                     }
+                case .failure(let error):
+                    errorMessage = error.localizedDescription
                 }
-                .pickerStyle(.segmented)
-            }
-
-            if let statusMessage {
-                Section {
-                    Text(statusMessage)
-                        .foregroundStyle(KardsTokens.gain)
-                }
-            }
-
-            Section {
-                Button {
-                    applyImport(payload)
-                } label: {
-                    Text("Confirmer l'import (\(selectedMode.rawValue))")
-                        .frame(maxWidth: .infinity)
-                        .fontWeight(.semibold)
-                }
-                .buttonStyle(KardsProminentStyle())
-                .tint(KardsTokens.accent())
-
-                Button("Retour au navigateur", role: .cancel) {
-                    previewPayload = nil
-                }
-            }
-        }
-            .listRowBackground(KardsTokens.surface)
-        }
-        .kardsListStyle()
-    }
-
-    private func extractFromWebView() {
-        errorMessage = nil
-        webView.evaluateJavaScript(PokePokaSyncService.extractionScript) { result, error in
-            if let error {
-                errorMessage = error.localizedDescription
-                return
-            }
-            guard let jsonString = result as? String,
-                  let data = jsonString.data(using: .utf8) else {
-                errorMessage = "Aucune donnée PokéPoka détectée sur cette page. Connectez-vous d'abord ou importez un export JSON."
-                return
-            }
-            do {
-                let parsed = try container.pokepokaSyncService.parsePayload(from: data)
-                if parsed.stockItems.isEmpty && parsed.sales.isEmpty {
-                    errorMessage = "Session vide détectée. Ouvrez votre panel vendeur ou utilisez 'Importer JSON'."
-                } else {
-                    previewPayload = parsed
-                }
-            } catch {
-                errorMessage = "Format PokéPoka non reconnu : \(error.localizedDescription)"
             }
         }
     }
 
-    private func handleJSONImport(_ result: Result<URL, Error>) {
+    private func saveAndVerify() async {
+        isBusy = true
+        defer { isBusy = false }
         errorMessage = nil
-        switch result {
-        case .success(let url):
-            let accessed = url.startAccessingSecurityScopedResource()
-            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-            do {
-                let data = try Data(contentsOf: url)
-                previewPayload = try container.pokepokaSyncService.parsePayload(from: data)
-            } catch {
-                errorMessage = "Fichier JSON invalide : \(error.localizedDescription)"
-            }
-        case .failure(let error):
+        do {
+            try await PokePokaCloudSyncClient.shared.savePairing(baseURL: panelURL, token: apiToken)
+            let status = try await PokePokaCloudSyncClient.shared.checkStatus()
+            statusMessage = "Connecté à \(status.shop ?? "PokéPoka") (\(status.accountEmail)) · \(status.stockCount) cartes, \(status.salesCount) ventes."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func pullFromPanel() async {
+        isBusy = true
+        defer { isBusy = false }
+        errorMessage = nil
+        do {
+            let payload = try await PokePokaCloudSyncClient.shared.pullSnapshot()
+            previewPayload = payload
+            statusMessage = "Snapshot téléchargé (\(payload.stockItems.count) articles)."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func pushToPanel() async {
+        isBusy = true
+        defer { isBusy = false }
+        errorMessage = nil
+        do {
+            let res = try await PokePokaCloudSyncClient.shared.pushStockItems(from: modelContext)
+            statusMessage = "Synchro Push OK (\(res.accountEmail)) : \(res.inserted) ajoutés, \(res.updated) mis à jour."
+            container.showKardsToast("Stock envoyé vers pokepoka.com")
+        } catch {
             errorMessage = error.localizedDescription
         }
     }
 
     private func applyImport(_ payload: PokePokaSyncPayloadDTO) {
         do {
-            let count = try container.pokepokaSyncService.applyPayload(
-                payload,
-                mode: selectedMode,
-                context: modelContext
-            )
-            statusMessage = "\(count) éléments importés avec succès."
-            Task {
-                await container.authManager.markPokepokaConnected(email: "pokepoka-sync", sessionToken: nil)
-            }
-            Haptics.notification(.success)
+            let count = try syncService.applyPayload(payload, mode: selectedMode, context: modelContext)
+            statusMessage = "\(count) éléments synchronisés depuis pokepoka.com."
+            container.showKardsToast("Import PokéPoka réussi (\(count) éléments)")
             dismiss()
         } catch {
             errorMessage = error.localizedDescription
-            Haptics.notification(.error)
         }
     }
-}
-
-private struct PokePokaWebViewRepresentable: UIViewRepresentable {
-    let webView: WKWebView
-
-    func makeUIView(context: Context) -> WKWebView { webView }
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
 }

@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 import UIKit
 
-// MARK: - Devin Multi-Session Card Expert Client (FR / KR / JP / Scellé · Credit-Optimized · v7.4)
+// MARK: - Devin Multi-Session Card Expert Client (FR / JP / Scellé · Credit-Optimized)
 
 enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
     case fr = "Cartes FR"
@@ -23,15 +23,15 @@ enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var defaultSessionID: String {
         switch self {
-        case .fr: return "25610b21d9ea4d419ac7de813e0edb41"
-        case .jp: return "ddfa300507e248e5888c4223a27acad2"
-        case .sealedFR: return "b5a6256d9bab4893a7d3deb4f3aaeeb0"
-        case .sealedJP: return "0af66efc220846fa94aad12d444bc543"
+        case .fr: return "devin-25610b21d9ea4d419ac7de813e0edb41"
+        case .jp: return "devin-ddfa300507e248e5888c4223a27acad2"
+        case .sealedFR: return "devin-b5a6256d9bab4893a7d3deb4f3aaeeb0"
+        case .sealedJP: return "devin-0af66efc220846fa94aad12d444bc543"
         }
     }
 
     var sessionWebURL: String {
-        "https://app.devin.ai/sessions/\(defaultSessionID)"
+        DevinCardExpertNetworking.webSessionURL(for: defaultSessionID)
     }
 }
 
@@ -111,14 +111,14 @@ final class DevinCardExpertService: ObservableObject {
 
     func sessionID(for channel: DevinCardChannel) -> String {
         if useUnifiedBot && !unifiedBotID.isEmpty {
-            return unifiedBotID
+            return DevinCardExpertNetworking.normalizeAPISessionID(unifiedBotID)
         }
         let custom = customSessionIDs[channel.rawValue]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return custom.isEmpty ? channel.defaultSessionID : custom
+        return DevinCardExpertNetworking.normalizeAPISessionID(custom.isEmpty ? channel.defaultSessionID : custom)
     }
 
     func setCustomSessionID(_ id: String, for channel: DevinCardChannel) {
-        let clean = id.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "devin-", with: "")
+        let clean = DevinCardExpertNetworking.normalizeAPISessionID(id)
         customSessionIDs[channel.rawValue] = clean
         if let d = try? JSONEncoder().encode(customSessionIDs) {
             UserDefaults.standard.set(d, forKey: customMapKey)
@@ -136,16 +136,11 @@ final class DevinCardExpertService: ObservableObject {
         hasSavedDevinKey = !k.isEmpty
     }
 
-    /// Credit-optimized Devin card recognition + grading + pricing:
-    /// 1) Local SHA-256 cache (0 ACU on repeat!)
-    /// 2) Resize & compress to 768px JPEG (min tokens)
-    /// 3) Reuse persistent specialized channel session via POST /v1/sessions/{id}/message (no VM reboot!)
     func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "") async throws -> SuperAICardAnalysis {
         guard let compressed = Self.compressForLowACU(image: image, maxDimension: 768, quality: 0.72) else {
             throw DevinCardAPIError.imageCompressionFailed
         }
 
-        // 1. Check local SHA-256 cache first (0 credits!)
         let hashKey = "\(channel.rawValue)_\(Self.sha256Hex(of: compressed))"
         if let cached = localCache[hashKey] {
             lastCacheHit = true
@@ -161,26 +156,30 @@ final class DevinCardExpertService: ObservableObject {
         isRunning = true
         defer { isRunning = false }
 
-        // 2. Upload compressed JPEG attachment via POST /v1/attachments
         progressLabel = "Envoi photo 768px vers Devin (\(channel.rawValue))…"
-        let attachmentURL = try await uploadAttachment(jpegData: compressed, apiKey: apiKey)
+        let attachmentURL = try await DevinCardExpertNetworking.uploadAttachment(jpegData: compressed, apiKey: apiKey)
 
-        // 3. Send concise message to persistent specialized session (saves ~90% ACU vs creating a new VM!)
-        let sid = sessionID(for: channel)
-        lastSessionURL = "https://app.devin.ai/sessions/\(sid)"
+        let preferredSID = sessionID(for: channel)
         progressLabel = "Analyse par session Devin \(channel.rawValue)…"
 
         let shortPrompt = """
         Analyse cette carte (\(channel.rawValue)) et renvoie uniquement `provide_structured_output` (nom, série, numéro, langue, rareté, état MT-PO, défauts, cote EUR marché réelle, authenticité, hook TikTok, titre SEO, et cardImageURL = URL du scan officiel haute qualité si dispo) puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
-        try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
+        let activeSID = try await DevinCardExpertNetworking.sendOrCreateSession(
+            preferredSessionID: preferredSID,
+            message: shortPrompt,
+            apiKey: apiKey
+        )
+        if activeSID != preferredSID && !useUnifiedBot {
+            setCustomSessionID(activeSID, for: channel)
+        }
+        lastSessionURL = DevinCardExpertNetworking.webSessionURL(for: activeSID)
 
-        // 4. Poll GET /v1/sessions/{id} for structured_output (max 55s)
         for attempt in 1...22 {
             try await Task.sleep(nanoseconds: 2_500_000_000)
             progressLabel = "Devin analyse la carte… (\(attempt * 2)s)"
-            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey) {
+            if let result = try await DevinCardExpertNetworking.fetchStructuredOutputIfReady(sessionID: activeSID, apiKey: apiKey) {
                 localCache[hashKey] = result
                 saveCache()
                 progressLabel = "Analyse Devin terminée ✓"
@@ -190,76 +189,6 @@ final class DevinCardExpertService: ObservableObject {
 
         throw DevinCardAPIError.timeoutWaitingForDevin
     }
-
-    // MARK: - Devin REST API v1 Calls
-
-    private func uploadAttachment(jpegData: Data, apiKey: String) async throws -> String {
-        let boundary = "PVBoundary-\(UUID().uuidString)"
-        var req = URLRequest(url: URL(string: "https://api.devin.ai/v1/attachments")!)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-
-        var body = Data()
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"card.jpg\"\r\n".data(using: .utf8)!)
-        body.append("Content-Type: image/jpeg\r\n\r\n".data(using: .utf8)!)
-        body.append(jpegData)
-        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
-        req.httpBody = body
-
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        try validateHTTP(resp, data: data)
-
-        // API returns JSON string URL e.g. "https://app.devin.ai/attachments/..."
-        if let decoded = try? JSONDecoder().decode(String.self, from: data), !decoded.isEmpty {
-            return decoded
-        }
-        let raw = String(data: data, encoding: .utf8)?.trimmingCharacters(in: CharacterSet(charactersIn: "\" \n\r")) ?? ""
-        guard raw.hasPrefix("http") else { throw DevinCardAPIError.invalidAttachmentResponse }
-        return raw
-    }
-
-    private func sendMessage(sessionID: String, message: String, apiKey: String) async throws {
-        guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)/message") else { return }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: ["message": message])
-
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        try validateHTTP(resp, data: data)
-    }
-
-    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String) async throws -> SuperAICardAnalysis? {
-        guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)") else { return nil }
-        var req = URLRequest(url: url)
-        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        try validateHTTP(resp, data: data)
-
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        let status = (json["status_enum"] as? String) ?? (json["status"] as? String) ?? ""
-        guard status == "blocked" || status == "finished" || status == "waiting_for_user" else {
-            return nil
-        }
-        guard let structured = json["structured_output"] as? [String: Any],
-              let sData = try? JSONSerialization.data(withJSONObject: structured) else {
-            return nil
-        }
-        return try? JSONDecoder().decode(SuperAICardAnalysis.self, from: sData)
-    }
-
-    private func validateHTTP(_ response: URLResponse, data: Data) throws {
-        guard let http = response as? HTTPURLResponse else { return }
-        guard (200...299).contains(http.statusCode) else {
-            let txt = String(data: data.prefix(240), encoding: .utf8) ?? ""
-            throw DevinCardAPIError.httpError(http.statusCode, txt)
-        }
-    }
-
-    // MARK: - Credit-Saving Helpers
 
     nonisolated static func compressForLowACU(image: UIImage, maxDimension: CGFloat = 768, quality: CGFloat = 0.72) -> Data? {
         let size = image.size
@@ -284,8 +213,7 @@ final class DevinCardExpertService: ObservableObject {
     }
 
     private func saveCache() {
-        if let d = try? JSONEncoder().encode(localCache) {
-            try? d.write(to: cacheFileURL, options: .atomic)
-        }
+        guard let d = try? JSONEncoder().encode(localCache) else { return }
+        try? d.write(to: cacheFileURL, options: .atomic)
     }
 }

@@ -127,6 +127,21 @@ final class AppContainer {
         guard url.scheme?.lowercased() == "pokevault" else { return }
         if url.host == "scanner" {
             selectedTab = .scanner
+        } else if url.host == "bridge",
+                  let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                  let token = comps.queryItems?.first(where: { $0.name == "token" })?.value,
+                  !token.isEmpty {
+            let panelURL = comps.queryItems?.first(where: { $0.name == "url" })?.value ?? PokePokaCloudSyncClient.defaultBaseURL
+            let email = comps.queryItems?.first(where: { $0.name == "email" })?.value
+            Task { @MainActor in
+                do {
+                    try await PokePokaCloudSyncClient.shared.savePairing(baseURL: panelURL, token: token, email: email)
+                    self.showKardsToast("Panel pokepoka.com appairé (mattheocaulier@gmail.com)")
+                } catch {
+                    self.showKardsToast(error.localizedDescription)
+                }
+            }
+            selectedTab = .more
         } else if url.host == "vinted" || url.host == "bridge" {
             selectedTab = .vinted
             if let last = url.pathComponents.last, let uuid = UUID(uuidString: last) {

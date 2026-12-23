@@ -5,6 +5,8 @@ enum KeychainKey: String, Sendable {
     case localUserId = "com.pokevault.localUserID"
     case pokepokaSessionCookie = "com.pokevault.pokepokaCookie"
     case pokepokaEmail = "com.pokevault.pokepokaEmail"
+    case pokepokaSyncToken = "com.pokevault.pokepokaSyncToken"
+    case pokepokaBaseURL = "com.pokevault.pokepokaBaseURL"
     case vintedSessionState = "com.pokevault.vintedSession"
     case aiVisionAPIKey = "com.pokevault.aiVisionAPIKey"
     case youtubeClientID = "com.pokevault.youtube.clientID"
