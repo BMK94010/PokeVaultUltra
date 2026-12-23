@@ -288,7 +288,7 @@ enum JSONBackupManager {
             let item = StockItem(
                 id: dto.id,
                 pokepokaRemoteId: dto.pokepokaRemoteId,
-                stockBucket: StockBucket(rawValue: dto.stockBucketRaw) ?? .binderFR,
+                stockBucket: StockBucket.stored(dto.stockBucketRaw) ?? .binderFR,
                 itemType: ItemType(rawValue: dto.itemTypeRaw) ?? .singleCard,
                 apiCardId: dto.apiCardId,
                 eanCode: dto.eanCode,
@@ -298,7 +298,7 @@ enum JSONBackupManager {
                 cardNumber: dto.cardNumber,
                 rarity: dto.rarity,
                 imageURLString: dto.imageURLString,
-                language: CardLanguage(rawValue: dto.languageRaw) ?? .fr,
+                language: CardLanguage.stored(dto.languageRaw) ?? .fr,
                 condition: CardCondition(rawValue: dto.conditionRaw) ?? .nearMint,
                 variant: CardVariant(rawValue: dto.variantRaw) ?? .normal,
                 sealedCategory: dto.sealedCategoryRaw.flatMap(SealedCategory.init(rawValue:)),

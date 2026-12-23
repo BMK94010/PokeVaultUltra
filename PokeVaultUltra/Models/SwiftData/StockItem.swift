@@ -141,7 +141,7 @@ final class StockItem {
     }
 
     var stockBucket: StockBucket {
-        get { StockBucket(rawValue: stockBucketRaw) ?? (stockBucketRaw == "binderKR" ? .binderJP : .binderFR) }
+        get { StockBucket.stored(stockBucketRaw) ?? .binderFR }
         set { stockBucketRaw = newValue.rawValue }
     }
 

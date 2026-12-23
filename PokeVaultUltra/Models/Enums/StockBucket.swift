@@ -8,6 +8,11 @@ enum StockBucket: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// Decodes a stored raw value; the retired Korean binder ("binderKR") now maps to the Japanese one.
+    static func stored(_ raw: String) -> StockBucket? {
+        raw == "binderKR" ? .binderJP : StockBucket(rawValue: raw)
+    }
+
     var label: String {
         switch self {
         case .binderFR: return "Classeur FR"
