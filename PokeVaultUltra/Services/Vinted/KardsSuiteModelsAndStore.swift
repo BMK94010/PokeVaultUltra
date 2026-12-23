@@ -122,8 +122,9 @@ extension VintedUserTemplate {
         let fix: (String) -> String = { text in
             guard wasKorean else { return text }
             return [("Coréenne", "Japonaise"), ("coréenne", "japonaise"), ("Coréen", "Japonais"), ("coréen", "japonais"),
-                    ("Corée", "Japon"), ("coreen", "japonais"), ("pokemonkr", "pokemonjp"), ("KR", "JP"), ("🇰🇷", "🇯🇵")]
+                    ("Corée", "Japon"), ("coreen", "japonais"), ("pokemonkr", "pokemonjp"), ("🇰🇷", "🇯🇵")]
                 .reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+                .replacingOccurrences(of: #"\bKR\b"#, with: "JP", options: .regularExpression)
         }
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = fix(try c.decode(String.self, forKey: .name))
