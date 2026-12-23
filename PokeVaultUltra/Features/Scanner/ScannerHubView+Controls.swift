@@ -34,10 +34,11 @@ extension ScannerHubView {
                     .scannerControlStyle(active: cameraManager.zoomFactor > 1.1)
             }
 
-            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+            PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 24, matching: .images) {
                 Image(systemName: "photo.on.rectangle")
                     .scannerControlStyle(active: false)
             }
+            .accessibilityLabel("Choisir une ou plusieurs photos à envoyer à Devin")
 
             Spacer()
 
@@ -210,6 +211,20 @@ extension ScannerHubView {
                     .foregroundStyle(.white)
                     .clipShape(Capsule())
                 }
+
+                Button { showSentPhotos = true } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "photo.stack")
+                        Text("Photos envoyées")
+                    }
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .background(KardsTokens.accent().opacity(0.85))
+                    .foregroundStyle(KardsTokens.onAccent)
+                    .clipShape(Capsule())
+                }
+                .accessibilityLabel("Voir les photos envoyées à Devin et choisir celles à renvoyer")
 
                 Button { showManualSearch = true } label: {
                     HStack(spacing: 4) {

@@ -152,14 +152,14 @@ final class DevinCardExpertService: ObservableObject {
     /// 1) Local SHA-256 cache (0 ACU on repeat!)
     /// 2) Resize & compress to 640px JPEG (min tokens)
     /// 3) Reuse persistent specialized channel session via POST /v1/sessions/{id}/message (no VM reboot!)
-    func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false, ocrHint: String = "") async throws -> SuperAICardAnalysis {
+    func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false, ocrHint: String = "", bypassCache: Bool = false) async throws -> SuperAICardAnalysis {
         guard let compressed = Self.compressForLowACU(image: image, maxDimension: 640, quality: 0.6) else {
             throw DevinCardAPIError.imageCompressionFailed
         }
 
         // 1. Check local SHA-256 cache first (0 credits!)
         let hashKey = "\(channel.rawValue)_\(Self.sha256Hex(of: compressed))"
-        if let cached = localCache[hashKey] {
+        if !bypassCache, let cached = localCache[hashKey] {
             lastCacheHit = true
             DevinUsageCounter.recordCacheHit()
             remember(cached, channel: channel, fromCache: true)
@@ -206,11 +206,11 @@ final class DevinCardExpertService: ObservableObject {
         throw DevinCardAPIError.timeoutWaitingForDevin
     }
 
-    /// Several queued photos in one message: one wake-up and one answer for up to 4 cards.
-    func analyzeBatchWithDevin(images: [UIImage], channel: DevinCardChannel) async throws -> [SuperAICardAnalysis?] {
+    /// Several queued photos in one message: one wake-up and one answer for several cards.
+    func analyzeBatchWithDevin(images: [UIImage], channel: DevinCardChannel, bypassCache: Bool = false) async throws -> [SuperAICardAnalysis?] {
         let compressed = images.map { Self.compressForLowACU(image: $0, maxDimension: 640, quality: 0.6) }
         let keys = compressed.map { $0.map { "\(channel.rawValue)_\(Self.sha256Hex(of: $0))" } }
-        var results: [SuperAICardAnalysis?] = keys.map { $0.flatMap { localCache[$0] } }
+        var results: [SuperAICardAnalysis?] = keys.map { key in bypassCache ? nil : key.flatMap { localCache[$0] } }
         for case let cached? in results {
             DevinUsageCounter.recordCacheHit()
             remember(cached, channel: channel, fromCache: true)

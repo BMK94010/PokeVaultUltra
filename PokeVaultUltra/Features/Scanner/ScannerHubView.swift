@@ -16,7 +16,7 @@ struct ScannerHubView: View {
     @State var showSuperAI = false
     @State var capturedPhotoToAssociate: UIImage? = nil
     @State var viewModel = ScannerViewModel()
-    @State var selectedPhoto: PhotosPickerItem?
+    @State var selectedPhotos: [PhotosPickerItem] = []
     @State var showScanGuide = false
     @State var showConfirmation = false
     @State var showSealedSearch = false
@@ -26,6 +26,7 @@ struct ScannerHubView: View {
     @State var showSetLockPicker = false
     @State var showRecentScans = false
     @State var showManualSearch = false
+    @State var showSentPhotos = false
     @State var manualSearchQuery = ""
     @State var showBinderPageScanner = false
     @State var showAIPreGrading = false
@@ -189,34 +190,34 @@ struct ScannerHubView: View {
                     viewModel.detectedParcelTracking = nil
                 }
             }
-            .onChange(of: selectedPhoto) { _, item in
-                guard let item else { return }
+            .onChange(of: selectedPhotos) { _, items in
+                guard !items.isEmpty else { return }
+                guard DevinCardExpertService.shared.hasSavedDevinKey else {
+                    showToast("Ajoute ta clé Devin dans Réglages → Connexion Devin.")
+                    selectedPhotos = []
+                    return
+                }
                 Task {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let uiImg = UIImage(data: data),
-                       let cg = uiImg.cgImage {
-                        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
-                        await viewModel.processCGImage(
-                            cg,
-                            matcher: matcher,
-                            sealedService: container.sealedCatalogService,
-                            fastMode: false
+                    var sent = 0
+                    for item in items {
+                        guard let data = try? await item.loadTransferable(type: Data.self),
+                              let uiImg = UIImage(data: data) else { continue }
+                        devinAuto.enqueueToDevin(
+                            image: uiImg,
+                            ocrHint: viewModel.devinRoutingHint,
+                            isSealed: viewModel.mode == .sealedEAN,
+                            tcgdex: container.tcgdexService
                         )
-                        if DevinCardExpertService.shared.hasSavedDevinKey {
-                            devinAuto.enqueueToDevin(
-                                image: uiImg,
-                                ocrHint: viewModel.devinRoutingHint,
-                                isSealed: viewModel.mode == .sealedEAN,
-                                tcgdex: container.tcgdexService
-                            )
-                        }
+                        sent += 1
                     }
+                    selectedPhotos = []
+                    showToast("\(sent) photo(s) envoyée(s) à Devin, \(LiveScannerDevinAutoPipeline.maxPhotosPerMessage) max par message")
                 }
             }
             .alert("Comment marche le scanner", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
-                Text("Vise la carte puis appuie sur « File Devin » ou « Devin IA » : ta session Devin l'identifie et donne sa cote. Choisis JP dans la langue pour une carte japonaise, et le mode Scellé pour un produit scellé. Une photo déjà envoyée revient du cache (0 crédit).")
+                Text("Vise la carte puis appuie sur « File Devin » ou « Devin IA » : ta session Devin l'identifie et donne sa cote. Les photos prises à la suite (ou choisies ensemble dans la galerie) partent dans un seul message, jusqu'à 6, et chaque carte est ajoutée au stock. Choisis JP dans la langue pour une carte japonaise, et le mode Scellé pour un produit scellé. Une photo déjà envoyée revient du cache (0 crédit).")
             }
             .sheet(isPresented: $showSuperAI) {
                 SuperVisionAIView()
@@ -252,6 +253,7 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showSetLockPicker) { setLockSheet }
             .sheet(isPresented: $showRecentScans) { recentScansSheet }
             .sheet(isPresented: $showManualSearch) { manualCatalogSearchSheet }
+            .sheet(isPresented: $showSentPhotos) { DevinSentPhotosSheet(pipeline: devinAuto, tcgdex: container.tcgdexService) }
             .sheet(isPresented: $showBinderPageScanner) { BinderPageScannerView() }
             .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet }
             .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
