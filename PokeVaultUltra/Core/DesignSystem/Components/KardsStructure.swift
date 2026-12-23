@@ -14,10 +14,41 @@ struct KardsCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         let corner = radius ?? (style == .hero ? KardsMetrics.rXL : KardsMetrics.rL)
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        let fill: Color = style == .raised ? k.surfaceRaised : k.surface
+        let topBorder: Color = tint?.opacity(0.55) ?? (k.isLight ? k.lineStrong : Color.white.opacity(0.14))
+        let bottomBorder: Color = tint?.opacity(0.15) ?? (k.isLight ? k.line : Color.white.opacity(0.03))
         return content
             .padding(padding)
-            .background(style == .raised ? k.surfaceRaised : k.surface, in: shape)
-            .overlay(shape.strokeBorder(tint?.opacity(0.45) ?? k.line, lineWidth: 1))
+            .background(
+                ZStack {
+                    shape.fill(fill)
+                    if !k.isLight {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(style == .hero ? 0.06 : 0.035), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    }
+                    if let tint {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [tint.opacity(0.12), .clear],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    }
+                }
+            )
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: [topBorder, bottomBorder], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1
+                )
+            )
+            .shadow(color: .black.opacity(k.isLight ? 0.06 : 0.28), radius: style == .hero ? 18 : 10, y: 6)
     }
 }
 
@@ -104,6 +135,8 @@ struct KardsSection<Trailing: View>: View {
                 Text(title)
                     .kardsText(.title1)
                     .foregroundStyle(k.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)

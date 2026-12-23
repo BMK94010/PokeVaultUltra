@@ -161,13 +161,26 @@ struct RootNavigationView: View {
                 Haptics.impact(.medium)
                 KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
             } label: {
-                Image(systemName: "viewfinder")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(k.onAccent(container.activeWorkspace))
-                    .frame(width: 60, height: 60)
-                    .background(k.accent(container.activeWorkspace), in: Circle())
-                    .overlay(Circle().strokeBorder(k.canvas, lineWidth: scanning ? 0 : 4))
-                    .scaleEffect(scanning ? 1.06 : 1)
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    k.accent(container.activeWorkspace),
+                                    k.accent(container.activeWorkspace).opacity(0.82)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 54, height: 54)
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
+                        .shadow(color: k.accent(container.activeWorkspace).opacity(scanning ? 0.55 : 0.32), radius: scanning ? 14 : 8, y: 4)
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(k.onAccent(container.activeWorkspace))
+                }
+                .scaleEffect(scanning ? 1.07 : 1.0)
             }
             .accessibilityLabel("Scanner")
             .buttonStyle(KardsPressStyle(scale: 0.94))
@@ -177,9 +190,8 @@ struct RootNavigationView: View {
                     container.showUniversalPortal = true
                 }
             )
-            .offset(y: -10)
-            .padding(.horizontal, KardsMetrics.s1)
-            .accessibilityLabel("Scanner")
+            .offset(y: -8)
+            .padding(.horizontal, 4)
             .accessibilityHint("Appui long pour ouvrir tous les outils")
             .accessibilityAddTraits(scanning ? .isSelected : [])
             .accessibilityAction(named: "Ouvrir tous les outils") { container.showUniversalPortal = true }
@@ -188,15 +200,24 @@ struct RootNavigationView: View {
                 capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
             }
         }
-        .padding(.horizontal, KardsMetrics.s2)
-        .frame(height: 64)
+        .padding(.horizontal, 10)
+        .frame(height: 62)
         .background(.ultraThinMaterial, in: Capsule())
-        .background(k.surfaceFloating.opacity(0.78), in: Capsule())
-        .overlay(Capsule().strokeBorder(k.lineStrong, lineWidth: 1))
-        .shadow(color: .black.opacity(k.isLight ? 0.12 : 0.4), radius: 20, y: 10)
-        .padding(.horizontal, KardsMetrics.s5)
-        .padding(.top, KardsMetrics.s3)
-        .padding(.bottom, KardsMetrics.s1)
+        .background(k.surfaceFloating.opacity(0.84), in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(
+                LinearGradient(
+                    colors: [Color.white.opacity(k.isLight ? 0.3 : 0.18), Color.white.opacity(0.04)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
+        )
+        .shadow(color: .black.opacity(k.isLight ? 0.12 : 0.48), radius: 22, y: 10)
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
         .gesture(
             DragGesture(minimumDistance: 18)
                 .onEnded { value in
@@ -211,7 +232,8 @@ struct RootNavigationView: View {
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let isSelected = container.selectedTab == tab
         let isVintedHighlight = (tab == .vinted)
-        let activeColor = k.accent(container.activeWorkspace)
+        let vintedColor = Color(kardsHex: 0x09B1BA)
+        let activeColor = isVintedHighlight ? vintedColor : k.accent(container.activeWorkspace)
         return Button {
             guard !isSelected else { return }
             Haptics.selection()
@@ -219,38 +241,46 @@ struct RootNavigationView: View {
         } label: {
             VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: (isSelected || isVintedHighlight) ? "\(icon).fill" : icon)
-                        .font(.system(size: isVintedHighlight ? 19 : 20, weight: isVintedHighlight ? .bold : .medium))
-                        .frame(height: 24)
+                    Image(systemName: isSelected ? "\(icon).fill" : icon)
+                        .font(.system(size: 18, weight: (isSelected || isVintedHighlight) ? .semibold : .medium))
+                        .frame(height: 22)
                     if badge > 0 {
                         Text("\(min(badge, 99))")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(k.canvas)
-                            .padding(.horizontal, 5)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
                             .padding(.vertical, 1)
-                            .background(k.warn, in: Capsule())
-                            .offset(x: 10, y: -5)
+                            .background(k.loss, in: Capsule())
+                            .offset(x: 9, y: -4)
+                    } else if isVintedHighlight && !isSelected {
+                        Circle()
+                            .fill(vintedColor)
+                            .frame(width: 6, height: 6)
+                            .offset(x: 6, y: -1)
                     }
                 }
                 Text(title)
-                    .font(.system(size: 10, weight: (isSelected || isVintedHighlight) ? .bold : .medium))
+                    .font(.system(size: 10, weight: (isSelected || isVintedHighlight) ? .semibold : .medium))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
             }
-            .foregroundStyle(isSelected ? activeColor : (isVintedHighlight ? k.info : k.textMuted))
-            .padding(.horizontal, isVintedHighlight ? 6 : 0)
-            .padding(.vertical, isVintedHighlight ? 4 : 0)
+            .foregroundStyle(isSelected ? activeColor : (isVintedHighlight ? vintedColor.opacity(0.95) : k.textMuted))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, minHeight: 46)
             .background {
-                if isVintedHighlight {
-                    Capsule()
-                        .fill((isSelected ? activeColor : k.info).opacity(isSelected ? 0.22 : 0.14))
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(activeColor.opacity(0.14))
+                } else if isVintedHighlight {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(vintedColor.opacity(0.08))
                         .overlay(
-                            Capsule()
-                                .strokeBorder((isSelected ? activeColor : k.info).opacity(0.55), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(vintedColor.opacity(0.28), lineWidth: 0.75)
                         )
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: KardsMetrics.touch)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

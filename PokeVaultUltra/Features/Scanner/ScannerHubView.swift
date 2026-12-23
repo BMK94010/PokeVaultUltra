@@ -47,61 +47,81 @@ struct ScannerHubView: View {
     @State var validationStore: ValidationQueueStore? = nil
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Picker("Onglet Scanner", selection: $showLabelScannerTab) {
-                    Text("Cartes").tag(false)
-                    Text("Étiquettes").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(KardsTokens.canvas)
+                // Top switcher (Cartes / Étiquettes) overlaid cleanly on dark glass
+                VStack(spacing: 0) {
+                    if showLabelScannerTab {
+                        LabelScannerTabView()
+                    } else {
+                        ZStack {
+                            Color.black.ignoresSafeArea()
 
-                if showLabelScannerTab {
-                    LabelScannerTabView()
-                } else {
-            ZStack {
-                Color.black.ignoresSafeArea()
+                            if cameraManager.isRunning {
+                                CameraPreviewRepresentable(session: cameraManager.session) {
+                                    if let best = viewModel.topSuggestion {
+                                        quickAddSuggestion(best)
+                                    } else {
+                                        showConfirmation = true
+                                        Haptics.impact(.medium)
+                                    }
+                                }
+                                .ignoresSafeArea()
+                            } else {
+                                VStack(spacing: 12) {
+                                    Image(systemName: "camera.viewfinder")
+                                        .kardsFont(48)
+                                        .foregroundStyle(KardsTokens.accent())
+                                    Text(cameraManager.errorMessage ?? "Ouverture de la caméra…")
+                                        .font(KardsFont.body)
+                                        .foregroundStyle(.white.opacity(0.85))
+                                        .multilineTextAlignment(.center)
+                                        .padding(.horizontal, 32)
+                                }
+                            }
 
-                if cameraManager.isRunning {
-                    CameraPreviewRepresentable(session: cameraManager.session) {
-                        if let best = viewModel.topSuggestion {
-                            quickAddSuggestion(best)
-                        } else {
-                            showConfirmation = true
-                            Haptics.impact(.medium)
+                            // Subtle top & bottom scrims for crisp readability over live camera
+                            VStack(spacing: 0) {
+                                LinearGradient(colors: [.black.opacity(0.62), .clear], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 150)
+                                Spacer()
+                                LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 240)
+                            }
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+
+                            // Live 4-corner dynamic card tracking frame
+                            if viewModel.mode == .cardToInventory || viewModel.mode == .expressSale {
+                                LiveCardQuadOverlay(
+                                    quad: quadTracker.trackedQuad,
+                                    isLocked: viewModel.isAligned || viewModel.topSuggestion != nil
+                                )
+                                .ignoresSafeArea()
+                            }
+
+                            VStack(spacing: 8) {
+                                scannerTopBar
+                                scannerToolsRow
+                                scannerBottomHUD
+                            }
                         }
                     }
-                    .ignoresSafeArea()
-                } else {
-                    VStack(spacing: 12) {
-                        Image(systemName: "camera.viewfinder")
-                            .kardsFont(48)
-                            .foregroundStyle(KardsTokens.accent())
-                        Text(cameraManager.errorMessage ?? "Ouverture de la caméra…")
-                            .font(KardsFont.body)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 32)
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack(spacing: 4) {
+                        scannerTabPill("Cartes", icon: "viewfinder", active: !showLabelScannerTab) {
+                            showLabelScannerTab = false
+                        }
+                        scannerTabPill("Étiquettes", icon: "barcode.viewfinder", active: showLabelScannerTab) {
+                            showLabelScannerTab = true
+                        }
                     }
+                    .padding(3)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75))
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(showLabelScannerTab ? KardsTokens.canvas : Color.black.opacity(0.35))
                 }
-
-                // Live 4-corner dynamic card tracking frame (follows card in real time!)
-                if viewModel.mode == .cardToInventory || viewModel.mode == .expressSale {
-                    LiveCardQuadOverlay(
-                        quad: quadTracker.trackedQuad,
-                        isLocked: viewModel.isAligned || viewModel.topSuggestion != nil
-                    )
-                    .ignoresSafeArea()
-                }
-
-                VStack(spacing: 10) {
-                    // Top controls
-                    scannerTopBar
-                    scannerToolsRow
-                    scannerBottomHUD
-                }
-            }
             .navigationBarHidden(true)
             .task {
                 let matcher = CardMatcherService(tcgdex: container.tcgdexService)
@@ -158,7 +178,8 @@ struct ScannerHubView: View {
             }
             .onChange(of: devinAuto.latestResult?.cardName) { _, _ in
                 guard let res = devinAuto.latestResult, let store = validationStore else { return }
-                let category: SessionCategory = res.language.uppercased() == "KR" ? .cardsKR : .cardsFR
+                let langUpper = res.language.uppercased()
+                let category: SessionCategory = langUpper == "JP" ? .cardsJP : (langUpper == "KR" ? .cardsKR : .cardsFR)
                 let mapped = ScannedCardResult(
                     jobId: "devin_\(UUID().uuidString.prefix(8))",
                     sessionCategory: category,
@@ -232,9 +253,6 @@ struct ScannerHubView: View {
                     }
                 }
             }
-            .overlay(alignment: .bottom) {
-                devinAutoOverlay
-            }
             .sheet(isPresented: $showConfirmation) {
                 ScanConfirmationSheet(
                     candidates: viewModel.topSuggestion.map { [$0] } ?? viewModel.matchedCandidates,
@@ -259,8 +277,6 @@ struct ScannerHubView: View {
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
             .sheet(isPresented: $showLotBudgetSheet) {
                 lotBudgetConfigSheet
-            }
-                }
             }
             .onChange(of: showLabelScannerTab) { _, isLabelTab in
                 if isLabelTab {

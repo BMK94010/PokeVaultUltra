@@ -42,22 +42,22 @@ struct KardsSuiteBannerCard: View {
     let onOpenTool: (KardsSuiteTool) -> Void
 
     var body: some View {
-        let accent = k.accent(container.activeWorkspace)
+        let vintedTeal = Color(kardsHex: 0x09B1BA)
         VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             HStack(alignment: .top, spacing: KardsMetrics.s3) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.shield.fill")
-                            .foregroundStyle(accent)
+                            .foregroundStyle(vintedTeal)
                         Text("KARDS SUITE · VINTED & CARDMARKET")
                             .font(.system(size: 11, weight: .heavy))
                             .tracking(0.6)
-                            .foregroundStyle(accent)
+                            .foregroundStyle(vintedTeal)
                     }
-                    Text("Copilote 1-tap & Extension reliée")
+                    Text("Copilote 1-tap & Extension")
                         .kardsText(.title2)
                         .foregroundStyle(k.text)
-                    Text("Rythme humain : \(todayActions)/\(dailyCap) actions ajd\(lifecycleCount > 0 ? " · \(lifecycleCount) relance(s) cycle de vie" : "")")
+                    Text("Rythme humain : \(todayActions)/\(dailyCap) actions ajd\(lifecycleCount > 0 ? " · \(lifecycleCount) relance(s)" : "")")
                         .kardsText(.caption)
                         .foregroundStyle(k.textMuted)
                 }
@@ -65,9 +65,30 @@ struct KardsSuiteBannerCard: View {
             }
 
             HStack(spacing: KardsMetrics.s2) {
-                KardsButton("Extension Vinted", icon: "safari.fill", kind: .primary) {
+                Button {
+                    Haptics.impact(.medium)
                     onOpenBridge(.vinted)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "safari.fill")
+                        Text("Extension Vinted")
+                    }
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        LinearGradient(
+                            colors: [vintedTeal, Color(kardsHex: 0x068E96)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
+                    .shadow(color: vintedTeal.opacity(0.32), radius: 10, y: 4)
                 }
+                .buttonStyle(KardsPressStyle())
+
                 KardsButton("Cardmarket", icon: "globe", kind: .secondary) {
                     onOpenBridge(.cardmarket)
                 }
@@ -83,7 +104,7 @@ struct KardsSuiteBannerCard: View {
                             HStack(spacing: 6) {
                                 Image(systemName: tool.icon)
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(accent)
+                                    .foregroundStyle(vintedTeal)
                                 Text(tool.rawValue)
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(k.text)

@@ -5,74 +5,175 @@ import UIKit
 
 extension SocialStudioHubView {
     var heroCreatorCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    KardsMicroLabel(text: "Vidéos 9:16 sans voix")
-                    Text("Studio")
+        let accentPro = KardsTokens.accent(.pro)
+        let accentGold = KardsTokens.accent(.perso)
+        return VStack(alignment: .leading, spacing: 14) {
+            // Header with live creator status + streak
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(Color(kardsHex: 0xFF4557))
+                            .frame(width: 7, height: 7)
+                        Text("STUDIO 9:16 · SANS VOIX")
+                            .font(.system(size: 11, weight: .bold))
+                            .tracking(0.8)
+                            .foregroundStyle(KardsTokens.textSecondary)
+                    }
+                    Text("Créateur")
                         .kardsText(.display)
                         .foregroundStyle(KardsTokens.text)
                 }
                 Spacer()
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill").foregroundStyle(KardsTokens.accent(.pro))
-                    Text("\(store.currentStreakDays)j · \(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
-                        .font(.footnote.bold().monospacedDigit())
+                HStack(spacing: 5) {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(accentGold)
+                    Text("\(store.currentStreakDays)j")
+                        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(KardsTokens.text)
+                    Text("·")
+                        .foregroundStyle(KardsTokens.textSecondary)
+                    Text("\(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .background(KardsTokens.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(KardsTokens.hairline, lineWidth: 1))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(KardsTokens.surfaceRaised, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
             }
 
-            // 2 Giant Asymmetric Bento Launch Cards
-            HStack(spacing: 12) {
-                Button {
-                    Haptics.impact(.medium)
-                    showLiveCamera = true
-                } label: {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Image(systemName: "video.fill")
-                            .kardsFont(20, weight: .semibold)
-                            .foregroundStyle(KardsTokens.onAccent)
+            // Primary Cinema Recording Deck
+            Button {
+                Haptics.impact(.medium)
+                showLiveCamera = true
+            } label: {
+                HStack(spacing: 14) {
+                    ZStack {
+                        Circle()
+                            .fill(Color(kardsHex: 0xFF4557).opacity(0.18))
+                            .frame(width: 54, height: 54)
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(kardsHex: 0xFF4D5E), Color(kardsHex: 0xD92638)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
                             .frame(width: 40, height: 40)
-                            .background(KardsTokens.onAccent.opacity(0.15), in: Circle())
-                        Spacer(minLength: 8)
-                        KardsMicroLabel(text: "Caméra", color: KardsTokens.onAccent.opacity(0.8))
-                        Text("Filmer 9:16")
-                            .kardsFont(18, weight: .bold, design: .rounded)
-                            .foregroundStyle(KardsTokens.onAccent)
+                            .shadow(color: Color(kardsHex: 0xFF4557).opacity(0.45), radius: 10, y: 3)
+                        Image(systemName: "video.fill")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(.white)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
-                    .padding(16)
-                    .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
-                }
-                .buttonStyle(KardsPressStyle())
 
-                Button {
-                    Haptics.impact(.medium)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Enregistrer une ouverture 9:16")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(KardsTokens.text)
+                        Text("Caméra Pro · Jauge rentabilité · ASMR sans voix")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(KardsTokens.textSecondary)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(KardsTokens.textSecondary)
+                }
+                .padding(14)
+                .background(
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .fill(KardsTokens.surface)
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(kardsHex: 0xFF4557).opacity(0.14), accentPro.opacity(0.08), .clear],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [Color(kardsHex: 0xFF4557).opacity(0.45), Color.white.opacity(0.08)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+                .shadow(color: .black.opacity(0.30), radius: 14, y: 6)
+            }
+            .buttonStyle(KardsPressStyle())
+
+            // Compact 3-Action Studio Strip (Montage / Publier / Live)
+            HStack(spacing: 10) {
+                studioQuickTile(
+                    icon: "wand.and.stars",
+                    title: "Jauge +XX €",
+                    subtitle: "Montage",
+                    tint: accentGold
+                ) {
                     editorVideoURL = store.videos.first?.localURL
                     showInteractiveEditor = true
-                } label: {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Image(systemName: "wand.and.stars")
-                            .kardsFont(22, weight: .bold)
-                            .foregroundStyle(KardsTokens.accent(.perso))
-                            .frame(width: 42, height: 42)
-                            .background(KardsTokens.accent(.perso).opacity(0.15), in: Circle())
-                        Spacer(minLength: 8)
-                        KardsMicroLabel(text: "Montage")
-                        Text("Jauge +XX €")
-                            .kardsFont(18, weight: .black, design: .rounded)
-                            .foregroundStyle(KardsTokens.text)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
-                    .kardsCard(padding: 16, radius: 24, tint: KardsTokens.accent(.perso))
                 }
-                .buttonStyle(KardsPressStyle())
+
+                studioQuickTile(
+                    icon: "paperplane.fill",
+                    title: "Publier",
+                    subtitle: "TikTok · YT",
+                    tint: accentPro
+                ) {
+                    showSocialAPIHub = true
+                }
+
+                studioQuickTile(
+                    icon: "cart.fill",
+                    title: "Live",
+                    subtitle: "Panier",
+                    tint: KardsTokens.gain
+                ) {
+                    showLiveBuyerCart = true
+                }
             }
         }
+    }
+
+    private func studioQuickTile(icon: String, title: String, subtitle: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(tint)
+                    .frame(width: 32, height: 32)
+                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(KardsTokens.text)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.45))
+        }
+        .buttonStyle(KardsPressStyle())
     }
 
     func statusPill(icon: String, label: String, color: Color) -> some View {
@@ -157,20 +258,33 @@ extension SocialStudioHubView {
                 Divider()
 
                 // AI Auto-Edit Toggles (ASMR / Sans Voix ready by default!)
-                Toggle("Hook visuel d'accroche + Outro PokéPoka (sans voix)", isOn: $addHookAndOutro)
-                    .font(.subheadline)
-                Toggle("Couper les temps morts longs (optionnel si tu parles)", isOn: $autoCutSilences)
-                    .font(.subheadline)
-                Toggle("Sous-titres vocaux FR (uniquement si tu parles)", isOn: $autoSubtitlesFR)
-                    .font(.subheadline)
+                VStack(spacing: 10) {
+                    Toggle("Hook visuel + Outro PokéPoka (sans voix)", isOn: $addHookAndOutro)
+                        .font(.system(size: 14, weight: .medium))
+                        .tint(KardsTokens.accent())
+                    Toggle("Couper les temps morts longs", isOn: $autoCutSilences)
+                        .font(.system(size: 14, weight: .medium))
+                        .tint(KardsTokens.accent())
+                    Toggle("Sous-titres vocaux FR (si tu parles)", isOn: $autoSubtitlesFR)
+                        .font(.system(size: 14, weight: .medium))
+                        .tint(KardsTokens.accent())
+                }
 
                 if addHookAndOutro {
-                    TextField("Texte du Hook (2 premières secondes)", text: $hookText)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.footnote)
-                    TextField("Texte Outro", text: $outroText)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.footnote)
+                    VStack(spacing: 8) {
+                        TextField("Hook (2 premières secondes)", text: $hookText)
+                            .font(.system(size: 13))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(KardsTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                        TextField("Texte Outro", text: $outroText)
+                            .font(.system(size: 13))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(KardsTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    }
                 }
 
                 if isEditingAI {
@@ -190,17 +304,18 @@ extension SocialStudioHubView {
                         }
                     } label: {
                         Label("Lancer le Montage Auto IA (0 €)", systemImage: "sparkles")
-                            .font(.subheadline.bold())
+                            .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
+                            .padding(.vertical, 13)
+                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
+                    .buttonStyle(KardsPressStyle())
                     .disabled(store.videos.isEmpty)
+                    .opacity(store.videos.isEmpty ? 0.55 : 1)
                 }
             }
-            .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
+            .kardsCard(padding: 16, radius: 22)
 
             // 1-Tap Direct Publish Bar (TikTok + YouTube Shorts)
             if let activeVideo = selectedVideoForEdit ?? store.videos.first {

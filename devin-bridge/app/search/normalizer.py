@@ -20,6 +20,10 @@ def normalize_card_number(raw: str) -> str:
     return re.sub(r"\s+", "", m.group(1)).upper()
 
 
+def has_japanese(text: str) -> bool:
+    return any(0x3040 <= ord(ch) <= 0x30FF or 0x4E00 <= ord(ch) <= 0x9FFF for ch in (text or ""))
+
+
 def has_hangul(text: str) -> bool:
     return any(0xAC00 <= ord(ch) <= 0xD7AF or 0x1100 <= ord(ch) <= 0x11FF for ch in (text or ""))
 

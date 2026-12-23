@@ -10,8 +10,10 @@ from pydantic import BaseModel, Field
 
 class SessionCategory(str, Enum):
     cards_fr = "cards_fr"
-    cards_kr = "cards_kr"
+    cards_jp = "cards_jp"
     sealed_fr = "sealed_fr"
+    sealed_jp = "sealed_jp"
+    cards_kr = "cards_kr"
     sealed_kr = "sealed_kr"
     grading = "grading"
 

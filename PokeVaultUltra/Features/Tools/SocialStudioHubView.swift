@@ -53,25 +53,9 @@ struct SocialStudioHubView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    // 1. Hero Creator Studio Card
+                VStack(spacing: 18) {
+                    // 1. Cinema-Grade Hero Creator Studio Card
                     heroCreatorCard
-
-                    // 1b. v8.0 3-Step Creator Pipeline (Capturer -> Jauge & Hits -> Publier API)
-                    HStack(spacing: 6) {
-                        pipelineStepChip(number: "1", title: "Capturer", active: selectedSection == .studio) {
-                            showLiveCamera = true
-                        }
-                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(KardsTokens.textSecondary)
-                        pipelineStepChip(number: "2", title: "Monter", active: false) {
-                            showInteractiveEditor = true
-                        }
-                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(KardsTokens.textSecondary)
-                        pipelineStepChip(number: "3", title: "Publier", active: false) {
-                            showSocialAPIHub = true
-                        }
-                    }
-                    .kardsCard(padding: 10, radius: 14)
 
                     // 2. Clean 120 Hz Pro Segmented Switcher
                     KardsSegmented(
@@ -96,7 +80,8 @@ struct SocialStudioHubView: View {
                 .padding(.top, KardsMetrics.s2)
                 .padding(.bottom, KardsMetrics.dockClearance)
             }
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .scrollIndicators(.hidden)
+            .background(KardsAmbientBackground(tint: Color(kardsHex: 0x6B93FF)))
             .navigationTitle("Studio")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

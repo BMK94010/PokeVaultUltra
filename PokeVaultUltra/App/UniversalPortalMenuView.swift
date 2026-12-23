@@ -101,6 +101,7 @@ struct UniversalPortalMenuView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
+    @State private var selectedUniverse: KardsPortalUniverse? = nil
     @AppStorage("kards.portal.recentTools") private var recentToolIdsRaw: String = ""
     @Environment(\.kards) private var k
     @State private var activeSheet: KardsPortalDestination? = nil
@@ -140,7 +141,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .tradeCalc, title: "Échange", subtitle: "Comparer deux côtés d'un échange", icon: "arrow.left.arrow.right", universe: .business),
         .init(destination: .consignment, title: "Dépôt-vente", subtitle: "Commissions et reversements", icon: "person.badge.key.fill", universe: .business),
         .init(destination: .pdfBackup, title: "Bilan et sauvegarde", subtitle: "PDF comptable et fichier .kards", icon: "doc.badge.arrow.up.fill", universe: .business),
-        .init(destination: .catalogDatabase, title: "Base de cartes et scellés", subtitle: "Cartes FR et KR, scellés, cotes", icon: "cylinder.split.1x2.fill", universe: .business),
+        .init(destination: .catalogDatabase, title: "Base de cartes et scellés", subtitle: "Cartes FR et JP, scellés, cotes", icon: "cylinder.split.1x2.fill", universe: .business),
         .init(destination: .carouselMystery, title: "Carrousel et mystery", subtitle: "Images 9:16 et lots mystère", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux
@@ -175,6 +176,10 @@ struct UniversalPortalMenuView: View {
         "cotes": ["cote"],
         "base": ["cartes", "scelles"],
         "catalogue": ["base"],
+        "japonais": ["jp", "cartes", "scelles"],
+        "japon": ["jp", "cartes", "scelles"],
+        "vinted": ["vente", "fiche", "colis"],
+        "cardmarket": ["vente", "cote"],
         "coreen": ["kr"],
         "coree": ["kr"],
         "video": ["monteur", "studio", "camera"],
@@ -204,12 +209,28 @@ struct UniversalPortalMenuView: View {
         let searching = !searchText.isEmpty
         NavigationStack {
             KardsScreen("Tous les outils", spacing: KardsMetrics.s5) {
-                KardsSearchField(placeholder: "Rechercher un outil", text: $searchText)
+                KardsSearchField(placeholder: "Rechercher un outil (scan, Vinted, JP, vidéo…)", text: $searchText)
 
-                if !searching && !pinnedTools.isEmpty {
+                // Quick 1-tap Universe Filter Bar
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: KardsMetrics.s2) {
+                        KardsChip("Tout", isSelected: selectedUniverse == nil) {
+                            KardsMotion.animate(KardsMotion.quick) { selectedUniverse = nil }
+                        }
+                        ForEach(KardsPortalUniverse.allCases) { u in
+                            KardsChip(u.rawValue, icon: u.icon, isSelected: selectedUniverse == u) {
+                                KardsMotion.animate(KardsMotion.quick) { selectedUniverse = (selectedUniverse == u ? nil : u) }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, KardsMetrics.s5)
+                }
+                .padding(.horizontal, -KardsMetrics.s5)
+
+                if !searching && selectedUniverse == nil && !pinnedTools.isEmpty {
                     shortcutStrip("Épinglés", tools: pinnedTools)
                 }
-                if !searching && !recentTools.isEmpty {
+                if !searching && selectedUniverse == nil && !recentTools.isEmpty {
                     shortcutStrip("Récents", tools: recentTools)
                 }
 
@@ -217,7 +238,7 @@ struct UniversalPortalMenuView: View {
                     KardsEmptyState(title: "Aucun outil trouvé", message: "Essaie un autre mot : cote, colis, vidéo, sauvegarde.")
                 }
 
-                ForEach(KardsPortalUniverse.allCases) { universe in
+                ForEach(KardsPortalUniverse.allCases.filter { selectedUniverse == nil || selectedUniverse == $0 }) { universe in
                     let tools = filteredTools.filter { $0.universe == universe }
                     if !tools.isEmpty {
                         VStack(alignment: .leading, spacing: KardsMetrics.s2) {
