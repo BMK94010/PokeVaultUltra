@@ -87,6 +87,8 @@ extension StocksContainerView {
             return filtered.sorted { ratio($0) > ratio($1) }
         case .oldest:
             return filtered.sorted { $0.createdAt < $1.createdAt }
+        case .sealedType:
+            return filtered.sorted { ($0.sealedCategoryRaw ?? "~", $0.name) < ($1.sealedCategoryRaw ?? "~", $1.name) }
         }
     }
 

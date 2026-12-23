@@ -54,6 +54,8 @@ final class AppContainer {
     var showQuickCommand: Bool = false
     var showUniversalPortal: Bool = false
     var deepLinkedItemId: UUID?
+    /// pokevault://sold/<uuid> — opens the sale sheet of this item (e.g. from a Vinted « vendu » notification shortcut).
+    var deepLinkedSoldItemId: UUID?
     var incomingThermalPDFURL: URL?
 
     // KARDS v11.0 DA & Spatial UX State
@@ -132,6 +134,9 @@ final class AppContainer {
             if let last = url.pathComponents.last, let uuid = UUID(uuidString: last) {
                 deepLinkedItemId = uuid
             }
+        } else if url.host == "sold", let uuidString = url.pathComponents.last, let uuid = UUID(uuidString: uuidString) {
+            selectedTab = .stocks
+            deepLinkedSoldItemId = uuid
         } else if url.host == "item", let uuidString = url.pathComponents.last, let uuid = UUID(uuidString: uuidString) {
             deepLinkedItemId = uuid
             selectedTab = .stocks

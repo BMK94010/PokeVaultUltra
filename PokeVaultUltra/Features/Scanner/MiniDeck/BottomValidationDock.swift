@@ -55,6 +55,20 @@ struct BottomValidationDock: View {
                             store.acceptCurrentCard()
                         }
                     )
+                    .overlay(alignment: .topLeading) {
+                        Button {
+                            cancelAutoAdd()
+                            store.rejectCurrentCard(requeueToDevin: true)
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.footnote.bold())
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Circle().fill(.black.opacity(0.45)).padding(8))
+                        }
+                        .accessibilityLabel("Rescanner cette carte avec Devin")
+                        .offset(x: -6, y: -6)
+                    }
                     .id(current.jobId)
                     .zIndex(3)
                     .offset(

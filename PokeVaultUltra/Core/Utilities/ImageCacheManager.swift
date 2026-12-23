@@ -68,8 +68,11 @@ actor ImageCacheManager {
 
     func saveLocalImage(_ image: UIImage, filename: String? = nil) throws -> String {
         let targetName = filename ?? "\(UUID().uuidString).jpg"
-        guard let data = image.jpegData(compressionQuality: 0.85) else {
+        guard var data = image.jpegData(compressionQuality: 0.85) else {
             throw AppError.exportFailed("Impossible d'encoder l'image en JPEG.")
+        }
+        if data.count > 2_000_000, let smaller = Self.downscaledJPEG(image, maxDimension: 2048, quality: 0.72) {
+            data = smaller
         }
         let targetURL = localPhotosDirectory.appendingPathComponent(targetName)
         try data.write(to: targetURL, options: .atomic)
@@ -89,6 +92,34 @@ actor ImageCacheManager {
         }
         memoryCache.setObject(img, forKey: key, cost: data.count)
         return img
+    }
+
+    /// Photos > 2 Mo are re-encoded at 2048 px max so the library stays light.
+    nonisolated static func downscaledJPEG(_ image: UIImage, maxDimension: CGFloat, quality: CGFloat) -> Data? {
+        let longest = max(image.size.width, image.size.height)
+        guard longest > 0 else { return nil }
+        let scale = min(1, maxDimension / longest)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        return resized.jpegData(compressionQuality: quality)
+    }
+
+    /// Disk space used by the user's own photos (PokeVaultLocalPhotos).
+    func localPhotosSizeMB() -> Double {
+        guard let files = try? fileManager.contentsOfDirectory(
+            at: localPhotosDirectory,
+            includingPropertiesForKeys: [.fileSizeKey]
+        ) else {
+            return 0
+        }
+        let totalBytes = files.reduce(Int64(0)) { partial, url in
+            partial + Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return Double(totalBytes) / (1024.0 * 1024.0)
     }
 
     func cacheSizeMB() -> Double {

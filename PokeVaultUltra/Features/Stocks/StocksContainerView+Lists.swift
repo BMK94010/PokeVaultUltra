@@ -150,6 +150,19 @@ extension StocksContainerView {
                         showBatchEdit = false
                     }
 
+                    ForEach([-10.0, 10.0], id: \.self) { pct in
+                        Button("Prix de vente \(pct > 0 ? "+" : "")\(Int(pct)) %") {
+                            for item in filtered where item.effectiveSalePriceUnit > 0 {
+                                item.targetSalePriceUnit = (item.effectiveSalePriceUnit * (1 + pct / 100) * 100).rounded() / 100
+                                item.isManualPriceOverride = true
+                                item.updatedAt = Date()
+                            }
+                            KardsPersistence.save(modelContext)
+                            Haptics.notification(.success)
+                            showBatchEdit = false
+                        }
+                    }
+
                     Button("Arrondir tous les prix au .90 € psychologique") {
                         for item in filtered where item.effectiveSalePriceUnit > 0 {
                             item.targetSalePriceUnit = VintedScriptProvider.psychologicalPrice(from: item.effectiveSalePriceUnit)

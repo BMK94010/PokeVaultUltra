@@ -186,57 +186,6 @@ final class ScannerViewModel {
         }
     }
 
-    func runCloudAIVisionBoost(matcher: CardMatcherService) async {
-        guard let cg = lastFrameCGImage else {
-            aiStatusError = "Vise une carte devant la caméra d'abord."
-            return
-        }
-        isRunningAIVision = true
-        aiStatusError = nil
-        defer { isRunningAIVision = false }
-
-        do {
-            let ai = try await AIScannerVisionService.shared.identifyCard(from: cg)
-            let extraction = OCRCardExtraction(
-                candidateName: ai.nameFR ?? ai.nameEN,
-                cardNumber: ai.cardNumber.map { ScannerIntelligenceEngine.repairCardNumberOCR($0) },
-                rawLines: [ai.nameFR, ai.setName, ai.setCode, ai.cardNumber].compactMap { $0 },
-                setCode: ai.setCode.flatMap { ScannerIntelligenceEngine.extractSetCode(from: [$0]) } ?? ai.setCode?.lowercased(),
-                detectedLanguage: CardLanguage(rawValue: (ai.language ?? "fr").lowercased()) ?? .fr,
-                detectedVariant: CardVariant(rawValue: ai.finish ?? "normal") ?? .normal
-            )
-            detectedLanguage = extraction.detectedLanguage
-            detectedVariant = extraction.detectedVariant
-
-            let top5 = await matcher.matchTop5(
-                extraction: extraction,
-                lockedSetId: lockedSetId,
-                rectifiedCard: cg,
-                language: extraction.detectedLanguage
-            )
-            if let first = top5.first {
-                KardsMotion.animate(KardsMotion.snappy) {
-                    topSuggestion = first
-                    matchedCandidates = top5
-                }
-                recordInHistory(first)
-                statusBanner = "✨ IA : \(first.name) · \(first.setName)"
-                Haptics.notification(.success)
-                let enriched = await matcher.enrichWithLivePrice(first, language: extraction.detectedLanguage)
-                if self.topSuggestion?.id == enriched.id {
-                    self.topSuggestion = enriched
-                }
-                if let idx = self.matchedCandidates.firstIndex(where: { $0.id == enriched.id }) {
-                    self.matchedCandidates[idx] = enriched
-                }
-            } else {
-                aiStatusError = "Carte IA (\(ai.nameFR ?? "?")) hors base Ultra Rares / 5 blocs."
-            }
-        } catch {
-            aiStatusError = error.localizedDescription
-        }
-    }
-
     func processCGImage(
         _ cgImage: CGImage,
         matcher: CardMatcherService,
@@ -300,8 +249,11 @@ final class ScannerViewModel {
                     lastAutoAddedCardId = best.id
                     lastAutoAddedAt = Date()
                     lastAutoAddLatency = Date().timeIntervalSince(trackedCandidateSince)
-                    AudioServicesPlaySystemSound(1108)
+                    if QoLPreferences.scanSoundEnabled { AudioServicesPlaySystemSound(1108) }
                     Haptics.notification(.success)
+                    if QoLPreferences.valueHapticEUR > 0, best.estimatedEUR >= QoLPreferences.valueHapticEUR {
+                        Haptics.impact(.heavy)
+                    }
                     recordInHistory(best)
                     onHandsFreeAutoAdd?(best)
                     return
@@ -317,7 +269,7 @@ final class ScannerViewModel {
                     }
                     recordInHistory(best)
                     statusBanner = "\(best.name) · \(best.setName)"
-                    Haptics.impact(.light)
+                    Haptics.impact(QoLPreferences.valueHapticEUR > 0 && best.estimatedEUR >= QoLPreferences.valueHapticEUR ? .heavy : .light)
 
                     // Enrich live Cardmarket price in background without blocking suggestion display
                     Task {

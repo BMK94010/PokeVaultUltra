@@ -9,6 +9,8 @@ struct FiscalDashboardView: View {
     @State private var year = Calendar.current.component(.year, from: Date())
     @State private var exportURL: URL?
     @State private var errorMessage: String?
+    @AppStorage("pv.fiscal.monthlyGoal.v1") private var monthlyGoal: Double = 500
+    @AppStorage(KardsReminders.urssafKey) private var urssafReminder = false
 
     var body: some View {
         let workspace = container.activeWorkspace
@@ -38,6 +40,31 @@ struct FiscalDashboardView: View {
                 }
             }
             .kardsCard(padding: KardsMetrics.s3)
+
+            if workspace != .perso {
+                let monthGross = sales
+                    .filter { !$0.isPersonal && Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
+                    .reduce(0) { $0 + $1.grossAmountEUR }
+                KardsSection("Objectif du mois", subtitle: "Chiffre d'affaires Pro")
+                VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                    gauge("\(euro(monthGross)) / \(euro(monthlyGoal))", value: monthlyGoal > 0 ? monthGross / monthlyGoal : 0)
+                    Stepper("Objectif : \(euro(monthlyGoal))", value: $monthlyGoal, in: 50...20_000, step: 50)
+                        .kardsText(.caption)
+                    Toggle("Rappel URSSAF chaque trimestre", isOn: $urssafReminder)
+                        .kardsText(.caption)
+                        .frame(minHeight: 44)
+                        .onChange(of: urssafReminder) { _, enabled in
+                            Task {
+                                let scheduled = await KardsReminders.setURSSAFReminder(enabled)
+                                if !scheduled {
+                                    urssafReminder = false
+                                    errorMessage = "Autorise les notifications de KARDS dans Réglages iOS pour le rappel URSSAF."
+                                }
+                            }
+                        }
+                }
+                .kardsCard(padding: KardsMetrics.s3)
+            }
 
             KardsSection("Seuils DAC7", subtitle: "Déclaration par Vinted dès 30 ventes ou 2 000 € par an")
             VStack(alignment: .leading, spacing: KardsMetrics.s2) {

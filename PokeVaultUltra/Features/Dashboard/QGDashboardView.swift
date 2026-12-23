@@ -24,6 +24,7 @@ struct QGDashboardView: View {
     @State private var showSettingsSheet = false
     @State private var showBinder = false
     @State private var showTerminalWall = false
+    @State private var showGlobalSearch = false
 
     private var scopedItems: [StockItem] {
         items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
@@ -38,6 +39,16 @@ struct QGDashboardView: View {
         NavigationStack {
             KardsScreen(ambient: ambient) {
                 greeting
+                Button { showGlobalSearch = true } label: {
+                    Label("Rechercher cartes, ventes, clients", systemImage: "magnifyingglass")
+                        .font(.subheadline)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Rechercher dans les cartes, les ventes et les clients")
                 topBar
                 if scoped.isEmpty {
                     KardsEmptyState(
@@ -74,6 +85,7 @@ struct QGDashboardView: View {
         }
         .sheet(isPresented: $showBinder) { Kards3DBinderView() }
         .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
+        .sheet(isPresented: $showGlobalSearch) { GlobalSearchView() }
     }
 
     // MARK: - Top bar

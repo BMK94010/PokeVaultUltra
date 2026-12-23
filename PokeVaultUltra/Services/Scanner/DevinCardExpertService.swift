@@ -81,6 +81,8 @@ final class DevinCardExpertService: ObservableObject {
     @Published var sessionStates: [String: String] = [:]
     /// Channels whose session is gone (404 / finished / expired) and can be recreated.
     @Published var failedChannels: Set<DevinCardChannel> = []
+    /// Last 50 Devin answers (cache hits included), newest first.
+    @Published private(set) var recentResults: [DevinResultRecord] = DevinResultRecord.load()
 
     private let customMapKey = "pv.devin.channelSessionMap.v1"
     private let unifiedBotEnabledKey = "pv.devin.unifiedBotEnabled.v1"
@@ -155,6 +157,7 @@ final class DevinCardExpertService: ObservableObject {
         if let known = cachedCard(matchingOCR: ocrHint) {
             lastCacheHit = true
             DevinUsageCounter.recordCacheHit()
+            remember(known, channel: channel, fromCache: true)
             progressLabel = "Carte déjà connue (0 crédit) ✓"
             return known
         }
@@ -167,6 +170,7 @@ final class DevinCardExpertService: ObservableObject {
         if let cached = localCache[hashKey] {
             lastCacheHit = true
             DevinUsageCounter.recordCacheHit()
+            remember(cached, channel: channel, fromCache: true)
             progressLabel = "Résultat trouvé en cache local (0 crédit) ✓"
             return cached
         }
@@ -188,10 +192,7 @@ final class DevinCardExpertService: ObservableObject {
         lastSessionURL = "https://app.devin.ai/sessions/\(sid)"
         progressLabel = "Analyse par session Devin \(channel.rawValue)…"
 
-        let shortPrompt = """
-        \(queued ? "/queue " : "")Carte \(channel.rawValue) : identification + cote EUR, rien d'autre. Réponse rapide : pas de recherche web si tu reconnais la carte, pas de texte, pas de recommandation. Réponds UNIQUEMENT ce JSON : {"cardName","setName","cardNumber","language","rarity","estimatedMarketEUR"(nombre),"cardImageURL"}. Puis attends. \(extraNote)
-        ATTACHMENT:"\(attachmentURL)"
-        """
+        let shortPrompt = DevinPrompt.cardSearch(channel: channel.rawValue, queued: queued, extraNote: extraNote, attachmentURL: attachmentURL)
         // The session keeps its previous structured_output: remember it so an old card is never returned.
         var baseline: String?
         var messageBaseline = 0
@@ -216,6 +217,7 @@ final class DevinCardExpertService: ObservableObject {
             if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, baseline: baseline, messageBaseline: messageBaseline) {
                 localCache[hashKey] = result
                 saveCache()
+                remember(result, channel: channel, fromCache: false)
                 sessionStates[channel.rawValue] = "prête"
                 progressLabel = "Analyse Devin terminée ✓"
                 return result
@@ -353,8 +355,15 @@ final class DevinCardExpertService: ObservableObject {
             authenticityNote: string("authenticityNote"),
             viralTikTokHook: string("viralTikTokHook"),
             listingTitleSEO: string("listingTitleSEO"),
-            cardImageURL: image.isEmpty ? nil : image
+            cardImageURL: image.isEmpty ? nil : image,
+            priceSource: string("priceSource", "source", "sourcePrix").isEmpty ? nil : string("priceSource", "source", "sourcePrix")
         )
+    }
+
+    private func remember(_ result: SuperAICardAnalysis, channel: DevinCardChannel, fromCache: Bool) {
+        recentResults.insert(DevinResultRecord(channel: channel.rawValue, result: result, fromCache: fromCache), at: 0)
+        if recentResults.count > 50 { recentResults.removeLast(recentResults.count - 50) }
+        DevinResultRecord.save(recentResults)
     }
 
     /// FR / JP only: anything else (KR, EN…) is rejected instead of being added to stock.

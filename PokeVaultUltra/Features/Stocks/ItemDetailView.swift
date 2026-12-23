@@ -343,6 +343,12 @@ struct ItemDetailView: View {
                 KardsStatTile(label: "Prix d'achat", value: item.purchasePriceUnit.formattedEUR())
                 KardsStatTile(label: "Cote", value: item.marketQuoteUnit > 0 ? item.marketQuoteUnit.formattedEUR() : "Pas de cote")
             }
+            if item.itemType != .singleCard {
+                let days = Calendar.current.dateComponents([.day], from: item.purchaseDate, to: Date()).day ?? 0
+                Text("Acheté le \(item.purchaseDate.formatted(date: .abbreviated, time: .omitted)) · gardé \(days) j\(item.purchasePriceUnit > 0 ? " · plus-value \(item.unrealizedProfitTotal.formattedSignedEUR())" : "")")
+                    .font(.footnote)
+                    .foregroundStyle(KardsTokens.textSecondary)
+            }
         }
     }
 

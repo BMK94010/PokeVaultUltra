@@ -16,4 +16,6 @@ struct SuperAICardAnalysis: Codable, Equatable, Sendable {
     var viralTikTokHook: String
     var listingTitleSEO: String
     var cardImageURL: String? = nil
+    /// Where Devin took the price (Cardmarket, eBay vendu…).
+    var priceSource: String? = nil
 }

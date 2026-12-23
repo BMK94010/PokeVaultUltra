@@ -16,9 +16,11 @@ final class KardsAutoAddLog {
         let source: String
         let quantity: Int
         let latencySeconds: Double?
+        var valueEUR: Double? = nil
     }
 
     private(set) var sessionCount = 0
+    private let sessionStart = Date()
     private(set) var entries: [Entry] = []
     private let maxEntries = 500
     private let persist: Bool
@@ -36,10 +38,18 @@ final class KardsAutoAddLog {
         return values.reduce(0, +) / Double(values.count)
     }
 
-    func record(name: String, confidence: Double, source: String, quantity: Int, latency: Double?) {
+    /// Shareable end-of-session summary: cards, total value, duplicates (quantity > 1).
+    var sessionSummary: String {
+        let session = entries.filter { $0.date >= sessionStart }
+        let value = session.compactMap(\.valueEUR).reduce(0, +)
+        let duplicates = session.filter { $0.quantity > 1 }.count
+        return "Session KARDS : \(session.count) carte(s) ajoutée(s) · \(value.formatted(.currency(code: "EUR"))) · \(duplicates) doublon(s)"
+    }
+
+    func record(name: String, confidence: Double, source: String, quantity: Int, latency: Double?, value: Double? = nil) {
         sessionCount += 1
         entries.insert(
-            Entry(date: Date(), name: name, confidence: confidence, source: source, quantity: quantity, latencySeconds: latency),
+            Entry(date: Date(), name: name, confidence: confidence, source: source, quantity: quantity, latencySeconds: latency, valueEUR: value),
             at: 0
         )
         if entries.count > maxEntries {

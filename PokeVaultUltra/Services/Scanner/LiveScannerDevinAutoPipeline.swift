@@ -3,6 +3,7 @@ import CoreVideo
 import CoreImage
 import UIKit
 import SwiftData
+import Network
 
 // MARK: - Live Scanner -> Auto-Devin Photo, Price & Official Card Scan Pipeline (v10.1)
 
@@ -35,6 +36,29 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     }
     private var photoQueue: [QueuedPhoto] = []
     private var activeQueuedPhoto: QueuedPhoto?
+    /// Offline: queued photos wait for the network, then leave for Devin automatically.
+    @Published private(set) var isOnline = true
+    private let pathMonitor = NWPathMonitor()
+
+    init() {
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let online = path.status == .satisfied
+            Task { @MainActor in
+                guard let self, self.isOnline != online else { return }
+                self.isOnline = online
+                if online {
+                    self.processNextQueuedPhoto()
+                } else if self.queuedCount > 0 {
+                    self.statusText = "Hors ligne : \(self.queuedCount) photo(s) en attente du réseau"
+                }
+            }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "com.pokevault.devin.network"))
+    }
+
+    deinit {
+        pathMonitor.cancel()
+    }
 
     private static var queueDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -128,6 +152,10 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
 
     private func processNextQueuedPhoto() {
         guard !isProcessing, !photoQueue.isEmpty else { return }
+        guard isOnline else {
+            statusText = "Hors ligne : \(queuedCount) photo(s) en attente du réseau"
+            return
+        }
         let next = photoQueue.removeFirst()
         activeQueuedPhoto = next
         triggerDevinAnalysis(image: next.image, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)

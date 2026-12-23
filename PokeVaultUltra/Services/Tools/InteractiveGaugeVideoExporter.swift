@@ -60,6 +60,8 @@ final class InteractiveGaugeVideoExporter {
         project: InteractiveVideoTimelineProject,
         onProgress: @escaping @MainActor (Double) -> Void
     ) async throws -> URL {
+        let backgroundTask = await MainActor.run { UIApplication.shared.beginBackgroundTask(withName: "kards.video.export") }
+        defer { Task { @MainActor in UIApplication.shared.endBackgroundTask(backgroundTask) } }
         let asset = AVURLAsset(url: sourceURL, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let durationTime = try await asset.load(.duration)
         let rawDurationSec = CMTimeGetSeconds(durationTime)
@@ -234,6 +236,9 @@ final class InteractiveGaugeVideoExporter {
         }
 
         await exportSession.export()
+        if exportSession.status == .completed {
+            await KardsReminders.notifyVideoExported()
+        }
         progressTask.cancel()
 
         switch exportSession.status {

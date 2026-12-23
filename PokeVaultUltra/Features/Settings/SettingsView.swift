@@ -8,6 +8,8 @@ struct SettingsView: View {
     @Environment(PrivacyManager.self) private var privacyManager
 
     @State private var cacheSizeMB: Double = 0
+    @State private var photosSizeMB: Double = 0
+    @AppStorage("qol.haptics.v1") private var hapticsEnabled = true
     @State private var riseAlertsEnabled = KardsRiseAlerts.isEnabled
     @State private var riseThreshold = KardsRiseAlerts.thresholdPercent
     @State private var catalogManifest: KardsCatalogManifest?
@@ -161,7 +163,13 @@ struct SettingsView: View {
                 Button("Importer une sauvegarde JSON") { showBackupImporter = true }
             }
 
+            Section("Retours") {
+                Toggle("Vibrations", isOn: $hapticsEnabled)
+                    .frame(minHeight: 44)
+            }
+
             Section("Stockage & Cache") {
+                LabeledContent("Mes photos (gardées)", value: String(format: "%.1f Mo", photosSizeMB))
                 LabeledContent("Cache images disque", value: String(format: "%.1f Mo", cacheSizeMB))
                 Button("Vider le cache images", role: .destructive) {
                     Task {
@@ -191,6 +199,7 @@ struct SettingsView: View {
         .navigationTitle("Réglages")
         .task {
             cacheSizeMB = await ImageCacheManager.shared.cacheSizeMB()
+            photosSizeMB = await ImageCacheManager.shared.localPhotosSizeMB()
             sqliteCounts = await SQLiteCatalogService.shared.countsByLanguage()
         }
         .sheet(isPresented: $showPokepokaSheet) { PokePokaSyncSheet() }

@@ -3,7 +3,7 @@ import UIKit
 
 /// Centralized QoL Preferences, Clipboard Templates, Image Crop/Watermark, Undo Toast & Live History (0 € native)
 enum QoLPreferences {
-    private static let defaults = UserDefaults.standard
+    static let defaults = UserDefaults.standard
 
     static var autoTargetPriceEnabled: Bool {
         get { defaults.object(forKey: "qol.autoTargetPrice") as? Bool ?? true }
@@ -29,6 +29,29 @@ enum QoLPreferences {
     }
 
     /// How long the app waits for a Devin answer (60 / 150 / 300 s).
+    /// Extra strong haptic when a recognized card is worth at least this amount (0 = off).
+    static var valueHapticEUR: Double {
+        get { defaults.object(forKey: "qol.valueHapticEUR.v1") as? Double ?? 50 }
+        set { defaults.set(newValue, forKey: "qol.valueHapticEUR.v1") }
+    }
+
+    /// Discreet sound on each automatic add (off by default).
+    static var scanSoundEnabled: Bool {
+        get { defaults.bool(forKey: "qol.scanSound.v1") }
+        set { defaults.set(newValue, forKey: "qol.scanSound.v1") }
+    }
+
+    /// Turns the torch on at 30 % when the camera reports low light.
+    static var autoTorchEnabled: Bool {
+        get { defaults.object(forKey: "qol.autoTorch.v1") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "qol.autoTorch.v1") }
+    }
+
+    static var scannerZoom: Double {
+        get { defaults.object(forKey: "qol.scannerZoom.v1") as? Double ?? 1.0 }
+        set { defaults.set(newValue, forKey: "qol.scannerZoom.v1") }
+    }
+
     static var devinTimeoutSeconds: Double {
         get { defaults.object(forKey: "pv.devin.timeoutSeconds.v1") as? Double ?? 150 }
         set { defaults.set(newValue, forKey: "pv.devin.timeoutSeconds.v1") }

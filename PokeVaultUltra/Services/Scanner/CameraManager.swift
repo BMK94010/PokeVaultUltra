@@ -24,16 +24,20 @@ final class CameraManager: NSObject {
     var thermalLabel: String = "Nominal · 100%"
 
     var onSampleBuffer: ((CVPixelBuffer) -> Void)?
+    private var lightMonitor: Task<Void, Never>?
+    private var autoTorchActive = false
 
     func start() async {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         switch status {
         case .authorized:
             configureAndRun()
+            startCameraHelpers()
         case .notDetermined:
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             if granted {
                 configureAndRun()
+                startCameraHelpers()
             } else {
                 permissionDenied = true
                 errorMessage = AppError.cameraPermissionDenied.localizedDescription
@@ -44,7 +48,56 @@ final class CameraManager: NSObject {
         }
     }
 
+    /// Re-applies the zoom chosen last time and watches the light level for the automatic torch.
+    private func startCameraHelpers() {
+        lightMonitor?.cancel()
+        lightMonitor = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            self?.applyZoom(CGFloat(QoLPreferences.scannerZoom))
+            while !Task.isCancelled {
+                self?.checkLowLight()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private func checkLowLight() {
+        guard QoLPreferences.autoTorchEnabled, let device = videoDevice, device.hasTorch,
+              torchLevelStep == 0 || autoTorchActive else { return }
+        let isDark = device.iso >= device.activeFormat.maxISO * 0.6
+        guard isDark != autoTorchActive else { return }
+        do {
+            try device.lockForConfiguration()
+            if isDark {
+                try device.setTorchModeOn(level: 0.30)
+            } else {
+                device.torchMode = .off
+            }
+            device.unlockForConfiguration()
+            autoTorchActive = isDark
+            torchLevelStep = isDark ? 1 : 0
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func applyZoom(_ value: CGFloat) {
+        guard let device = videoDevice, value > 1.01 else { return }
+        let target = min(value, device.activeFormat.videoMaxZoomFactor)
+        do {
+            try device.lockForConfiguration()
+            device.videoZoomFactor = target
+            device.unlockForConfiguration()
+            zoomFactor = target
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func stop() {
+        lightMonitor?.cancel()
+        lightMonitor = nil
+        autoTorchActive = false
         sessionQueue.async { [weak self] in
             guard let self, self.session.isRunning else { return }
             self.session.stopRunning()
@@ -68,6 +121,7 @@ final class CameraManager: NSObject {
             }
             device.unlockForConfiguration()
             torchLevelStep = nextStep
+            autoTorchActive = false
             Haptics.selection()
         } catch {
             errorMessage = error.localizedDescription
@@ -90,6 +144,7 @@ final class CameraManager: NSObject {
             device.ramp(toVideoZoomFactor: target, withRate: 8.0)
             device.unlockForConfiguration()
             zoomFactor = target
+            QoLPreferences.scannerZoom = Double(target)
             Haptics.selection()
         } catch {
             errorMessage = error.localizedDescription

@@ -57,6 +57,17 @@ struct StockGridCell: View {
                         badge("En ligne")
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    if !isCompact, item.localImageFilename == nil, !item.isPersonal {
+                        Image(systemName: "camera.badge.ellipsis")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.white)
+                            .padding(5)
+                            .background(KardsTokens.warning, in: Circle())
+                            .padding(6)
+                            .accessibilityLabel("Photo manquante pour Vinted")
+                    }
+                }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import SwiftData
 
 struct StocksContainerView: View {
@@ -16,6 +17,11 @@ struct StocksContainerView: View {
     @State var showFilters = false
     @State var showDuplicates = false
     @State var showBulkDiscount = false
+    @State var showCSVImporter = false
+    @State var showPresentation = false
+    @State var showLotComposer = false
+    @State var csvExportURL: URL?
+    @State var csvStatus: String?
     @State var showBatchEdit = false
     @State var batchLocation = ""
     @State var batchCondition: CardCondition? = nil
@@ -51,6 +57,7 @@ struct StocksContainerView: View {
         case number = "Numéro"
         case marginDesc = "Marge % ↓"
         case oldest = "Plus ancien"
+        case sealedType = "Type de scellé"
         var id: String { rawValue }
     }
 
@@ -206,6 +213,49 @@ struct StocksContainerView: View {
             .navigationTitle(container.activeWorkspace == .perso ? "Collection" : "Stock")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
+            .onChange(of: container.deepLinkedSoldItemId, initial: true) { _, id in
+                guard let id, let item = allItems.first(where: { $0.id == id }) else { return }
+                sellingItem = item
+                container.deepLinkedSoldItemId = nil
+            }
+            .fullScreenCover(isPresented: $showPresentation) {
+                CollectionPresentationView(items: viewModel.filteredItems(from: allItems))
+            }
+            .sheet(isPresented: $showLotComposer) {
+                LotComposerView(items: allItems.filter { $0.quantity > 0 && !$0.isPersonal })
+            }
+            .fileImporter(isPresented: $showCSVImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                guard case .success(let url) = result else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+                    csvStatus = "Fichier CSV illisible (UTF-8 attendu)."
+                    return
+                }
+                let rows = StockCSVService.parse(text)
+                csvStatus = rows.isEmpty
+                    ? "Aucune ligne reconnue : il faut au moins une colonne « Nom »."
+                    : "\(StockCSVService.importRows(rows, into: modelContext)) carte(s) importée(s)."
+            }
+            .sheet(isPresented: Binding(get: { csvExportURL != nil }, set: { if !$0 { csvExportURL = nil } })) {
+                if let url = csvExportURL {
+                    VStack(spacing: 16) {
+                        Text("Stock exporté").font(.headline)
+                        ShareLink(item: url) {
+                            Label("Partager le CSV", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding()
+                    .presentationDetents([.height(180)])
+                }
+            }
+            .alert("CSV", isPresented: Binding(get: { csvStatus != nil }, set: { if !$0 { csvStatus = nil } })) {
+                Button("OK", role: .cancel) { csvStatus = nil }
+            } message: {
+                Text(csvStatus ?? "")
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu {
@@ -242,7 +292,17 @@ struct StocksContainerView: View {
                         Button("Vendre", systemImage: "eurosign") { showFreeSale = true }
                         Button("Solder en masse", systemImage: "percent") { showBulkDiscount = true }
                         Button("Modifier en masse", systemImage: "slider.horizontal.3") { showBatchEdit = true }
+                        Button("Exporter CSV (PRU, cote, marge)", systemImage: "tablecells") {
+                            do {
+                                csvExportURL = try StockCSVService.writeFile(allItems)
+                            } catch {
+                                csvStatus = "Export CSV impossible : \(error.localizedDescription)"
+                            }
+                        }
+                        Button("Importer CSV / Cardmarket", systemImage: "square.and.arrow.down") { showCSVImporter = true }
                         Button("Simuler une offre", systemImage: "function") { showOfferSimulator = true }
+                        Button("Composer un lot", systemImage: "square.stack.3d.up") { showLotComposer = true }
+                        Button("Mode présentation", systemImage: "play.rectangle") { showPresentation = true }
                         Divider()
                         Button("Actualiser toutes les cotes", systemImage: "arrow.clockwise") {
                             Task { _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext) }

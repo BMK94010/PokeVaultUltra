@@ -297,6 +297,33 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertNil(DevinCardExpertService.analysisFromMessages(json, after: 3))
     }
 
+    func testStockCSVParsesFrenchAndCardmarketHeaders() {
+        let fr = StockCSVService.parse("\u{FEFF}Nom;Série;Numéro;Langue;Quantité;PRU;Cote;Emplacement\n\"Pikachu; promo\";151;025;JP;2;3,50;12,00;B1-P3")
+        XCTAssertEqual(fr, [StockCSVService.Row(name: "Pikachu; promo", setName: "151", number: "025", language: "JP", quantity: 2, purchase: 3.5, quote: 12, location: "B1-P3")])
+        let cm = StockCSVService.parse("Name,Expansion,Amount,Price\nCharizard ex,Obsidian Flames,1,25.5")
+        XCTAssertEqual(cm.first?.name, "Charizard ex")
+        XCTAssertEqual(cm.first?.quote, 25.5)
+        XCTAssertTrue(StockCSVService.parse("foo;bar\n1;2").isEmpty)
+    }
+
+    func testDevinPromptIsSearchOnlyAndVersioned() {
+        let prompt = DevinPrompt.cardSearch(channel: "FR", queued: true, extraNote: "", attachmentURL: "https://x")
+        XCTAssertTrue(prompt.hasPrefix("/queue "))
+        XCTAssertTrue(prompt.contains("[KARDS v\(DevinPrompt.version)]"))
+        XCTAssertTrue(prompt.contains("\"priceSource\""))
+        XCTAssertFalse(prompt.contains("viralTikTokHook"))
+        XCTAssertFalse(prompt.contains("listingTitleSEO"))
+        let parsed = DevinCardExpertService.parseAnalysisJSON(in: "{\"cardName\":\"Mew\",\"priceSource\":\"Cardmarket\"}")
+        XCTAssertEqual(parsed?.priceSource, "Cardmarket")
+    }
+
+    func testDevinRouterDetectsJapaneseByNumberFormat() {
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Pikachu 001/SV-P", isSealedProduct: false), .jp)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Lugia V SAR 110/098", isSealedProduct: false), .jp)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Dracaufeu ex 199/165", isSealedProduct: false), .fr)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Display 151", isSealedProduct: true), .sealedFR)
+    }
+
     func testDevinJSONObservedFormatsAndStrictValidation() {
         let bare = DevinCardExpertService.parseAnalysisJSON(in: "{\"cardName\":\"Pikachu\",\"language\":\"jp\",\"estimatedMarketEUR\":3}")
         XCTAssertEqual(bare?.language, "JP")

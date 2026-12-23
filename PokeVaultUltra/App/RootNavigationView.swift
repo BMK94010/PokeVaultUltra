@@ -12,6 +12,8 @@ struct RootNavigationView: View {
     @Query private var allParcels: [Parcel]
 
     @State private var showSplash = true
+    @State private var showOnboarding = KardsLaunchScreens.needsOnboarding
+    @State private var showWhatsNew = KardsLaunchScreens.needsWhatsNew
 
     private var overdueParcelsCount: Int {
         let cutoff = Date().addingTimeInterval(-86400)
@@ -98,6 +100,14 @@ struct RootNavigationView: View {
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
             DynamicCommandBarSheet()
         }
+        .fullScreenCover(isPresented: $showOnboarding, onDismiss: {
+            QoLPreferences.defaults.set(KardsLaunchScreens.currentVersion, forKey: KardsLaunchScreens.whatsNewKey)
+        }) {
+            KardsOnboardingView()
+        }
+        .sheet(isPresented: $showWhatsNew) {
+            KardsWhatsNewView()
+        }
         .sheet(item: Binding(
             get: { container.incomingThermalPDFURL.map { ShareableURL(url: $0) } },
             set: { if $0 == nil { container.incomingThermalPDFURL = nil } }
@@ -105,6 +115,7 @@ struct RootNavigationView: View {
             ThermalLabelCropperView(initialPDFURL: item.url)
         }
         .task(priority: .utility) {
+            KardsMetricKitObserver.shared.start()
             await KardsAutoBackup.runIfDue(context: modelContext)
         }
         .task {
@@ -124,8 +135,8 @@ struct RootNavigationView: View {
         await KardsCatalogEngine.shared.ensureReady()
         let key = "kards.catalog.lastUpdateCheck"
         let now = Date().timeIntervalSince1970
-        guard now - UserDefaults.standard.double(forKey: key) >= 86_400 else { return }
-        UserDefaults.standard.set(now, forKey: key)
+        guard now - QoLPreferences.defaults.double(forKey: key) >= 86_400 else { return }
+        QoLPreferences.defaults.set(now, forKey: key)
         Task.detached(priority: .utility) {
             _ = await KardsCatalogEngine.shared.updateIfNeeded()
         }
@@ -134,10 +145,10 @@ struct RootNavigationView: View {
     @MainActor
     private func triggerAutoQuoteRefreshIfNeeded() async {
         guard !allItems.isEmpty, !container.pricingService.isSyncing else { return }
-        let last = UserDefaults.standard.double(forKey: autoRefreshKey)
+        let last = QoLPreferences.defaults.double(forKey: autoRefreshKey)
         let now = Date().timeIntervalSince1970
         guard now - last >= autoRefreshIntervalSeconds else { return }
-        UserDefaults.standard.set(now, forKey: autoRefreshKey)
+        QoLPreferences.defaults.set(now, forKey: autoRefreshKey)
         _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
     }
 

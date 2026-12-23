@@ -93,7 +93,7 @@ struct LiveCardQuadOverlay: View {
                 let tr = CGPoint(x: q.topRight.x * geo.size.width, y: q.topRight.y * geo.size.height)
                 let br = CGPoint(x: q.bottomRight.x * geo.size.width, y: q.bottomRight.y * geo.size.height)
                 let bl = CGPoint(x: q.bottomLeft.x * geo.size.width, y: q.bottomLeft.y * geo.size.height)
-                let strokeColor: Color = isLocked ? KardsTokens.gain : KardsTokens.warning
+                let strokeColor: Color = isLocked ? KardsTokens.gain : (q.confidence >= 0.6 ? KardsTokens.warning : KardsTokens.loss)
 
                 ZStack {
                     Path { p in
