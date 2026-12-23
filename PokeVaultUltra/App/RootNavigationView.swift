@@ -109,10 +109,14 @@ struct RootNavigationView: View {
             SideloadReminderService.scheduleIfNeeded()
             await refreshCatalogIfNeeded()
             await triggerAutoQuoteRefreshIfNeeded()
+            _ = await PokePokaCloudSyncClient.shared.autoSyncIfPaired(context: modelContext)
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                Task { await triggerAutoQuoteRefreshIfNeeded() }
+                Task {
+                    await triggerAutoQuoteRefreshIfNeeded()
+                    _ = await PokePokaCloudSyncClient.shared.autoSyncIfPaired(context: modelContext)
+                }
             }
         }
     }

@@ -30,11 +30,17 @@ struct PokePokaCloudStatus: Codable, Sendable {
     let salesCount: Int
 }
 
+struct PokePokaSyncedIdEntry: Codable, Sendable {
+    let signature: String
+    let remoteId: String
+}
+
 struct PokePokaCloudPushResult: Codable, Sendable {
     let ok: Bool
     let accountEmail: String
     let inserted: Int
     let updated: Int
+    let syncedMap: [PokePokaSyncedIdEntry]?
 }
 
 @MainActor
@@ -113,7 +119,31 @@ final class PokePokaCloudSyncClient {
         }
         let body = try JSONEncoder().encode(["stockItems": dtos])
         let data = try await performRequest(path: "/api/public/kards/sync/import", method: "POST", body: body, creds: creds)
-        return try JSONDecoder().decode(PokePokaCloudPushResult.self, from: data)
+        let result = try JSONDecoder().decode(PokePokaCloudPushResult.self, from: data)
+        if let map = result.syncedMap, !map.isEmpty {
+            let lookup = Dictionary(uniqueKeysWithValues: map.map { ($0.signature, $0.remoteId) })
+            for item in items where (item.pokepokaRemoteId ?? "").isEmpty {
+                let sig = "\(item.name.trimmingCharacters(in: .whitespaces).lowercased())|\(item.setName.trimmingCharacters(in: .whitespaces).lowercased())|\((item.cardNumber ?? "").trimmingCharacters(in: .whitespaces).lowercased())"
+                if let rid = lookup[sig] {
+                    item.pokepokaRemoteId = rid
+                }
+            }
+            try? context.save()
+        }
+        return result
+    }
+
+    /// Automatic bidirectional Pull + Push when the device is paired with pokepoka.com.
+    func autoSyncIfPaired(context: ModelContext) async -> Int {
+        guard await loadCredentials() != nil else { return 0 }
+        do {
+            let snapshot = try await pullSnapshot()
+            let imported = try PokePokaSyncService().applyPayload(snapshot, mode: .merge, context: context)
+            _ = try await pushStockItems(from: context)
+            return imported
+        } catch {
+            return 0
+        }
     }
 
     private func performRequest(
