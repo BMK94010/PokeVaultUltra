@@ -47,7 +47,7 @@ enum DevinCardAPIError: LocalizedError {
         case .missingAPIKey:
             return "Ajoute ta clé API Devin (apk_user_…) dans les réglages ci-dessous (stockée dans le Keychain)."
         case .imageCompressionFailed:
-            return "Impossible de compresser l'image en 768px."
+            return "Impossible de compresser l'image en 640px."
         case .httpError(let code, let detail):
             return "Erreur Devin API (\(code)) : \(detail)"
         case .invalidAttachmentResponse:
@@ -138,10 +138,16 @@ final class DevinCardExpertService: ObservableObject {
 
     /// Credit-optimized Devin card recognition + grading + pricing:
     /// 1) Local SHA-256 cache (0 ACU on repeat!)
-    /// 2) Resize & compress to 768px JPEG (min tokens)
+    /// 2) Resize & compress to 640px JPEG (min tokens)
     /// 3) Reuse persistent specialized channel session via POST /v1/sessions/{id}/message (no VM reboot!)
-    func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false) async throws -> SuperAICardAnalysis {
-        guard let compressed = Self.compressForLowACU(image: image, maxDimension: 768, quality: 0.72) else {
+    func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false, ocrHint: String = "") async throws -> SuperAICardAnalysis {
+        // 0. Same card already identified by Devin (OCR name + number match) → 0 credit
+        if let known = cachedCard(matchingOCR: ocrHint) {
+            lastCacheHit = true
+            progressLabel = "Carte déjà connue (0 crédit) ✓"
+            return known
+        }
+        guard let compressed = Self.compressForLowACU(image: image, maxDimension: 640, quality: 0.6) else {
             throw DevinCardAPIError.imageCompressionFailed
         }
 
@@ -162,7 +168,7 @@ final class DevinCardExpertService: ObservableObject {
         defer { isRunning = false }
 
         // 2. Upload compressed JPEG attachment via POST /v1/attachments
-        progressLabel = "Envoi photo 768px vers Devin (\(channel.rawValue))…"
+        progressLabel = "Envoi photo 640px vers Devin (\(channel.rawValue))…"
         let attachmentURL = try await uploadAttachment(jpegData: compressed, apiKey: apiKey)
 
         // 3. Send concise message to persistent specialized session (saves ~90% ACU vs creating a new VM!)
@@ -171,7 +177,7 @@ final class DevinCardExpertService: ObservableObject {
         progressLabel = "Analyse par session Devin \(channel.rawValue)…"
 
         let shortPrompt = """
-        \(queued ? "/queue " : "")Recherche cette carte (\(channel.rawValue)) : identification et prix uniquement, aucune recommandation. Réponds UNIQUEMENT par un objet JSON valide (via `provide_structured_output` s'il existe) avec ces clés : {"cardName","setName","cardNumber","language","rarity","estimatedMarketEUR","cardImageURL"} (estimatedMarketEUR = nombre, cote EUR marché réelle ; cardImageURL = scan officiel si dispo). Puis attends. \(extraNote)
+        \(queued ? "/queue " : "")Carte \(channel.rawValue) : identification + cote EUR, rien d'autre. Réponse rapide : pas de recherche web si tu reconnais la carte, pas de texte, pas de recommandation. Réponds UNIQUEMENT ce JSON : {"cardName","setName","cardNumber","language","rarity","estimatedMarketEUR"(nombre),"cardImageURL"}. Puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
         // The session keeps its previous structured_output: remember it so an old card is never returned.
@@ -384,6 +390,17 @@ final class DevinCardExpertService: ObservableObject {
         guard let d = try? Data(contentsOf: cacheFileURL),
               let decoded = try? JSONDecoder().decode([String: SuperAICardAnalysis].self, from: d) else { return }
         localCache = decoded
+    }
+
+    /// Reuses a previous Devin result when the OCR already shows the same name and number.
+    func cachedCard(matchingOCR hint: String) -> SuperAICardAnalysis? {
+        let text = hint.lowercased()
+        guard text.count >= 4 else { return nil }
+        return localCache.values.first { card in
+            let number = card.cardNumber.lowercased().trimmingCharacters(in: .whitespaces)
+            let name = card.cardName.lowercased().trimmingCharacters(in: .whitespaces)
+            return number.count >= 2 && name.count >= 3 && text.contains(number) && text.contains(name)
+        }
     }
 
     private func saveCache() {

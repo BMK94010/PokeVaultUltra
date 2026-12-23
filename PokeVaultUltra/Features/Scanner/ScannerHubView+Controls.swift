@@ -56,6 +56,25 @@ extension ScannerHubView {
             HStack(spacing: 8) {
                 devinQueueButton
 
+                if let store = validationStore, !store.addedHistory.isEmpty {
+                    Button {
+                        if let removed = store.removeLastAdded() {
+                            showToast("Retiré du stock : \(removed.name)")
+                        }
+                    } label: {
+                        Label("Retirer", systemImage: "minus.circle.fill")
+                            .font(.caption.bold())
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(KardsTokens.loss, in: Capsule())
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(KardsPressStyle())
+                    .accessibilityLabel("Retirer du stock la dernière carte ajoutée")
+                }
+
                 if viewModel.burstSessionCount > 0 {
                     Button {
                         viewModel.burstSessionCount = 0

@@ -105,7 +105,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                 let res = try await DevinCardExpertService.shared.analyzeWithDevin(
                     image: image,
                     channel: channel,
-                    queued: queued
+                    queued: queued,
+                    ocrHint: ocrHint
                 )
 
                 // Resolve official high-res card scan URL (Devin URL or TCGdex fallback)

@@ -90,6 +90,8 @@ final class ValidationQueueStore {
     private(set) var readyCards: [ScannedCardResult] = []
     var pendingDevinJobsCount: Int = 0
     private(set) var lastAction: UndoableValidationAction?
+    /// Cards added to the stock during this scan session, newest last (for the « − Retirer » button).
+    private(set) var addedHistory: [ScannedCardResult] = []
     var isAutoAddEnabled: Bool = QoLPreferences.miniDeckAutoAdd {
         didSet { QoLPreferences.miniDeckAutoAdd = isAutoAddEnabled }
     }
@@ -180,9 +182,25 @@ final class ValidationQueueStore {
         seenJobIds.insert(card.jobId)
         hapticEngine.playAcceptFeedback(priceEur: card.priceEur, rarity: card.rarity)
         scheduleUndoToast(UndoableValidationAction(card: card, type: .accepted, timestamp: .now))
+        addedHistory.append(card)
         Task {
             await vaultRepository.addCardToVault(card)
         }
+    }
+
+    /// Removes the last card added to the stock from this scanner session.
+    @discardableResult
+    func removeLastAdded() -> ScannedCardResult? {
+        guard let card = addedHistory.popLast() else { return nil }
+        if lastAction?.card.jobId == card.jobId {
+            undoClearTask?.cancel()
+            lastAction = nil
+        }
+        Haptics.notification(.warning)
+        Task {
+            await vaultRepository.removeCardFromVault(jobId: card.jobId)
+        }
+        return card
     }
 
     /// Swipe Right / Quick Tap ✓ -> Add to vault immediately and advance queue in < 180ms.
@@ -194,6 +212,7 @@ final class ValidationQueueStore {
         persistBufferIfNeeded()
         hapticEngine.playAcceptFeedback(priceEur: card.priceEur, rarity: card.rarity)
         scheduleUndoToast(UndoableValidationAction(card: card, type: .accepted, timestamp: .now))
+        addedHistory.append(card)
 
         Task {
             await vaultRepository.addCardToVault(card)
@@ -245,6 +264,7 @@ final class ValidationQueueStore {
         persistBufferIfNeeded()
 
         if action.type == .accepted {
+            addedHistory.removeAll { $0.jobId == action.card.jobId }
             Task {
                 await vaultRepository.removeCardFromVault(jobId: action.card.jobId)
             }
