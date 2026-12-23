@@ -15,6 +15,7 @@ struct DevinConnectionView: View {
     @State private var isPinging: Bool = false
     @State private var statusBanner: String? = nil
     @State private var observerId: UUID? = nil
+    @AppStorage(DevinStockAutoAdder.enabledKey) private var autoAddToStock: Bool = true
 
     private var ledColor: Color {
         switch connectionState {
@@ -67,6 +68,12 @@ struct DevinConnectionView: View {
                 Text("Identifiants (Stockés dans le Keychain iOS)")
             } footer: {
                 Text("Aucune clé n'est jamais enregistrée dans UserDefaults ni dans le code. Seul le Keychain iOS est utilisé.")
+            }
+
+            Section {
+                Toggle("Ajouter au stock dès que Devin répond", isOn: $autoAddToStock)
+            } footer: {
+                Text("Chaque carte reconnue par Devin est ajoutée au stock avec sa cote EUR (quantité +1 si elle existe déjà). Annulation possible 5 s.")
             }
 
             Section {

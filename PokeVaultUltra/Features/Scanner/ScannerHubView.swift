@@ -176,62 +176,15 @@ struct ScannerHubView: View {
                 volumeMonitor.stop()
                 cameraManager.stop()
             }
-            .onChange(of: devinAuto.latestResult?.cardName) { _, _ in
-                guard let res = devinAuto.latestResult, let store = validationStore else { return }
-                let langUpper = res.language.uppercased()
-                let category: SessionCategory = langUpper == "JP" ? .cardsJP : .cardsFR
-                let mapped = ScannedCardResult(
-                    jobId: "devin_\(UUID().uuidString.prefix(8))",
-                    sessionCategory: category,
-                    confidence: 0.96,
-                    autoAddEligible: true,
-                    receivedAt: Date(),
-                    externalId: "\(res.setName)-\(res.cardNumber)",
-                    name: res.cardName,
-                    setName: res.setName,
-                    number: res.cardNumber,
-                    rarity: res.rarity,
-                    language: res.language,
-                    conditionEstimate: res.conditionGrade,
-                    gradingEstimate: nil,
-                    priceEur: max(0, res.estimatedMarketEUR),
-                    priceTrend7d: nil,
-                    imageUrl: devinAuto.latestOfficialScanURL.flatMap(URL.init(string:)),
-                    localThumbnailPath: nil
-                )
-                store.enqueue(mapped)
-            }
+            .onChange(of: devinAuto.resultSerial) { _, _ in handleDevinResult() }
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
                 if let uuid, let item = allItems.first(where: { $0.id == uuid }) {
                     expressSaleItem = item
                     viewModel.detectedQRItemUUID = nil
                 }
             }
-            .onChange(of: viewModel.detectedParcelTracking) { _, tracking in
-                if let tracking, !tracking.isEmpty {
-                    let parcel = Parcel(trackingNumber: tracking, carrier: "Scan Bordereau", status: .shipped)
-                    modelContext.insert(parcel)
-                    try? modelContext.save()
-                    showToast("Colis \(tracking) enregistré")
-                    viewModel.detectedParcelTracking = nil
-                }
-            }
-            .onChange(of: selectedPhoto) { _, item in
-                guard let item else { return }
-                Task {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let uiImg = UIImage(data: data),
-                       let cg = uiImg.cgImage {
-                        let matcher = CardMatcherService(tcgdex: container.tcgdexService)
-                        await viewModel.processCGImage(
-                            cg,
-                            matcher: matcher,
-                            sealedService: container.sealedCatalogService,
-                            fastMode: false
-                        )
-                    }
-                }
-            }
+            .onChange(of: viewModel.detectedParcelTracking) { _, tracking in registerScannedParcel(tracking) }
+            .onChange(of: selectedPhoto) { _, item in processPickedPhoto(item) }
             .alert("Scanner IA Vision (5 Blocs)", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {

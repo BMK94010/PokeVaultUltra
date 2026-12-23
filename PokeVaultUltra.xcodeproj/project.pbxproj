@@ -28,6 +28,8 @@
 		15697FF3F661F2659A843C9C /* ItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1765E7C611ABEE34A13A49E4 /* ItemDetailView.swift */; };
 		178D2DA7C2455CAE2E742F3B /* InteractiveVideoEditorView+Part1.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFAF0735C356B9864DD0593B /* InteractiveVideoEditorView+Part1.swift */; };
 		1876B1BB360F9E0355438FC1 /* MiniCardBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2772C2D24E44A45B5F1057DA /* MiniCardBanner.swift */; };
+		1885CE0B73E2BBD0BE7B608A /* PokePokaCloudSyncClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B4FE5AE4EC1BCA70A4C2B9 /* PokePokaCloudSyncClient.swift */; };
+		1A2AFE1F65D879BBFADBADFB /* ScannerHubView+Overlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A222D02239AACBEFC022009 /* ScannerHubView+Overlays.swift */; };
 		1A3647EA2938041D9A9BC0E8 /* StockFilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE86DBB042430DB4749851BF /* StockFilterSheet.swift */; };
 		1B681D18E42A54145C5687AC /* SocialAPIConnectionsAndAnalyticsView+Part2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95CC2A704A428FD805EE7E01 /* SocialAPIConnectionsAndAnalyticsView+Part2.swift */; };
 		1D002EB77A80B918084E9CE0 /* PrivacyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 313484242447F73DE67049A5 /* PrivacyManager.swift */; };
@@ -40,6 +42,7 @@
 		219C012E811AFD6BE8A62B93 /* LotSplitCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 023246B786E1A9A8E6D836BD /* LotSplitCalculator.swift */; };
 		233F768955DDEC9E32D4171C /* ReceiptsBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042BAD1DB12B332501875D94 /* ReceiptsBookView.swift */; };
 		24ECCDBC0A857EAC93134790 /* StatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D56BC0E46038BDD5440195 /* StatusBadge.swift */; };
+		25297431229C18450C2D715F /* DevinStockAutoAdder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67BC3213771761FC3B72A7F /* DevinStockAutoAdder.swift */; };
 		26429138D317124B16216C8E /* ScannerHubView+HUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61404481447C7E28BEA5069 /* ScannerHubView+HUD.swift */; };
 		26F67D07430EBC7E52140E7F /* SaleRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED17BDA0AA384DC1B6010590 /* SaleRecord.swift */; };
 		27792B970435606A9F7F48FE /* SocialStudioHubView+Part2.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5DE19FE21C514E76ED63E5 /* SocialStudioHubView+Part2.swift */; };
@@ -56,6 +59,7 @@
 		2ECF0525D3A190648B3A4F5F /* SocialStudioHubView+Part3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA013C7DB54D7C680C4C689 /* SocialStudioHubView+Part3.swift */; };
 		3123D9CD0C5267EE663268A5 /* LabelScannerTabView+LabelScannerTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 708434177E5B34E8F1F9D6C0 /* LabelScannerTabView+LabelScannerTabView.swift */; };
 		31AA9351193FB2D08E171F10 /* SuperVisionAIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D5E2E0149C90EAF1482DC8 /* SuperVisionAIView.swift */; };
+		31BE05A2F78F33A8B45E5F6E /* ScannerHubView+DevinAutoAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B4A20BE5340BBB0DAC6E63E /* ScannerHubView+DevinAutoAdd.swift */; };
 		32C857DDDF10BEE6E55A59AF /* InteractiveVideoEditorView+InteractiveVideoEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3243BA983F28BB7FA7A3C6CD /* InteractiveVideoEditorView+InteractiveVideoEditorView.swift */; };
 		32CB3349D974FDFF00211BC1 /* SealedEVSimulatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D18C6970C5A395AFA81BA6C9 /* SealedEVSimulatorView.swift */; };
 		338E885BFDF5E99B6F096B31 /* OBSLiveModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE02141A1A2A7615BD46AA29 /* OBSLiveModels.swift */; };
@@ -111,6 +115,7 @@
 		58C67B240D267A0D60E83F95 /* DevinBridgeRequestSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689CDBA5644AC0256E364407 /* DevinBridgeRequestSigner.swift */; };
 		592496E8CEACD4B9CCAB7E10 /* KardsLayoutHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F19558D52BD74287F9709AF /* KardsLayoutHelpers.swift */; };
 		595F8B2FA93D6C48E8D9E410 /* KardsSuiteModelsAndStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F61AB0869FF7C9B155B342D /* KardsSuiteModelsAndStore.swift */; };
+		5A1B464FD298F79185F62D55 /* DevinAndPokePokaSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB7EECF434A8A5BCEFD9CDB /* DevinAndPokePokaSyncTests.swift */; };
 		5A58BF4F51C6C4B759C280CC /* LotBuyoutEstimatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3957092F0E8604650D3DD474 /* LotBuyoutEstimatorView.swift */; };
 		5A5FC4AD8D3B84893841BF5D /* KardsCatalogEngine+Queries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7156E51336E42877AB59C1D9 /* KardsCatalogEngine+Queries.swift */; };
 		5B4ADE0B0502704BE39D4CB3 /* KardsMediaAndRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC03B3F9410120ECD29ACB4 /* KardsMediaAndRows.swift */; };
@@ -260,6 +265,7 @@
 		D2EEA419DABCC5AA42F51515 /* PreGradingAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F2ADDFE01A142F9710AE40 /* PreGradingAnalyzer.swift */; };
 		D392E1DF5D1B8E5C67CE5484 /* ScannerPhotoAssociateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014BE66A192F2CF7EFF0474A /* ScannerPhotoAssociateSheet.swift */; };
 		D395734E86036633751D92D7 /* InteractiveVideoEditorView+Part4.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BE01DC455FBD7604D473100 /* InteractiveVideoEditorView+Part4.swift */; };
+		D4444B7789531D54766DBE5A /* DevinCardExpertNetworking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FED53C2A235101DC1BB30D8 /* DevinCardExpertNetworking.swift */; };
 		D48C062E6E552F220DBEA886 /* CardVariant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0410081F7D0CD8DD445F0916 /* CardVariant.swift */; };
 		D5920FA6CF72A314B11CC21F /* SealedCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9F27B777F46D4F7C5F4003 /* SealedCatalogService.swift */; };
 		D6976750AC9AF5BD7FAAE9DB /* SalesHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C092E3D3149FCD1E90318D /* SalesHubView.swift */; };
@@ -415,6 +421,7 @@
 		22D22319A2D01601FA634231 /* ProIntelligenceSuiteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProIntelligenceSuiteView.swift; sourceTree = "<group>"; };
 		23049CA0A868DD252822EE83 /* KardsKoreanPriceBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsKoreanPriceBook.swift; sourceTree = "<group>"; };
 		2388C4EC751E17F2A914B65F /* MasterSetTrackerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterSetTrackerView.swift; sourceTree = "<group>"; };
+		24B4FE5AE4EC1BCA70A4C2B9 /* PokePokaCloudSyncClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PokePokaCloudSyncClient.swift; sourceTree = "<group>"; };
 		24F1C32994FB4CBF32BE908D /* LabelPrinterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelPrinterView.swift; sourceTree = "<group>"; };
 		2639B6FB8BF50A92DE56385C /* PurchasesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchasesListView.swift; sourceTree = "<group>"; };
 		2675704AAC389899FF4E7498 /* ClientContact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientContact.swift; sourceTree = "<group>"; };
@@ -429,6 +436,7 @@
 		2D88ED2F96BEEB8ACE8B689E /* MultiCardLotScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiCardLotScanView.swift; sourceTree = "<group>"; };
 		2E1BFD012FA68E55F3B81F86 /* AuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthManager.swift; sourceTree = "<group>"; };
 		2EF1E283C5CCDC24EAD94E3A /* KardsWave2CommercialPackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsWave2CommercialPackView.swift; sourceTree = "<group>"; };
+		2FED53C2A235101DC1BB30D8 /* DevinCardExpertNetworking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevinCardExpertNetworking.swift; sourceTree = "<group>"; };
 		30D5714187330641AA216DBA /* QGDashboardWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QGDashboardWidgets.swift; sourceTree = "<group>"; };
 		313484242447F73DE67049A5 /* PrivacyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyManager.swift; sourceTree = "<group>"; };
 		31F36668983B810C39A2C00B /* LiveVideoRecorderAndOBSView+Part2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveVideoRecorderAndOBSView+Part2.swift"; sourceTree = "<group>"; };
@@ -461,6 +469,7 @@
 		48A8C4078ABABEEEDD4296FE /* VintedManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedManagerTests.swift; sourceTree = "<group>"; };
 		48DD50CCA9C6FD17663375AD /* SuperVisionAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuperVisionAIService.swift; sourceTree = "<group>"; };
 		499AD7FEDA79D6D3B6389133 /* KardsCatalogViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsCatalogViews.swift; sourceTree = "<group>"; };
+		4A222D02239AACBEFC022009 /* ScannerHubView+Overlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScannerHubView+Overlays.swift"; sourceTree = "<group>"; };
 		4A711FEE8596006734F71AFE /* DevinCardExpertService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevinCardExpertService.swift; sourceTree = "<group>"; };
 		4CCED842BEE460A430224943 /* BinderPageScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinderPageScannerView.swift; sourceTree = "<group>"; };
 		4DA2E88B54947E9DCD88E1A1 /* SocialCreatorCopilotSuiteView+Part1.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SocialCreatorCopilotSuiteView+Part1.swift"; sourceTree = "<group>"; };
@@ -480,6 +489,7 @@
 		59392AC798AC74218CA5BFB9 /* HitSoundFXSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HitSoundFXSynthesizer.swift; sourceTree = "<group>"; };
 		598A6979DF48CDD90139C4BE /* StockBucket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockBucket.swift; sourceTree = "<group>"; };
 		5AE5A672CADDE53EC47E18E6 /* PokemonTCGDIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PokemonTCGDIO.swift; sourceTree = "<group>"; };
+		5B4A20BE5340BBB0DAC6E63E /* ScannerHubView+DevinAutoAdd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScannerHubView+DevinAutoAdd.swift"; sourceTree = "<group>"; };
 		5BF7CC94549FA7FAF880629C /* DuplicatesMergerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicatesMergerSheet.swift; sourceTree = "<group>"; };
 		5C3DB16CE6D4DF86ABEA6D14 /* StockItem+Computed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StockItem+Computed.swift"; sourceTree = "<group>"; };
 		5D6D738A3EB23382C057D178 /* QuickAlertsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAlertsSection.swift; sourceTree = "<group>"; };
@@ -570,6 +580,7 @@
 		A38C8F5635CF1FA88434FA8D /* VintedOperations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedOperations.swift; sourceTree = "<group>"; };
 		A3E45A1C15FD8EFC6616F3C6 /* CSVExportManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExportManager.swift; sourceTree = "<group>"; };
 		A53E6E9FF263059777A294D3 /* InteractiveVideoEditorView+Part3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InteractiveVideoEditorView+Part3.swift"; sourceTree = "<group>"; };
+		A67BC3213771761FC3B72A7F /* DevinStockAutoAdder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevinStockAutoAdder.swift; sourceTree = "<group>"; };
 		A67BF9C9F0298249164915F8 /* KardsButtonsAndChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsButtonsAndChips.swift; sourceTree = "<group>"; };
 		A7072E92F590B3AB38CBA690 /* StockItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockItem.swift; sourceTree = "<group>"; };
 		A74103702811A8D4576F1EA9 /* SocialStudioHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialStudioHubView.swift; sourceTree = "<group>"; };
@@ -606,6 +617,7 @@
 		C6607CC48BA8B62BB56AE4BD /* StocksViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StocksViewModel.swift; sourceTree = "<group>"; };
 		C8A5725CFA90B3F5ABB29B2C /* ScannerHubView+Part2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScannerHubView+Part2.swift"; sourceTree = "<group>"; };
 		C8B84511F27C0B01D92BF26B /* KardsWave2ProSuitesView+KardsSystemStudioControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KardsWave2ProSuitesView+KardsSystemStudioControlView.swift"; sourceTree = "<group>"; };
+		CAB7EECF434A8A5BCEFD9CDB /* DevinAndPokePokaSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevinAndPokePokaSyncTests.swift; sourceTree = "<group>"; };
 		CB432877DDB0E2709A709741 /* StocksContainerView+Lists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StocksContainerView+Lists.swift"; sourceTree = "<group>"; };
 		CC97897C3D66D6CDCF119F78 /* VideoTimelineAutoDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoTimelineAutoDetector.swift; sourceTree = "<group>"; };
 		CCFE3CB1D1A2182EE902198F /* InteractiveVideoEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveVideoEditorView.swift; sourceTree = "<group>"; };
@@ -906,6 +918,7 @@
 			isa = PBXGroup;
 			children = (
 				1A602E5B3709D53145F550EC /* CriticalFlowsIntegrationTests.swift */,
+				CAB7EECF434A8A5BCEFD9CDB /* DevinAndPokePokaSyncTests.swift */,
 				B65429AECE54D5679B72C9D9 /* InteractiveTimelineTests.swift */,
 				485A75CD32ED5B16A5325FD2 /* KardsInputValidatorTests.swift */,
 				F7B66BF400D49CCED38AA44D /* PokeVaultUltraTests.swift */,
@@ -947,7 +960,9 @@
 				7775AFBD2D410690B2A0A553 /* CardScanLiveActivity.swift */,
 				765F094876FC7AB6606A1BF9 /* CenteringAnalyzer.swift */,
 				E5AA711B3015BE94E7DC272D /* DevinAutoRouter.swift */,
+				2FED53C2A235101DC1BB30D8 /* DevinCardExpertNetworking.swift */,
 				4A711FEE8596006734F71AFE /* DevinCardExpertService.swift */,
+				A67BC3213771761FC3B72A7F /* DevinStockAutoAdder.swift */,
 				6E23489C794CFEBEA4B6A134 /* LiveScannerDevinAutoPipeline.swift */,
 				BD3F8D7981E898C9B1A4D764 /* LocalCardCache.swift */,
 				F64BDC72455CBD0A3609F81E /* MetalVisionPipeline.swift */,
@@ -966,6 +981,7 @@
 			isa = PBXGroup;
 			children = (
 				2E1BFD012FA68E55F3B81F86 /* AuthManager.swift */,
+				24B4FE5AE4EC1BCA70A4C2B9 /* PokePokaCloudSyncClient.swift */,
 				4398B91F7B349155DDDAB0E8 /* PokePokaSyncService.swift */,
 			);
 			path = Auth;
@@ -1352,7 +1368,9 @@
 				D8BDA0ABF3845F5868C6AFF4 /* ScanConfirmationSheet.swift */,
 				ED17DCC514B2E729092CBD45 /* ScannerHubView.swift */,
 				1E20B671E3EF9825782C4584 /* ScannerHubView+Controls.swift */,
+				5B4A20BE5340BBB0DAC6E63E /* ScannerHubView+DevinAutoAdd.swift */,
 				D61404481447C7E28BEA5069 /* ScannerHubView+HUD.swift */,
+				4A222D02239AACBEFC022009 /* ScannerHubView+Overlays.swift */,
 				5D7B9583306B6FF912147EBA /* ScannerHubView+Part1.swift */,
 				C8A5725CFA90B3F5ABB29B2C /* ScannerHubView+Part2.swift */,
 				1FBE9A6D0F51EA753FE38750 /* ScannerHubView+SheetsAndPreview.swift */,
@@ -1600,9 +1618,11 @@
 				79C4239FAF6ABD936F9A3544 /* DevinBridgeManager.swift in Sources */,
 				C8D6330B027399B83F173AA8 /* DevinBridgeModels.swift in Sources */,
 				58C67B240D267A0D60E83F95 /* DevinBridgeRequestSigner.swift in Sources */,
+				D4444B7789531D54766DBE5A /* DevinCardExpertNetworking.swift in Sources */,
 				2C272FB6BF24114FED6DEF71 /* DevinCardExpertService.swift in Sources */,
 				9D5C1B15E7BF67DFEF4748B8 /* DevinConnectionView.swift in Sources */,
 				7A333C7482FA87BBBD471DE8 /* DevinInlineInspectorSheet.swift in Sources */,
+				25297431229C18450C2D715F /* DevinStockAutoAdder.swift in Sources */,
 				E0B1C258CBEF44C07E7372F6 /* DigitalTwinAndMigrationView.swift in Sources */,
 				858C68233D556D42251EBEBF /* Double+Formatting.swift in Sources */,
 				C80B2299F3F5111366826CDE /* DuplicatesMergerSheet.swift in Sources */,
@@ -1736,6 +1756,7 @@
 				F66829ECE0A0A8F90D64DA44 /* ParcelStatus.swift in Sources */,
 				2A846C8DFED31D70280FE72D /* ParcelsListView.swift in Sources */,
 				569EA69D957C9EA661646011 /* PhotoStudioService.swift in Sources */,
+				1885CE0B73E2BBD0BE7B608A /* PokePokaCloudSyncClient.swift in Sources */,
 				9D8DBA8722A18196600B10C6 /* PokePokaSyncDTO.swift in Sources */,
 				C447867DD12D254C8EC98283 /* PokePokaSyncService.swift in Sources */,
 				689D8FC4FE14FC9965139688 /* PokePokaSyncSheet.swift in Sources */,
@@ -1775,7 +1796,9 @@
 				D6976750AC9AF5BD7FAAE9DB /* SalesHubView.swift in Sources */,
 				4454728FE211D64AFE649402 /* ScanConfirmationSheet.swift in Sources */,
 				3CAE0DF790AA281420E2E1C5 /* ScannerHubView+Controls.swift in Sources */,
+				31BE05A2F78F33A8B45E5F6E /* ScannerHubView+DevinAutoAdd.swift in Sources */,
 				26429138D317124B16216C8E /* ScannerHubView+HUD.swift in Sources */,
+				1A2AFE1F65D879BBFADBADFB /* ScannerHubView+Overlays.swift in Sources */,
 				9D7243E5F4CD4E7AD5425F15 /* ScannerHubView+Part1.swift in Sources */,
 				A534AFF32A1B2BE554A15F3F /* ScannerHubView+Part2.swift in Sources */,
 				B5522C73D4D0386C73736EF7 /* ScannerHubView+SheetsAndPreview.swift in Sources */,
@@ -1865,6 +1888,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7857C7FBE56E430730AE3508 /* CriticalFlowsIntegrationTests.swift in Sources */,
+				5A1B464FD298F79185F62D55 /* DevinAndPokePokaSyncTests.swift in Sources */,
 				B20EAC7DAF7C9B55C6D5E8AC /* InteractiveTimelineTests.swift in Sources */,
 				E839CB6BD3A1834AB72B9D4F /* KardsInputValidatorTests.swift in Sources */,
 				7AE31C5DD2438BF05E7315A0 /* PokeVaultUltraTests.swift in Sources */,

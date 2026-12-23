@@ -15,6 +15,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     @Published var latestOfficialScanURL: String? = nil
     @Published var latestCapturedJPEG: Data? = nil
     @Published var lastError: String? = nil
+    /// Incremented on every Devin result (even for the same card) so views can react to each scan.
+    @Published var resultSerial: Int = 0
 
     private var lastTriggerTime: Date = .distantPast
     private var consecutiveLockedFrames: Int = 0
@@ -91,6 +93,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                     self.latestResult = res
                     self.latestOfficialScanURL = scanURL
                     self.isProcessing = false
+                    self.resultSerial += 1
                     self.statusText = DevinCardExpertService.shared.lastCacheHit
                         ? "Cache 0 crédit : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"
                         : "Devin : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"
@@ -106,38 +109,19 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         }
     }
 
-    func saveLatestToStock(modelContext: ModelContext, isPersonal: Bool) -> StockItem? {
+    func saveLatestToStock(modelContext: ModelContext, isPersonal: Bool) -> DevinStockAutoAdder.Outcome? {
         guard let res = latestResult else { return nil }
-        let lang: CardLanguage = {
-            switch res.language.uppercased() {
-            case "JP": return .jp
-            case "EN": return .en
-            default: return .fr
-            }
-        }()
-        let cond: CardCondition = CardCondition.allCases.first(where: { $0.code.uppercased() == res.conditionGrade.uppercased() }) ?? .nearMint
-        let bucket: StockBucket = (lang == .jp) ? .binderJP : .binderFR
-        let item = StockItem(
-            stockBucket: bucket,
-            name: res.cardName,
-            setName: res.setName,
-            cardNumber: res.cardNumber,
-            rarity: res.rarity,
-            imageURLString: latestOfficialScanURL,
-            language: lang,
-            condition: cond,
-            quantity: 1,
-            purchasePriceUnit: 0,
-            targetSalePriceUnit: max(0, res.estimatedMarketEUR),
-            marketQuoteUnit: max(0, res.estimatedMarketEUR),
-            notes: "Analysé auto via Devin · \(res.defectsNote)"
+        let outcome = DevinStockAutoAdder.add(
+            res,
+            imageURL: latestOfficialScanURL,
+            modelContext: modelContext,
+            isPersonal: isPersonal
         )
-        item.isPersonal = isPersonal
-        modelContext.insert(item)
-        try? modelContext.save()
-        Haptics.success()
-        latestResult = nil
-        return item
+        if outcome != nil {
+            Haptics.success()
+            latestResult = nil
+        }
+        return outcome
     }
 
     private func makeUprightImage(from pixelBuffer: CVPixelBuffer) -> UIImage? {

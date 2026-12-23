@@ -6,6 +6,8 @@ import UIKit
 
 struct SuperVisionAIView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container: AppContainer?
     @ObservedObject private var devin = DevinCardExpertService.shared
 
     @State private var devinKeyInput: String = ""
@@ -124,6 +126,15 @@ struct SuperVisionAIView: View {
                                     statusBanner = devin.lastCacheHit
                                         ? "Cache local SHA-256 (0 crédit consommé) ✓"
                                         : "Reconnu & gradé par Devin (\(devin.selectedChannel.rawValue)) ✓"
+                                    if DevinStockAutoAdder.isEnabled,
+                                       let added = DevinStockAutoAdder.add(
+                                           res,
+                                           imageURL: res.cardImageURL,
+                                           modelContext: modelContext,
+                                           isPersonal: container?.activeWorkspace == .perso
+                                       ) {
+                                        statusBanner = "\(added.item.name) ajouté au stock (\(added.item.quantity)) ✓"
+                                    }
                                     Haptics.success()
                                 } catch {
                                     isErrorBanner = true
