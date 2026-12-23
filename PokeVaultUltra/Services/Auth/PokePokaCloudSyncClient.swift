@@ -35,11 +35,17 @@ struct PokePokaSyncedIdEntry: Codable, Sendable {
     let remoteId: String
 }
 
+struct PokePokaCloudPushBody: Codable, Sendable {
+    let stockItems: [PokePokaStockItemDTO]
+    let replaceAll: Bool
+}
+
 struct PokePokaCloudPushResult: Codable, Sendable {
     let ok: Bool
     let accountEmail: String
     let inserted: Int
     let updated: Int
+    let removed: Int?
     let syncedMap: [PokePokaSyncedIdEntry]?
 }
 
@@ -117,7 +123,7 @@ final class PokePokaCloudSyncClient {
                 notes: item.notes
             )
         }
-        let body = try JSONEncoder().encode(["stockItems": dtos])
+        let body = try JSONEncoder().encode(PokePokaCloudPushBody(stockItems: dtos, replaceAll: true))
         let data = try await performRequest(path: "/api/public/kards/sync/import", method: "POST", body: body, creds: creds)
         let result = try JSONDecoder().decode(PokePokaCloudPushResult.self, from: data)
         if let map = result.syncedMap, !map.isEmpty {
@@ -133,14 +139,12 @@ final class PokePokaCloudSyncClient {
         return result
     }
 
-    /// Automatic bidirectional Pull + Push when the device is paired with pokepoka.com.
+    /// Automatic one-way Push (KARDS iOS -> pokepoka.com, replaceAll: true) so the site only shows KARDS app cards.
     func autoSyncIfPaired(context: ModelContext) async -> Int {
         guard await loadCredentials() != nil else { return 0 }
         do {
-            let snapshot = try await pullSnapshot()
-            let imported = try PokePokaSyncService().applyPayload(snapshot, mode: .merge, context: context)
-            _ = try await pushStockItems(from: context)
-            return imported
+            let res = try await pushStockItems(from: context)
+            return res.inserted + res.updated
         } catch {
             return 0
         }
