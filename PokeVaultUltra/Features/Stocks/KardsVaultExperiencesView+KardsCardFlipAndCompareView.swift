@@ -134,6 +134,8 @@ struct KardsCardFlipAndCompareView: View {
                                         .font(.footnote.monospacedDigit())
                                         .foregroundStyle(theme.textPrimary)
                                     Text(String(format: "PRU %.2f €  ·  Cote %.2f €", item.purchasePriceUnit, item.marketQuoteUnit))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
                                         .font(.subheadline.bold().monospacedDigit())
                                         .foregroundStyle(accent)
                                 }

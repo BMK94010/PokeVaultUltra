@@ -149,9 +149,13 @@ extension ScannerHubView {
                 HStack(spacing: 8) {
                     if card.estimatedEUR > 0 {
                         Text(card.estimatedEUR.formattedEUR())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .font(.caption.bold())
                             .foregroundStyle(KardsTokens.gain)
                         Text("65%: \(buyout65.formattedEUR())")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .kardsFont(10, weight: .semibold)
                             .foregroundStyle(.white.opacity(0.8))
                     } else {
@@ -234,7 +238,7 @@ extension ScannerHubView {
                 existing.marketQuoteUnit = card.estimatedEUR
             }
             existing.updatedAt = Date()
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
             viewModel.burstSessionCount += 1
             sessionDuplicatesCount += 1
             viewModel.burstSessionValueEUR += card.estimatedEUR
@@ -245,7 +249,7 @@ extension ScannerHubView {
             }
             showUndo(message: "Déjà en stock · \(card.name) ×\(existing.quantity)") {
                 existing.quantity = max(0, existing.quantity - 1)
-                try? modelContext.save()
+                KardsPersistence.save(modelContext)
             }
             viewModel.dismissSuggestion()
             return
@@ -278,7 +282,7 @@ extension ScannerHubView {
         )
         item.isPersonal = (container.activeWorkspace == .perso)
         modelContext.insert(item)
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         SpotlightIndexer.index(item: item)
         viewModel.recordSetForAutoLock(setId: card.setId ?? "", setName: card.setName)
         if viewModel.isLotBudgetMode {
@@ -293,7 +297,7 @@ extension ScannerHubView {
                     if let saved = await VaultPhotoGalleryStore.shared.addPhoto(uiImg, linkedItem: item, note: "Auto-Scan \(autoCode)") {
                         item.localImageFilename = saved.filename
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
             }
@@ -311,7 +315,7 @@ extension ScannerHubView {
         }
         showUndo(message: "Nouvelle carte · \(card.name) (\(item.isPersonal ? "Perso" : "Pro"))") {
             modelContext.delete(item)
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
         }
         viewModel.dismissSuggestion()
     }
@@ -325,6 +329,8 @@ extension ScannerHubView {
                         .keyboardType(.decimalPad)
                     if viewModel.isLotBudgetMode {
                         Text("Lot actif : \(String(format: "%.2f €", viewModel.lotBudgetTotalEUR)) • \(viewModel.lotScannedItemIds.count) carte(s) scannée(s)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .font(.caption)
                             .foregroundStyle(KardsTokens.gain)
                     }
@@ -355,7 +361,7 @@ extension ScannerHubView {
                                 it.purchasePriceUnit = prus[idx]
                                 it.updatedAt = Date()
                             }
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             viewModel.isLotBudgetMode = false
                             viewModel.lotScannedItemIds = []
                             Haptics.notification(.success)

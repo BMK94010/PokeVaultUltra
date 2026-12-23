@@ -77,7 +77,7 @@ final class VaultPhotoGalleryStore: ObservableObject {
         photos[idx].linkedCardName = item.name
         item.localImageFilename = photos[idx].filename
         item.updatedAt = Date()
-        try? context.save()
+        KardsPersistence.save(context)
         persist()
     }
 

@@ -54,6 +54,8 @@ struct SealedCatalogSearchView: View {
                                 }
                                 Spacer()
                                 Text(product.estimatedMarketEUR.formattedEUR())
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(KardsFont.caption)
                                     .foregroundStyle(KardsTokens.gain)
                                     .currencyStyle()
@@ -125,7 +127,7 @@ struct SealedCatalogSearchView: View {
             marketQuoteUnit: product.estimatedMarketEUR
         )
         modelContext.insert(item)
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
         dismiss()
     }

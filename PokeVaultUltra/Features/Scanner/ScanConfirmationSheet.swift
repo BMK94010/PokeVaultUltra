@@ -169,6 +169,8 @@ struct ScanConfirmationSheet: View {
                 TextField("Emplacement (ex: C1-P04-02)", text: $storageLocation)
                 HStack {
                     Text("Prix d'achat (€)")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Spacer()
                     TextField("0,00", value: $purchasePrice, format: .number)
                         .keyboardType(.decimalPad)
@@ -176,6 +178,8 @@ struct ScanConfirmationSheet: View {
                 }
                 HStack {
                     Text("Prix cible (€)")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Spacer()
                     TextField("0,00", value: $targetSalePrice, format: .number)
                         .keyboardType(.decimalPad)
@@ -243,7 +247,7 @@ struct ScanConfirmationSheet: View {
             marketQuoteUnit: card.estimatedEUR
         )
         modelContext.insert(item)
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         SpotlightIndexer.index(item: item)
         Haptics.notification(.success)
         onSaved(storageLocation, selectedCondition)

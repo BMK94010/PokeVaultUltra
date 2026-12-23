@@ -30,7 +30,7 @@ extension InteractiveVideoEditorView {
                     .frame(height: 76)
                     .overlay(
                         Text("ZONE DESCRIPTION TIKTOK / SHORTS")
-                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .kardsFont(9, weight: .bold, design: .monospaced)
                             .foregroundStyle(.white.opacity(0.8))
                     )
             }
@@ -45,7 +45,7 @@ extension InteractiveVideoEditorView {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .kardsFont(13, weight: .bold)
                     .foregroundStyle(KardsTokens.text)
                     .frame(width: 36, height: 36)
                     .background(KardsTokens.surfaceElevated, in: Circle())
@@ -59,19 +59,19 @@ extension InteractiveVideoEditorView {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "shippingbox.fill")
-                        .font(.system(size: 11, weight: .bold))
+                        .kardsFont(11, weight: .bold)
                         .foregroundStyle(Color(kardsHex: 0xE5C16E))
                     Text(vm.project.boostersCount > 1
                          ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · \(vm.project.boosterTitle)"
                          : vm.project.boosterTitle)
-                        .font(.system(size: 12, weight: .bold))
+                        .kardsFont(12, weight: .bold)
                         .lineLimit(1)
                     Text("· \(formatEUR(vm.project.totalBoosterCostEUR))")
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .kardsFont(11.5, weight: .bold, design: .rounded)
                         .monospacedDigit()
                         .foregroundStyle(Color(kardsHex: 0xE5C16E))
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
+                        .kardsFont(9, weight: .bold)
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
                 .foregroundStyle(KardsTokens.text)
@@ -88,7 +88,7 @@ extension InteractiveVideoEditorView {
                 Haptics.selection()
             } label: {
                 Image(systemName: vm.showSafeZone ? "viewfinder.circle.fill" : "viewfinder.circle")
-                    .font(.system(size: 17, weight: .semibold))
+                    .kardsFont(17, weight: .semibold)
                     .foregroundStyle(vm.showSafeZone ? Color(kardsHex: 0x6B93FF) : KardsTokens.textSecondary)
                     .frame(width: 36, height: 36)
                     .background(KardsTokens.surfaceElevated, in: Circle())
@@ -102,9 +102,9 @@ extension InteractiveVideoEditorView {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 12, weight: .bold))
+                        .kardsFont(12, weight: .bold)
                     Text("Exporter")
-                        .font(.system(size: 12.5, weight: .bold))
+                        .kardsFont(12.5, weight: .bold)
                 }
                 .foregroundStyle(vm.videoURL == nil ? .white.opacity(0.5) : Color(kardsHex: 0x06080D))
                 .padding(.horizontal, 14)
@@ -146,7 +146,7 @@ extension InteractiveVideoEditorView {
                     VStack {
                         HStack {
                             Text(vm.project.hookText)
-                                .font(.system(size: 10, weight: .bold))
+                                .kardsFont(10, weight: .bold)
                                 .foregroundStyle(.white)
                                 .lineLimit(2)
                                 .padding(.horizontal, 9)
@@ -215,7 +215,7 @@ extension InteractiveVideoEditorView {
                 // Play indicator overlay when paused
                 if !vm.isPlaying {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 26))
+                        .kardsFont(26)
                         .foregroundStyle(.white.opacity(0.9))
                         .frame(width: 56, height: 56)
                         .background(.ultraThinMaterial, in: Circle())
@@ -249,18 +249,18 @@ extension InteractiveVideoEditorView {
 
         return VStack(alignment: .leading, spacing: 4) {
             Text(headerTitle.uppercased())
-                .font(.system(size: 7.2, weight: .black))
+                .kardsFont(7.2, weight: .black)
                 .tracking(0.4)
                 .foregroundStyle(theme == .goldVIP ? KardsTokens.warning : (theme == .cyberNeon ? KardsTokens.info : KardsTokens.textSecondary))
                 .lineLimit(1)
 
             Text(formatEUR(snapshot.totalValueEUR))
-                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .kardsFont(16, weight: .heavy, design: .rounded)
                 .monospacedDigit()
                 .foregroundStyle(snapshot.isProfitable ? KardsTokens.gain : .white)
 
             Text((snapshot.isProfitable ? "RENTABLE " : "Net ") + formatSignedEUR(snapshot.netResultEUR))
-                .font(.system(size: 8.5, weight: .bold))
+                .kardsFont(8.5, weight: .bold)
                 .monospacedDigit()
                 .foregroundStyle(snapshot.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                 .lineLimit(1)
@@ -280,7 +280,7 @@ extension InteractiveVideoEditorView {
                 VStack(alignment: .leading, spacing: 1.5) {
                     ForEach(snapshot.recentHits.prefix(3)) { hit in
                         Text("\(hit.formattedDelta) \(hit.cardName)")
-                            .font(.system(size: 7.5, weight: .semibold))
+                            .kardsFont(7.5, weight: .semibold)
                             .foregroundStyle(hit.tier == .maxiHit ? KardsTokens.warning : .white.opacity(0.85))
                             .lineLimit(1)
                     }
@@ -316,7 +316,7 @@ extension InteractiveVideoEditorView {
             VStack(spacing: 2) {
                 if tier != .normal {
                     Text(tier == .maxiHit ? "✦ MAXI HIT ✦" : "★ GROS HIT ★")
-                        .font(.system(size: 9, weight: .black))
+                        .kardsFont(9, weight: .black)
                         .tracking(1.2)
                         .foregroundStyle(Color(red: 0.99, green: 0.92, blue: 0.54))
                 }
@@ -326,7 +326,7 @@ extension InteractiveVideoEditorView {
                     .foregroundStyle(tier == .normal ? KardsTokens.gain : .white)
                 if !event.cardName.isEmpty {
                     Text(event.cardName)
-                        .font(.system(size: 10, weight: .semibold))
+                        .kardsFont(10, weight: .semibold)
                         .foregroundStyle(.white.opacity(0.9))
                         .lineLimit(1)
                 }

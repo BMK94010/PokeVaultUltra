@@ -10,7 +10,7 @@ extension InteractiveVideoEditorView {
             VStack(spacing: 4) {
                 HStack {
                     Text(formatTimestamp(vm.currentTime))
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .kardsFont(11, weight: .bold, design: .monospaced)
                         .foregroundStyle(KardsTokens.text)
                     Spacer()
                     Button {
@@ -24,7 +24,7 @@ extension InteractiveVideoEditorView {
                     }
                     Spacer()
                     Text(formatTimestamp(vm.duration))
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .kardsFont(11, weight: .medium, design: .monospaced)
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
 
@@ -95,7 +95,7 @@ extension InteractiveVideoEditorView {
 
                 Button { vm.togglePlayPause(); Haptics.light() } label: {
                     Image(systemName: vm.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 15, weight: .bold))
+                        .kardsFont(15, weight: .bold)
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(width: 50, height: 34)
                         .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -224,9 +224,9 @@ extension InteractiveVideoEditorView {
                     } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "plus.circle.fill")
-                                .font(.system(size: 11))
+                                .kardsFont(11)
                             Text("Perso")
-                                .font(.system(size: 12, weight: .bold))
+                                .kardsFont(12, weight: .bold)
                         }
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
@@ -251,7 +251,7 @@ extension InteractiveVideoEditorView {
             vm.addQuickHit(amountEUR: amount)
         } label: {
             Text(label)
-                .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+                .kardsFont(12.5, weight: .heavy, design: .rounded)
                 .monospacedDigit()
                 .foregroundStyle(tier == .maxiHit ? .white : (tier == .bigHit ? KardsTokens.warning : KardsTokens.gain))
                 .frame(maxWidth: .infinity)
@@ -286,7 +286,7 @@ extension InteractiveVideoEditorView {
             VStack(spacing: 18) {
                 VStack(spacing: 10) {
                     Image(systemName: "wand.and.stars")
-                        .font(.system(size: 38))
+                        .kardsFont(38)
                         .foregroundStyle(KardsTokens.accent())
                         .frame(width: 72, height: 72)
                         .background(KardsTokens.accent().opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))

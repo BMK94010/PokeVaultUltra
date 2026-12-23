@@ -33,13 +33,15 @@ struct ClientsListView: View {
                             }
                             Spacer()
                             Text(client.totalSpentEUR.formattedEUR())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                                 .font(.subheadline.bold())
                                 .currencyStyle()
                         }
                     }
                     .onDelete { idx in
                         for i in idx { modelContext.delete(clients[i]) }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
                     .listRowBackground(KardsTokens.surface)
@@ -76,7 +78,7 @@ struct ClientsListView: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Créer") {
                             modelContext.insert(ClientContact(name: name, handle: handle, platform: platform, notes: notes))
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             name = ""; handle = ""; notes = ""
                             showAdd = false
                         }

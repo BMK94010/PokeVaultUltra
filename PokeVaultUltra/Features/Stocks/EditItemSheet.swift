@@ -82,6 +82,8 @@ struct EditItemSheet: View {
                     TextField("Emplacement (ex: B1-T12)", text: $storageLocation)
                     HStack {
                         Text("PRU unitaire (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,00", value: $purchasePrice, format: .number)
                             .keyboardType(.decimalPad)
@@ -89,6 +91,8 @@ struct EditItemSheet: View {
                     }
                     HStack {
                         Text("Cote marché (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,00", value: $marketQuote, format: .number)
                             .keyboardType(.decimalPad)
@@ -96,6 +100,8 @@ struct EditItemSheet: View {
                     }
                     HStack {
                         Text("Prix de vente cible (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,00", value: $targetSalePrice, format: .number)
                             .keyboardType(.decimalPad)
@@ -207,7 +213,7 @@ struct EditItemSheet: View {
         if existingItem == nil {
             modelContext.insert(target)
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         SpotlightIndexer.index(item: target)
         Haptics.notification(.success)
         dismiss()

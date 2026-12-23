@@ -166,7 +166,7 @@ struct KardsCinematicSplashOverlay: View {
                 .scaleEffect(scale)
 
                 Text("KARDS")
-                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .kardsFont(16, weight: .bold, design: .monospaced)
                     .tracking(8)
                     .foregroundStyle(theme.textPrimary)
             }
@@ -229,7 +229,7 @@ struct KardsMicroLEDPill: View {
                     .frame(width: 6, height: 6)
             }
             Text(label)
-                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                .kardsFont(10.5, weight: .semibold, design: .monospaced)
                 .foregroundStyle(theme.textPrimary)
         }
         .padding(.horizontal, 9)
@@ -259,7 +259,7 @@ struct KardsUndoToastPill: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(accent)
             Text(message)
-                .font(.system(size: 13, weight: .semibold))
+                .kardsFont(13, weight: .semibold)
                 .foregroundStyle(theme.textPrimary)
                 .lineLimit(1)
             if let onUndo {
@@ -268,7 +268,7 @@ struct KardsUndoToastPill: View {
                     onUndo()
                     onDismiss()
                 }
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .kardsFont(12, weight: .bold, design: .monospaced)
                 .foregroundStyle(accent)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -294,7 +294,7 @@ struct KardsActivityIslandPill: View {
                 .tint(accent)
                 .scaleEffect(0.75)
             Text(text)
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                .kardsFont(11.5, weight: .semibold, design: .monospaced)
                 .foregroundStyle(.white)
                 .lineLimit(1)
         }

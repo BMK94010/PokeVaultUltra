@@ -179,7 +179,7 @@ struct RootNavigationView: View {
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
                         .shadow(color: k.accent(container.activeWorkspace).opacity(scanning ? 0.55 : 0.32), radius: scanning ? 14 : 8, y: 4)
                     Image(systemName: "viewfinder")
-                        .font(.system(size: 22, weight: .bold))
+                        .kardsFont(22, weight: .bold)
                         .foregroundStyle(k.onAccent(container.activeWorkspace))
                 }
                 .scaleEffect(scanning ? 1.07 : 1.0)
@@ -249,7 +249,7 @@ struct RootNavigationView: View {
                         .frame(height: 22)
                     if badge > 0 {
                         Text("\(min(badge, 99))")
-                            .font(.system(size: 9, weight: .bold))
+                            .kardsFont(9, weight: .bold)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)

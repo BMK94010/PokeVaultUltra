@@ -24,6 +24,8 @@ extension StocksContainerView {
                                 .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
                             HStack(spacing: 6) {
                                 Text(item.effectiveSalePriceUnit.formattedEUR())
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(.caption.bold().monospacedDigit()).foregroundStyle(KardsTokens.gain)
                                 if item.isListedOnVinted {
                                     Text("Vinted").kardsFont(9, weight: .bold)
@@ -55,7 +57,7 @@ extension StocksContainerView {
                     Button {
                         item.quantity += 1
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.selection()
                     } label: { Label("+1", systemImage: "plus.circle.fill") }
                     .tint(KardsTokens.accent())
@@ -63,7 +65,7 @@ extension StocksContainerView {
                     Button {
                         item.quantity = max(0, item.quantity - 1)
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.selection()
                     } label: { Label("-1", systemImage: "minus.circle.fill") }
                     .tint(KardsTokens.warning)
@@ -72,7 +74,7 @@ extension StocksContainerView {
                     Button {
                         item.isPersonal.toggle()
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         showQoLToast("\(item.name) → \(item.isPersonal ? "Perso" : "Pro")")
                         Haptics.selection()
                     } label: { Label(item.isPersonal ? "Pro" : "Perso", systemImage: "arrow.left.arrow.right") }
@@ -86,7 +88,7 @@ extension StocksContainerView {
                     Button {
                         item.isListedOnVinted.toggle()
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         showQoLToast(item.isListedOnVinted ? "Marquée listée Vinted" : "Retirée de Vinted")
                         Haptics.selection()
                     } label: { Label("Vinted", systemImage: "tag.fill") }
@@ -122,7 +124,7 @@ extension StocksContainerView {
                             if let cond = batchCondition { item.condition = cond }
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }
@@ -133,7 +135,7 @@ extension StocksContainerView {
                             item.isPersonal = false
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }
@@ -143,7 +145,7 @@ extension StocksContainerView {
                             item.isPersonal = true
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }
@@ -154,7 +156,7 @@ extension StocksContainerView {
                             item.isManualPriceOverride = true
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }
@@ -164,7 +166,7 @@ extension StocksContainerView {
                             item.isManualPriceOverride = true
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }
@@ -173,7 +175,7 @@ extension StocksContainerView {
                             item.isPersonal = false
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }
@@ -182,7 +184,7 @@ extension StocksContainerView {
                             item.isPersonal = true
                             item.updatedAt = Date()
                         }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.notification(.success)
                         showBatchEdit = false
                     }

@@ -126,7 +126,7 @@ struct SalesHubView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .bold))
+                    .kardsFont(11, weight: .bold)
                     .foregroundStyle(alert ? KardsTokens.warning : tint)
                     .frame(width: 24, height: 24)
                     .background((alert ? KardsTokens.warning : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -134,7 +134,7 @@ struct SalesHubView: View {
                     .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(alert ? KardsTokens.warning : KardsTokens.text)
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .kardsFont(11, weight: .medium)
                     .foregroundStyle(KardsTokens.textSecondary)
                     .lineLimit(1)
             }
@@ -163,7 +163,7 @@ struct SalesHubView: View {
                                 channel: parsed.channel,
                                 buyerName: parsed.buyerName
                             ))
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             emailImportResult = "Importé : \(parsed.itemName) — \(parsed.amountEUR.formattedEUR()) (\(parsed.channel.label))"
                             pastedEmailText = ""
                             Haptics.notification(.success)

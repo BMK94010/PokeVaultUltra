@@ -89,7 +89,7 @@ struct VintedFavoritesStudioView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).kardsText(.caption).fontWeight(.bold).foregroundStyle(k.text)
-            Text("\(uses) env. · \(replies) rép. · \(sales) v. (\(Int(conv)) %)").font(.system(size: 11)).foregroundStyle(k.textMuted)
+            Text("\(uses) env. · \(replies) rép. · \(sales) v. (\(Int(conv)) %)").kardsFont(11).foregroundStyle(k.textMuted)
             Button("Copier") { onCopy() }.buttonStyle(KardsProminentStyle()).controlSize(.small)
             HStack(spacing: 4) {
                 Button("+Rép") { onReply() }.buttonStyle(KardsQuietStyle()).controlSize(.mini)

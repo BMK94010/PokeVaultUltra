@@ -239,7 +239,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         )
         item.isPersonal = isPersonal
         modelContext.insert(item)
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.success()
         latestResult = nil
         return item

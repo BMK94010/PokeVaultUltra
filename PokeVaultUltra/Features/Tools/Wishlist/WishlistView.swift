@@ -42,7 +42,7 @@ struct WishlistView: View {
                 }
                 .onDelete { idx in
                     for i in idx { modelContext.delete(items[i]) }
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                 }
             }
         }
@@ -74,7 +74,7 @@ struct WishlistView: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Ajouter") {
                             modelContext.insert(WishlistItem(name: name, setName: setName, targetPriceEUR: targetPrice, currentMarketPriceEUR: currentMarket))
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             name = ""; setName = ""
                             showAdd = false
                         }

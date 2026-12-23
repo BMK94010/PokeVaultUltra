@@ -27,12 +27,12 @@ struct MiniCardBanner: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(card.name)
-                        .font(.system(size: 15, weight: .bold))
+                        .kardsFont(15, weight: .bold)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     let isJP = card.language.uppercased() == "JP"
                     Text(card.language.uppercased())
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .kardsFont(10, weight: .bold, design: .rounded)
                         .lineLimit(1)
                         .fixedSize()
                         .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
@@ -42,7 +42,7 @@ struct MiniCardBanner: View {
                 }
 
                 Text("\(card.setName) · \(card.number)")
-                    .font(.system(size: 12, weight: .medium))
+                    .kardsFont(12, weight: .medium)
                     .foregroundStyle(.white.opacity(0.72))
                     .lineLimit(1)
 
@@ -59,7 +59,7 @@ struct MiniCardBanner: View {
                         )
 
                     Text(card.gradingEstimate ?? "\(Int(card.confidence * 100)) %")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .kardsFont(11, weight: .semibold, design: .rounded)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .foregroundStyle(.white.opacity(0.92))
@@ -87,7 +87,7 @@ struct MiniCardBanner: View {
                     }
 
                     Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .bold))
+                        .kardsFont(16, weight: .bold)
                         .foregroundStyle(Color(kardsHex: 0x2CE080))
                 }
             }
@@ -209,7 +209,7 @@ struct DevinAnalyzingPill: View {
                 .tint(.white)
                 .scaleEffect(0.8)
             Text("Devin analyse \(pendingCount) carte\(pendingCount > 1 ? "s" : "")…")
-                .font(.system(size: 12, weight: .semibold))
+                .kardsFont(12, weight: .semibold)
                 .foregroundStyle(.white)
         }
         .padding(.horizontal, 14)

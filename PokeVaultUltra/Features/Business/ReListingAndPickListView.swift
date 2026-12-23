@@ -95,6 +95,8 @@ struct ReListingAndPickListView: View {
                     .font(KardsFont.cardTitle)
                     .lineLimit(1)
                 Text("\(item.setName) · \(item.condition.code) · \(item.effectiveSalePriceUnit.formattedEUR())")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .font(KardsFont.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
             }
@@ -125,7 +127,7 @@ struct ReListingAndPickListView: View {
         item.targetSalePriceUnit = VintedScriptProvider.psychologicalPrice(from: base * 0.90)
         item.isManualPriceOverride = true
         item.updatedAt = Date()
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
     }
 
@@ -179,6 +181,8 @@ struct ReListingAndPickListView: View {
                 }
                 Spacer()
                 Text(item.effectiveSalePriceUnit.formattedEUR())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .font(KardsFont.caption.weight(.semibold))
                     .foregroundStyle(KardsTokens.accent())
             }

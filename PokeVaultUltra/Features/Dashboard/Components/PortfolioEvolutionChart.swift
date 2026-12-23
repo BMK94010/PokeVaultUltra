@@ -60,6 +60,8 @@ struct PortfolioEvolutionChart: View {
                         AxisValueLabel {
                             if let val = value.as(Double.self) {
                                 Text("\(Int(val)) €")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(KardsFont.micro)
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }

@@ -252,7 +252,7 @@ struct LotBuyoutEstimatorView: View {
             item.isPersonal = targetPersonal
             modelContext.insert(item)
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         savedBanner = "\(count) références ajoutées (\(targetPersonal ? "Perso PC" : "Pro Revente")) !"
         lines.removeAll()
         Haptics.notification(.success)

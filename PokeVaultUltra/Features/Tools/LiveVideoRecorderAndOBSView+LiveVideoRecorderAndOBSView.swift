@@ -56,7 +56,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                     dismiss()
                                 } label: {
                                     Image(systemName: "xmark")
-                                        .font(.system(size: 13, weight: .bold))
+                                        .kardsFont(13, weight: .bold)
                                         .foregroundStyle(.white)
                                         .frame(width: 36, height: 36)
                                         .background(.ultraThinMaterial, in: Circle())
@@ -68,7 +68,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                     camera.toggleTorch()
                                 } label: {
                                     Image(systemName: camera.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
-                                        .font(.system(size: 13, weight: .bold))
+                                        .kardsFont(13, weight: .bold)
                                         .foregroundStyle(camera.isTorchOn ? Color(kardsHex: 0x12100B) : .white)
                                         .frame(width: 36, height: 36)
                                         .background(camera.isTorchOn ? Color(kardsHex: 0xE5C16E) : Color.black.opacity(0.45), in: Circle())
@@ -81,7 +81,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                     Haptics.selection()
                                 } label: {
                                     Image(systemName: "slider.horizontal.3")
-                                        .font(.system(size: 13, weight: .bold))
+                                        .kardsFont(13, weight: .bold)
                                         .foregroundStyle(.white)
                                         .frame(width: 36, height: 36)
                                         .background(.ultraThinMaterial, in: Circle())
@@ -94,7 +94,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                 } label: {
                                     let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
                                     Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
-                                        .font(.system(size: 11, weight: .bold))
+                                        .kardsFont(11, weight: .bold)
                                         .foregroundStyle(obsActive ? Color(kardsHex: 0x06080D) : .white)
                                         .padding(.horizontal, 11)
                                         .frame(height: 36)

@@ -159,7 +159,7 @@ struct ScannerPhotoAssociateSheet: View {
                         item.localImageFilename = saved.filename
                     }
                     item.updatedAt = Date()
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                     Haptics.success()
                     onAssociated(item)
                     dismiss()

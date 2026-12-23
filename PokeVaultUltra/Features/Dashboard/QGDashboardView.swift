@@ -267,7 +267,7 @@ struct QGDashboardView: View {
                                                    name: item.name, size: .medium)
                                         .frame(width: 146)
                                     Text(item.language.shortCode)
-                                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                                        .kardsFont(10, weight: .bold, design: .rounded)
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 3)
@@ -275,7 +275,7 @@ struct QGDashboardView: View {
                                         .padding(6)
                                 }
                                 Text(item.name)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .kardsFont(13, weight: .semibold)
                                     .foregroundStyle(k.text)
                                     .lineLimit(1)
                                 HStack {
@@ -286,6 +286,8 @@ struct QGDashboardView: View {
                                     if !privacyManager.isBlurred && item.unrealizedProfitTotal != 0 {
                                         let pos = item.unrealizedProfitTotal > 0
                                         Text(item.unrealizedProfitTotal.formattedSignedEUR())
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
                                             .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
                                             .foregroundStyle(pos ? k.gain : k.loss)
                                     }
@@ -344,7 +346,7 @@ struct QGDashboardView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .kardsFont(12, weight: .semibold)
                         .foregroundStyle(alert ? k.warn : tint)
                         .frame(width: 26, height: 26)
                         .background((alert ? k.warn : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -355,11 +357,11 @@ struct QGDashboardView: View {
                     .foregroundStyle(alert ? k.warn : k.text)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .kardsFont(13, weight: .semibold)
                         .foregroundStyle(k.text)
                         .lineLimit(1)
                     Text(detail)
-                        .font(.system(size: 11))
+                        .kardsFont(11)
                         .foregroundStyle(k.textMuted)
                         .lineLimit(1)
                 }

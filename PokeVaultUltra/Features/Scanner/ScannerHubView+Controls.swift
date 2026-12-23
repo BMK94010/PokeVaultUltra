@@ -191,7 +191,7 @@ extension ScannerHubView {
                         Image(systemName: "camera.badge.ellipsis")
                         Text("Photo → Carte")
                     }
-                    .font(.system(size: 11, weight: .bold))
+                    .kardsFont(11, weight: .bold)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 7)
                     .background(Color(kardsHex: 0xE5C16E), in: Capsule())

@@ -150,7 +150,7 @@ struct KardsItemQuotePanel: View {
             if let quote, quote.isManual, !item.isManualPriceOverride, item.marketQuoteUnit != quote.marketEUR {
                 item.marketQuoteUnit = quote.marketEUR
                 item.lastQuoteUpdate = Date()
-                try? modelContext.save()
+                KardsPersistence.save(modelContext)
             }
         }
     }

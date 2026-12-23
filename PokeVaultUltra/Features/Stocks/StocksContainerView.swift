@@ -129,12 +129,12 @@ struct StocksContainerView: View {
                                         onToggleLabel: { viewModel.toggleLabelSelection(item.id) },
                                         onIncrement: {
                                             item.quantity += 1
-                                            try? modelContext.save()
+                                            KardsPersistence.save(modelContext)
                                             Haptics.selection()
                                         },
                                         onDecrement: {
                                             item.quantity = max(0, item.quantity - 1)
-                                            try? modelContext.save()
+                                            KardsPersistence.save(modelContext)
                                             Haptics.selection()
                                         },
                                         onSell: { sellingItem = item },
@@ -143,7 +143,7 @@ struct StocksContainerView: View {
                                         onAlignQuote: {
                                             if item.marketQuoteUnit > 0 {
                                                 item.targetSalePriceUnit = item.marketQuoteUnit
-                                                try? modelContext.save()
+                                                KardsPersistence.save(modelContext)
                                                 Haptics.notification(.success)
                                             }
                                         },

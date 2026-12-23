@@ -89,6 +89,8 @@ struct BinderPageScannerView: View {
                                     .font(KardsFont.cardTitle)
                                     .foregroundStyle(KardsTokens.text)
                                 Text("Total estimé : \(totalValueEUR.formattedEUR()) · Rachat 65% : \((totalValueEUR * 0.65).formattedEUR())")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(KardsFont.caption)
                                     .foregroundStyle(KardsTokens.gain)
                             }
@@ -256,7 +258,7 @@ struct BinderPageScannerView: View {
             modelContext.insert(item)
             count += 1
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
         addedMessage = "\(count) cartes ajoutées dans \(binderLocation) (\(container.activeWorkspace.shortLabel))."
     }

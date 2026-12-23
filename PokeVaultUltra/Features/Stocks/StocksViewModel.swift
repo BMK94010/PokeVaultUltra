@@ -89,7 +89,7 @@ final class StocksViewModel {
             primary.updatedAt = Date()
             context.delete(duplicate)
         }
-        try? context.save()
+        KardsPersistence.save(context)
         Haptics.notification(.success)
     }
 
@@ -98,7 +98,7 @@ final class StocksViewModel {
             item.discountPercent = max(0, min(90, percent))
             item.updatedAt = Date()
         }
-        try? context.save()
+        KardsPersistence.save(context)
         Haptics.notification(.success)
     }
 

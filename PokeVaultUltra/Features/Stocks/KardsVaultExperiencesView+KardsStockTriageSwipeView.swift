@@ -57,6 +57,8 @@ struct KardsStockTriageSwipeView: View {
                                         .font(.footnote)
                                         .foregroundStyle(theme.textSecondary)
                                     Text(String(format: "Cote %.2f €  ·  PRU %.2f €", item.marketQuoteUnit, item.purchasePriceUnit))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
                                         .kardsFont(13, weight: .bold)
                                         .foregroundStyle(accent)
                                         .padding(.top, 2)
@@ -161,7 +163,7 @@ struct KardsStockTriageSwipeView: View {
             lastActionSummary = "\(item.name) → File Grading"
         }
         item.updatedAt = Date()
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         KardsSoundHaptics.curveTick()
         KardsMotion.animate(KardsMotion.snappy) {
             offset = .zero
@@ -275,11 +277,15 @@ struct KardsTerminalWallView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
 
                                     Text(String(format: "%.1f€", item.purchasePriceUnit))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
                                         .kardsFont(12)
                                         .foregroundStyle(theme.textSecondary)
                                         .frame(width: 60, alignment: .trailing)
 
                                     Text(String(format: "%.1f€", item.marketQuoteUnit))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
                                         .kardsFont(12.5, weight: .bold)
                                         .foregroundStyle(theme.textPrimary)
                                         .frame(width: 66, alignment: .trailing)

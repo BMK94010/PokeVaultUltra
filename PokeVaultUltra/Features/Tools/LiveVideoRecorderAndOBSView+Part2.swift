@@ -199,7 +199,7 @@ struct TikTokSafeZoneOverlay: View {
                     .padding(.trailing, 74)
 
                 Text("ZONE SAFE TIKTOK / SHORTS")
-                    .font(.system(size: 8.5, weight: .bold))
+                    .kardsFont(8.5, weight: .bold)
                     .foregroundStyle(KardsTokens.warning.opacity(0.65))
                     .padding(.trailing, 82)
                     .padding(.bottom, 190)

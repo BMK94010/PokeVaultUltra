@@ -48,16 +48,16 @@ struct CardDetailInspectionSheet: View {
 
                     VStack(spacing: 6) {
                         Text(card.name)
-                            .font(.system(size: 21, weight: .bold))
+                            .kardsFont(21, weight: .bold)
                             .foregroundStyle(k.text)
                             .multilineTextAlignment(.center)
                         HStack(spacing: 6) {
                             Text("\(card.setName) · \(card.number)")
-                                .font(.system(size: 13, weight: .medium))
+                                .kardsFont(13, weight: .medium)
                                 .foregroundStyle(k.textMuted)
                             let isJP = card.language.uppercased() == "JP"
                             Text(card.language.uppercased())
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .kardsFont(10, weight: .bold, design: .rounded)
                                 .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : k.text)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
@@ -84,7 +84,7 @@ struct CardDetailInspectionSheet: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Label("Check Centrage PSA / PCA", systemImage: "viewfinder")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .kardsFont(14, weight: .bold)
                                     .foregroundStyle(k.text)
                                 Spacer()
                                 Button {
@@ -92,7 +92,7 @@ struct CardDetailInspectionSheet: View {
                                     Haptics.selection()
                                 } label: {
                                     Text("Analyser")
-                                        .font(.system(size: 12, weight: .bold))
+                                        .kardsFont(12, weight: .bold)
                                         .foregroundStyle(Color(kardsHex: 0x06080D))
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
@@ -109,7 +109,7 @@ struct CardDetailInspectionSheet: View {
                                         .bold()
                                         .foregroundStyle(k.gain)
                                 }
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .kardsFont(12, weight: .semibold, design: .rounded)
                                 .padding(10)
                                 .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
@@ -121,7 +121,7 @@ struct CardDetailInspectionSheet: View {
                     VStack(spacing: 10) {
                         Button(action: onAccept) {
                             Label("Valider & Ajouter au coffre", systemImage: "checkmark.circle.fill")
-                                .font(.system(size: 15, weight: .bold))
+                                .kardsFont(15, weight: .bold)
                                 .foregroundStyle(Color(kardsHex: 0x06080D))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
@@ -137,7 +137,7 @@ struct CardDetailInspectionSheet: View {
                                 onReject(true)
                             } label: {
                                 Label("Re-scanner", systemImage: "arrow.clockwise")
-                                    .font(.system(size: 13, weight: .bold))
+                                    .kardsFont(13, weight: .bold)
                                     .foregroundStyle(k.warn)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
@@ -149,7 +149,7 @@ struct CardDetailInspectionSheet: View {
                                 onReject(false)
                             } label: {
                                 Label("Ignorer", systemImage: "xmark")
-                                    .font(.system(size: 13, weight: .bold))
+                                    .kardsFont(13, weight: .bold)
                                     .foregroundStyle(k.loss)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)

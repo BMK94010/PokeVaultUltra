@@ -24,12 +24,12 @@ extension LiveVideoRecorderAndOBSView {
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Text(st.boosterTitle)
-                    .font(.system(size: 10, weight: .bold))
+                    .kardsFont(10, weight: .bold)
                     .foregroundStyle(.white.opacity(0.82))
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Text(st.isProfitable ? "RENTABLE" : "LIVE")
-                    .font(.system(size: 8.5, weight: .black, design: .rounded))
+                    .kardsFont(8.5, weight: .black, design: .rounded)
                     .foregroundStyle(statusColor)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -38,7 +38,7 @@ extension LiveVideoRecorderAndOBSView {
 
             HStack {
                 Text("Départ")
-                    .font(.system(size: 10, weight: .medium))
+                    .kardsFont(10, weight: .medium)
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer()
                 Text(String(format: "%.2f €", st.totalCostEUR))
@@ -48,7 +48,7 @@ extension LiveVideoRecorderAndOBSView {
 
             HStack {
                 Text("Cotes")
-                    .font(.system(size: 10, weight: .medium))
+                    .kardsFont(10, weight: .medium)
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer()
                 Text(String(format: "%.2f €", st.totalQuotesEUR))
@@ -83,7 +83,7 @@ extension LiveVideoRecorderAndOBSView {
 
             HStack {
                 Text("Bilan")
-                    .font(.system(size: 10, weight: .semibold))
+                    .kardsFont(10, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.78))
                 Spacer()
                 Text(String(format: "%@%.2f €", st.netProfitEUR >= 0 ? "+" : "", st.netProfitEUR))
@@ -93,7 +93,7 @@ extension LiveVideoRecorderAndOBSView {
 
             if let latest = st.hits.first {
                 Text("\(latest.cardName) · \(String(format: "%.1f €", latest.quoteEUR))")
-                    .font(.system(size: 9, weight: .semibold))
+                    .kardsFont(9, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.88))
                     .lineLimit(1)
                     .padding(.horizontal, 6)
@@ -128,7 +128,7 @@ extension LiveVideoRecorderAndOBSView {
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
                     Text("€")
-                        .font(.system(size: 11, weight: .bold))
+                        .kardsFont(11, weight: .bold)
                         .foregroundStyle(.white.opacity(0.65))
                     TextField("5.50", text: $boosterPriceText)
                         .keyboardType(.decimalPad)
@@ -146,7 +146,7 @@ extension LiveVideoRecorderAndOBSView {
                     Haptics.selection()
                 } label: {
                     Text("×\(boostersCount) +1")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .kardsFont(11, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -158,7 +158,7 @@ extension LiveVideoRecorderAndOBSView {
                     Haptics.selection()
                 } label: {
                     Label(camera.isAutoScanEnabled ? "Auto-Cote" : "Manuel", systemImage: "sparkles")
-                        .font(.system(size: 11, weight: .bold))
+                        .kardsFont(11, weight: .bold)
                         .foregroundStyle(camera.isAutoScanEnabled ? Color(kardsHex: 0x06080D) : .white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -176,7 +176,7 @@ extension LiveVideoRecorderAndOBSView {
                     showToast("Nouveau booster prêt")
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
-                        .font(.system(size: 12, weight: .bold))
+                        .kardsFont(12, weight: .bold)
                         .foregroundStyle(.white)
                         .frame(width: 30, height: 30)
                         .background(.white.opacity(0.14), in: Circle())
@@ -191,7 +191,7 @@ extension LiveVideoRecorderAndOBSView {
                         showManualHitSheet = true
                     } label: {
                         Label("Hit", systemImage: "plus")
-                            .font(.system(size: 11, weight: .bold))
+                            .kardsFont(11, weight: .bold)
                             .foregroundStyle(Color(kardsHex: 0x12100B))
                             .padding(.horizontal, 11)
                             .padding(.vertical, 6)
@@ -221,7 +221,7 @@ extension LiveVideoRecorderAndOBSView {
                         showShareExportedVideo = true
                     } label: {
                         Label("Partager", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 12, weight: .bold))
+                            .kardsFont(12, weight: .bold)
                             .foregroundStyle(Color(kardsHex: 0x06080D))
                             .padding(.horizontal, 13)
                             .padding(.vertical, 9)
@@ -230,7 +230,7 @@ extension LiveVideoRecorderAndOBSView {
                     .frame(width: 96, alignment: .leading)
                 } else {
                     Text(camera.isRecording ? "9:16 REC" : "9:16 PRO")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .kardsFont(11, weight: .bold, design: .rounded)
                         .foregroundStyle(.white.opacity(0.65))
                         .frame(width: 96, alignment: .leading)
                 }
@@ -275,7 +275,7 @@ extension LiveVideoRecorderAndOBSView {
                         Haptics.selection()
                     } label: {
                         Image(systemName: soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                            .font(.system(size: 13, weight: .bold))
+                            .kardsFont(13, weight: .bold)
                             .foregroundStyle(soundEnabled ? .white : .white.opacity(0.55))
                             .frame(width: 38, height: 38)
                             .background(.white.opacity(0.14), in: Circle())

@@ -1,3 +1,4 @@
+import OSLog
 import Foundation
 import SwiftData
 import Observation
@@ -5,6 +6,8 @@ import Observation
 // MARK: - Persistence helper (no silent failures)
 
 @MainActor
+private let persistenceLogger = Logger(subsystem: "com.pokevault.ultra", category: "persistence")
+
 enum KardsPersistence {
     @discardableResult
     static func save(_ context: ModelContext, onError: ((String) -> Void)? = nil) -> Bool {
@@ -12,6 +15,7 @@ enum KardsPersistence {
             try context.save()
             return true
         } catch {
+            persistenceLogger.error("SwiftData save failed: \(error.localizedDescription, privacy: .public)")
             onError?("Sauvegarde échouée : \(error.localizedDescription)")
             return false
         }

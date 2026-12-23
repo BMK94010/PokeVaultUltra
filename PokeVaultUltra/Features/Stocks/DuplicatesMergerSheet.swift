@@ -40,6 +40,8 @@ struct DuplicatesMergerSheet: View {
 
                                     HStack {
                                         Text("PRU pondéré après fusion : \(newPRU.formattedEUR())")
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
                                             .font(KardsFont.caption)
                                             .foregroundStyle(KardsTokens.accent())
                                             .currencyStyle()

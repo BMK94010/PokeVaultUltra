@@ -86,7 +86,7 @@ extension VintedHubView {
                 item.updatedAt = Date()
             }
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.success()
         container.showKardsToast(label) {
             for (item, oldPrice, oldHist) in backups {
@@ -94,7 +94,7 @@ extension VintedHubView {
                 item.vintedPriceHistoryRaw = oldHist
                 item.updatedAt = Date()
             }
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
         }
     }
 
@@ -110,7 +110,7 @@ extension VintedHubView {
                     Haptics.selection()
                 } label: {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 18, weight: .semibold))
+                        .kardsFont(18, weight: .semibold)
                         .foregroundStyle(selected ? Color(kardsHex: 0x09B1BA) : k.textMuted)
                 }
                 .accessibilityLabel(selected ? "Désélectionner \(item.name)" : "Sélectionner \(item.name)")
@@ -124,11 +124,11 @@ extension VintedHubView {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 5) {
                             Text(item.name)
-                                .font(.system(size: 14, weight: .semibold))
+                                .kardsFont(14, weight: .semibold)
                                 .foregroundStyle(k.text)
                                 .lineLimit(1)
                             Text(item.language.shortCode)
-                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .kardsFont(9.5, weight: .bold, design: .rounded)
                                 .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : k.textMuted)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1.5)
@@ -136,11 +136,11 @@ extension VintedHubView {
                         }
                         HStack(spacing: 6) {
                             Text("\(item.setName) · \(item.condition.code)")
-                                .font(.system(size: 11.5))
+                                .kardsFont(11.5)
                                 .foregroundStyle(k.textMuted)
                                 .lineLimit(1)
                             Text("\(days) j")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .kardsFont(10, weight: .bold, design: .rounded)
                                 .foregroundStyle(days >= staleDaysThreshold ? k.warn : k.textMuted)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1.5)
@@ -154,7 +154,7 @@ extension VintedHubView {
                             .foregroundStyle(k.text)
                         if item.vintedStatus == .reserved {
                             Text("Réservé")
-                                .font(.system(size: 10, weight: .bold))
+                                .kardsFont(10, weight: .bold)
                                 .foregroundStyle(k.warn)
                         }
                     }
@@ -164,7 +164,7 @@ extension VintedHubView {
 
             Button { openQuickSale(for: item) } label: {
                 Image(systemName: "eurosign")
-                    .font(.system(size: 13, weight: .bold))
+                    .kardsFont(13, weight: .bold)
                     .foregroundStyle(k.gain)
                     .frame(width: 34, height: 34)
                     .background(k.gain.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -179,18 +179,18 @@ extension VintedHubView {
             Button(item.vintedStatus == .reserved ? "Retirer la réservation" : "Marquer réservé", systemImage: "bookmark") {
                 item.vintedStatus = (item.vintedStatus == .reserved) ? .online : .reserved
                 item.updatedAt = Date()
-                try? modelContext.save()
+                KardsPersistence.save(modelContext)
                 Haptics.selection()
             }
             Button("Retirer de Vinted", systemImage: "xmark.circle", role: .destructive) {
                 let prev = item.vintedStatusRaw
                 item.vintedStatus = .removed
                 item.updatedAt = Date()
-                try? modelContext.save()
+                KardsPersistence.save(modelContext)
                 container.showKardsToast("\(item.name) retiré") {
                     item.vintedStatusRaw = prev
                     item.isListedOnVinted = true
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                 }
             }
         }
@@ -245,7 +245,7 @@ extension VintedHubView {
                         .frame(width: 44)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.name)
-                            .font(.system(size: 14, weight: .semibold))
+                            .kardsFont(14, weight: .semibold)
                             .foregroundStyle(k.text)
                             .lineLimit(1)
                         HStack(spacing: 6) {
@@ -254,7 +254,7 @@ extension VintedHubView {
                                 .foregroundStyle(k.textMuted)
                                 .lineLimit(1)
                             Label(photoCount > 0 ? "\(photoCount)" : "+ Photo", systemImage: "camera.fill")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .kardsFont(10, weight: .bold, design: .rounded)
                                 .foregroundStyle(photoCount > 0 ? vintedTeal : k.warn)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -272,7 +272,7 @@ extension VintedHubView {
                 bridgeItem = item
             } label: {
                 Text("Publier")
-                    .font(.system(size: 12, weight: .bold))
+                    .kardsFont(12, weight: .bold)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
@@ -293,10 +293,10 @@ extension VintedHubView {
             Button("Exclure de la file Vinted", systemImage: "eye.slash") {
                 item.vintedExcludedFromQueue = true
                 item.updatedAt = Date()
-                try? modelContext.save()
+                KardsPersistence.save(modelContext)
                 container.showKardsToast("\(item.name) masqué de la file") {
                     item.vintedExcludedFromQueue = false
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                 }
             }
         }
@@ -360,13 +360,13 @@ extension VintedHubView {
                     item.recordVintedPrice(lowered10)
                     item.vintedLastRefreshAt = Date()
                     item.updatedAt = Date()
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                     UIPasteboard.general.string = String(format: "%.2f", lowered10)
                     Haptics.success()
                     container.showKardsToast("Nouveau prix \(lowered10.formattedEUR()) copié") {
                         item.vintedPriceEUR = oldP
                         item.vintedPriceHistoryRaw = oldH
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
                 .buttonStyle(KardsQuietStyle())
@@ -375,7 +375,7 @@ extension VintedHubView {
                 Button("Relancé") {
                     item.vintedLastRefreshAt = Date()
                     item.updatedAt = Date()
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                     Haptics.selection()
                     container.showKardsToast("Date de relance mise à jour")
                 }

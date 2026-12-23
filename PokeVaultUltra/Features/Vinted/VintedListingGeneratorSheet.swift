@@ -111,7 +111,7 @@ struct VintedListingGeneratorSheet: View {
                 KardsActionBar(
                     primary: .init("Publier sur Vinted", icon: "paperplane.fill") {
                         item.recordVintedPrice(selectedPriceEUR)
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         VintedPublishFlow.shared.launchSingle(item: item, kind: templateKind, priceEUR: selectedPriceEUR)
                         dismiss()
                     },

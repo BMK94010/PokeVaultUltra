@@ -199,7 +199,7 @@ extension VintedHubView {
             if item.quantity == 0 { item.vintedStatus = .sold }
             item.updatedAt = Date()
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         VintedShippingPlanner.scheduleShipReminder(for: parcel)
         bundleIDs.removeAll()
         Haptics.success()

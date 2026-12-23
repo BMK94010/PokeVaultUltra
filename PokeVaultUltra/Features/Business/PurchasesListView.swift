@@ -39,13 +39,15 @@ struct PurchasesListView: View {
                             }
                             Spacer()
                             Text(p.totalAmountEUR.formattedEUR())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                                 .font(.subheadline.bold())
                                 .currencyStyle()
                         }
                     }
                     .onDelete { idx in
                         for i in idx { modelContext.delete(purchases[i]) }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
                     .listRowBackground(KardsTokens.surface)
@@ -90,7 +92,7 @@ struct PurchasesListView: View {
                             let record = PurchaseRecord(title: title, supplier: supplier, totalAmountEUR: amount, itemCount: itemCount)
                             record.isPersonal = isPersonalPurchase
                             modelContext.insert(record)
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             title = ""; supplier = ""; amount = 0; itemCount = 1
                             showAdd = false
                         }

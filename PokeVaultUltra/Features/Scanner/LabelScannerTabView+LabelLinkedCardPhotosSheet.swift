@@ -61,6 +61,8 @@ struct LabelLinkedCardPhotosSheet: View {
                                 .font(.headline)
                                 .foregroundStyle(KardsTokens.text)
                             Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label) • \(String(format: "%.2f €", item.effectiveValuationUnit))")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                                 .font(.footnote)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
@@ -231,7 +233,7 @@ struct LabelLinkedCardPhotosSheet: View {
                             if item.localImageFilename == nil || item.localImageFilename?.isEmpty == true {
                                 item.localImageFilename = saved.filename
                                 item.updatedAt = Date()
-                                try? modelContext.save()
+                                KardsPersistence.save(modelContext)
                             }
                             Haptics.notification(.success)
                             await reloadPhotos()
@@ -250,7 +252,7 @@ struct LabelLinkedCardPhotosSheet: View {
                                (item.localImageFilename == nil || item.localImageFilename?.isEmpty == true) {
                                 item.localImageFilename = saved.filename
                                 item.updatedAt = Date()
-                                try? modelContext.save()
+                                KardsPersistence.save(modelContext)
                             }
                         }
                     }

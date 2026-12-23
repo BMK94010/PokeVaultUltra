@@ -70,7 +70,7 @@ struct BottomValidationDock: View {
 
                     if store.remainingCount > 0 {
                         Text("+\(store.remainingCount) prête\(store.remainingCount > 1 ? "s" : "")")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .kardsFont(11, weight: .bold, design: .rounded)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)

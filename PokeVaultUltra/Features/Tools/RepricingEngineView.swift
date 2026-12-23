@@ -133,7 +133,7 @@ struct RepricingEngineView: View {
             item.targetSalePriceUnit = discountedPrice(item.targetSalePriceUnit)
             item.updatedAt = Date()
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
         appliedBanner = "\(count) prix dormants ajustés (-\(Int(discountPercent))%)."
     }
@@ -144,7 +144,7 @@ struct RepricingEngineView: View {
             item.targetSalePriceUnit = formatPrice(item.marketQuoteUnit)
             item.updatedAt = Date()
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
         appliedBanner = "\(count) articles réalignés sur la cote marché."
     }

@@ -52,6 +52,8 @@ struct MultiCardLotScanView: View {
                             }
                             Spacer()
                             Text(card.estimatedEUR.formattedEUR())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                                 .font(KardsFont.caption)
                                 .foregroundStyle(KardsTokens.gain)
                                 .currencyStyle()
@@ -141,7 +143,7 @@ struct MultiCardLotScanView: View {
                 marketQuoteUnit: card.estimatedEUR
             ))
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
         dismiss()
     }

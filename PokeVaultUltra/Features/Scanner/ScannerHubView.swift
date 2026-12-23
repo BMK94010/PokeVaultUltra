@@ -219,7 +219,7 @@ struct ScannerHubView: View {
                 if let tracking, !tracking.isEmpty {
                     let parcel = Parcel(trackingNumber: tracking, carrier: "Scan Bordereau", status: .shipped)
                     modelContext.insert(parcel)
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                     showToast("Colis \(tracking) enregistré")
                     viewModel.detectedParcelTracking = nil
                 }

@@ -252,12 +252,12 @@ struct VintedHubView: View {
                         let prevRaw = item.vintedStatusRaw
                         item.vintedStatus = .removed
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.success()
                         container.showKardsToast("\(item.name) retiré de Vinted") {
                             item.vintedStatusRaw = prevRaw
                             item.isListedOnVinted = true
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                         }
                     }
                     .font(.footnote.weight(.semibold))

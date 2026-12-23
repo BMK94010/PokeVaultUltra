@@ -114,7 +114,7 @@ struct KardsIconButton: View {
             action()
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
+                .kardsFont(18, weight: .medium)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(isSelected ? KardsTokens.accent() : k.text)
                 .frame(width: 40, height: 40)

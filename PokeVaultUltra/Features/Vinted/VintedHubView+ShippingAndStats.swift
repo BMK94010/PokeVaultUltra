@@ -81,7 +81,7 @@ extension VintedHubView {
                 if parcel.status == .toPrepare {
                     Button("Emballé") {
                         parcel.status = .packed
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.selection()
                     }
                     .buttonStyle(KardsQuietStyle()).controlSize(.small)
@@ -90,7 +90,7 @@ extension VintedHubView {
                     Button("Déposé") {
                         parcel.status = .shipped
                         parcel.shippedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         VintedShippingPlanner.cancelShipReminder(for: parcel.id)
                         if let tpl = replyLibrary.replies.first(where: { $0.title == "Colis déposé" }) {
                             UIPasteboard.general.string = VintedReplyLibrary.render(tpl, context: VintedReplyContext(
@@ -108,7 +108,7 @@ extension VintedHubView {
                     Button("Livré") {
                         parcel.status = .delivered
                         parcel.deliveredAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         Haptics.success()
                         container.showKardsToast("Colis marqué livré")
                     }

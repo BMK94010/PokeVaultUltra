@@ -36,7 +36,7 @@ struct StockGridCell: View {
                             .accessibilityLabel("Sélectionné pour étiquette")
                     } else if !isCompact {
                         Text(item.language.shortCode)
-                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .kardsFont(9.5, weight: .bold, design: .rounded)
                             .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2.5)
@@ -47,7 +47,7 @@ struct StockGridCell: View {
                 .overlay(alignment: .bottomLeading) {
                     if !isCompact, item.isListedOnVinted {
                         Text("Vinted")
-                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .kardsFont(9.5, weight: .bold, design: .rounded)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
@@ -65,18 +65,22 @@ struct StockGridCell: View {
                     .lineLimit(1)
                 if !isCompact {
                     Text("\(item.setName) · \(item.condition.code)")
-                        .font(.system(size: 11))
+                        .kardsFont(11)
                         .foregroundStyle(k.textMuted)
                         .lineLimit(1)
                 }
                 HStack(alignment: .center, spacing: 6) {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .font(.system(size: isCompact ? 12 : 14, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(k.text)
                         .contentTransition(.numericText())
                     Spacer(minLength: 2)
                     if !isCompact, item.purchasePriceUnit > 0 {
                         Text(unitMargin.formattedSignedEUR())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(unitMargin >= 0 ? k.gain : k.loss)
                             .padding(.horizontal, 6)

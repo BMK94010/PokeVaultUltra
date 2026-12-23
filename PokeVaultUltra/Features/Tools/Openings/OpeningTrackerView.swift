@@ -45,7 +45,7 @@ struct OpeningTrackerView: View {
                 }
                 .onDelete { idx in
                     for i in idx { modelContext.delete(sessions[i]) }
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                 }
             }
         }
@@ -86,7 +86,7 @@ struct OpeningTrackerView: View {
                                 hitsSummary: hitsSummary,
                                 hitsTotalValueEUR: hitsValue
                             ))
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             productName = ""; setName = ""; hitsSummary = ""; hitsValue = 0
                             showAdd = false
                         }

@@ -86,6 +86,6 @@ enum MockData {
             ))
         }
 
-        try? context.save()
+        KardsPersistence.save(context)
     }
 }

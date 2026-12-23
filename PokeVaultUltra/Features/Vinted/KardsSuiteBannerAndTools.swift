@@ -50,7 +50,7 @@ struct KardsSuiteBannerCard: View {
                         Image(systemName: "bolt.shield.fill")
                             .foregroundStyle(vintedTeal)
                         Text("KARDS SUITE · VINTED & CARDMARKET")
-                            .font(.system(size: 11, weight: .heavy))
+                            .kardsFont(11, weight: .heavy)
                             .tracking(0.6)
                             .foregroundStyle(vintedTeal)
                     }
@@ -73,7 +73,7 @@ struct KardsSuiteBannerCard: View {
                         Image(systemName: "safari.fill")
                         Text("Extension Vinted")
                     }
-                    .font(.system(size: 14, weight: .bold))
+                    .kardsFont(14, weight: .bold)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -103,10 +103,10 @@ struct KardsSuiteBannerCard: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: tool.icon)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .kardsFont(13, weight: .semibold)
                                     .foregroundStyle(vintedTeal)
                                 Text(tool.rawValue)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .kardsFont(12, weight: .semibold)
                                     .foregroundStyle(k.text)
                             }
                             .padding(.horizontal, 12)

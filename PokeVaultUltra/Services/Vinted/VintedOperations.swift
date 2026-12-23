@@ -224,7 +224,7 @@ enum VintedSaleRecorder {
         }
         context.delete(snap.parcel)
         context.delete(snap.sale)
-        try? context.save()
+        KardsPersistence.save(context)
     }
 }
 
@@ -417,7 +417,7 @@ final class VintedPublishFlow {
             item.vintedListingURL = url.absoluteString
         }
         item.updatedAt = Date()
-        try? context.save()
+        KardsPersistence.save(context)
         pendingConfirmItemId = nil
         Haptics.success()
     }

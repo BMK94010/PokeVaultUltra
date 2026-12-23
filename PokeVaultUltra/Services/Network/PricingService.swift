@@ -125,7 +125,7 @@ final class PricingService {
             costBasisEUR: totalCost,
             isGlobalPortfolio: true
         ))
-        try? context.save()
+        KardsPersistence.save(context)
 
         return PricingSyncResult(
             updatedCount: updated,

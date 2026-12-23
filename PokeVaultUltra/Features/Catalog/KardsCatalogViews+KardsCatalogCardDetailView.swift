@@ -101,12 +101,12 @@ struct KardsCatalogCardDetailView: View {
         )
         item.isPersonal = container.activeWorkspace == .perso
         modelContext.insert(item)
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         added = true
         Haptics.success()
         container.showKardsToast("\(card.name) ajoutée au stock") { [modelContext] in
             modelContext.delete(item)
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
         }
     }
 }
@@ -295,7 +295,7 @@ struct KardsSealedDetailView: View {
             )
             item.isPersonal = container.activeWorkspace == .perso
             modelContext.insert(item)
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
             added = true
             Haptics.success()
         } label: {

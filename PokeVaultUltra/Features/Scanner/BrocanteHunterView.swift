@@ -65,6 +65,8 @@ struct BrocanteHunterView: View {
                             .clipShape(Capsule())
 
                         Text(estimatedNetProfitEUR.formattedSignedEUR())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .kardsFont(44, weight: .black, design: .rounded)
                             .foregroundStyle(verdict.color)
                             .contentTransition(.numericText())
@@ -82,6 +84,8 @@ struct BrocanteHunterView: View {
                     VStack(spacing: 12) {
                         HStack {
                             Text("Cote marché (€)")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             Spacer()
                             TextField("50", value: $customQuoteEUR, format: .number)
                                 .keyboardType(.decimalPad)
@@ -91,6 +95,8 @@ struct BrocanteHunterView: View {
                         }
                         HStack {
                             Text("Prix demandé vendeur (€)")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             Spacer()
                             TextField("30", value: $askingPriceEUR, format: .number)
                                 .keyboardType(.decimalPad)
@@ -100,6 +106,8 @@ struct BrocanteHunterView: View {
                         }
                         HStack {
                             Text("Fournitures / port (€)")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             Spacer()
                             TextField("0,50", value: $packagingCostEUR, format: .number)
                                 .keyboardType(.decimalPad)
@@ -125,7 +133,7 @@ struct BrocanteHunterView: View {
                             marketQuoteUnit: customQuoteEUR
                         )
                         modelContext.insert(newItem)
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                         savedBanner = "\(selectedName) ajouté en stock (PRU \(askingPriceEUR.formattedEUR())) !"
                         Haptics.notification(.success)
                     } label: {
@@ -160,6 +168,8 @@ struct BrocanteHunterView: View {
                                         Text("\(item.name) (\(item.setName))").font(KardsFont.caption)
                                         Spacer()
                                         Text(item.effectiveValuationUnit.formattedEUR())
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
                                             .font(KardsFont.caption)
                                             .foregroundStyle(KardsTokens.accent())
                                     }

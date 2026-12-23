@@ -210,7 +210,7 @@ struct LiveSellingSessionView: View {
             modelContext.insert(sale)
             idx += 1
         }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         banner = "\(groupedByBuyer.count) ventes Pro + colis générés !"
         entries.removeAll()
         Haptics.notification(.success)

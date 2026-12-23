@@ -29,6 +29,8 @@ struct SuppliesListView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(sup.name).font(KardsFont.cardTitle)
                                 Text("\(sup.category.label) • Coût \(sup.unitCostEUR.formattedEUR())/u")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(KardsFont.caption)
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
@@ -39,13 +41,13 @@ struct SuppliesListView: View {
                             HStack(spacing: 8) {
                                 Button {
                                     sup.quantity = max(0, sup.quantity - 1)
-                                    try? modelContext.save()
+                                    KardsPersistence.save(modelContext)
                                 } label: { Image(systemName: "minus.circle") }
                                 .accessibilityLabel("Diminuer")
                                 Text("\(sup.quantity)").monospacedDigit().font(.subheadline.bold())
                                 Button {
                                     sup.quantity += 10
-                                    try? modelContext.save()
+                                    KardsPersistence.save(modelContext)
                                 } label: { Image(systemName: "plus.circle") }
                                 .accessibilityLabel("Augmenter")
                             }
@@ -54,7 +56,7 @@ struct SuppliesListView: View {
                     }
                     .onDelete { idx in
                         for i in idx { modelContext.delete(supplies[i]) }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
                     .listRowBackground(KardsTokens.surface)
@@ -92,7 +94,7 @@ struct SuppliesListView: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Ajouter") {
                             modelContext.insert(SupplyItem(name: name, category: category, quantity: quantity, lowStockThreshold: threshold, unitCostEUR: unitCost))
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             name = ""
                             showAdd = false
                         }

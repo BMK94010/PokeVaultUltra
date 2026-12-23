@@ -16,7 +16,7 @@ extension SocialStudioHubView {
                             .fill(Color(kardsHex: 0xFF4557))
                             .frame(width: 7, height: 7)
                         Text("STUDIO 9:16 · SANS VOIX")
-                            .font(.system(size: 11, weight: .bold))
+                            .kardsFont(11, weight: .bold)
                             .tracking(0.8)
                             .foregroundStyle(KardsTokens.textSecondary)
                     }
@@ -27,7 +27,7 @@ extension SocialStudioHubView {
                 Spacer()
                 HStack(spacing: 5) {
                     Image(systemName: "flame.fill")
-                        .font(.system(size: 12, weight: .bold))
+                        .kardsFont(12, weight: .bold)
                         .foregroundStyle(accentGold)
                     Text("\(store.currentStreakDays)j")
                         .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
@@ -65,16 +65,16 @@ extension SocialStudioHubView {
                             .frame(width: 40, height: 40)
                             .shadow(color: Color(kardsHex: 0xFF4557).opacity(0.45), radius: 10, y: 3)
                         Image(systemName: "video.fill")
-                            .font(.system(size: 16, weight: .bold))
+                            .kardsFont(16, weight: .bold)
                             .foregroundStyle(.white)
                     }
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Enregistrer une ouverture 9:16")
-                            .font(.system(size: 16, weight: .bold))
+                            .kardsFont(16, weight: .bold)
                             .foregroundStyle(KardsTokens.text)
                         Text("Caméra Pro · Jauge rentabilité · ASMR sans voix")
-                            .font(.system(size: 12, weight: .medium))
+                            .kardsFont(12, weight: .medium)
                             .foregroundStyle(KardsTokens.textSecondary)
                             .lineLimit(1)
                     }
@@ -82,7 +82,7 @@ extension SocialStudioHubView {
                     Spacer(minLength: 4)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
+                        .kardsFont(13, weight: .bold)
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
                 .padding(14)
@@ -155,17 +155,17 @@ extension SocialStudioHubView {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .bold))
+                    .kardsFont(15, weight: .bold)
                     .foregroundStyle(tint)
                     .frame(width: 32, height: 32)
                     .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.system(size: 13, weight: .bold))
+                        .kardsFont(13, weight: .bold)
                         .foregroundStyle(KardsTokens.text)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(.system(size: 11, weight: .medium))
+                        .kardsFont(11, weight: .medium)
                         .foregroundStyle(KardsTokens.textSecondary)
                         .lineLimit(1)
                 }
@@ -260,26 +260,26 @@ extension SocialStudioHubView {
                 // AI Auto-Edit Toggles (ASMR / Sans Voix ready by default!)
                 VStack(spacing: 10) {
                     Toggle("Hook visuel + Outro PokéPoka (sans voix)", isOn: $addHookAndOutro)
-                        .font(.system(size: 14, weight: .medium))
+                        .kardsFont(14, weight: .medium)
                         .tint(KardsTokens.accent())
                     Toggle("Couper les temps morts longs", isOn: $autoCutSilences)
-                        .font(.system(size: 14, weight: .medium))
+                        .kardsFont(14, weight: .medium)
                         .tint(KardsTokens.accent())
                     Toggle("Sous-titres vocaux FR (si tu parles)", isOn: $autoSubtitlesFR)
-                        .font(.system(size: 14, weight: .medium))
+                        .kardsFont(14, weight: .medium)
                         .tint(KardsTokens.accent())
                 }
 
                 if addHookAndOutro {
                     VStack(spacing: 8) {
                         TextField("Hook (2 premières secondes)", text: $hookText)
-                            .font(.system(size: 13))
+                            .kardsFont(13)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
                             .background(KardsTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
                         TextField("Texte Outro", text: $outroText)
-                            .font(.system(size: 13))
+                            .kardsFont(13)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
                             .background(KardsTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -304,7 +304,7 @@ extension SocialStudioHubView {
                         }
                     } label: {
                         Label("Lancer le Montage Auto IA (0 €)", systemImage: "sparkles")
-                            .font(.system(size: 14, weight: .bold))
+                            .kardsFont(14, weight: .bold)
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)

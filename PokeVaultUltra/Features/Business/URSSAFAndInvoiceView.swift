@@ -88,11 +88,15 @@ struct URSSAFAndInvoiceView: View {
                 VStack(alignment: .leading) {
                     Text("CA Pro du mois").font(.footnote).foregroundStyle(KardsTokens.textSecondary)
                     Text(monthCA.formattedEUR()).font(.title3.bold()).monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
                     Text("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)").font(.footnote).foregroundStyle(KardsTokens.textSecondary)
                     Text(monthTax.formattedEUR()).font(.title3.bold()).foregroundStyle(KardsTokens.warning).monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
             }
 
@@ -104,6 +108,8 @@ struct URSSAFAndInvoiceView: View {
                     .foregroundStyle(KardsTokens.textSecondary)
                 Spacer()
                 Text("\(yearCA.formattedEUR()) / 188 700 €")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .font(.footnote.bold())
                     .monospacedDigit()
             }

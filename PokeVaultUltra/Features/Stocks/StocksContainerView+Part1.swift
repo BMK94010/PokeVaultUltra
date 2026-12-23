@@ -183,16 +183,18 @@ extension StocksContainerView {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(value.formattedEUR())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(KardsTokens.text)
                         .contentTransition(.numericText())
                     HStack(spacing: 8) {
                         Text("\(count) article\(count > 1 ? "s" : "")")
-                            .font(.system(size: 12, weight: .medium))
+                            .kardsFont(12, weight: .medium)
                             .foregroundStyle(KardsTokens.textSecondary)
                         if frCount > 0 {
                             Text("FR \(frCount)")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .kardsFont(10, weight: .bold, design: .rounded)
                                 .foregroundStyle(KardsTokens.accent())
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -200,7 +202,7 @@ extension StocksContainerView {
                         }
                         if jpCount > 0 {
                             Text("JP \(jpCount)")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .kardsFont(10, weight: .bold, design: .rounded)
                                 .foregroundStyle(KardsTokens.info)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -213,10 +215,12 @@ extension StocksContainerView {
                     let isPos = profit > 0
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(profit.formattedSignedEUR())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(isPos ? KardsTokens.gain : KardsTokens.loss)
                         Text("plus-value")
-                            .font(.system(size: 10, weight: .medium))
+                            .kardsFont(10, weight: .medium)
                             .foregroundStyle(KardsTokens.textSecondary)
                     }
                     .padding(.horizontal, 10)
@@ -244,7 +248,7 @@ extension StocksContainerView {
             for item in targets {
                 modelContext.delete(item)
             }
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
         }
         Haptics.notification(.warning)
         showQoLToast("\(count) article(s) supprimé(s) ✓")
@@ -274,7 +278,7 @@ extension StocksContainerView {
             notes: item.notes
         )
         modelContext.insert(copy)
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
     }
 }

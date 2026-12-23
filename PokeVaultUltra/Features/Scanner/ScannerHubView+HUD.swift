@@ -121,6 +121,8 @@ extension ScannerHubView {
                         }
                     } label: {
                         Text(viewModel.defaultBurstPurchasePrice > 0 ? String(format: "PRU %.1f€", viewModel.defaultBurstPurchasePrice) : "PRU 0€")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .font(.caption2.bold())
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
@@ -158,7 +160,7 @@ extension ScannerHubView {
                         HStack(spacing: 5) {
                             ProgressView().tint(.white).scaleEffect(0.65)
                             Text("\(store.pendingDevinJobsCount) en cours")
-                                .font(.system(size: 11, weight: .semibold))
+                                .kardsFont(11, weight: .semibold)
                                 .foregroundStyle(.white.opacity(0.85))
                         }
                         .padding(.horizontal, 10)
@@ -171,7 +173,7 @@ extension ScannerHubView {
                         Haptics.selection()
                     } label: {
                         Label(store.isAutoAddEnabled ? "Auto ON" : "Auto", systemImage: "bolt.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .kardsFont(11, weight: .bold)
                             .foregroundStyle(store.isAutoAddEnabled ? .black : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
@@ -231,8 +233,8 @@ extension ScannerHubView {
                             if m == .preGrading { showPreGrading = true }
                         } label: {
                             HStack(spacing: 5) {
-                                Image(systemName: m.icon).font(.system(size: 12, weight: .semibold))
-                                Text(m.rawValue).font(.system(size: 11, weight: .semibold))
+                                Image(systemName: m.icon).kardsFont(12, weight: .semibold)
+                                Text(m.rawValue).kardsFont(11, weight: .semibold)
                             }
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
@@ -255,8 +257,8 @@ extension ScannerHubView {
             KardsMotion.animate(KardsMotion.snappy) { action() }
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 11, weight: .semibold))
-                Text(title).font(.system(size: 12, weight: .semibold))
+                Image(systemName: icon).kardsFont(11, weight: .semibold)
+                Text(title).kardsFont(12, weight: .semibold)
             }
             .foregroundStyle(active ? KardsTokens.onAccent : .white.opacity(0.75))
             .padding(.horizontal, 14)
@@ -272,8 +274,8 @@ extension ScannerHubView {
             action()
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(title).font(.system(size: 12, weight: .semibold))
+                Image(systemName: icon).kardsFont(12, weight: .semibold)
+                Text(title).kardsFont(12, weight: .semibold)
             }
             .foregroundStyle(darkText ? KardsTokens.onAccent : .white)
             .frame(maxWidth: .infinity)

@@ -48,7 +48,7 @@ struct BinderListView: View {
                 }
                 .onDelete { idx in
                     for i in idx { modelContext.delete(binders[i]) }
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                 }
             }
         }
@@ -87,7 +87,7 @@ struct BinderListView: View {
                                 totalCardsInSet: totalCards,
                                 isMasterSet: isMasterSet
                             ))
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             name = ""; setId = ""; setName = ""
                             showAdd = false
                         }

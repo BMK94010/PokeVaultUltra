@@ -163,7 +163,7 @@ struct ItemDetailView: View {
                               tint: k.accent(item.isPersonal ? .perso : .pro)) {
                         item.isPersonal.toggle()
                         item.updatedAt = Date()
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                     .accessibilityHint("Bascule l'article dans l'autre univers")
                 }
@@ -187,7 +187,7 @@ struct ItemDetailView: View {
             quickActionButton(icon: "plus", title: "Qté +1", tint: k.info) {
                 item.quantity += 1
                 item.updatedAt = Date()
-                try? modelContext.save()
+                KardsPersistence.save(modelContext)
                 Haptics.selection()
             }
         }
@@ -200,12 +200,12 @@ struct ItemDetailView: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .bold))
+                    .kardsFont(15, weight: .bold)
                     .foregroundStyle(tint)
                     .frame(width: 34, height: 34)
                     .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text(title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .kardsFont(11, weight: .semibold)
                     .foregroundStyle(k.text)
                     .lineLimit(1)
             }
@@ -224,16 +224,16 @@ struct ItemDetailView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Photos Vinted (\(filenames.count))")
-                        .font(.system(size: 15, weight: .bold))
+                        .kardsFont(15, weight: .bold)
                         .foregroundStyle(k.text)
                     Text("Injectées automatiquement lors de la publication")
-                        .font(.system(size: 11))
+                        .kardsFont(11)
                         .foregroundStyle(k.textMuted)
                 }
                 Spacer()
                 PhotosPicker(selection: $pickedPhotoItems, maxSelectionCount: 10, matching: .images) {
                     Label("Galerie", systemImage: "photo.on.rectangle.angled")
-                        .font(.system(size: 11.5, weight: .bold))
+                        .kardsFont(11.5, weight: .bold)
                         .foregroundStyle(KardsTokens.accent())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -243,7 +243,7 @@ struct ItemDetailView: View {
 
             if let photoToast {
                 Text(photoToast)
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .kardsFont(11.5, weight: .semibold)
                     .foregroundStyle(k.gain)
             }
 
@@ -256,10 +256,10 @@ struct ItemDetailView: View {
                     } label: {
                         VStack(spacing: 6) {
                             Image(systemName: "camera.fill")
-                                .font(.system(size: 20, weight: .bold))
+                                .kardsFont(20, weight: .bold)
                                 .foregroundStyle(vintedTeal)
                             Text("Prendre\nphoto")
-                                .font(.system(size: 10.5, weight: .bold))
+                                .kardsFont(10.5, weight: .bold)
                                 .multilineTextAlignment(.center)
                                 .foregroundStyle(k.text)
                         }
@@ -283,7 +283,7 @@ struct ItemDetailView: View {
                                 )
 
                             Text(idx == 0 ? "1 · Une" : "\(idx + 1)")
-                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .kardsFont(9.5, weight: .bold, design: .rounded)
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -294,7 +294,7 @@ struct ItemDetailView: View {
                             Button("Mettre en photo principale", systemImage: "star.fill") {
                                 item.localImageFilename = filename
                                 item.updatedAt = Date()
-                                try? modelContext.save()
+                                KardsPersistence.save(modelContext)
                                 Haptics.success()
                             }
                             if let entry = linkedPhotos.first(where: { $0.filename == filename }) {
@@ -302,7 +302,7 @@ struct ItemDetailView: View {
                                     photoGallery.delete(photoId: entry.id)
                                     if item.localImageFilename == filename {
                                         item.localImageFilename = photoGallery.photos(for: item.id).first?.filename
-                                        try? modelContext.save()
+                                        KardsPersistence.save(modelContext)
                                     }
                                     Haptics.selection()
                                 }
@@ -322,7 +322,7 @@ struct ItemDetailView: View {
                 item.localImageFilename = entry.filename
             }
             item.updatedAt = Date()
-            try? modelContext.save()
+            KardsPersistence.save(modelContext)
             Haptics.success()
             let total = photoGallery.photoFilenames(for: item).count
             photoToast = "Photo enregistrée (\(total) prête\(total > 1 ? "s" : "") pour Vinted)"
@@ -394,6 +394,8 @@ struct ItemDetailView: View {
             )
             HStack {
                 Text("Gain net estimé : \(roi.netGainEUR.formattedSignedEUR())")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .kardsText(.bodyStrong)
                     .foregroundStyle(roi.isWorthGrading ? k.gain : k.loss)
                     .currencyStyle()
@@ -454,6 +456,8 @@ struct ItemDetailView: View {
                     .foregroundStyle(.white.opacity(0.75))
                 if item.effectiveSalePriceUnit > 0 {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .kardsFont(28, weight: .black, design: .rounded)
                         .foregroundStyle(KardsTokens.gain)
                         .padding(.top, 4)

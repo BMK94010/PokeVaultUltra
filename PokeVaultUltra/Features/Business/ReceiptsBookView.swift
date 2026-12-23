@@ -53,25 +53,29 @@ struct ReceiptsBookView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(sale.receiptNumber)
-                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                        .kardsFont(10, weight: .bold, design: .monospaced)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                     StatusBadge(text: sale.channel.label, color: sale.channel.badgeColor)
                                 }
                                 Text(sale.itemName)
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .kardsFont(14, weight: .semibold)
                                     .foregroundStyle(KardsTokens.text)
                                     .lineLimit(1)
                                 Text("\(sale.date.formattedShortFR())\(sale.buyerName.isEmpty ? "" : " · \(sale.buyerName)")")
-                                    .font(.system(size: 11))
+                                    .kardsFont(11)
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 3) {
                                 Text(sale.grossAmountEUR.formattedEUR())
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(.system(size: 14.5, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(KardsTokens.text)
                                 let net = sale.netProfitAfterURSSAF(ratePercent: container.urssafRatePercent)
                                 Text("Net \(net.formattedSignedEUR())")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                     .padding(.horizontal, 6)
@@ -86,7 +90,7 @@ struct ReceiptsBookView: View {
                     }
                     .onDelete { idx in
                         for i in idx { modelContext.delete(filtered[i]) }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
                     .listRowBackground(KardsTokens.surface)

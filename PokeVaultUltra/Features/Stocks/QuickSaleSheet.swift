@@ -66,6 +66,8 @@ struct QuickSaleSheet: View {
 
                     HStack {
                         Text("Montant brut (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,00", value: $grossAmount, format: .number)
                             .keyboardType(.decimalPad)
@@ -73,6 +75,8 @@ struct QuickSaleSheet: View {
                     }
                     HStack {
                         Text("Frais plateforme (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,00", value: $platformFees, format: .number)
                             .keyboardType(.decimalPad)
@@ -80,6 +84,8 @@ struct QuickSaleSheet: View {
                     }
                     HStack {
                         Text("Port vendeur (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,00", value: $shippingCost, format: .number)
                             .keyboardType(.decimalPad)
@@ -87,6 +93,8 @@ struct QuickSaleSheet: View {
                     }
                     HStack {
                         Text("Fournitures (€)")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Spacer()
                         TextField("0,35", value: $supplyCost, format: .number)
                             .keyboardType(.decimalPad)
@@ -185,14 +193,14 @@ struct QuickSaleSheet: View {
                 let otherPlatforms = item.activeListedPlatforms.filter { $0 != channel }
                 if !otherPlatforms.isEmpty {
                     doubleSaleWarningPlatforms = otherPlatforms
-                    try? modelContext.save()
+                    KardsPersistence.save(modelContext)
                     Haptics.notification(.warning)
                     return
                 }
             }
         }
 
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.notification(.success)
         dismiss()
     }

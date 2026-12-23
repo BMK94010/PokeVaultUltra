@@ -87,7 +87,7 @@ struct ParcelsListView: View {
                     }
                     .onDelete { idx in
                         for i in idx { modelContext.delete(parcels[i]) }
-                        try? modelContext.save()
+                        KardsPersistence.save(modelContext)
                     }
                 }
                     .listRowBackground(KardsTokens.surface)
@@ -158,7 +158,7 @@ struct ParcelsListView: View {
                                 }
                             }
                             modelContext.insert(newParcel)
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             tracking = ""; recipient = ""; summary = ""
                             showAdd = false
                         }
@@ -181,7 +181,7 @@ struct ParcelsListView: View {
         }
         if newStatus == .shipped { parcel.shippedAt = Date() }
         if newStatus == .delivered { parcel.deliveredAt = Date() }
-        try? modelContext.save()
+        KardsPersistence.save(modelContext)
         Haptics.selection()
     }
 }

@@ -54,7 +54,7 @@ struct WishlistPriceRadarView: View {
                                 currentMarketPriceEUR: current
                             )
                             modelContext.insert(w)
-                            try? modelContext.save()
+                            KardsPersistence.save(modelContext)
                             if w.isTargetReached {
                                 scheduleLocalPriceAlert(name: w.name, price: current, target: target)
                             }
@@ -90,7 +90,7 @@ struct WishlistPriceRadarView: View {
                             Spacer()
                             Button(role: .destructive) {
                                 modelContext.delete(item)
-                                try? modelContext.save()
+                                KardsPersistence.save(modelContext)
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.footnote)
