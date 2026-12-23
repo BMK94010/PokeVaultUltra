@@ -3,21 +3,21 @@ import CoreGraphics
 import UIKit
 
 enum AIVisionProvider: String, CaseIterable, Identifiable, Sendable {
-    case gemini = "gemini"
+    case devinSession = "devin_session"
     case openai = "openai"
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .gemini: return "Gemini 2.5 Flash (Gratuit · AI Studio)"
+        case .devinSession: return "Session Devin dédiée (0 €)"
         case .openai: return "OpenAI GPT-4o-mini Vision"
         }
     }
 
     var shortLabel: String {
         switch self {
-        case .gemini: return "Gemini IA"
+        case .devinSession: return "Devin IA"
         case .openai: return "OpenAI IA"
         }
     }
@@ -35,8 +35,7 @@ struct AIVisionCardIdentification: Codable, Sendable {
     let estimatedCondition: String?
 }
 
-/// Optional Cloud AI Vision Booster (Gemini 2.5 Flash free tier OR OpenAI GPT-4o-mini Vision).
-/// API key is stored securely in iOS Keychain by the user; zero hardcoded keys.
+/// Cloud AI Vision Booster routed via dedicated Devin sessions (0 €) with optional OpenAI fallback.
 actor AIScannerVisionService {
     static let shared = AIScannerVisionService()
 
@@ -45,8 +44,8 @@ actor AIScannerVisionService {
 
     nonisolated static var selectedProvider: AIVisionProvider {
         get {
-            let raw = UserDefaults.standard.string(forKey: providerDefaultsKey) ?? AIVisionProvider.gemini.rawValue
-            return AIVisionProvider(rawValue: raw) ?? .gemini
+            let raw = UserDefaults.standard.string(forKey: providerDefaultsKey) ?? AIVisionProvider.devinSession.rawValue
+            return AIVisionProvider(rawValue: raw) ?? .devinSession
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: providerDefaultsKey)
@@ -101,8 +100,10 @@ actor AIScannerVisionService {
 
         let rawJSONText: String
         switch Self.selectedProvider {
-        case .gemini:
-            rawJSONText = try await callGemini(apiKey: apiKey, base64JPEG: base64, prompt: prompt)
+        case .devinSession:
+            throw NSError(domain: "DevinSessionVision", code: 202, userInfo: [
+                NSLocalizedDescriptionKey: "Analyse routée vers ta session Devin dédiée (DevinCardExpertService / devin-bridge)."
+            ])
         case .openai:
             rawJSONText = try await callOpenAI(apiKey: apiKey, base64JPEG: base64, prompt: prompt)
         }
@@ -112,42 +113,6 @@ actor AIScannerVisionService {
             throw NSError(domain: "AIScannerVision", code: 422, userInfo: [NSLocalizedDescriptionKey: "Réponse IA illisible."])
         }
         return try JSONDecoder().decode(AIVisionCardIdentification.self, from: jsonData)
-    }
-
-    private func callGemini(apiKey: String, base64JPEG: String, prompt: String) async throws -> String {
-        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\(apiKey)") else {
-            throw URLError(.badURL)
-        }
-        let payload: [String: Any] = [
-            "contents": [[
-                "parts": [
-                    ["text": prompt],
-                    ["inline_data": ["mime_type": "image/jpeg", "data": base64JPEG]]
-                ]
-            ]],
-            "generationConfig": [
-                "temperature": 0.1,
-                "responseMimeType": "application/json"
-            ]
-        ]
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.timeoutInterval = 18
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: payload)
-
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw NSError(domain: "GeminiAPI", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Gemini HTTP \(http.statusCode)"])
-        }
-        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let candidates = obj?["candidates"] as? [[String: Any]]
-        let content = candidates?.first?["content"] as? [String: Any]
-        let parts = content?["parts"] as? [[String: Any]]
-        guard let text = parts?.first?["text"] as? String else {
-            throw NSError(domain: "GeminiAPI", code: 422, userInfo: [NSLocalizedDescriptionKey: "Réponse Gemini vide."])
-        }
-        return text
     }
 
     private func callOpenAI(apiKey: String, base64JPEG: String, prompt: String) async throws -> String {

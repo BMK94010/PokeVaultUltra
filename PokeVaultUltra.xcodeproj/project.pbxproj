@@ -45,6 +45,7 @@
 		27B0B41EB47F3AC5786354BD /* BottomValidationDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DAC1E9C803B2B8AD4E01A10 /* BottomValidationDock.swift */; };
 		28FB5930FE5264D6569D897C /* SpotlightIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDC115EB95A282E7BC4E9E5 /* SpotlightIndexer.swift */; };
 		2989A08C21E5BC419E2375A3 /* VintedOperations.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38C8F5635CF1FA88434FA8D /* VintedOperations.swift */; };
+		2A5CCC69C39C11C42D602A3D /* VintedExportAndBatchLabelService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9995C2A76D00EA97BF41E2C3 /* VintedExportAndBatchLabelService.swift */; };
 		2A846C8DFED31D70280FE72D /* ParcelsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8136F2549FF885610C2F9316 /* ParcelsListView.swift */; };
 		2B00EA9C48284FB349D9AF4D /* InteractiveGaugeVideoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5159E89D863278E75AF9CFC /* InteractiveGaugeVideoExporter.swift */; };
 		2C004B01692F119C2C13A6C8 /* SuperVisionAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48DD50CCA9C6FD17663375AD /* SuperVisionAIService.swift */; };
@@ -223,6 +224,7 @@
 		B2EB60C0156EAEC23ED81163 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26C2F109BF240C490E5474FC /* RootNavigationView.swift */; };
 		B2EC5268784972EF53A4BB93 /* ValidationQueueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7427DB17282725F1BD9C3BE /* ValidationQueueStore.swift */; };
 		B543C99EBE25201374FA6585 /* LiveCardQuadTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33D7F862F028B1277DCA845B /* LiveCardQuadTracker.swift */; };
+		B5522C73D4D0386C73736EF7 /* ScannerHubView+SheetsAndPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBE9A6D0F51EA753FE38750 /* ScannerHubView+SheetsAndPreview.swift */; };
 		B5A7E7A64650B824970AE519 /* TradeCalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AB2A195C7BF284BF48509BB /* TradeCalculatorView.swift */; };
 		B5D0B438433845AFA99E4F6C /* StockGridCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06AD8F868AF557A9D79BC980 /* StockGridCell.swift */; };
 		B652B04D3C1269B8E0DFC8EC /* SocialAPIOAuthAndUploadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98578043395AB6CA9CB30439 /* SocialAPIOAuthAndUploadService.swift */; };
@@ -398,6 +400,7 @@
 		1E63347646FF07B861EBEDBF /* CardMatcherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardMatcherService.swift; sourceTree = "<group>"; };
 		1F0F051B8F493E5FBD8D9488 /* KardsCatalogViews+KardsCatalogCardDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KardsCatalogViews+KardsCatalogCardDetailView.swift"; sourceTree = "<group>"; };
 		1F3A41475FCC43AEC3952474 /* VintedTemplatesAndReplies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedTemplatesAndReplies.swift; sourceTree = "<group>"; };
+		1FBE9A6D0F51EA753FE38750 /* ScannerHubView+SheetsAndPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScannerHubView+SheetsAndPreview.swift"; sourceTree = "<group>"; };
 		1FEFCBD67323348584C768B3 /* CardDetailInspectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDetailInspectionSheet.swift; sourceTree = "<group>"; };
 		20435DE3ADF54346E3EEA05B /* KardsCatalogManualPriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsCatalogManualPriceView.swift; sourceTree = "<group>"; };
 		20920E461508CA411D0EE49A /* RarityHapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RarityHapticEngine.swift; sourceTree = "<group>"; };
@@ -540,6 +543,7 @@
 		976A6B7C008B1E090D386ADB /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = popup.html; sourceTree = "<group>"; };
 		979A2B75B0FA2FE5D77E2005 /* PriceSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceSnapshot.swift; sourceTree = "<group>"; };
 		98578043395AB6CA9CB30439 /* SocialAPIOAuthAndUploadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAPIOAuthAndUploadService.swift; sourceTree = "<group>"; };
+		9995C2A76D00EA97BF41E2C3 /* VintedExportAndBatchLabelService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedExportAndBatchLabelService.swift; sourceTree = "<group>"; };
 		9A8E582323446D1D4A70BB61 /* TopMoversCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopMoversCard.swift; sourceTree = "<group>"; };
 		9B66A1021D8EA08EE5B1AEA8 /* MarketPulseTreemapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketPulseTreemapView.swift; sourceTree = "<group>"; };
 		9B7219D9375FB2885D1AAF74 /* AppError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppError.swift; sourceTree = "<group>"; };
@@ -1148,6 +1152,7 @@
 			isa = PBXGroup;
 			children = (
 				3DFCECF0C477712B3FE310A0 /* LegalInvoiceAndLedgerService.swift */,
+				9995C2A76D00EA97BF41E2C3 /* VintedExportAndBatchLabelService.swift */,
 			);
 			path = Business;
 			sourceTree = "<group>";
@@ -1329,6 +1334,7 @@
 				D61404481447C7E28BEA5069 /* ScannerHubView+HUD.swift */,
 				5D7B9583306B6FF912147EBA /* ScannerHubView+Part1.swift */,
 				C8A5725CFA90B3F5ABB29B2C /* ScannerHubView+Part2.swift */,
+				1FBE9A6D0F51EA753FE38750 /* ScannerHubView+SheetsAndPreview.swift */,
 				014BE66A192F2CF7EFF0474A /* ScannerPhotoAssociateSheet.swift */,
 				15FA239C5F30172924FE1D9E /* ScannerViewModel.swift */,
 				09A68F37F8C2C7F19119430F /* SealedCatalogSearchView.swift */,
@@ -1747,6 +1753,7 @@
 				26429138D317124B16216C8E /* ScannerHubView+HUD.swift in Sources */,
 				9D7243E5F4CD4E7AD5425F15 /* ScannerHubView+Part1.swift in Sources */,
 				A534AFF32A1B2BE554A15F3F /* ScannerHubView+Part2.swift in Sources */,
+				B5522C73D4D0386C73736EF7 /* ScannerHubView+SheetsAndPreview.swift in Sources */,
 				CCACB62B6077FB19D484F56E /* ScannerHubView.swift in Sources */,
 				3E5385F38DB0AB2013053FF6 /* ScannerIntelligenceEngine.swift in Sources */,
 				D392E1DF5D1B8E5C67CE5484 /* ScannerPhotoAssociateSheet.swift in Sources */,
@@ -1806,6 +1813,7 @@
 				60458CD15B9531C4839BA2CD /* View+ShakeGesture.swift in Sources */,
 				F08CDCACE130B9332E247420 /* VintedBridgeView.swift in Sources */,
 				4CBE9E8EB8123AB2DB8BA44C /* VintedEngines.swift in Sources */,
+				2A5CCC69C39C11C42D602A3D /* VintedExportAndBatchLabelService.swift in Sources */,
 				9F7BA05EA9B36C527FFD28E5 /* VintedHubView+Deals.swift in Sources */,
 				D1807C9540AD2432182AB8B1 /* VintedHubView+Dressing.swift in Sources */,
 				A4335102204335CE66159F41 /* VintedHubView+ShippingAndStats.swift in Sources */,

@@ -1,12 +1,11 @@
 import Foundation
 import UIKit
 
-// MARK: - Real Multimodal Vision AI Engine (Google Gemini 2.5 Flash FREE / OpenAI GPT-4o / OpenRouter · v7.3)
+// MARK: - Multimodal Vision AI Engine (Dedicated Devin Sessions — 0 €)
 
 enum SuperAIProvider: String, CaseIterable, Identifiable, Codable, Sendable {
-    case geminiFree = "Gemini 2.5 Flash (Gratuit)"
+    case devinSession = "Session Devin dédiée (0 €)"
     case openAI = "OpenAI GPT-4o"
-    case openRouter = "OpenRouter (Claude / Gemini Pro)"
 
     var id: String { rawValue }
 }
@@ -35,7 +34,7 @@ enum SuperAIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingAPIKey: return "Ajoute ta clé API gratuite (ex : Google AI Studio Gemini) dans les réglages IA ci-dessus."
+        case .missingAPIKey: return "Configure ta session Devin dans Réglages → Connexion Devin."
         case .imageEncodingFailed: return "Impossible d'encoder la photo."
         case .httpError(let code, let body): return "Erreur IA (\(code)) : \(body)"
         case .invalidResponse: return "Réponse IA illisible — réessaie avec une photo bien éclairée."
@@ -47,7 +46,7 @@ enum SuperAIError: LocalizedError {
 final class SuperVisionAIService: ObservableObject {
     static let shared = SuperVisionAIService()
 
-    @Published var provider: SuperAIProvider = .geminiFree
+    @Published var provider: SuperAIProvider = .devinSession
     @Published var hasSavedKey: Bool = false
     @Published var isAnalyzing: Bool = false
     @Published var lastResult: SuperAICardAnalysis? = nil
@@ -101,20 +100,12 @@ final class SuperVisionAIService: ObservableObject {
 
         let rawText: String
         switch provider {
-        case .geminiFree:
-            rawText = try await callGemini(apiKey: apiKey, prompt: systemPrompt, base64JPEG: base64)
+        case .devinSession:
+            throw SuperAIError.httpError(202, "Utilise ta session Devin dédiée (DevinCardExpertService / devin-bridge).")
         case .openAI:
             rawText = try await callOpenAICompatible(
                 endpoint: "https://api.openai.com/v1/chat/completions",
                 model: "gpt-4o-mini",
-                apiKey: apiKey,
-                prompt: systemPrompt,
-                base64JPEG: base64
-            )
-        case .openRouter:
-            rawText = try await callOpenAICompatible(
-                endpoint: "https://openrouter.ai/api/v1/chat/completions",
-                model: "google/gemini-2.5-flash",
                 apiKey: apiKey,
                 prompt: systemPrompt,
                 base64JPEG: base64
@@ -128,48 +119,6 @@ final class SuperVisionAIService: ObservableObject {
         }
         lastResult = parsed
         return parsed
-    }
-
-    private func callGemini(apiKey: String, prompt: String, base64JPEG: String) async throws -> String {
-        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\(apiKey)") else {
-            throw SuperAIError.invalidResponse
-        }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let body: [String: Any] = [
-            "contents": [[
-                "parts": [
-                    ["text": prompt],
-                    ["inline_data": ["mime_type": "image/jpeg", "data": base64JPEG]]
-                ]
-            ]],
-            "generationConfig": [
-                "temperature": 0.15,
-                "responseMimeType": "application/json"
-            ]
-        ]
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw SuperAIError.httpError(http.statusCode, String(data: data.prefix(240), encoding: .utf8) ?? "")
-        }
-
-        struct GeminiResp: Decodable {
-            struct Candidate: Decodable {
-                struct Content: Decodable {
-                    struct Part: Decodable { let text: String? }
-                    let parts: [Part]
-                }
-                let content: Content
-            }
-            let candidates: [Candidate]?
-        }
-        let decoded = try JSONDecoder().decode(GeminiResp.self, from: data)
-        guard let text = decoded.candidates?.first?.content.parts.first?.text else {
-            throw SuperAIError.invalidResponse
-        }
-        return text
     }
 
     private func callOpenAICompatible(
