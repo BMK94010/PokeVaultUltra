@@ -153,14 +153,6 @@ final class DevinCardExpertService: ObservableObject {
     /// 2) Resize & compress to 640px JPEG (min tokens)
     /// 3) Reuse persistent specialized channel session via POST /v1/sessions/{id}/message (no VM reboot!)
     func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false, ocrHint: String = "") async throws -> SuperAICardAnalysis {
-        // 0. Same card already identified by Devin (OCR name + number match) → 0 credit
-        if let known = cachedCard(matchingOCR: ocrHint) {
-            lastCacheHit = true
-            DevinUsageCounter.recordCacheHit()
-            remember(known, channel: channel, fromCache: true)
-            progressLabel = "Carte déjà connue (0 crédit) ✓"
-            return known
-        }
         guard let compressed = Self.compressForLowACU(image: image, maxDimension: 640, quality: 0.6) else {
             throw DevinCardAPIError.imageCompressionFailed
         }
@@ -183,36 +175,23 @@ final class DevinCardExpertService: ObservableObject {
         isRunning = true
         defer { isRunning = false }
 
-        // 2. Upload compressed JPEG attachment via POST /v1/attachments
-        progressLabel = "Envoi photo 640px vers Devin (\(channel.rawValue))…"
-        let attachmentURL = try await uploadAttachment(jpegData: compressed, apiKey: apiKey)
-
-        // 3. Send concise message to persistent specialized session (saves ~90% ACU vs creating a new VM!)
         let sid = sessionID(for: channel)
         lastSessionURL = "https://app.devin.ai/sessions/\(sid)"
-        progressLabel = "Analyse par session Devin \(channel.rawValue)…"
+        progressLabel = "Envoi photo vers Devin (\(channel.rawValue))…"
+        // The session keeps its previous answer: snapshot it (in parallel with the upload) so an old card is never returned.
+        async let snapshot = sessionBaseline(sessionID: sid, apiKey: apiKey)
+        let attachmentURL = try await uploadAttachment(jpegData: compressed, apiKey: apiKey)
+        let (baseline, messageBaseline) = await snapshot
 
         let shortPrompt = DevinPrompt.cardSearch(channel: channel.rawValue, queued: queued, extraNote: extraNote, attachmentURL: attachmentURL)
-        // The session keeps its previous structured_output: remember it so an old card is never returned.
-        var baseline: String?
-        var messageBaseline = 0
-        do {
-            if let snapshot = try await fetchSession(sessionID: sid, apiKey: apiKey) {
-                baseline = Self.structuredSignature(snapshot)
-                messageBaseline = Self.messageCount(snapshot)
-            }
-        } catch {
-            baseline = nil
-        }
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
         DevinUsageCounter.recordSentMessage()
 
-        // 4. Poll GET /v1/sessions/{id} (free, no ACU) until the timeout chosen in Réglages (60 / 150 / 300 s)
         if sessionStates[channel.rawValue] != "prête" { sessionStates[channel.rawValue] = "réveil…" }
-        let maxAttempts = max(1, Int(QoLPreferences.devinTimeoutSeconds / 2.5))
-        for attempt in 1...maxAttempts {
-            try await Task.sleep(nanoseconds: 2_500_000_000)
-            let seconds = attempt * 5 / 2
+        let start = Date()
+        while Date().timeIntervalSince(start) < QoLPreferences.devinTimeoutSeconds {
+            try await Self.pollPause(since: start)
+            let seconds = Int(Date().timeIntervalSince(start))
             progressLabel = seconds < 20 ? "Réveil de la session Devin… (\(seconds)s)" : "Devin analyse la carte… (\(seconds)s)"
             if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, baseline: baseline, messageBaseline: messageBaseline) {
                 localCache[hashKey] = result
@@ -225,6 +204,94 @@ final class DevinCardExpertService: ObservableObject {
         }
 
         throw DevinCardAPIError.timeoutWaitingForDevin
+    }
+
+    /// Several queued photos in one message: one wake-up and one answer for up to 4 cards.
+    func analyzeBatchWithDevin(images: [UIImage], channel: DevinCardChannel) async throws -> [SuperAICardAnalysis?] {
+        let compressed = images.map { Self.compressForLowACU(image: $0, maxDimension: 640, quality: 0.6) }
+        let keys = compressed.map { $0.map { "\(channel.rawValue)_\(Self.sha256Hex(of: $0))" } }
+        var results: [SuperAICardAnalysis?] = keys.map { $0.flatMap { localCache[$0] } }
+        for case let cached? in results {
+            DevinUsageCounter.recordCacheHit()
+            remember(cached, channel: channel, fromCache: true)
+        }
+        let missing = results.indices.filter { results[$0] == nil && compressed[$0] != nil }
+        lastCacheHit = missing.isEmpty
+        guard !missing.isEmpty else { return results }
+
+        let apiKey = (await KeychainManager.shared.readString(for: .devinAPIKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !apiKey.isEmpty else { throw DevinCardAPIError.missingAPIKey }
+        isRunning = true
+        defer { isRunning = false }
+
+        let sid = sessionID(for: channel)
+        lastSessionURL = "https://app.devin.ai/sessions/\(sid)"
+        progressLabel = "Envoi de \(missing.count) photos vers Devin (\(channel.rawValue))…"
+        async let snapshot = sessionBaseline(sessionID: sid, apiKey: apiKey)
+        let payloads = missing.compactMap { compressed[$0] }
+        let urls = try await withThrowingTaskGroup(of: (Int, String).self) { group in
+            for (position, data) in payloads.enumerated() {
+                group.addTask { (position, try await self.uploadAttachment(jpegData: data, apiKey: apiKey)) }
+            }
+            var ordered = Array(repeating: "", count: payloads.count)
+            for try await (position, url) in group { ordered[position] = url }
+            return ordered
+        }
+        let (baseline, messageBaseline) = await snapshot
+        try await sendMessage(sessionID: sid, message: DevinPrompt.cardBatch(channel: channel.rawValue, attachmentURLs: urls), apiKey: apiKey)
+        DevinUsageCounter.recordSentMessage()
+
+        if sessionStates[channel.rawValue] != "prête" { sessionStates[channel.rawValue] = "réveil…" }
+        let start = Date()
+        while Date().timeIntervalSince(start) < QoLPreferences.devinTimeoutSeconds {
+            try await Self.pollPause(since: start)
+            progressLabel = "Devin analyse \(missing.count) cartes… (\(Int(Date().timeIntervalSince(start)))s)"
+            guard let json = try await fetchSession(sessionID: sid, apiKey: apiKey),
+                  let answers = Self.batchAnalyses(json, baseline: baseline, after: messageBaseline) else { continue }
+            for (offset, index) in missing.enumerated() where offset < answers.count {
+                guard let answer = answers[offset], let key = keys[index] else { continue }
+                results[index] = answer
+                localCache[key] = answer
+                remember(answer, channel: channel, fromCache: false)
+            }
+            saveCache()
+            sessionStates[channel.rawValue] = "prête"
+            progressLabel = "Analyse Devin terminée ✓"
+            return results
+        }
+        throw DevinCardAPIError.timeoutWaitingForDevin
+    }
+
+    /// Polling is free (GET): every second while Devin usually answers, then every 2.5 s.
+    nonisolated static func pollPause(since start: Date) async throws {
+        let fast = Date().timeIntervalSince(start) < 40
+        try await Task.sleep(nanoseconds: fast ? 1_000_000_000 : 2_500_000_000)
+    }
+
+    private func sessionBaseline(sessionID: String, apiKey: String) async -> (String?, Int) {
+        guard let snapshot = (try? await fetchSession(sessionID: sessionID, apiKey: apiKey)) ?? nil else { return (nil, 0) }
+        return (Self.structuredSignature(snapshot), Self.messageCount(snapshot))
+    }
+
+    nonisolated static func batchAnalyses(_ json: [String: Any], baseline: String?, after index: Int) -> [SuperAICardAnalysis?]? {
+        func cards(_ object: [String: Any]) -> [SuperAICardAnalysis?]? {
+            (object["cards"] as? [Any])?.map { ($0 as? [String: Any]).flatMap(analysis(from:)) }
+        }
+        if let signature = structuredSignature(json), signature != baseline,
+           let structured = json["structured_output"] as? [String: Any], let found = cards(structured) {
+            return found
+        }
+        guard let messages = json["messages"] as? [[String: Any]], messages.count > index else { return nil }
+        for message in messages[index...].reversed() where ((message["type"] as? String) ?? "").contains("devin") {
+            let text = (message["message"] as? String) ?? ""
+            guard let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"), start < end,
+                  let data = String(text[start...end]).data(using: .utf8),
+                  let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  let found = cards(object) else { continue }
+            return found
+        }
+        return nil
     }
 
     // MARK: - Devin REST API v1 Calls

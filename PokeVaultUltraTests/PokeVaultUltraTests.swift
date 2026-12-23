@@ -317,6 +317,21 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(parsed?.priceSource, "Cardmarket")
     }
 
+    func testDevinBatchPromptAndParsingKeepPhotoOrder() {
+        let prompt = DevinPrompt.cardBatch(channel: "FR", attachmentURLs: ["https://a", "https://b"])
+        XCTAssertTrue(prompt.hasPrefix("/queue "))
+        XCTAssertTrue(prompt.contains("ATTACHMENT:\"https://a\"\nATTACHMENT:\"https://b\""))
+        let json: [String: Any] = ["messages": [
+            ["type": "devin_message", "message": "{\"cards\":[{\"cardName\":\"Mew\"},null,{\"cardName\":\"Pikachu\"}]}"]
+        ]]
+        let cards = DevinCardExpertService.batchAnalyses(json, baseline: nil, after: 0)
+        XCTAssertEqual(cards?.count, 3)
+        XCTAssertEqual(cards?[0]?.cardName, "Mew")
+        XCTAssertNil(cards?[1] ?? nil)
+        XCTAssertEqual(cards?[2]?.cardName, "Pikachu")
+        XCTAssertNil(DevinCardExpertService.batchAnalyses(json, baseline: nil, after: 1))
+    }
+
     func testDevinRouterDetectsJapaneseByNumberFormat() {
         XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Pikachu 001/SV-P", isSealedProduct: false), .jp)
         XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Lugia V SAR 110/098", isSealedProduct: false), .jp)

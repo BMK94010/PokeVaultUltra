@@ -35,7 +35,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         let isSealed: Bool
     }
     private var photoQueue: [QueuedPhoto] = []
-    private var activeQueuedPhoto: QueuedPhoto?
+    private var activeQueuedPhotos: [QueuedPhoto] = []
     /// Offline: queued photos wait for the network, then leave for Devin automatically.
     @Published private(set) var isOnline = true
     private let pathMonitor = NWPathMonitor()
@@ -130,7 +130,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
 
     /// Restarts photos left in the queue when the app was closed.
     func resumePersistedQueue(tcgdex: TCGdexService) {
-        guard photoQueue.isEmpty, activeQueuedPhoto == nil,
+        guard photoQueue.isEmpty, activeQueuedPhotos.isEmpty,
               FileManager.default.fileExists(atPath: Self.queueIndexURL.path) else { return }
         let stored: [StoredPhoto]
         do {
@@ -157,12 +157,20 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
             return
         }
         let next = photoQueue.removeFirst()
-        activeQueuedPhoto = next
-        triggerDevinAnalysis(image: next.image, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)
+        var batch = [next]
+        while batch.count < 4, let peer = photoQueue.first, peer.isSealed == next.isSealed, peer.ocrHint == next.ocrHint {
+            batch.append(photoQueue.removeFirst())
+        }
+        activeQueuedPhotos = batch
+        if batch.count > 1 {
+            triggerDevinBatch(batch)
+        } else {
+            triggerDevinAnalysis(image: next.image, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)
+        }
     }
 
     private func saveQueueIndex() {
-        let pending = ([activeQueuedPhoto].compactMap { $0 } + photoQueue)
+        let pending = (activeQueuedPhotos + photoQueue)
             .map { StoredPhoto(file: $0.file, ocrHint: $0.ocrHint, isSealed: $0.isSealed) }
         do {
             try FileManager.default.createDirectory(at: Self.queueDirectory, withIntermediateDirectories: true)
@@ -227,13 +235,48 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         }
     }
 
+    /// Photos that piled up while Devin was busy leave together: one message, one wake-up.
+    private func triggerDevinBatch(_ batch: [QueuedPhoto]) {
+        isProcessing = true
+        lastError = nil
+        let channel = DevinAutoRouter.inferChannel(ocrText: batch[0].ocrHint, isSealedProduct: batch[0].isSealed)
+        statusText = "File Devin : \(batch.count) photos en un seul envoi vers \(channel.rawValue)…"
+        Task {
+            do {
+                let results = try await DevinCardExpertService.shared.analyzeBatchWithDevin(images: batch.map(\.image), channel: channel)
+                for (photo, result) in zip(batch, results) {
+                    guard let res = result else { continue }
+                    var scanURL = res.cardImageURL?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if scanURL?.isEmpty ?? true, let hit = try? await photo.tcgdex.searchCards(query: res.cardName).first {
+                        scanURL = hit.highImageURL
+                    }
+                    latestCapturedJPEG = photo.image.jpegData(compressionQuality: 0.78)
+                    latestResult = res
+                    latestOfficialScanURL = scanURL
+                    lastResultWasQueued = true
+                    resultSerial += 1
+                    Haptics.success()
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                }
+                let unread = results.filter { $0 == nil }.count
+                statusText = "Devin : \(results.count - unread) carte(s) sur \(batch.count) en un seul envoi"
+                if unread > 0 { lastError = "Devin n'a pas lu \(unread) photo(s) du lot : renvoie-les." }
+            } catch {
+                lastError = error.localizedDescription
+                statusText = ""
+            }
+            isProcessing = false
+            finishQueuedJob(true)
+        }
+    }
+
     private func finishQueuedJob(_ queued: Bool) {
         if queued {
-            queuedCount = max(0, queuedCount - 1)
-            if let done = activeQueuedPhoto {
+            queuedCount = max(0, queuedCount - max(1, activeQueuedPhotos.count))
+            for done in activeQueuedPhotos {
                 try? FileManager.default.removeItem(at: Self.queueDirectory.appendingPathComponent(done.file))
             }
-            activeQueuedPhoto = nil
+            activeQueuedPhotos = []
             saveQueueIndex()
         }
         processNextQueuedPhoto()
