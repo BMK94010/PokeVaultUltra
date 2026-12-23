@@ -96,9 +96,11 @@ struct VintedUserTemplate: Codable, Identifiable, Equatable, Sendable {
         case bundle = "Lot"
         var id: String { rawValue }
 
+        static let retiredKorean = "Coréenne KR"
+
         init(from decoder: Decoder) throws {
             let raw = try decoder.singleValueContainer().decode(String.self)
-            self = raw == "Coréenne KR" ? .japanese : (MatchRule(rawValue: raw) ?? .all)
+            self = raw == Self.retiredKorean ? .japanese : (MatchRule(rawValue: raw) ?? .all)
         }
     }
 
@@ -110,6 +112,28 @@ struct VintedUserTemplate: Codable, Identifiable, Equatable, Sendable {
     var bodyPattern: String
     var defaultHashtags: String = "#pokemon #tcg #cartepokemon"
     var isDefault: Bool = false
+}
+
+extension VintedUserTemplate {
+    /// Templates saved for the retired Korean rule now target Japanese cards, so their text is switched too.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let wasKorean = (try? c.decode(String.self, forKey: .matchRule)) == MatchRule.retiredKorean
+        let fix: (String) -> String = { text in
+            guard wasKorean else { return text }
+            return [("Coréenne", "Japonaise"), ("coréenne", "japonaise"), ("Coréen", "Japonais"), ("coréen", "japonais"),
+                    ("Corée", "Japon"), ("coreen", "japonais"), ("pokemonkr", "pokemonjp"), ("KR", "JP"), ("🇰🇷", "🇯🇵")]
+                .reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        }
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = fix(try c.decode(String.self, forKey: .name))
+        platform = try c.decodeIfPresent(KardsResalePlatform.self, forKey: .platform) ?? .vinted
+        matchRule = try c.decodeIfPresent(MatchRule.self, forKey: .matchRule) ?? .all
+        titlePattern = fix(try c.decode(String.self, forKey: .titlePattern))
+        bodyPattern = fix(try c.decode(String.self, forKey: .bodyPattern))
+        defaultHashtags = fix(try c.decodeIfPresent(String.self, forKey: .defaultHashtags) ?? "#pokemon #tcg #cartepokemon")
+        isDefault = try c.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+    }
 }
 
 struct VintedRelistScheduleRule: Codable, Identifiable, Equatable, Sendable {
