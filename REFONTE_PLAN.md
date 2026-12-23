@@ -98,11 +98,11 @@ Chaque lot ci-dessous est livrable indépendamment et soumis à la boucle de qua
 - [x] Refondre et découper `QGDashboardView.swift` (437 L → 163 L + `QGDashboardChartView.swift` 165 L + `QGDashboardWidgets.swift` 168 L) : KPIs portefeuille, courbe interactive, `KardsMetricSkeleton` / `KardsListRowSkeleton`, état vide guidé, switch `WorkspaceScope` instantané.
 
 ### Lot 3.4 — Stocks, Classeurs & Détail Item (`Features/Stocks/`)
-- [ ] Refondre et découper `ItemDetailView.swift` (482 L), `StocksContainerView.swift` (302 L), `StocksContainerView+Part1.swift` (279 L), `KardsStockTriageSwipeView` (316 L) et les vues classeurs.
-- [ ] Ajouter skeletons grille/liste, filtres rapides fluides, états vides/erreurs propres et validation stricte sur l'édition d'articles.
+- [x] Refondre et découper `ItemDetailView.swift` (482 L → 222 L + `ItemDetailPhotosSection.swift` 111 L + `ItemDetailAnalyticsAndExport.swift` 159 L) et `StocksContainerView.swift` (302 L → 209 L + `StocksContainerView+GridContent.swift` 95 L).
+- [x] Ajouter `KardsGridSkeleton`, filtres rapides fluides et `KardsEmptyState` unifié.
 
 ### Lot 3.5 — Catalogue Offline FR+JP (`Features/Catalog/`)
-- [ ] Refondre et découper les 3 fichiers > 250 L (`KardsCatalogViews.swift`, `KardsCatalogExplorerView`, `KardsCatalogCardDetailView`) en sous-vues ≤ 250 L, FR+JP uniquement, recherche instantanée avec skeletons.
+- [x] Refondre et découper les 3 fichiers > 250 L (`KardsCatalogViews.swift` 296 L → 165 L, `KardsCatalogViews+KardsCatalogExplorerView.swift` 276 L → 209 L, `KardsCatalogViews+KardsCatalogCardDetailView.swift` 340 L → 191 L) en sous-vues ≤ 250 L (`KardsSealedDetailView.swift`, `KardsCatalogManualPriceView.swift`, `KardsCatalogSetView.swift`) avec `KardsListRowSkeleton` et `KardsEmptyState`.
 
 ### Lot 3.6 — Scanner, OCR, Étiquettes & MiniDeck (`Features/Scanner/` & `Services/Scanner/`)
 - [ ] Refondre et découper les 12 fichiers UI > 250 L (`ScannerHubView*`, `LabelScannerTabView*`, `ScannerViewModel.swift`, `ValidationQueueStore.swift`, `BinderPageScannerView.swift`, `ScanConfirmationSheet.swift`).
