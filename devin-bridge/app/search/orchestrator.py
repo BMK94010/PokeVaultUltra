@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import Any, Optional
+from typing import Optional
 
 from app.config import Settings
 from app.models import MarketPrices, PushCardBody, PushCardRequest, TurboSearchRequest
@@ -37,7 +37,7 @@ class TurboSearchOrchestrator:
         self,
         req: TurboSearchRequest,
         allow_network: bool = True,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         t0 = time.perf_counter()
         category = session_router.infer_category(
             ocr_text=f"{req.ocr_name} {req.ocr_raw}",

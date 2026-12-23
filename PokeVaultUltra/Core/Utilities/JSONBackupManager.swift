@@ -1,164 +1,6 @@
 import Foundation
 import SwiftData
 
-enum BackupImportMode: String, CaseIterable, Identifiable {
-    case merge = "Fusionner"
-    case replace = "Remplacer tout"
-
-    var id: String { rawValue }
-}
-
-struct FullBackupSnapshotDTO: Codable {
-    let schemaVersion: Int
-    let exportedAt: Date
-    let stockItems: [StockItemBackupDTO]
-    let sales: [SaleBackupDTO]
-    let purchases: [PurchaseBackupDTO]
-    let parcels: [ParcelBackupDTO]
-    let supplies: [SupplyBackupDTO]
-    let clients: [ClientBackupDTO]
-    let wishlist: [WishlistBackupDTO]
-    let openings: [OpeningBackupDTO]
-    let binders: [BinderBackupDTO]
-}
-
-struct StockItemBackupDTO: Codable {
-    let id: UUID
-    let pokepokaRemoteId: String?
-    let stockBucketRaw: String
-    let itemTypeRaw: String
-    let apiCardId: String?
-    let eanCode: String?
-    let name: String
-    let setId: String?
-    let setName: String
-    let cardNumber: String?
-    let rarity: String?
-    let imageURLString: String?
-    let languageRaw: String
-    let conditionRaw: String
-    let variantRaw: String
-    let sealedCategoryRaw: String?
-    let gradingCompanyRaw: String?
-    let gradeValue: String?
-    let certNumber: String?
-    let storageLocation: String
-    let quantity: Int
-    let purchasePriceUnit: Double
-    let purchaseDate: Date
-    let purchaseSource: String
-    let targetSalePriceUnit: Double
-    let marketQuoteUnit: Double
-    let isManualPriceOverride: Bool
-    let discountPercent: Double
-    let isListedInShop: Bool
-    let isListedOnVinted: Bool
-    let vintedListingURL: String?
-    let isListedOnCardmarket: Bool
-    let cardmarketURL: String?
-    let isListedOnLeboncoin: Bool
-    let leboncoinURL: String?
-    let notes: String
-}
-
-struct SaleBackupDTO: Codable {
-    let id: UUID
-    let receiptNumber: String
-    let date: Date
-    let itemId: UUID?
-    let itemName: String
-    let setName: String
-    let quantitySold: Int
-    let grossAmountEUR: Double
-    let platformFeesEUR: Double
-    let shippingCostEUR: Double
-    let supplyCostEUR: Double
-    let unitPurchaseCostEUR: Double
-    let channelRaw: String
-    let buyerName: String
-    let notes: String
-}
-
-struct PurchaseBackupDTO: Codable {
-    let id: UUID
-    let date: Date
-    let title: String
-    let supplier: String
-    let totalAmountEUR: Double
-    let itemCount: Int
-    let paymentMethod: String
-    let notes: String
-}
-
-struct ParcelBackupDTO: Codable {
-    let id: UUID
-    let trackingNumber: String
-    let carrier: String
-    let statusRaw: String
-    let recipientName: String
-    let saleSummary: String
-    let createdAt: Date
-    let notes: String
-}
-
-struct SupplyBackupDTO: Codable {
-    let id: UUID
-    let name: String
-    let categoryRaw: String
-    let quantity: Int
-    let lowStockThreshold: Int
-    let unitCostEUR: Double
-    let supplier: String
-}
-
-struct ClientBackupDTO: Codable {
-    let id: UUID
-    let name: String
-    let handle: String
-    let platformRaw: String
-    let email: String
-    let phone: String
-    let totalSpentEUR: Double
-    let orderCount: Int
-    let notes: String
-}
-
-struct WishlistBackupDTO: Codable {
-    let id: UUID
-    let apiCardId: String?
-    let name: String
-    let setName: String
-    let cardNumber: String?
-    let imageURLString: String?
-    let targetPriceEUR: Double
-    let currentMarketPriceEUR: Double
-    let sourceURL: String?
-    let priority: Int
-    let notes: String
-}
-
-struct OpeningBackupDTO: Codable {
-    let id: UUID
-    let date: Date
-    let productName: String
-    let setName: String
-    let sealedCostEUR: Double
-    let packsOpened: Int
-    let hitsSummary: String
-    let hitsTotalValueEUR: Double
-    let notes: String
-}
-
-struct BinderBackupDTO: Codable {
-    let id: UUID
-    let name: String
-    let setId: String?
-    let setName: String?
-    let totalCardsInSet: Int
-    let isMasterSet: Bool
-    let notes: String
-}
-
 @MainActor
 enum JSONBackupManager {
     static func exportBackupData(context: ModelContext) throws -> Data {
@@ -265,9 +107,7 @@ enum JSONBackupManager {
     }
 
     static func importBackupData(_ data: Data, mode: BackupImportMode, context: ModelContext) throws -> Int {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        let snapshot = try decoder.decode(FullBackupSnapshotDTO.self, from: data)
+        let snapshot = try KardsInputValidator.validateBackupJSON(data)
 
         if mode == .replace {
             try context.delete(model: StockItem.self)
@@ -286,35 +126,23 @@ enum JSONBackupManager {
 
         for dto in snapshot.stockItems where mode == .replace || !existingIds.contains(dto.id) {
             let item = StockItem(
-                id: dto.id,
-                pokepokaRemoteId: dto.pokepokaRemoteId,
+                id: dto.id, pokepokaRemoteId: dto.pokepokaRemoteId,
                 stockBucket: StockBucket(rawValue: dto.stockBucketRaw) ?? .binderFR,
                 itemType: ItemType(rawValue: dto.itemTypeRaw) ?? .singleCard,
-                apiCardId: dto.apiCardId,
-                eanCode: dto.eanCode,
-                name: dto.name,
-                setId: dto.setId,
-                setName: dto.setName,
-                cardNumber: dto.cardNumber,
-                rarity: dto.rarity,
-                imageURLString: dto.imageURLString,
+                apiCardId: dto.apiCardId, eanCode: dto.eanCode, name: dto.name,
+                setId: dto.setId, setName: dto.setName, cardNumber: dto.cardNumber,
+                rarity: dto.rarity, imageURLString: dto.imageURLString,
                 language: CardLanguage(rawValue: dto.languageRaw) ?? .fr,
                 condition: CardCondition(rawValue: dto.conditionRaw) ?? .nearMint,
                 variant: CardVariant(rawValue: dto.variantRaw) ?? .normal,
                 sealedCategory: dto.sealedCategoryRaw.flatMap(SealedCategory.init(rawValue:)),
                 gradingCompany: dto.gradingCompanyRaw.flatMap(GradingCompany.init(rawValue:)),
-                gradeValue: dto.gradeValue,
-                certNumber: dto.certNumber,
-                storageLocation: dto.storageLocation,
-                quantity: dto.quantity,
-                purchasePriceUnit: dto.purchasePriceUnit,
-                purchaseDate: dto.purchaseDate,
-                purchaseSource: dto.purchaseSource,
-                targetSalePriceUnit: dto.targetSalePriceUnit,
-                marketQuoteUnit: dto.marketQuoteUnit,
-                isManualPriceOverride: dto.isManualPriceOverride,
-                discountPercent: dto.discountPercent,
-                notes: dto.notes
+                gradeValue: dto.gradeValue, certNumber: dto.certNumber,
+                storageLocation: dto.storageLocation, quantity: dto.quantity,
+                purchasePriceUnit: dto.purchasePriceUnit, purchaseDate: dto.purchaseDate,
+                purchaseSource: dto.purchaseSource, targetSalePriceUnit: dto.targetSalePriceUnit,
+                marketQuoteUnit: dto.marketQuoteUnit, isManualPriceOverride: dto.isManualPriceOverride,
+                discountPercent: dto.discountPercent, notes: dto.notes
             )
             item.isListedInShop = dto.isListedInShop
             item.isListedOnVinted = dto.isListedOnVinted

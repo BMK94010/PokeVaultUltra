@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>KARDS</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Bordereau PDF Vinted</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.pokevault.ultra</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>pokevault</string>
+				<string>com.googleusercontent.apps.1004935933514-u2ct3d6jg3gfeusqm0irquv54ps59eb2</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tiktok</string>
+		<string>snssdk1233</string>
+		<string>youtube</string>
+		<string>vinted</string>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>PokéVault Ultra utilise la caméra pour scanner vos cartes Pokémon, codes-barres scellés, QR codes d'étiquettes et bordereaux de colis.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>PokéVault Ultra utilise Face ID pour protéger l'accès à votre coffre et vos données financières.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PokéVault Ultra utilise votre réseau Wi-Fi local pour diffuser l'overlay de cotes en temps réel vers OBS Studio sur votre PC.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PokéVault Ultra utilise le microphone pour enregistrer vos vidéos d'ouverture de boosters 9:16 avec le filtre cotes &amp; rentabilité.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>PokéVault Ultra enregistre vos photos recadrées dans l'album PokéVault Vinted.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PokéVault Ultra accède à vos photos pour importer des cartes, justificatifs d'achat et exporter des photos studio Vinted.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>PokéVault Ultra génère automatiquement les sous-titres français de vos vidéos TikTok et YouTube Shorts sur l'appareil.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera.viewfinder</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scanner KARDS</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.pokevault.shortcut.scanner</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera.badge.ellipsis</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Photo → Carte</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.pokevault.shortcut.photo</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>tag.fill</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Mode Brocante</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.pokevault.shortcut.brocante</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>video.fill</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Filmer 9:16</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.pokevault.shortcut.studio</string>
+		</dict>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string></string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

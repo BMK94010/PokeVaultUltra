@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections import deque
 from dataclasses import dataclass
-from typing import Any, Deque, Optional
+from typing import Deque, Optional
 
 from fastapi import WebSocket
 

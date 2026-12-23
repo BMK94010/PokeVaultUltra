@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Optional
+from typing import Optional, Protocol
 
 from fastapi import Depends, HTTPException, status
 
@@ -10,10 +10,16 @@ from app.models import error_response
 from app.security.auth import require_api_auth
 
 
+class AsyncRateLimitRedis(Protocol):
+    async def incr(self, name: str) -> int: ...
+    async def expire(self, name: str, time: int) -> object: ...
+    async def ttl(self, name: str) -> int: ...
+
+
 class TokenBucketRateLimiter:
     """Token bucket rate limiter backed by Redis with automatic in-memory fallback."""
 
-    def __init__(self, redis_client: Optional[Any] = None, capacity: int = 60, window_seconds: int = 60) -> None:
+    def __init__(self, redis_client: Optional[AsyncRateLimitRedis] = None, capacity: int = 60, window_seconds: int = 60) -> None:
         self.redis = redis_client
         self.capacity = capacity
         self.refill_rate = capacity / float(window_seconds)
@@ -49,7 +55,7 @@ class TokenBucketRateLimiter:
 _rate_limiter = TokenBucketRateLimiter()
 
 
-def configure_rate_limiter(redis_client: Optional[Any], capacity: int) -> None:
+def configure_rate_limiter(redis_client: Optional[AsyncRateLimitRedis], capacity: int) -> None:
     global _rate_limiter
     _rate_limiter = TokenBucketRateLimiter(redis_client=redis_client, capacity=capacity)
 

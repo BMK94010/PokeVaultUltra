@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Optional
+from typing import Optional
 import uuid
 
 from pydantic import BaseModel, Field
@@ -159,7 +159,7 @@ def error_response(
     message: str,
     retry_after_seconds: Optional[int] = None,
     request_id: Optional[str] = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     return ErrorEnvelope(
         error=ErrorDetail(
             code=code,

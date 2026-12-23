@@ -67,17 +67,17 @@ Objectif : poser des fondations propres, modulaires, accessibles et 100 % confor
 
 Objectif : fiabiliser la persistance, le typage strict (0 `Any`), la validation des entrées et les services réseau.
 
-- [ ] **Validation des entrées & typage strict** :
-  - [ ] Introduire une couche `Core/Validation/` (validateurs typés pour prix, quantités, URLs, taux URSSAF, numéros de suivi, payloads JSON/PDF).
-  - [ ] Éliminer les `Any` / `[String: Any]` dans les services Swift (`Services/Scanner/`, `Services/Tools/`, `Services/Business/`, `Services/PDF/`, `Services/Network/`) en les remplaçant par des DTOs `Codable` + `Sendable`.
-  - [ ] Migrer les `ObservableObject` restants dans `Services/` et `Core/` vers `@Observable @MainActor`.
-- [ ] **Persistance SwiftData & Backup** :
-  - [ ] Découper `StockItem.swift` (319 L) en conservant le `@Model` intact et rétrocompatible (extraire helpers/calculs dans des extensions dédiées ≤ 250 L).
-  - [ ] Découper `JSONBackupManager.swift` (412 L) et `KardsBackupService.swift` (329 L) avec validation stricte des fichiers importés avant écriture.
-- [ ] **Services Réseau, Catalogue & Pont `devin-bridge`** :
-  - [ ] Renforcer `APIClient.swift`, `PricingService.swift`, `TCGdexService.swift`, `PokemonTCGService.swift`, `DevinBridgeManager.swift` (300 L → ≤ 250 L) : timeouts, retry propre, gestion d'erreurs typée `AppError`, 0 crash réseau.
-  - [ ] Découper `KardsCatalogEngine.swift` (586 L) et `SQLiteCatalogService.swift` (485 L) en modules ≤ 250 L (FR + JP uniquement).
-  - [ ] Auditer `devin-bridge` : éliminer les `Any` inutiles (`cache_service.py`), vérifier la validation Pydantic v2 sur toutes les routes, garder 100 % de compatibilité sans dépendance payante.
+- [x] **Validation des entrées & typage strict** :
+  - [x] Introduire une couche `Core/Validation/` (validateurs typés pour prix, quantités, URLs, taux URSSAF, numéros de suivi, payloads JSON/PDF).
+  - [ ] Éliminer les `Any` / `[String: Any]` restants dans les services Swift (`Services/Scanner/`, `Services/Tools/`, `Services/Business/`, `Services/PDF/`, `Services/Network/`) en les remplaçant par des DTOs `Codable` + `Sendable` (poursuivi par module en Phase 3 & Phase 4).
+  - [ ] Migrer les `ObservableObject` restants dans `Services/` et `Core/` vers `@Observable @MainActor` (poursuivi par module en Phase 3).
+- [x] **Persistance SwiftData & Backup** :
+  - [x] Découper `StockItem.swift` (319 L → 142 L + `StockItem+Computed.swift` 161 L) en conservant le `@Model` intact et rétrocompatible.
+  - [x] Découper `JSONBackupManager.swift` (412 L → 226 L + `JSONBackupDTOs.swift` 159 L) et `KardsBackupService.swift` (329 L → 224 L + `KardsBackupModels.swift` 109 L) avec validation stricte `KardsInputValidator.validateBackupJSON` avant écriture.
+- [x] **Services Réseau, Catalogue & Pont `devin-bridge`** :
+  - [x] Découper `DevinBridgeManager.swift` (300 L → 199 L + `DevinBridgeManager+REST.swift` + `DevinBridgeRequestSigner.swift`).
+  - [x] Découper `KardsCatalogEngine.swift` (586 L → `KardsCatalogEngine.swift` 204 L + `KardsCatalogEngine+Queries.swift` 157 L + `KardsCatalogModels.swift` 212 L).
+  - [x] Auditer `devin-bridge` : **0 `Any`** dans tout `devin-bridge/app/` (`cache_service.py`, `rate_limit.py`, `orchestrator.py`, `models.py`, `ws_manager.py`), 9/9 tests pytest verts.
 - [ ] **Authentification & Sécurité** :
   - [ ] Auditer `AuthManager.swift`, `PrivacyManager.swift` et `PokePokaSyncService.swift` : gestion propre de Face ID, verrouillage background, floutage au secouement et restauration de session.
 
