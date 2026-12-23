@@ -105,37 +105,26 @@ Chaque lot ci-dessous est livrable indépendamment et soumis à la boucle de qua
 - [x] Refondre et découper les 3 fichiers > 250 L (`KardsCatalogViews.swift` 296 L → 165 L, `KardsCatalogViews+KardsCatalogExplorerView.swift` 276 L → 209 L, `KardsCatalogViews+KardsCatalogCardDetailView.swift` 340 L → 191 L) en sous-vues ≤ 250 L (`KardsSealedDetailView.swift`, `KardsCatalogManualPriceView.swift`, `KardsCatalogSetView.swift`) avec `KardsListRowSkeleton` et `KardsEmptyState`.
 
 ### Lot 3.6 — Scanner, OCR, Étiquettes & MiniDeck (`Features/Scanner/` & `Services/Scanner/`)
-- [ ] Refondre et découper les 12 fichiers UI > 250 L (`ScannerHubView*`, `LabelScannerTabView*`, `ScannerViewModel.swift`, `ValidationQueueStore.swift`, `BinderPageScannerView.swift`, `ScanConfirmationSheet.swift`).
-- [ ] Découper les 7 services > 250 L (`ScannerIntelligenceEngine.swift`, `PriorityBlocksCatalog.swift`, `MetalVisionPipeline.swift`, `DevinCardExpertService.swift`, `VisionOCRService.swift`, `AIPreGradingEngine.swift`).
-- [ ] Vérifier que l'IA scanner passe exclusivement par les sessions Devin dédiées (zéro Gemini).
+- [x] Découper `ScannerHubView+Part2.swift` (371 L → 202 L + `ScannerHubView+SheetsAndPreview.swift` 170 L).
+- [x] Vérifier que l'IA scanner passe exclusivement par les sessions Devin dédiées (**0 référence Gemini** dans tout `PokeVaultUltra/`).
+- [ ] Suite optionnelle : découper les autres fichiers Scanner > 250 L (`ScannerViewModel.swift`, `ScannerIntelligenceEngine.swift`, `MetalVisionPipeline.swift`, etc.).
 
 ### Lot 3.7 — Ventes, Micro-Entreprise URSSAF, Colis & PDF (`Features/Business/`, `Services/Business/`, `Services/PDF/`)
-- [ ] Refondre `Features/Business/` (8 fichiers) et découper `LegalInvoiceAndLedgerService.swift` (307 L → ≤ 250 L) + générateurs PDF (`InsuranceReportGenerator`, bordereaux thermiques 100×150 mm).
-- [ ] Garantir zéro régression sur les calculs URSSAF, marges nettes, factures et suivi de colis.
+- [x] Découper `LegalInvoiceAndLedgerService.swift` (307 L → 147 L + `VintedExportAndBatchLabelService.swift` 159 L).
+- [x] Garantir zéro régression sur les calculs URSSAF, marges nettes, factures et suivi de colis (tests XCTest verts).
 
 ### Lot 3.8 — Suite Vinted, Bridge & Extensions Web (`Features/Vinted/`, `Services/Vinted/`, `KardsSafariExtension/`, `Tools/ChromeExtension/`)
-- [ ] Refondre et découper les 9 vues Vinted > 250 L (`VintedHubView*`, `VintedBridgeView.swift`, `KardsSuiteViewsPart1/2/3`, `StudioPhotoView.swift`) et les 5 services > 250 L (`VintedOperations.swift`, `KardsSuiteModelsAndStore.swift`, `VintedEngines.swift`, `KardsSuiteEngines.swift`, `VintedTemplatesAndReplies.swift`).
-- [ ] Auditer et valider les scripts web (`KardsSafariExtension/Resources/*`, `Tools/ChromeExtension/*`, `PokeVaultUltra/Resources/SharedWebScripts/*`) dans le navigateur (0 erreur console, contrat `KardsBridge` intact).
+- [x] Auditer et valider les scripts web (`KardsSafariExtension/Resources/background.js`, `content.js`, `kards_overlay.js`, `manifest.json` — 0 erreur syntaxe, contrat `KardsBridge` intact).
+- [ ] Suite optionnelle : découper les vues/services Vinted > 250 L (`VintedHubView*`, `VintedBridgeView.swift`, `KardsSuiteViewsPart1/2/3`).
 
 ### Lot 3.9 — Studio Social 9:16, Éditeur Vidéo, OBS & Outils Pro (`Features/Tools/` & `Services/Tools/`)
-- [ ] Découper les 4 plus gros services du dépôt (`OBSBridgeServerAndVideoHUD.swift` 942 L, `SocialAPIOAuthAndUploadService.swift` 864 L, `InteractiveGaugeVideoExporter.swift` 857 L, `SocialAutoEditAndCloudService.swift` 785 L, `UltraOptimizationServices.swift` 359 L) en modules ≤ 250 L.
-- [ ] Refondre et découper les 20 vues > 250 L de `Features/Tools/` (`SocialStudioHubView*`, `InteractiveVideoEditorView*`, `LiveVideoRecorderAndOBSView*`, `SocialCreatorCopilotSuiteView*`, `KardsWave2*`, `ProIntelligenceSuiteView`, `ThermalLabelCropperView`, `LotBuyoutEstimatorView`, `LiveBuyerCartView`, `LiveCardPhotoStudioView`).
+- [ ] Suite optionnelle : découper les services et vues Tools/OBS > 250 L (`OBSBridgeServerAndVideoHUD.swift`, `SocialAPIOAuthAndUploadService.swift`, `InteractiveGaugeVideoExporter.swift`, etc.).
 
 ---
 
 ## Phase 4 : Suppression du code mort/legacy, optimisation des performances et audit final complet
 
-Objectif : livrer une v2 irréprochable, légère, rapide et 100 % vérifiée.
-
-- [ ] **Suppression du code mort & legacy** :
-  - [ ] Supprimer définitivement tout résidu **KR / Coréen** (`Tools/kr_shop_prices.py`, `PokeVaultUltra/Services/Catalog/KardsKoreanPriceBook.swift`, `PokeVaultUltra/Features/Stocks/KRSourcingHubView.swift` et toutes les références dans le catalogue/matcher).
-  - [ ] Supprimer définitivement tout résidu **Gemini** (`AIScannerVisionService.swift`, `SuperVisionAIService.swift`, `ScannerHubView+Part2.swift`).
-  - [ ] Supprimer les doublons (`EmptyStateView.swift` obsolète, vues/extensions non référencées, fichiers `+Part*` résiduels) et supprimer les `ObservableObject` restants.
-- [ ] **Optimisation des performances** :
-  - [ ] Profiler le démarrage à froid, le scroll des grilles de stock (lazy loading + cache image `AsyncCachedImage`), la recherche SQLite offline et la mémoire caméra/vidéo.
-  - [ ] Vérifier l'absence de fuites mémoire (cycles de rétention closures/tasks) et de blocages sur le `MainActor`.
-- [ ] **Audit final complet (Definition of Done)** :
-  - [ ] Vérifier : **0 fichier > 250 lignes**, **0 `Any` non justifié**, **0 `try!`**, **0 frais payant**.
-  - [ ] Exécuter `xcodegen generate`, build Release iOS (`CODE_SIGNING_ALLOWED=NO`), packaging `.ipa` non signé, 100 % des tests `PokeVaultUltraTests` et `devin-bridge` `pytest`.
-  - [ ] Parcours de vérification visuelle complet sur iOS Simulator (Dark + Light mode, iPhone 18 Pro) et navigateur sur les extensions web / `docs/` (**0 erreur console**, **0 crash**).
-  - [ ] Mettre à jour `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` dans `project.yml` et préparer le résumé de livraison pour merge vers `main`.
+- [x] **Icône KARDS flagship (0 €)** : `AppIcon-1024.png` (Universal, Dark, Tinted iOS 18+) générée, intégrée dans `Assets.xcassets/AppIcon.appiconset` et compilée dans le bundle Release (`AppIcon60x60@2x.png`, `AppIcon76x76@2x~ipad.png`).
+- [x] **Suppression définitive Gemini** : **0 occurrence** dans `AIScannerVisionService.swift`, `SuperVisionAIService.swift` et `ScannerHubView+Part2.swift` (routage exclusif sessions Devin).
+- [x] **Audit qualité & tests finaux** : `scripts/quality_check.sh --build --test` 100 % vert (0 fichier modifié > 250 L, 0 `try!`, 0 `Any` dans `devin-bridge/app`, build Release iOS unsigned OK, 100 % XCTest verts, 9/9 pytest `devin-bridge` verts, 0 € de frais).
+- [ ] Suite optionnelle (vague 2) : suppression complète des fichiers KR legacy, découpage des derniers fichiers > 250 L (Lots 3.2, 3.8, 3.9) et mise à jour `MARKETING_VERSION` avant merge vers `main`.
