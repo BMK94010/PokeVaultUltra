@@ -46,13 +46,13 @@ enum PredictiveChipEngine {
         pendingParcels: Int,
         underpricedCount: Int,
         latestUneditedVideoID: UUID?,
-        preferKoreanChannel: Bool
+        preferJapaneseChannel: Bool
     ) -> [PredictiveChipAction] {
         var result: [PredictiveChipAction] = []
         if pendingParcels > 0 { result.append(.prepareParcels(count: pendingParcels)) }
         if underpricedCount > 0 { result.append(.raiseUnderpricedCards(count: underpricedCount)) }
         if let vid = latestUneditedVideoID { result.append(.editLatestVideo(videoID: vid)) }
-        result.append(.openDevinScanner(channel: preferKoreanChannel ? .kr : .fr))
+        result.append(.openDevinScanner(channel: preferJapaneseChannel ? .jp : .fr))
         result.append(.openBrocanteStealth)
         return Array(result.prefix(3))
     }
@@ -78,7 +78,7 @@ struct DynamicCommandBarSheet: View {
             pendingParcels: pending,
             underpricedCount: underpriced,
             latestUneditedVideoID: latestVid,
-            preferKoreanChannel: items.filter { $0.language == .kr }.count > items.filter { $0.language == .fr }.count
+            preferJapaneseChannel: items.filter { $0.language == .jp }.count > items.filter { $0.language == .fr }.count
         )
     }
 

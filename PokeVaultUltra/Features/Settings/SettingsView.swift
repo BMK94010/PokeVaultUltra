@@ -116,7 +116,6 @@ struct SettingsView: View {
             Section("Base cartes, scellés et cotes") {
                 if let manifest = catalogManifest {
                     LabeledContent("Cartes FR", value: manifest.cardsFR.formatted())
-                    LabeledContent("Cartes KR", value: manifest.cardsKR.formatted())
                     LabeledContent("Dernière base", value: String(manifest.generatedAt.prefix(10)))
                 } else {
                     Text("Base non installée.").foregroundStyle(KardsTokens.textSecondary)

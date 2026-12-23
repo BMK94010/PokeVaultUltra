@@ -100,31 +100,48 @@ struct SalesHubView: View {
         }
     }
 
-    /// To list → online → sold this month, for the active universe.
+    /// To list → online → to ship, interactive 1-tap funnel for the active universe.
     private var salesFunnel: some View {
         let scoped = stockItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
         let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
         let online = scoped.count - toList
         let toShip = parcels.filter { $0.status == .toPrepare }.count
         return HStack(spacing: KardsMetrics.s2) {
-            funnelColumn("À lister", value: toList)
-            funnelColumn("En ligne", value: online)
-            funnelColumn("À expédier", value: toShip, alert: toShip > 0)
+            funnelColumn("À lister", value: toList, icon: "tag.fill", tint: Color(kardsHex: 0x09B1BA)) {
+                KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
+            }
+            funnelColumn("En ligne", value: online, icon: "checkmark.seal.fill", tint: KardsTokens.gain) {
+                KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
+            }
+            funnelColumn("À expédier", value: toShip, icon: "shippingbox.fill", tint: KardsTokens.warning, alert: toShip > 0) {
+                KardsMotion.animate(KardsMotion.quick) { selectedSection = 1 }
+            }
         }
     }
 
-    private func funnelColumn(_ title: String, value: Int, alert: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(value)")
-                .kardsText(.amountM)
-                .foregroundStyle(alert ? KardsTokens.warning : KardsTokens.text)
-            Text(title)
-                .kardsText(.caption)
-                .foregroundStyle(KardsTokens.textSecondary)
-                .lineLimit(1)
+    private func funnelColumn(_ title: String, value: Int, icon: String, tint: Color, alert: Bool = false, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(alert ? KardsTokens.warning : tint)
+                    .frame(width: 24, height: 24)
+                    .background((alert ? KardsTokens.warning : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Text("\(value)")
+                    .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(alert ? KardsTokens.warning : KardsTokens.text)
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM, tint: alert ? KardsTokens.warning : nil)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
+        .buttonStyle(KardsPressStyle())
         .accessibilityElement(children: .combine)
     }
 

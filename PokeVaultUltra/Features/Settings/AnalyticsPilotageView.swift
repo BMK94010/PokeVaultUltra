@@ -14,7 +14,7 @@ struct AnalyticsPilotageView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Répartition par Stock")
                         .font(KardsFont.cardTitle)
-                    Chart(StockBucket.allCases) { bucket in
+                    Chart(StockBucket.activeCases) { bucket in
                         let val = items.filter { $0.stockBucket == bucket }.reduce(0.0) { $0 + $1.totalMarketValue }
                         BarMark(
                             x: .value("Stock", bucket.shortLabel),

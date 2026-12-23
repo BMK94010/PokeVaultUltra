@@ -38,4 +38,9 @@ enum StockBucket: String, CaseIterable, Codable, Identifiable, Sendable {
         case .graded: return "checkmark.seal.fill"
         }
     }
+
+    /// Active buckets shown throughout KARDS UI (FR + JP only; legacy KR kept only for safe SwiftData decoding).
+    static var activeCases: [StockBucket] {
+        [.binderFR, .binderJP, .sealedFR, .graded]
+    }
 }

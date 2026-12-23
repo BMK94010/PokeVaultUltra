@@ -110,14 +110,13 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         guard let res = latestResult else { return nil }
         let lang: CardLanguage = {
             switch res.language.uppercased() {
-            case "KR": return .kr
             case "JP": return .jp
             case "EN": return .en
             default: return .fr
             }
         }()
         let cond: CardCondition = CardCondition.allCases.first(where: { $0.code.uppercased() == res.conditionGrade.uppercased() }) ?? .nearMint
-        let bucket: StockBucket = (lang == .kr) ? .binderKR : .binderFR
+        let bucket: StockBucket = (lang == .jp) ? .binderJP : .binderFR
         let item = StockItem(
             stockBucket: bucket,
             name: res.cardName,

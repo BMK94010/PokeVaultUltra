@@ -19,7 +19,7 @@ struct StockFilterSheet: View {
                 Section("Attributs") {
                     Picker("Langue", selection: $viewModel.selectedLanguage) {
                         Text("Toutes").tag(CardLanguage?.none)
-                        ForEach(CardLanguage.allCases) { lang in
+                        ForEach(CardLanguage.activeCases) { lang in
                             Text(lang.label).tag(CardLanguage?.some(lang))
                         }
                     }

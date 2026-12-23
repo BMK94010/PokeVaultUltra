@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Dict
 
 from app.models import SessionCategory
-from app.search.normalizer import has_hangul, has_japanese
+from app.search.normalizer import has_japanese
 
 
 @dataclass
@@ -16,16 +16,14 @@ class SessionSlot:
 
 
 class DevinSessionRouter:
-    """Routes scans to specialized KARDS Devin sessions (FR + JP priority, KR compatible) and flags auto-respawn."""
+    """Routes scans to specialized KARDS Devin sessions (FR + JP only) and flags auto-respawn."""
 
     DEFAULT_SESSIONS: Dict[SessionCategory, str] = {
-        SessionCategory.cards_fr: "ddb0e7cacbfd4582bcbc975be52809d4",
-        SessionCategory.cards_jp: "95227d340c6241b3a0139672230a93ac",
-        SessionCategory.sealed_fr: "37f4a10cf9324c96b8e3fa9261401215",
-        SessionCategory.sealed_jp: "a38780b0e52b4f61ad0df85c93f2bf78",
-        SessionCategory.cards_kr: "8c7c6477489242baab7109bf3d9b6612",
-        SessionCategory.sealed_kr: "625ec7864a63472d98b4be900de3a74f",
-        SessionCategory.grading: "ddb0e7cacbfd4582bcbc975be52809d4",
+        SessionCategory.cards_fr: "25610b21d9ea4d419ac7de813e0edb41",
+        SessionCategory.cards_jp: "ddfa300507e248e5888c4223a27acad2",
+        SessionCategory.sealed_fr: "b5a6256d9bab4893a7d3deb4f3aaeeb0",
+        SessionCategory.sealed_jp: "0af66efc220846fa94aad12d444bc543",
+        SessionCategory.grading: "25610b21d9ea4d419ac7de813e0edb41",
     }
 
     def __init__(self) -> None:
@@ -38,8 +36,6 @@ class DevinSessionRouter:
         hint = (language_hint or "").upper()
         if hint == "JP" or has_japanese(ocr_text):
             return SessionCategory.sealed_jp if is_sealed else SessionCategory.cards_jp
-        if hint == "KR" or has_hangul(ocr_text):
-            return SessionCategory.sealed_kr if is_sealed else SessionCategory.cards_kr
         return SessionCategory.sealed_fr if is_sealed else SessionCategory.cards_fr
 
     def route(self, category: SessionCategory) -> dict:

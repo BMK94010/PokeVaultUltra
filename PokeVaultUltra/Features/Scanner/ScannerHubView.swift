@@ -179,7 +179,7 @@ struct ScannerHubView: View {
             .onChange(of: devinAuto.latestResult?.cardName) { _, _ in
                 guard let res = devinAuto.latestResult, let store = validationStore else { return }
                 let langUpper = res.language.uppercased()
-                let category: SessionCategory = langUpper == "JP" ? .cardsJP : (langUpper == "KR" ? .cardsKR : .cardsFR)
+                let category: SessionCategory = langUpper == "JP" ? .cardsJP : .cardsFR
                 let mapped = ScannedCardResult(
                     jobId: "devin_\(UUID().uuidString.prefix(8))",
                     sessionCategory: category,

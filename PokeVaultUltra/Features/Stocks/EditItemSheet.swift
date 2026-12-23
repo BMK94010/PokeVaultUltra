@@ -49,13 +49,13 @@ struct EditItemSheet: View {
                         ForEach(ItemType.allCases) { t in Text(t.label).tag(t) }
                     }
                     Picker("Stock", selection: $stockBucket) {
-                        ForEach(StockBucket.allCases) { b in Text(b.label).tag(b) }
+                        ForEach(StockBucket.activeCases) { b in Text(b.label).tag(b) }
                     }
                 }
 
                 Section("Attributs") {
                     Picker("Langue", selection: $language) {
-                        ForEach(CardLanguage.allCases) { l in Text(l.label).tag(l) }
+                        ForEach(CardLanguage.activeCases) { l in Text(l.label).tag(l) }
                     }
                     Picker("État", selection: $condition) {
                         ForEach(CardCondition.allCases) { c in Text(c.label).tag(c) }

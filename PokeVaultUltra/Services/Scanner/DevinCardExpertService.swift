@@ -9,8 +9,6 @@ enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
     case jp = "Cartes JP"
     case sealedFR = "Scellé FR"
     case sealedJP = "Scellé JP"
-    case kr = "Cartes KR"
-    case sealedKR = "Scellé KR"
 
     var id: String { rawValue }
 
@@ -20,19 +18,15 @@ enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
         case .jp: return "sun.max.fill"
         case .sealedFR: return "shippingbox.fill"
         case .sealedJP: return "shippingbox.and.arrow.backward.fill"
-        case .kr: return "globe.asia.australia.fill"
-        case .sealedKR: return "cube.box.fill"
         }
     }
 
     var defaultSessionID: String {
         switch self {
-        case .fr: return "ddb0e7cacbfd4582bcbc975be52809d4"
-        case .jp: return "95227d340c6241b3a0139672230a93ac"
-        case .sealedFR: return "37f4a10cf9324c96b8e3fa9261401215"
-        case .sealedJP: return "a38780b0e52b4f61ad0df85c93f2bf78"
-        case .kr: return "8c7c6477489242baab7109bf3d9b6612"
-        case .sealedKR: return "625ec7864a63472d98b4be900de3a74f"
+        case .fr: return "25610b21d9ea4d419ac7de813e0edb41"
+        case .jp: return "ddfa300507e248e5888c4223a27acad2"
+        case .sealedFR: return "b5a6256d9bab4893a7d3deb4f3aaeeb0"
+        case .sealedJP: return "0af66efc220846fa94aad12d444bc543"
         }
     }
 

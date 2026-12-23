@@ -49,17 +49,18 @@ struct LiveVideoRecorderAndOBSView: View {
                 // TOP-RIGHT COMPACT QUOTES & PROFITABILITY HUD (Matches Burn-In & OBS Overlay!)
                 VStack {
                     HStack(alignment: .top) {
-                        // Top-left minimal controls
+                        // Top-left cinema glass controls
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
                                 Button {
                                     dismiss()
                                 } label: {
                                     Image(systemName: "xmark")
-                                        .font(.caption.bold())
+                                        .font(.system(size: 13, weight: .bold))
                                         .foregroundStyle(.white)
-                                        .padding(9)
-                                        .background(.black.opacity(0.6), in: Circle())
+                                        .frame(width: 36, height: 36)
+                                        .background(.ultraThinMaterial, in: Circle())
+                                        .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                                 .accessibilityLabel("Fermer")
 
@@ -67,10 +68,11 @@ struct LiveVideoRecorderAndOBSView: View {
                                     camera.toggleTorch()
                                 } label: {
                                     Image(systemName: camera.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
-                                        .font(.caption.bold())
-                                        .foregroundStyle(camera.isTorchOn ? .black : .white)
-                                        .padding(9)
-                                        .background(camera.isTorchOn ? KardsTokens.warning : Color.black.opacity(0.6), in: Circle())
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(camera.isTorchOn ? Color(kardsHex: 0x12100B) : .white)
+                                        .frame(width: 36, height: 36)
+                                        .background(camera.isTorchOn ? Color(kardsHex: 0xE5C16E) : Color.black.opacity(0.45), in: Circle())
+                                        .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                                 .accessibilityLabel(camera.isTorchOn ? "Éteindre la lampe" : "Allumer la lampe")
 
@@ -79,10 +81,11 @@ struct LiveVideoRecorderAndOBSView: View {
                                     Haptics.selection()
                                 } label: {
                                     Image(systemName: "slider.horizontal.3")
-                                        .font(.caption.bold())
+                                        .font(.system(size: 13, weight: .bold))
                                         .foregroundStyle(.white)
-                                        .padding(9)
-                                        .background(.black.opacity(0.65), in: Circle())
+                                        .frame(width: 36, height: 36)
+                                        .background(.ultraThinMaterial, in: Circle())
+                                        .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                                 .accessibilityLabel("Réglages")
 
@@ -91,24 +94,29 @@ struct LiveVideoRecorderAndOBSView: View {
                                 } label: {
                                     let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
                                     Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(KardsTokens.onAccent)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 7)
-                                        .background(obsActive ? KardsTokens.gain : Color.black.opacity(0.65), in: Capsule())
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(obsActive ? Color(kardsHex: 0x06080D) : .white)
+                                        .padding(.horizontal, 11)
+                                        .frame(height: 36)
+                                        .background(obsActive ? Color(kardsHex: 0x2CE080) : Color.black.opacity(0.45), in: Capsule())
+                                        .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                             }
 
                             if camera.isRecording {
                                 HStack(spacing: 6) {
-                                    Circle().fill(KardsTokens.loss).frame(width: 8, height: 8)
-                                    Text(formatDuration(camera.recordingSeconds))
-                                        .font(.caption.monospacedDigit().bold())
+                                    Circle()
+                                        .fill(Color(kardsHex: 0xFF4557))
+                                        .frame(width: 8, height: 8)
+                                        .shadow(color: Color(kardsHex: 0xFF4557), radius: 5)
+                                    Text("REC · \(formatDuration(camera.recordingSeconds))")
+                                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
                                         .foregroundStyle(.white)
                                 }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(.black.opacity(0.7), in: Capsule())
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(Color.black.opacity(0.72), in: Capsule())
+                                .overlay(Capsule().strokeBorder(Color(kardsHex: 0xFF4557).opacity(0.55), lineWidth: 1))
                             }
                         }
 

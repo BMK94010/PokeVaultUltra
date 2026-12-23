@@ -20,6 +20,7 @@ enum KardsTokens {
     static var canvasRaised: Color { palette.canvasRaised }
     static var surface: Color { palette.surface }
     static var surfaceElevated: Color { palette.surfaceRaised }
+    static var surfaceRaised: Color { palette.surfaceRaised }
     static var surfaceFloating: Color { palette.surfaceFloating }
     static var surfaceInteractive: Color { overlay(theme.isLight ? 0.08 : 0.10) }
     static var hairline: Color { palette.line }

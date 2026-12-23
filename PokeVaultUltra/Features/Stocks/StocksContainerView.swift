@@ -28,7 +28,6 @@ struct StocksContainerView: View {
     @AppStorage("kards.stock.listMode") var useSwipeListMode = false
     @State var show3DBinder = false
     @State var photoItem: StockItem?
-    @State var showKRSourcing = false
     @State var showClearInventoryConfirm = false
     @State var qolToast: String?
     enum StockQuickFilter: String, CaseIterable, Identifiable {
@@ -217,9 +216,6 @@ struct StocksContainerView: View {
                         Button("Modifier en masse", systemImage: "slider.horizontal.3") { showBatchEdit = true }
                         Button("Simuler une offre", systemImage: "function") { showOfferSimulator = true }
                         Divider()
-                        Button("Sourcing Corée", systemImage: "globe.asia.australia") {
-                            showKRSourcing = true
-                        }
                         Button("Actualiser toutes les cotes", systemImage: "arrow.clockwise") {
                             Task { _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext) }
                         }
@@ -256,7 +252,6 @@ struct StocksContainerView: View {
             .sheet(isPresented: $showFreeSale) { QuickSaleSheet(item: nil) }
             .sheet(item: $vintedItem) { VintedBridgeView(item: $0) }
             .sheet(isPresented: $showFilters) { StockFilterSheet(viewModel: viewModel) }
-            .sheet(isPresented: $showKRSourcing) { KRSourcingHubView() }
             .confirmationDialog(
                 "Vider l'inventaire",
                 isPresented: $showClearInventoryConfirm,

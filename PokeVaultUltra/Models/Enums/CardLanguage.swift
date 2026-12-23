@@ -26,4 +26,9 @@ enum CardLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
         default: return rawValue
         }
     }
+
+    /// Active languages shown in pickers (FR + JP priority, EN secondary).
+    static var activeCases: [CardLanguage] {
+        [.fr, .jp, .en]
+    }
 }

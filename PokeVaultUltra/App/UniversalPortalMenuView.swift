@@ -50,8 +50,7 @@ enum KardsPortalDestination: String, Identifiable {
     case photoStudio = "photo_studio"
     case thermalCropper = "thermal_cropper"
 
-    // 5. Sourcing KR & Brocante
-    case krSourcing = "kr_sourcing"
+    // 5. Brocante & Ouvertures
     case brocanteStealth = "brocante_stealth"
     case brocanteHunter = "brocante_hunter"
     case openings = "openings"
@@ -153,8 +152,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .photoStudio, title: "Studio photo", subtitle: "Photos propres pour les annonces", icon: "camera.aperture", universe: .studio),
         .init(destination: .thermalCropper, title: "Étiquettes thermiques", subtitle: "Recadrer un bordereau en 10 × 15", icon: "printer.fill", universe: .studio),
 
-        // Sourcing KR & Brocante
-        .init(destination: .krSourcing, title: "Sourcing Corée", subtitle: "Prix coréens, conversion et frais", icon: "globe.asia.australia.fill", universe: .sourcing),
+        // Brocante & Ouvertures
         .init(destination: .brocanteStealth, title: "Comptoir brocante", subtitle: "Calculer une marge discrètement", icon: "eye.slash.fill", universe: .sourcing),
         .init(destination: .brocanteHunter, title: "Chasse en brocante", subtitle: "Scan rapide sur le terrain", icon: "binoculars.fill", universe: .sourcing),
         .init(destination: .openings, title: "Journal d'ouvertures", subtitle: "Tirages et coût par carte", icon: "gift.fill", universe: .sourcing),
@@ -180,8 +178,6 @@ struct UniversalPortalMenuView: View {
         "japon": ["jp", "cartes", "scelles"],
         "vinted": ["vente", "fiche", "colis"],
         "cardmarket": ["vente", "cote"],
-        "coreen": ["kr"],
-        "coree": ["kr"],
         "video": ["monteur", "studio", "camera"],
         "colis": ["expedition", "bordereau"],
         "envoi": ["expedition", "bordereau"],
@@ -380,7 +376,6 @@ struct UniversalPortalMenuView: View {
         case .liveBuyerCart: LiveBuyerCartView()
         case .photoStudio: LiveCardPhotoStudioView()
         case .thermalCropper: ThermalLabelCropperView()
-        case .krSourcing: KRSourcingHubView()
         case .brocanteStealth: BrocanteStealthCounterView()
         case .brocanteHunter: BrocanteHunterView()
         case .openings: OpeningTrackerView()

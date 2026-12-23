@@ -64,7 +64,7 @@ extension StocksContainerView {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: KardsMetrics.s2) {
                 bucketPill(title: "Tout", count: bucketCounts.total, bucket: nil)
-                ForEach(StockBucket.allCases) { bucket in
+                ForEach(StockBucket.activeCases) { bucket in
                     bucketPill(
                         title: bucket.shortLabel,
                         count: bucketCounts.byBucket[bucket, default: 0],
@@ -142,22 +142,64 @@ extension StocksContainerView {
         }
     }
 
-    /// Universe switch, item count and total value of what is displayed.
+    /// Universe switch, item count, FR/JP split and total value of what is displayed.
     func stockHeader(filtered: [StockItem]) -> some View {
         let count = filtered.reduce(0) { $0 + $1.quantity }
         let value = filtered.reduce(0) { $0 + $1.totalMarketValue }
-        return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+        let profit = filtered.reduce(0) { $0 + $1.unrealizedProfitTotal }
+        let frCount = filtered.filter { $0.language == .fr }.reduce(0) { $0 + $1.quantity }
+        let jpCount = filtered.filter { $0.language == .jp }.reduce(0) { $0 + $1.quantity }
+
+        return VStack(alignment: .leading, spacing: 10) {
             WorkspaceScopeBar()
-            HStack(alignment: .firstTextBaseline, spacing: KardsMetrics.s2) {
-                Text(value.formattedEUR())
-                    .kardsText(.amountL)
-                    .foregroundStyle(KardsTokens.text)
-                    .contentTransition(.numericText())
-                    .currencyStyle()
-                Text("· \(count) article\(count > 1 ? "s" : "")")
-                    .kardsText(.callout)
-                    .foregroundStyle(KardsTokens.textSecondary)
+
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(value.formattedEUR())
+                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(KardsTokens.text)
+                        .contentTransition(.numericText())
+                    HStack(spacing: 8) {
+                        Text("\(count) article\(count > 1 ? "s" : "")")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(KardsTokens.textSecondary)
+                        if frCount > 0 {
+                            Text("FR \(frCount)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(KardsTokens.accent())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(KardsTokens.accent().opacity(0.14), in: Capsule())
+                        }
+                        if jpCount > 0 {
+                            Text("JP \(jpCount)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(KardsTokens.info)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(KardsTokens.info.opacity(0.14), in: Capsule())
+                        }
+                    }
+                }
+                Spacer(minLength: 6)
+                if profit != 0 {
+                    let isPos = profit > 0
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(profit.formattedSignedEUR())
+                            .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(isPos ? KardsTokens.gain : KardsTokens.loss)
+                        Text("plus-value")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(KardsTokens.textSecondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background((isPos ? KardsTokens.gain : KardsTokens.loss).opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .kardsCard(padding: 0)
             .accessibilityElement(children: .combine)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

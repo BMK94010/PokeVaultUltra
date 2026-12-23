@@ -155,13 +155,13 @@ struct ScanConfirmationSheet: View {
                     ForEach(CardVariant.allCases) { v in Text(v.label).tag(v) }
                 }
                 Picker("Langue", selection: $selectedLanguage) {
-                    ForEach(CardLanguage.allCases) { l in Text(l.label).tag(l) }
+                    ForEach(CardLanguage.activeCases) { l in Text(l.label).tag(l) }
                 }
                 Picker("État", selection: $selectedCondition) {
                     ForEach(CardCondition.allCases) { c in Text(c.label).tag(c) }
                 }
                 Picker("Classeur / Stock", selection: $selectedBucket) {
-                    ForEach(StockBucket.allCases) { b in Text(b.label).tag(b) }
+                    ForEach(StockBucket.activeCases) { b in Text(b.label).tag(b) }
                 }
             }
 

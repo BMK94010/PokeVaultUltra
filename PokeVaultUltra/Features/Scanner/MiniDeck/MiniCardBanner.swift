@@ -27,38 +27,39 @@ struct MiniCardBanner: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(card.name)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
+                    let isJP = card.language.uppercased() == "JP"
                     Text(card.language.uppercased())
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 5)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
+                        .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.white.opacity(0.18), in: Capsule())
+                        .background((isJP ? Color(kardsHex: 0x5BA8FF).opacity(0.22) : Color.white.opacity(0.16)), in: Capsule())
                 }
 
-                Text("\(card.setName) • \(card.number)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.75))
+                Text("\(card.setName) · \(card.number)")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
                     .lineLimit(1)
 
                 HStack(spacing: 6) {
                     Text(String(format: "%.2f €", card.priceEur))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(card.isHighValue ? Color.black : Color.white)
+                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(card.isHighValue ? Color(kardsHex: 0x12100B) : Color(kardsHex: 0x06080D))
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
+                        .padding(.vertical, 3)
                         .background(
-                            Capsule().fill(card.isHighValue ? Color.yellow : Color.green.opacity(0.85))
+                            Capsule().fill(card.isHighValue ? Color(kardsHex: 0xE5C16E) : Color(kardsHex: 0x2CE080))
                         )
 
-                    Text(card.gradingEstimate ?? "\(Int(card.confidence * 100))%")
-                        .font(.system(size: 11, weight: .semibold))
+                    Text(card.gradingEstimate ?? "\(Int(card.confidence * 100)) %")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.92))
                         .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Color.indigo.opacity(0.75), in: Capsule())
+                        .padding(.vertical, 3)
+                        .background(Color(kardsHex: 0x6B93FF).opacity(0.32), in: Capsule())
                 }
             }
 
@@ -68,47 +69,63 @@ struct MiniCardBanner: View {
             Button(action: onQuickAccept) {
                 ZStack {
                     Circle()
-                        .fill(Color.green.opacity(0.24))
-                        .frame(width: 40, height: 40)
+                        .fill(Color(kardsHex: 0x2CE080).opacity(0.20))
+                        .frame(width: 42, height: 42)
 
                     if autoAddProgress > 0 {
                         Circle()
                             .trim(from: 0, to: autoAddProgress)
-                            .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .stroke(Color(kardsHex: 0x2CE080), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                            .frame(width: 40, height: 40)
+                            .frame(width: 42, height: 42)
                     }
 
                     Image(systemName: "checkmark")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color(kardsHex: 0x2CE080))
                 }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Valider \(card.name)")
         }
-        .padding(.horizontal, 10)
-        .frame(height: 84)
+        .padding(.horizontal, 12)
+        .frame(height: 86)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.black.opacity(0.45))
-                )
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(kardsHex: 0x10131C).opacity(0.88), Color(kardsHex: 0x050609).opacity(0.92)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
         )
         .overlay(alignment: .leading) {
             if swipeRightGlow > 0 {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.green.opacity(swipeRightGlow), lineWidth: 2.5)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(Color(kardsHex: 0x2CE080).opacity(swipeRightGlow), lineWidth: 2.5)
             } else if swipeLeftGlow > 0 {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder((isDeepRequeue ? Color.orange : Color.red).opacity(swipeLeftGlow), lineWidth: 2.5)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder((isDeepRequeue ? Color(kardsHex: 0xF5AD32) : Color(kardsHex: 0xFF5A65)).opacity(swipeLeftGlow), lineWidth: 2.5)
             } else {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(card.isHighValue ? Color.yellow.opacity(0.85) : Color.white.opacity(0.18), lineWidth: card.isHighValue ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: card.isHighValue
+                                ? [Color(kardsHex: 0xE5C16E), Color(kardsHex: 0xE5C16E).opacity(0.35)]
+                                : [Color.white.opacity(0.22), Color.white.opacity(0.06)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: card.isHighValue ? 1.5 : 1
+                    )
             }
         }
+        .shadow(color: .black.opacity(0.42), radius: 16, y: 8)
         .overlay(alignment: .trailing) {
             if swipeLeftGlow > 0.35 {
                 Label(isDeepRequeue ? "Re-scan" : "Ignorer", systemImage: isDeepRequeue ? "arrow.clockwise.circle.fill" : "xmark.circle.fill")
