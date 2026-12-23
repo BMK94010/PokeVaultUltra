@@ -25,7 +25,7 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
     func addCardToVault(_ card: ScannedCardResult) async {
         let lang: CardLanguage = {
             switch card.language.uppercased() {
-            case "JP", "JA": return .jp
+            case "JP", "JA", "KR": return .jp
             case "EN": return .en
             default: return .fr
             }
