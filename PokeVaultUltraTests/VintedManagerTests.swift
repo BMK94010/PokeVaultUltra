@@ -88,6 +88,7 @@ final class VintedManagerTests: XCTestCase {
         XCTAssertEqual(parsed?.orderRef, "VNT987654")
     }
 
+    @MainActor
     func testReplyRenderSubstitutesAndCleans() {
         let reply = VintedReply(title: "Test", category: "Négociation", body: "Bonjour {prenom}, je propose {contre_offre} pour {nom}.")
         let msg = VintedReplyLibrary.render(reply, context: VintedReplyContext(buyerName: "Lucas", itemName: "Mew ex", counterEUR: 19.90))

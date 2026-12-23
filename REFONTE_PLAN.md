@@ -30,17 +30,17 @@
 
 Objectif : verrouiller 100 % du comportement métier existant avant tout refactoring.
 
-- [ ] Corriger la compilation des tests existants sous Xcode 26 (`@MainActor` sur `VintedManagerTests.testReplyRenderSubstitutesAndCleans`) et valider une exécution 100 % verte de `PokeVaultUltraTests` et `devin-bridge` (`pytest`).
-- [ ] Ajouter une suite de tests d'intégration **SwiftData & Migrations** en mémoire couvrant les 10 `@Model` (`StockItem`, `Binder`, `SaleRecord`, `PurchaseRecord`, `Parcel`, `SupplyItem`, `ClientContact`, `WishlistItem`, `OpeningSession`, `PriceSnapshot`) et le filtrage `WorkspaceScope` (`perso` / `pro` / `all`).
-- [ ] Ajouter les tests d'intégration **Parcours critiques métier** :
-  - [ ] Scan → `ValidationQueueStore` → ajout en stock (`StockItem`).
-  - [ ] Création de vente (`SaleRecord`) → décrémentation stock → calcul marge nette & URSSAF (`MicroEnterpriseCalculator`).
-  - [ ] Cycle complet Backup JSON / Restore (`JSONBackupManager` / `KardsBackupService`) sans perte de données.
-  - [ ] Routage des deep links (`pokevault://scanner`, `vinted`, `bridge`, `item/{uuid}`) et import PDF (`com.adobe.pdf`).
-- [ ] Ajouter les tests de contrat **Bridge & API** :
-  - [ ] Contrat App Group `KardsBridge` (`kards_bridge_outgoing.json` / `kards_bridge_incoming.json`, actions `fetchOutgoing` / `incomingEvent`).
-  - [ ] Non-régression complète des 9 routes HTTP/WS de `devin-bridge` + format d'erreur standardisé.
-- [ ] Valider le build Release iOS (`xcodegen generate` + `xcodebuild build`) comme baseline verte sur `refonte-v2`.
+- [x] Corriger la compilation des tests existants sous Xcode 26 (`@MainActor` sur `VintedManagerTests.testReplyRenderSubstitutesAndCleans`) et valider une exécution 100 % verte de `PokeVaultUltraTests` et `devin-bridge` (`pytest`).
+- [x] Ajouter une suite de tests d'intégration **SwiftData & Migrations** en mémoire couvrant les 10 `@Model` (`StockItem`, `Binder`, `SaleRecord`, `PurchaseRecord`, `Parcel`, `SupplyItem`, `ClientContact`, `WishlistItem`, `OpeningSession`, `PriceSnapshot`) et le filtrage `WorkspaceScope` (`perso` / `pro` / `all`).
+- [x] Ajouter les tests d'intégration **Parcours critiques métier** :
+  - [x] Scan → `ValidationQueueStore` → ajout en stock (`StockItem`).
+  - [x] Création de vente (`SaleRecord`) → décrémentation stock → calcul marge nette & URSSAF (`MicroEnterpriseCalculator`).
+  - [x] Cycle complet Backup JSON / Restore (`JSONBackupManager` / `KardsBackupService`) sans perte de données.
+  - [x] Routage des deep links (`pokevault://scanner`, `vinted`, `bridge`, `item/{uuid}`) et import PDF (`com.adobe.pdf`).
+- [x] Ajouter les tests de contrat **Bridge & API** :
+  - [x] Contrat App Group `KardsBridge` (`kards_bridge_outgoing.json` / `kards_bridge_incoming.json`, actions `fetchOutgoing` / `incomingEvent`).
+  - [x] Non-régression complète des 9 routes HTTP/WS de `devin-bridge` + format d'erreur standardisé.
+- [x] Valider le build Release iOS (`xcodegen generate` + `xcodebuild build`) comme baseline verte sur `refonte-v2`.
 
 ---
 
