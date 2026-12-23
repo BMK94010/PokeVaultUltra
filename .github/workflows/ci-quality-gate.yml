@@ -1,0 +1,39 @@
+name: KARDS Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: devin-bridge tests
+        working-directory: devin-bridge
+        run: |
+          pip install -r requirements.txt
+          python -m compileall -q app
+          PYTHONPATH=. pytest -q
+
+      - name: Extensions sync and JS syntax
+        run: |
+          python3 tools/sync_extensions.py --check
+          for f in PokeVaultUltra/Resources/SharedWebScripts/*.js KardsSafariExtension/Resources/*.js Tools/ChromeExtension/*.js docs/assets/js/*.js; do
+            [ -f "$f" ] && node --check "$f"
+          done
+
+      - name: Swift static and accessibility audit
+        run: python3 tools/audit_swift_and_a11y.py

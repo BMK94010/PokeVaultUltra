@@ -135,8 +135,7 @@ final class PricingService {
     }
 
     /// Full quote (quick sale / market / mint + confidence) for one card, already adjusted to condition and variant.
-    /// Order: live Cardmarket consensus, then the offline catalog. Korean prints only ever get the catalog estimate:
-    /// no free feed publishes Korean prices, and an English quote would overstate them.
+    /// Order: live Cardmarket consensus, then the offline catalog (FR + JP).
     static func fetchDetailedQuote(
         apiCardId: String?,
         name: String,
@@ -151,13 +150,6 @@ final class PricingService {
            let cardmarket = detail.pricing?.cardmarket,
            let live = KardsQuoteConsensus.quote(from: cardmarket) {
             return live.adjusted(condition: condition, variant: variant)
-        }
-        if language == .kr {
-            let key = KardsKoreanPriceBook.key(cardId: apiCardId, name: name, number: cardNumber)
-            if let own = await KardsKoreanPriceBook.shared.quote(for: key) {
-                // The user's own observations already describe the card as he saw it: no condition scaling.
-                return own
-            }
         }
         let offline = await KardsCatalogEngine.shared.quote(
             apiCardId: apiCardId, name: name, cardNumber: cardNumber, language: language

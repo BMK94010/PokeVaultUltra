@@ -32,11 +32,6 @@ actor CardMatcherService {
         language: CardLanguage = .fr,
         explicitCatalogLanguage: CatalogLanguage? = nil
     ) async -> [MatchedCardCandidate] {
-        if extraction.detectedLanguage == .kr || language == .kr {
-            let korean = await koreanCandidates(for: extraction)
-            if !korean.isEmpty { return korean }
-        }
-
         var localTop = PriorityBlocksCatalog.shared.matchTopCandidates(
             extraction: extraction,
             lockedSetId: lockedSetId,
@@ -95,40 +90,6 @@ actor CardMatcherService {
         return Array(fallback.prefix(5))
     }
 
-    /// Offline match against the Korean catalog: collection number first, Hangul name to break ties.
-    private func koreanCandidates(for extraction: OCRCardExtraction) async -> [MatchedCardCandidate] {
-        let engine = KardsCatalogEngine.shared
-        let ocrName = (extraction.candidateName ?? "").replacingOccurrences(of: " ", with: "")
-        var pool: [KardsCatalogCard] = []
-        if let number = extraction.cardNumber, !number.isEmpty {
-            pool = await engine.candidates(number: number, language: .kr)
-        }
-        let matchedByNumber = !pool.isEmpty
-        if pool.isEmpty, !ocrName.isEmpty {
-            pool = await engine.search(ocrName, language: .kr, limit: 10)
-        }
-        let hasTotal = extraction.cardNumber?.contains("/") == true
-        let scored = pool.map { card -> MatchedCardCandidate in
-            let cardName = card.name.replacingOccurrences(of: " ", with: "")
-            var score = matchedByNumber ? (hasTotal ? 0.70 : 0.50) : 0.45
-            if !ocrName.isEmpty, cardName.contains(ocrName) || ocrName.contains(cardName) {
-                score += 0.25
-            }
-            return MatchedCardCandidate(
-                id: card.cardId,
-                name: card.name,
-                setName: card.setName,
-                setId: card.setId,
-                cardNumber: card.numberLabel,
-                rarity: card.rarity.isEmpty ? nil : card.rarity,
-                imageURL: card.imageURL.isEmpty ? nil : card.imageURL,
-                estimatedEUR: card.quote?.marketEUR ?? 0,
-                confidenceScore: min(score, 0.99)
-            )
-        }
-        return Array(scored.sorted { $0.confidenceScore > $1.confidenceScore }.prefix(5))
-    }
-
     /// Backwards-compatible single-best helper.
     func matchBestSingle(
         extraction: OCRCardExtraction,
@@ -149,7 +110,7 @@ actor CardMatcherService {
         if let cached = detailCache[candidate.id] {
             return cached
         }
-        // Korean cards are priced from the offline catalog only: TCGdex has no Korean quotes.
+        // Legacy KR prints have no live quote on TCGdex.
         guard language != .kr else { return candidate }
         guard let detail = try? await tcgdex.fetchCardDetail(cardId: candidate.id, language: language) else {
             return candidate

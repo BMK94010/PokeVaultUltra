@@ -37,10 +37,10 @@ struct BoosterPreset: Identifiable, Hashable, Sendable {
         BoosterPreset(id: "ev35_fr", name: "Pokémon 151 FR", defaultPriceEUR: 8.50, languageTag: "FR"),
         BoosterPreset(id: "ev07_fr", name: "Couronne Stellaire FR", defaultPriceEUR: 5.50, languageTag: "FR"),
         BoosterPreset(id: "ev06_fr", name: "Mascarade Crépusculaire FR", defaultPriceEUR: 5.50, languageTag: "FR"),
-        BoosterPreset(id: "sv8a_kr", name: "Terastal Festival KR", defaultPriceEUR: 3.50, languageTag: "KR"),
-        BoosterPreset(id: "sv2a_kr", name: "Pokémon 151 KR", defaultPriceEUR: 4.50, languageTag: "KR"),
-        BoosterPreset(id: "s6a_kr", name: "Eevee Heroes KR", defaultPriceEUR: 4.90, languageTag: "KR"),
-        BoosterPreset(id: "s12a_kr", name: "VSTAR Universe KR", defaultPriceEUR: 4.50, languageTag: "KR"),
+        BoosterPreset(id: "sv8a_jp", name: "Terastal Festival JP", defaultPriceEUR: 3.50, languageTag: "JP"),
+        BoosterPreset(id: "sv2a_jp", name: "Pokémon 151 JP", defaultPriceEUR: 4.50, languageTag: "JP"),
+        BoosterPreset(id: "s6a_jp", name: "Eevee Heroes JP", defaultPriceEUR: 4.90, languageTag: "JP"),
+        BoosterPreset(id: "s12a_jp", name: "VSTAR Universe JP", defaultPriceEUR: 4.50, languageTag: "JP"),
         BoosterPreset(id: "etb_fr", name: "Coffret ETB FR", defaultPriceEUR: 55.00, languageTag: "FR"),
         BoosterPreset(id: "display_fr", name: "Display 36 Boosters", defaultPriceEUR: 180.00, languageTag: "FR")
     ]

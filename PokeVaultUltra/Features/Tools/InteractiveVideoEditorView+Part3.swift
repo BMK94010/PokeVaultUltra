@@ -22,7 +22,7 @@ extension InteractiveVideoEditorView {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(preset.languageTag)
                                             .font(.system(size: 9, weight: .black))
-                                            .foregroundStyle(preset.languageTag == "KR" ? KardsTokens.warning : KardsTokens.accent())
+                                            .foregroundStyle(preset.languageTag == "JP" ? KardsTokens.warning : KardsTokens.accent())
                                         Text(preset.name)
                                             .font(.caption.bold())
                                             .foregroundStyle(.primary)

@@ -293,9 +293,9 @@ struct ProIntelligenceSuiteView: View {
             .kardsCard()
 
         case .roiByLanguage:
-            let langs: [CardLanguage] = [.fr, .kr, .jp, .en]
+            let langs: [CardLanguage] = [.fr, .jp, .en]
             VStack(alignment: .leading, spacing: 10) {
-                KardsSection("9. ROI Réel par Langue (FR vs KR vs JP)", subtitle: "Performance nette de ton stock par marché")
+                KardsSection("9. ROI Réel par Langue (FR vs JP)", subtitle: "Performance nette de ton stock par marché")
                 ForEach(langs) { lang in
                     let sub = items.filter { $0.quantity > 0 && $0.language == lang }
                     let cost = sub.reduce(0.0) { $0 + $1.totalPurchaseCost }

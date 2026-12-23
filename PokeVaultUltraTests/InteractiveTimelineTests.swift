@@ -72,58 +72,13 @@ final class InteractiveTimelineTests: XCTestCase {
         XCTAssertEqual(String(data: maxi.prefix(4), encoding: .ascii), "RIFF")
     }
 
-    func testKRMarketImportFiltersOnlyValidKRCards() throws {
-        let json = """
-        [
-          {
-            "listing_id": "462231437",
-            "listing_url": "https://globalbunjang.com/product/462231437",
-            "seller_name": "mrkevinsfm",
-            "language": "KR",
-            "authenticity_flag": "OK",
-            "card_name_kr": "카푸브루루 GX",
-            "condition_grade": "GD",
-            "condition_confidence": "HIGH",
-            "price_krw": 2000,
-            "landed_cost_eur": 2.33,
-            "base_nm_quote_eur": 3.0,
-            "adjusted_quote_eur": 1.86,
-            "net_profit_eur": -0.82,
-            "roi_percent": -35.2,
-            "buy_decision": "EVITER"
-          },
-          {
-            "listing_id": "999999999",
-            "listing_url": "https://globalbunjang.com/product/999999999",
-            "seller_name": "jp_seller",
-            "language": "JP",
-            "authenticity_flag": "OK",
-            "card_name_kr": "ピカチュウ",
-            "condition_grade": "NM",
-            "condition_confidence": "HIGH",
-            "price_krw": 5000,
-            "landed_cost_eur": 4.5,
-            "base_nm_quote_eur": 12.0,
-            "adjusted_quote_eur": 12.0,
-            "net_profit_eur": 7.15,
-            "roi_percent": 158.9,
-            "buy_decision": "ACHETER"
-          }
-        ]
-        """
-        let (records, report) = try KRMarketImportService.decodeAndValidate(from: Data(json.utf8))
-        XCTAssertEqual(records.count, 1)
-        XCTAssertEqual(records.first?.listingId, "462231437")
-        XCTAssertEqual(report.skippedNonKR, 1)
-    }
-
     func testBoosterPresetMultiBoosterAndTimecodeParser() {
         var project = InteractiveVideoTimelineProject(sourceVideoFileName: "multi.mp4")
-        if let preset = BoosterPreset.catalog.first(where: { $0.id == "sv8a_kr" }) {
+        if let preset = BoosterPreset.catalog.first(where: { $0.id == "sv8a_jp" }) {
             project.applyBoosterPreset(preset)
         }
         project.boostersCount = 3
-        XCTAssertEqual(project.boosterTitle, "Terastal Festival KR")
+        XCTAssertEqual(project.boosterTitle, "Terastal Festival JP")
         XCTAssertEqual(project.totalBoosterCostEUR, 10.50, accuracy: 0.001)
 
         XCTAssertEqual(LiveClipMP4Exporter.parseTimecodeSeconds("14:20"), 860.0)

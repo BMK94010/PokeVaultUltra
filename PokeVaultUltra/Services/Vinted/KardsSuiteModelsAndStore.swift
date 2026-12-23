@@ -91,10 +91,16 @@ struct VintedUserTemplate: Codable, Identifiable, Equatable, Sendable {
         case all = "Tous"
         case rawCard = "Carte brute"
         case graded = "Gradée"
-        case korean = "Coréenne KR"
+        case japanese = "Japonaise JP"
         case sealed = "Scellé"
         case bundle = "Lot"
         var id: String { rawValue }
+
+        /// Rules saved by older versions (removed languages) fall back to the JP template.
+        init(from decoder: Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = MatchRule(rawValue: raw) ?? .japanese
+        }
     }
 
     var id: UUID = UUID()
@@ -344,12 +350,12 @@ final class KardsSuiteStore {
                     isDefault: true
                 ),
                 VintedUserTemplate(
-                    name: "Carte Coréenne KR Vinted",
+                    name: "Carte Japonaise JP Vinted",
                     platform: .vinted,
-                    matchRule: .korean,
-                    titlePattern: "Pokémon Coréen KR {nom} {numero} {serie} ({etat})",
-                    bodyPattern: "Carte Pokémon officielle version Coréenne (KR) : {nom} ({serie} {numero}).\nÉtat : {etat}.\n\nExpédiée depuis la France sous sleeve + toploader.\nRéf. {sku}\n\n{hashtags}",
-                    defaultHashtags: "#pokemoncoreen #pokemonkr #cartepokemon #tcg",
+                    matchRule: .japanese,
+                    titlePattern: "Pokémon Japonais JP {nom} {numero} {serie} ({etat})",
+                    bodyPattern: "Carte Pokémon officielle version japonaise (JP) : {nom} ({serie} {numero}).\nÉtat : {etat}.\n\nExpédiée depuis la France sous sleeve + toploader.\nRéf. {sku}\n\n{hashtags}",
+                    defaultHashtags: "#pokemonjp #pokemonjaponais #cartepokemon #tcg",
                     isDefault: false
                 ),
                 VintedUserTemplate(

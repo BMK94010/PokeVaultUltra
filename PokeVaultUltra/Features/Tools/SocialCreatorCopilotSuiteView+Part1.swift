@@ -79,7 +79,7 @@ extension SocialCopilotToolDetailView {
                 Button {
                     let concepts = [
                         ("Jour 1 · Ouverture 1 Booster ASMR (Rentable ?)", 17, 45),
-                        ("Jour 2 · Booster FR vs Coréen au même prix", 20, 30),
+                        ("Jour 2 · Booster FR vs JP au même prix", 20, 30),
                         ("Jour 3 · Préparation commande client pokepoka.com", 17, 45),
                         ("Jour 4 · Ouverture 1 Booster ASMR (Défi +50 €)", 20, 30),
                         ("Jour 5 · 3 signes pour repérer une fausse carte", 12, 15),

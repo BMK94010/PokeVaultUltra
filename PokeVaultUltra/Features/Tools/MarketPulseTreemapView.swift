@@ -30,9 +30,9 @@ enum MarketPulseCalculator {
         }
         return [
             build("cards_fr", "Cartes FR", active.filter { $0.language == .fr && $0.sealedCategory == nil }),
-            build("cards_kr", "Cartes KR", active.filter { $0.language == .kr && $0.sealedCategory == nil }),
+            build("cards_jp", "Cartes JP", active.filter { $0.language == .jp && $0.sealedCategory == nil }),
             build("sealed_fr", "Scellé FR", active.filter { $0.language == .fr && $0.sealedCategory != nil }),
-            build("sealed_kr", "Scellé KR", active.filter { $0.language == .kr && $0.sealedCategory != nil })
+            build("sealed_jp", "Scellé JP", active.filter { $0.language == .jp && $0.sealedCategory != nil })
         ]
     }
 }

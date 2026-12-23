@@ -4,10 +4,9 @@ import SwiftData
 struct KardsCatalogExplorerView: View {
     enum Scope: String, CaseIterable, Identifiable {
         case fr = "Cartes FR"
-        case kr = "Cartes KR"
         case sealed = "Scellés"
         var id: String { rawValue }
-        var language: CardLanguage { self == .kr ? .kr : .fr }
+        var language: CardLanguage { .fr }
     }
 
     @Environment(AppContainer.self) private var container
@@ -80,7 +79,7 @@ struct KardsCatalogExplorerView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                case .fr, .kr:
+                case .fr:
                     if searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                         ForEach(sets) { set in
                             NavigationLink {
@@ -108,15 +107,10 @@ struct KardsCatalogExplorerView: View {
 
     private func header(theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(counts.fr.formatted()) cartes FR · \(counts.kr.formatted()) cartes KR · \(counts.sealed.formatted()) scellés")
+            Text("\(counts.fr.formatted()) cartes FR · \(counts.sealed.formatted()) scellés")
                 .font(.footnote.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(theme.textPrimary)
-            if scope == .kr {
-                Text("Coréen : séries Soleil et Lune et Écarlate et Violet. Les cotes sont des estimations calculées depuis la cote japonaise (badge C).")
-                    .font(.caption)
-                    .foregroundStyle(theme.textSecondary)
-            }
             if scope == .sealed {
                 Text("Produits et cotes Cardmarket. Noms en anglais, cote toutes langues confondues.")
                     .font(.caption)
@@ -186,7 +180,7 @@ struct KardsCatalogExplorerView: View {
         switch scope {
         case .sealed:
             sealed = await engine.sealed(query: searchText, category: sealedCategory)
-        case .fr, .kr:
+        case .fr:
             sets = await engine.sets(language: scope.language)
             cards = await engine.search(searchText, language: scope.language)
         }

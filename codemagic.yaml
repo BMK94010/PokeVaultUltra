@@ -9,6 +9,8 @@ workflows:
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
     scripts:
+      - name: Pre-flight static audit (fails in seconds)
+        script: python3 tools/audit_swift_and_a11y.py
       - name: Install XcodeGen & Generate Xcode Project
         script: |
           if ! command -v xcodegen >/dev/null 2>&1; then
