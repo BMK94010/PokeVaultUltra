@@ -105,7 +105,7 @@ struct DropAndRipLiveView: View {
                                 .foregroundStyle(hit.priceEUR >= 50 ? KardsTokens.warning : KardsTokens.gain)
                         }
                         .kardsCard(padding: KardsMetrics.s2)
-                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                        .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .top).combined(with: .opacity))
                     }
                 }
             }

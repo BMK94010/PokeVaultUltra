@@ -120,6 +120,17 @@ def main(argv: list[str]) -> int:
         labels = len(re.findall(r"\.accessibilityLabel\(", text))
         debt["unlabeled_buttons"] += max(0, buttons - labels)
 
+    declared: set[str] = set()
+    for text in sources.values():
+        declared.update(re.findall(r"\b(?:class|struct|enum|actor|protocol|typealias)\s+(Kards\w+|KR\w+)", text))
+    for path, text in sources.items():
+        rel = path.relative_to(ROOT)
+        for number, line in enumerate(text.splitlines(), 1):
+            code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line).split("//")[0]
+            for symbol in set(re.findall(r"\b((?:Kards|KR)[A-Z]\w*)\b", code)):
+                if symbol not in declared and symbol not in NAMESPACES and not re.search(rf"func\s+{symbol}\b", code):
+                    errors.append(f"[SYMBOL] {rel}:{number} {symbol} is not declared anywhere")
+
     swift_bridge = APP / "Services/Scanner/DevinCardExpertService.swift"
     python_bridge = ROOT / "devin-bridge/app/search/session_router.py"
     if swift_bridge.exists() and python_bridge.exists():
