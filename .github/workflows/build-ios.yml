@@ -3,6 +3,12 @@ name: Build iOS IPA (0€ Sideload)
 on:
   push:
     tags: [ 'v*' ]
+    branches: [ main ]
+    paths:
+      - 'PokeVaultUltra/**'
+      - 'PokeVaultUltraTests/**'
+      - 'KardsSafariExtension/**'
+      - 'project.yml'
   workflow_dispatch:
     inputs:
       run_tests:
@@ -43,8 +49,8 @@ jobs:
       - name: Generate Xcode Project
         run: xcodegen generate
 
-      - name: Run Unit Tests (optional via workflow_dispatch)
-        if: ${{ inputs.run_tests == true }}
+      - name: Run Unit Tests (every push on main, optional on manual runs)
+        if: ${{ github.event_name == 'push' || inputs.run_tests == true }}
         run: |
           SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "
           import json, sys
