@@ -256,53 +256,25 @@ extension ScannerHubView {
         NavigationStack {
             Form {
                 Group {
-                Section("Fournisseur IA Vision") {
-                    Picker("Modèle", selection: $aiProvider) {
-                        ForEach(AIVisionProvider.allCases) { p in
-                            Text(p.label).tag(p)
-                        }
-                    }
-                    .onChange(of: aiProvider) { _, newValue in
-                        AIScannerVisionService.selectedProvider = newValue
-                    }
-                }
-
-                Section("Clé API (stockée dans le Keychain iOS)") {
-                    SecureField(
-                        aiProvider == .gemini ? "Colle ta clé Gemini AI Studio (gratuite)" : "Colle ta clé OpenAI (sk-...)",
-                        text: $aiKeyInput
+                Section("IA utilisée") {
+                    Label("Uniquement tes sessions Devin FR / JP", systemImage: "sparkles")
+                    Text("Aucune autre IA n'est appelée. La photo part vers ta session Devin, puis KARDS recherche la carte dans le catalogue et les prix.")
+                        .font(.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                    Label(
+                        AIScannerVisionService.hasAPIKey ? "Clé Devin enregistrée" : "Clé Devin manquante",
+                        systemImage: AIScannerVisionService.hasAPIKey ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
                     )
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-
-                    if aiProvider == .gemini {
-                        Text("Gratuit jusqu'à 1 500 scans/jour sur aistudio.google.com/apikey — jamais partagée hors de ton iPhone.")
-                            .font(.caption2)
-                            .foregroundStyle(KardsTokens.textSecondary)
-                    }
+                    .foregroundStyle(AIScannerVisionService.hasAPIKey ? KardsTokens.gain : KardsTokens.warning)
                 }
 
                 Section {
-                    Button("Enregistrer & Activer Boost IA") {
-                        Task {
-                            AIScannerVisionService.selectedProvider = aiProvider
-                            await AIScannerVisionService.shared.saveAPIKey(aiKeyInput)
-                            showAISetupSheet = false
-                            showToast("Boost IA \(aiProvider.shortLabel) activé")
-                        }
+                    NavigationLink {
+                        DevinConnectionView()
+                    } label: {
+                        Label("Connexion Devin", systemImage: "link")
                     }
-                    .disabled(aiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
-                    if AIScannerVisionService.hasAPIKey {
-                        Button("Supprimer la clé enregistrée", role: .destructive) {
-                            Task {
-                                await AIScannerVisionService.shared.saveAPIKey("")
-                                aiKeyInput = ""
-                                showAISetupSheet = false
-                                showToast("Clé IA supprimée")
-                            }
-                        }
-                    }
+                    .accessibilityLabel("Ouvrir la connexion Devin")
                 }
             }
                 .listRowBackground(KardsTokens.surface)

@@ -30,8 +30,6 @@ struct ScannerHubView: View {
     @State var showAIPreGrading = false
     @State var aiPreGradingReport: AIPreGradingReport? = nil
     @State var showAISetupSheet = false
-    @State var aiKeyInput = ""
-    @State var aiProvider: AIVisionProvider = AIScannerVisionService.selectedProvider
     @State var expressSaleItem: StockItem?
     @State var feedbackToast: String?
     @State var showExposureSlider = false
@@ -235,7 +233,7 @@ struct ScannerHubView: View {
             .alert("Scanner IA Vision (5 Blocs)", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
-                Text("Redressement 4 coins + OCR par zones + Neural Engine sur 3 815 cartes (100 % 30ᵉ Anniversaire 30th/30th-c + Ultra Rares ME, EV, SL, XY, NB). Active le verrouillage de série ou le Boost IA si besoin.")
+                Text("Redressement 4 coins + OCR par zones + Neural Engine sur 3 815 cartes (100 % 30ᵉ Anniversaire 30th/30th-c + Ultra Rares ME, EV, SL, XY, NB). Active le verrouillage de série ou l'analyse Devin si besoin.")
             }
             .sheet(isPresented: $showSuperAI) {
                 SuperVisionAIView()
