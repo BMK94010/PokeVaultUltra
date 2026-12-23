@@ -297,6 +297,28 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertNil(DevinCardExpertService.analysisFromMessages(json, after: 3))
     }
 
+    func testVintedPhotoInjectionReadyOnlyWhenAllPhotosReachTheForm() {
+        XCTAssertEqual(VintedPhotoInjection.outcome(from: "OK_3", expected: 3), .ready(3))
+        XCTAssertEqual(VintedPhotoInjection.outcome(from: "OK_1", expected: 3), .partial(1))
+        XCTAssertEqual(VintedPhotoInjection.outcome(from: "OK_0", expected: 0), .partial(0))
+        XCTAssertEqual(VintedPhotoInjection.outcome(from: "NO_INPUT", expected: 2), .noInput)
+        XCTAssertEqual(VintedPhotoInjection.outcome(from: "ERR_boom", expected: 2), .failed("boom"))
+        XCTAssertEqual(VintedPhotoInjection.outcome(from: nil, expected: 2), .failed("pas de réponse de la page"))
+        let script = VintedPhotoInjection.script(filesJSON: "[]").lowercased()
+        XCTAssertFalse(script.contains(".click("))
+        XCTAssertFalse(script.contains("submit"))
+    }
+
+    func testFiscalDAC7EarlyWarning() {
+        let near = FiscalSummary(year: 2026, salesCount: 25, grossEUR: 500, purchaseCostEUR: 0, feesEUR: 0,
+                                 netBeforeContributionsEUR: 0, contributionsEUR: 0)
+        XCTAssertTrue(near.nearsDAC7)
+        XCTAssertFalse(near.reachesDAC7)
+        let reached = FiscalSummary(year: 2026, salesCount: 30, grossEUR: 500, purchaseCostEUR: 0, feesEUR: 0,
+                                    netBeforeContributionsEUR: 0, contributionsEUR: 0)
+        XCTAssertFalse(reached.nearsDAC7)
+    }
+
     func testWeeklyAutoBackupIsDue() {
         let now = Date()
         XCTAssertTrue(KardsAutoBackup.isDue(now: now, last: nil))

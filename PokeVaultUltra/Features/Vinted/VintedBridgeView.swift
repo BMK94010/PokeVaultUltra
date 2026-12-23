@@ -240,37 +240,20 @@ struct VintedBridgeView: View {
                 return
             }
 
-            let js = """
-            (function() {
-                try {
-                    const items = \(jsonStr);
-                    const input = document.querySelector('input[type="file"][accept*="image"], input[type="file"]');
-                    if (!input) return 'NO_INPUT';
-                    const dt = new DataTransfer();
-                    for (const item of items) {
-                        const bin = atob(item.b64);
-                        const bytes = new Uint8Array(bin.length);
-                        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                        const file = new File([bytes], item.name, { type: 'image/jpeg' });
-                        dt.items.add(file);
-                    }
-                    input.files = dt.files;
-                    input.dispatchEvent(new Event('input', { bubbles: true }));
-                    input.dispatchEvent(new Event('change', { bubbles: true }));
-                    return 'OK_' + dt.files.length;
-                } catch (e) {
-                    return 'ERR_' + e.message;
-                }
-            })();
-            """
-
-            coordinator.webView.evaluateJavaScript(js) { res, _ in
-                if let str = res as? String, str.hasPrefix("OK_") {
-                    let count = str.replacingOccurrences(of: "OK_", with: "")
-                    toastMessage = "\(count) photo(s) injectée(s) sur Vinted ! Vérifie et clique Publier."
+            let expected = encodedFiles.count
+            coordinator.webView.evaluateJavaScript(VintedPhotoInjection.script(filesJSON: jsonStr)) { res, _ in
+                switch VintedPhotoInjection.outcome(from: res as? String, expected: expected) {
+                case .ready(let count):
+                    toastMessage = "\(count)/\(expected) photo(s) dans le formulaire · Prêt à publier. Le clic « Publier » reste à toi."
                     Haptics.success()
-                } else {
+                case .partial(let count):
+                    toastMessage = "Seulement \(count)/\(expected) photo(s) acceptée(s) : pas prêt à publier, ajoute les autres à la main."
+                    Haptics.notification(.warning)
+                case .noInput:
                     toastMessage = "Ouvre la page « Vendre un article » sur Vinted puis clique Photos."
+                case .failed(let reason):
+                    toastMessage = "Photos non injectées : \(reason)"
+                    Haptics.notification(.error)
                 }
             }
         }

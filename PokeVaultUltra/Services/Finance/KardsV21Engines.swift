@@ -200,6 +200,8 @@ struct FiscalSummary: Equatable {
     var dac7SalesRatio: Double { Double(salesCount) / 30 }
     var dac7RevenueRatio: Double { grossEUR / 2_000 }
     var reachesDAC7: Bool { salesCount >= 30 || grossEUR >= 2_000 }
+    /// Early warning from 80 % of either DAC7 threshold.
+    var nearsDAC7: Bool { !reachesDAC7 && (dac7SalesRatio >= 0.8 || dac7RevenueRatio >= 0.8) }
 }
 
 enum FiscalEngine {

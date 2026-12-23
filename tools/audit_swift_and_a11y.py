@@ -7,6 +7,7 @@ Hard errors (always fail):
   - removed KR files or active KR references outside legacy enums
   - Devin session IDs differing between Swift and the Python bridge
   - TikTok domain verification file missing
+  - automatic click on « Publier » / form submit in Vinted/Cardmarket code or extensions
 
 Debt ratchet (fails only when a count goes UP vs tools/quality_baseline.json):
   fixed fonts, hard-coded colors, .cornerRadius, NavigationView, try?, @Query,
@@ -139,6 +140,16 @@ def main(argv: list[str]) -> int:
         python_ids = set(ids.findall(python_bridge.read_text(encoding="utf-8")))
         if swift_ids != python_ids:
             errors.append(f"[DEVIN] session IDs differ: Swift={sorted(swift_ids)} Python={sorted(python_ids)}")
+
+    # Automatic flows must never press « Publier » / submit a marketplace form (final click stays manual).
+    publish_click = re.compile(r"(?:publi|submit)[^\n]{0,80}\.click\(|\.requestSubmit\(|\bform\.submit\(", re.IGNORECASE)
+    marketplace_sources = [*sorted((APP / "Features/Vinted").rglob("*.swift")), *sorted((APP / "Services/Vinted").rglob("*.swift")),
+                           *sorted(ROOT.glob("KardsSafariExtension/Resources/*.js")), *sorted(ROOT.glob("Tools/ChromeExtension/*.js")),
+                           *sorted((APP / "Resources/SharedWebScripts").glob("*.js"))]
+    for path in marketplace_sources:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if publish_click.search(line):
+                errors.append(f"[PUBLISH] {path.relative_to(ROOT)}:{number} automatic click on Publier/submit is forbidden")
 
     if not list((ROOT / "docs").glob("tiktok*.txt")):
         errors.append("[WEB] TikTok domain verification file missing in docs/")

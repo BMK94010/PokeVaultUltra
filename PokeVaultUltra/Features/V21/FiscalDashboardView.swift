@@ -47,6 +47,11 @@ struct FiscalDashboardView: View {
                     Label("Seuil atteint : tes ventes seront déclarées au fisc.", systemImage: "exclamationmark.triangle.fill")
                         .kardsText(.caption)
                         .foregroundStyle(KardsTokens.warning)
+                } else if summary.nearsDAC7 {
+                    Label("Bientôt : encore \(max(0, 30 - summary.salesCount)) ventes ou \(euro(max(0, 2_000 - summary.grossEUR))) avant la déclaration DAC7.",
+                          systemImage: "bell.badge.fill")
+                        .kardsText(.caption)
+                        .foregroundStyle(KardsTokens.warning)
                 }
             }
             .kardsCard(padding: KardsMetrics.s3)
@@ -70,6 +75,14 @@ struct FiscalDashboardView: View {
             .buttonStyle(.borderedProminent)
             .tint(KardsTokens.accent())
             .accessibilityLabel(Text("Exporter le livre des recettes \(String(year)) en CSV"))
+            Button {
+                exportPDF(summary: summary, workspace: workspace)
+            } label: {
+                Label("Exporter le bilan annuel (PDF)", systemImage: "doc.richtext")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(Text("Exporter le bilan fiscal \(String(year)) en PDF"))
             if let exportURL {
                 ShareLink(item: exportURL) {
                     Label("Partager le fichier", systemImage: "doc.text")
@@ -112,6 +125,19 @@ struct FiscalDashboardView: View {
             Haptics.success()
         } catch {
             errorMessage = "Export impossible : \(error.localizedDescription)"
+        }
+    }
+
+    private func exportPDF(summary: FiscalSummary, workspace: WorkspaceScope) {
+        let data = FiscalReportPDF.render(summary: summary, sales: sales, workspace: workspace)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("KARDS_Bilan_\(year).pdf")
+        do {
+            try data.write(to: url, options: .atomic)
+            exportURL = url
+            errorMessage = nil
+            Haptics.success()
+        } catch {
+            errorMessage = "Export PDF impossible : \(error.localizedDescription)"
         }
     }
 
