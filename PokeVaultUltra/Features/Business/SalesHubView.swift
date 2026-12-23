@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct SalesHubView: View {
     @Environment(\.modelContext) private var modelContext
@@ -14,6 +15,7 @@ struct SalesHubView: View {
     @State private var showEmailImport = false
     @State private var pastedEmailText = ""
     @State private var emailImportResult: String?
+    @State private var showSalesCSVImporter = false
 
     private var sections: [(id: Int, title: String, icon: String, badge: Int?)] {
         [
@@ -174,6 +176,19 @@ struct SalesHubView: View {
                     }
                     .disabled(pastedEmailText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+                Section {
+                    Button {
+                        showSalesCSVImporter = true
+                    } label: {
+                        Label("Importer un fichier de ventes (CSV)", systemImage: "doc.text")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityLabel("Importer un fichier CSV de ventes")
+                } header: {
+                    Text("Plusieurs ventes d'un coup")
+                } footer: {
+                    Text("Colonnes : date;article;montant;acheteur;commande;plateforme. Devin peut créer ce fichier à partir de tes e-mails Vinted. Une vente déjà présente n'est pas importée deux fois.")
+                }
                 if let emailImportResult {
                     Section { Text(emailImportResult).font(KardsFont.caption) }
                 }
@@ -181,11 +196,29 @@ struct SalesHubView: View {
                 .listRowBackground(KardsTokens.surface)
             }
             .kardsListStyle()
+            .fileImporter(isPresented: $showSalesCSVImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                importSalesCSV(result)
+            }
             .navigationTitle("Importer un e-mail")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { showEmailImport = false } }
             }
+        }
+    }
+
+    private func importSalesCSV(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let rows = SalesCSVService.parse(try String(contentsOf: url, encoding: .utf8))
+            let outcome = SalesCSVService.importRows(rows, existing: sales, context: modelContext)
+            emailImportResult = "\(outcome.added) vente\(outcome.added > 1 ? "s" : "") importée\(outcome.added > 1 ? "s" : "") · \(outcome.skipped) déjà présente\(outcome.skipped > 1 ? "s" : "")"
+            Haptics.notification(outcome.added > 0 ? .success : .warning)
+        } catch {
+            emailImportResult = "Import impossible : \(error.localizedDescription)"
+            Haptics.notification(.error)
         }
     }
 }

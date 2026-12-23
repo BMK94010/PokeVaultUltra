@@ -92,7 +92,7 @@ enum StockCSVService {
         String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
     }
 
-    private static func double(_ raw: String) -> Double {
+    static func double(_ raw: String) -> Double {
         Double(raw.replacingOccurrences(of: "€", with: "").replacingOccurrences(of: " ", with: "").replacingOccurrences(of: ",", with: ".")) ?? 0
     }
 
@@ -101,7 +101,7 @@ enum StockCSVService {
         return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
-    private static func split(_ line: String, _ separator: Character) -> [String] {
+    static func split(_ line: String, _ separator: Character) -> [String] {
         var fields: [String] = []
         var current = ""
         var inQuotes = false

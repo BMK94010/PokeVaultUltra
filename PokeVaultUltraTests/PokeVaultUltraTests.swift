@@ -415,4 +415,13 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(entries.map { calendar.component(.day, from: $0.start) }, [31, 30, 31, 31])
         XCTAssertEqual(Set(entries.map(\.key)).count, 4)
     }
+
+    func testSalesCSVParsing() {
+        let csv = "date;article;montant;acheteur;commande;plateforme\n2026-12-20;Dracaufeu ex 199/165;149,90;poke_fan94;VNT987654;Vinted\n;;0;;;\n"
+        let rows = SalesCSVService.parse(csv)
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?.amountEUR ?? 0, 149.90, accuracy: 0.001)
+        XCTAssertEqual(rows.first?.orderRef, "VNT987654")
+        XCTAssertEqual(rows.first?.channel, .vinted)
+    }
 }
