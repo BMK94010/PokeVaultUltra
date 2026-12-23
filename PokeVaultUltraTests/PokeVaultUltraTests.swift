@@ -451,4 +451,13 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(rows.last?.isPersonal, false)
         XCTAssertNil(GmailSalesSyncService.parseSales(in: "OK Gmail"))
     }
+
+    func testGmailPromptArchivesDeliveredSalesOnly() {
+        let readOnly = GmailSalesSyncService.prompt(since: Date())
+        XCTAssertTrue(readOnly.contains("ne modifie et ne supprime aucun mail"))
+        let archive = GmailSalesSyncService.prompt(since: Date(), archive: ["1a29", "1a16"])
+        XCTAssertTrue(archive.contains("1a29, 1a16"))
+        XCTAssertTrue(archive.contains("retire seulement INBOX"))
+        XCTAssertTrue(archive.contains("ne supprime aucun mail"))
+    }
 }

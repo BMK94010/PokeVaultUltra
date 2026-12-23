@@ -18,6 +18,8 @@ final class GmailSalesSyncService {
     private static let lastRequestKey = "pv.gmail.lastRequest.v1"
     private static let pendingKey = "pv.gmail.pendingBaseline.v1"
     private static let intervalKey = "pv.gmail.intervalHours.v1"
+    private static let archiveSentKey = "pv.gmail.archiveSent.v1"
+    private static let archiveDoneKey = "pv.gmail.archiveDone.v1"
 
     private(set) var isSyncing = false
     private(set) var status: String?
@@ -52,7 +54,7 @@ final class GmailSalesSyncService {
             guard intervalHours > 0, defaults.object(forKey: Self.pendingKey) == nil else { return }
             let last = defaults.object(forKey: Self.lastRequestKey) as? Date ?? .distantPast
             guard Date().timeIntervalSince(last) >= Double(intervalHours) * 3600 - 300 else { return }
-            try await request(apiKey: apiKey)
+            try await request(apiKey: apiKey, context: context)
         } catch {
             report(error)
         }
@@ -68,7 +70,7 @@ final class GmailSalesSyncService {
         isSyncing = true
         defer { isSyncing = false }
         do {
-            if defaults.object(forKey: Self.pendingKey) == nil { try await request(apiKey: apiKey) }
+            if defaults.object(forKey: Self.pendingKey) == nil { try await request(apiKey: apiKey, context: context) }
             status = "Devin lit tes e-mails Vinted…"
             for _ in 0..<40 {
                 try await Task.sleep(for: .seconds(8))
@@ -94,10 +96,17 @@ final class GmailSalesSyncService {
 
     // MARK: - Steps
 
-    private func request(apiKey: String) async throws {
+    private func request(apiKey: String, context: ModelContext) async throws {
         let baseline = Self.messageCount(try await fetchSession(apiKey: apiKey))
         let since = (lastSync ?? Date().addingTimeInterval(-365 * 24 * 3600)).addingTimeInterval(-2 * 24 * 3600)
-        try await send(Self.prompt(since: since), apiKey: apiKey)
+        let done = Set(defaults.stringArray(forKey: Self.archiveDoneKey) ?? [])
+        let archive = Self.deliveredMessageIDs(
+            parcels: (try? context.fetch(FetchDescriptor<Parcel>())) ?? [],
+            sales: (try? context.fetch(FetchDescriptor<SaleRecord>())) ?? [],
+            done: done
+        )
+        try await send(Self.prompt(since: since, archive: archive), apiKey: apiKey)
+        defaults.set(archive, forKey: Self.archiveSentKey)
         defaults.set(baseline, forKey: Self.pendingKey)
         defaults.set(Date(), forKey: Self.lastRequestKey)
     }
@@ -115,6 +124,12 @@ final class GmailSalesSyncService {
         let outcome = SalesCSVService.importRows(rows, existing: existing, context: context)
         defaults.removeObject(forKey: Self.pendingKey)
         defaults.set(Date(), forKey: Self.lastSyncKey)
+        let archived = defaults.stringArray(forKey: Self.archiveSentKey) ?? []
+        if !archived.isEmpty {
+            let done = (defaults.stringArray(forKey: Self.archiveDoneKey) ?? []) + archived
+            defaults.set(Array(done.suffix(500)), forKey: Self.archiveDoneKey)
+            defaults.removeObject(forKey: Self.archiveSentKey)
+        }
         status = "Gmail : \(outcome.added) nouvelle\(outcome.added > 1 ? "s" : "") vente\(outcome.added > 1 ? "s" : "") · \(outcome.skipped) déjà présente\(outcome.skipped > 1 ? "s" : "")"
         if outcome.added > 0 { Haptics.notification(.success) }
         return true
@@ -133,17 +148,39 @@ final class GmailSalesSyncService {
 
     // MARK: - Parsing
 
-    nonisolated static func prompt(since: Date) -> String {
+    /// Gmail message IDs of Vinted sales whose parcel (linked, or same buyer pseudo) is delivered and not yet archived.
+    static func deliveredMessageIDs(parcels: [Parcel], sales: [SaleRecord], done: Set<String>, limit: Int = 20) -> [String] {
+        let delivered = parcels.filter { $0.status == .delivered }
+        let parcelIDs = Set(delivered.map(\.id))
+        let saleIDs = Set(delivered.compactMap(\.saleRecordId))
+        let recipients = Set(delivered.map { $0.recipientName.lowercased().trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        let ids = sales.compactMap { sale -> String? in
+            let buyer = sale.buyerName.lowercased().trimmingCharacters(in: .whitespaces)
+            let linked = saleIDs.contains(sale.id) || sale.parcelId.map(parcelIDs.contains) == true
+            guard linked || (sale.parcelId == nil && recipients.contains(buyer)),
+                  let ref = sale.vintedOrderRef, ref.hasPrefix("VNT-") else { return nil }
+            let id = String(ref.dropFirst(4))
+            return id.isEmpty || done.contains(id) ? nil : id
+        }
+        return Array(Set(ids)).sorted().prefix(limit).map { $0 }
+    }
+
+    nonisolated static func prompt(since: Date, archive: [String] = []) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "Europe/Paris")
         formatter.dateFormat = "yyyy/MM/dd"
+        let rules = archive.isEmpty
+            ? "N'envoie, ne modifie et ne supprime aucun mail."
+            : "Colis livrés : archive (retire seulement INBOX, ajoute le libellé Vinted/Archives) le fil de ces messageId " +
+              "et les autres mails Vinted du même article : \(archive.joined(separator: ", ")). " +
+              "N'envoie et ne supprime aucun mail, ne modifie rien d'autre."
         return """
-        /queue [KARDS ventes v1] Cherche dans Gmail (lecture seule) : from:vinted subject:"Ton article s'est vendu" after:\(formatter.string(from: since)). \
+        /queue [KARDS ventes v2] Cherche dans Gmail : from:vinted subject:"Ton article s'est vendu" after:\(formatter.string(from: since)). \
         Pour chaque mail : date (YYYY-MM-DD, heure de Paris), article, montant (prix de l'article en euros, nombre), acheteur (pseudo), \
         commande = "VNT-" + messageId Gmail, pokemon = true si c'est un article Pokémon (cartes, scellé), sinon false. \
-        Réponds UNIQUEMENT ce JSON, sans texte : {"sales":[{"date","article","montant","acheteur","commande","pokemon"}]}. \
-        N'envoie, ne modifie et ne supprime aucun mail. Puis attends.
+        \(rules) \
+        Réponds UNIQUEMENT ce JSON, sans texte : {"sales":[{"date","article","montant","acheteur","commande","pokemon"}]}. Puis attends.
         """
     }
 
