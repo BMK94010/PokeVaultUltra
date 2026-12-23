@@ -237,9 +237,9 @@ final class ScannerViewModel {
         sealedService: SealedCatalogService,
         fastMode: Bool = false
     ) async {
+        lastFrameCGImage = cgImage
         switch mode {
         case .cardToInventory:
-            lastFrameCGImage = cgImage
             let smart = await VisionOCRService.recognizeCardSmart(in: cgImage, fastMode: fastMode)
             isAligned = smart.aligned
             if let rect = smart.rectifiedCard {
