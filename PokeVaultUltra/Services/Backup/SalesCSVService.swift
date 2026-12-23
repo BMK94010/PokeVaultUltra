@@ -11,6 +11,7 @@ enum SalesCSVService {
         var buyer: String
         var orderRef: String
         var channel: SaleChannel
+        var isPersonal = false
     }
 
     static func parse(_ text: String) -> [Row] {
@@ -84,6 +85,7 @@ enum SalesCSVService {
             )
             sale.vintedOrderRef = row.orderRef.isEmpty ? nil : row.orderRef
             sale.buyerHandle = row.buyer.isEmpty ? nil : row.buyer
+            sale.isPersonal = row.isPersonal
             context.insert(sale)
             knownRefs.insert(row.orderRef)
             knownKeys.insert(rowKey)

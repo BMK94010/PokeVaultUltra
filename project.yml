@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "21.3.0"
-    CURRENT_PROJECT_VERSION: "70"
+    MARKETING_VERSION: "21.4.0"
+    CURRENT_PROJECT_VERSION: "71"
     SWIFT_STRICT_CONCURRENCY: targeted
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
@@ -52,6 +52,10 @@ targets:
         NSFaceIDUsageDescription: "PokéVault Ultra utilise Face ID pour protéger l'accès à votre coffre et vos données financières."
         NSCalendarsWriteOnlyAccessUsageDescription: "KARDS ajoute à ton agenda les échéances URSSAF, les colis à envoyer et les relances Vinted. Il ne lit jamais tes événements."
         NSSpeechRecognitionUsageDescription: "PokéVault Ultra génère automatiquement les sous-titres français de vos vidéos TikTok et YouTube Shorts sur l'appareil."
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.pokevault.ultra.gmailSync
         LSApplicationQueriesSchemes:
           - tiktok
           - snssdk1233

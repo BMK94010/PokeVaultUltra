@@ -424,4 +424,14 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(rows.first?.orderRef, "VNT987654")
         XCTAssertEqual(rows.first?.channel, .vinted)
     }
+
+    func testGmailSalesJSONParsing() {
+        let reply = "Voici : {\"sales\":[{\"date\":\"2026-12-20\",\"article\":\"Lot de 2 sweat\",\"montant\":7.5,\"acheteur\":\"diabolorouge21\",\"commande\":\"VNT-1a29\",\"pokemon\":false},{\"date\":\"2026-10-23\",\"article\":\"Mega Darkrai ALT 116/084\",\"montant\":\"215,00\",\"acheteur\":\"cedco34\",\"commande\":\"VNT-1a16\",\"pokemon\":true}]}"
+        let rows = GmailSalesSyncService.parseSales(in: reply) ?? []
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.first?.isPersonal, true)
+        XCTAssertEqual(rows.last?.amountEUR ?? 0, 215, accuracy: 0.001)
+        XCTAssertEqual(rows.last?.isPersonal, false)
+        XCTAssertNil(GmailSalesSyncService.parseSales(in: "OK Gmail"))
+    }
 }

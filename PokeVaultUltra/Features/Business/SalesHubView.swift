@@ -16,6 +16,8 @@ struct SalesHubView: View {
     @State private var pastedEmailText = ""
     @State private var emailImportResult: String?
     @State private var showSalesCSVImporter = false
+    @State private var gmailInterval = GmailSalesSyncService.shared.intervalHours
+    private let gmailSync = GmailSalesSyncService.shared
 
     private var sections: [(id: Int, title: String, icon: String, badge: Int?)] {
         [
@@ -78,6 +80,7 @@ struct SalesHubView: View {
             .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
             .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: nil) }
             .sheet(isPresented: $showEmailImport) { emailImportSheet }
+            .task { await gmailSync.runCycle(context: modelContext) }
         }
     }
 
@@ -175,6 +178,32 @@ struct SalesHubView: View {
                         }
                     }
                     .disabled(pastedEmailText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                Section {
+                    Button {
+                        Task { await gmailSync.syncNow(context: modelContext) }
+                    } label: {
+                        Label(gmailSync.isSyncing ? "Devin lit tes e-mails…" : "Importer mes ventes Gmail maintenant", systemImage: "envelope.open")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .disabled(gmailSync.isSyncing)
+                    .accessibilityLabel("Importer mes ventes Vinted depuis Gmail avec Devin")
+                    Picker("Lecture automatique", selection: $gmailInterval) {
+                        ForEach(GmailSalesSyncService.intervalChoices, id: \.self) { hours in
+                            Text(hours == 0 ? "Désactivée" : "Toutes les \(hours) h").tag(hours)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    .onChange(of: gmailInterval) { _, value in gmailSync.intervalHours = value }
+                    if let status = gmailSync.status {
+                        Text(status).font(KardsFont.caption)
+                    } else if let last = gmailSync.lastSync {
+                        Text("Dernier import : \(last.formatted(date: .abbreviated, time: .shortened))").font(KardsFont.caption)
+                    }
+                } header: {
+                    Text("Gmail via Devin")
+                } footer: {
+                    Text("Ta session Devin lit tes e-mails Vinted « Ton article s'est vendu ! » (lecture seule) et KARDS ajoute les nouvelles ventes, même app fermée quand iOS le permet. Les ventes hors Pokémon sont classées en perso. Chaque lecture consomme un peu de crédits Devin.")
                 }
                 Section {
                     Button {

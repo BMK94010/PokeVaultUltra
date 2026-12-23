@@ -81,10 +81,21 @@ struct PokeVaultUltraApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background {
                     container.authManager.lockIfNeeded()
+                    GmailSalesSyncService.shared.scheduleBackgroundRefresh()
                 }
             }
         }
         .modelContainer(modelContainer)
+        .backgroundTask(.appRefresh(GmailSalesSyncService.backgroundTaskID)) { [modelContainer] in
+            await Self.refreshGmailSales(modelContainer)
+        }
+    }
+
+    @MainActor
+    private static func refreshGmailSales(_ modelContainer: ModelContainer) async {
+        let sync = GmailSalesSyncService.shared
+        sync.scheduleBackgroundRefresh()
+        await sync.runCycle(context: ModelContext(modelContainer))
     }
 
     private var resolvedColorScheme: ColorScheme? {
