@@ -12,6 +12,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     @Published var isProcessing: Bool = false
     @Published var statusText: String = ""
     @Published var latestResult: SuperAICardAnalysis? = nil
+    @Published var resultSerial: Int = 0
     @Published var latestOfficialScanURL: String? = nil
     @Published var latestCapturedJPEG: Data? = nil
     @Published var lastError: String? = nil
@@ -90,6 +91,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                 await MainActor.run {
                     self.latestResult = res
                     self.latestOfficialScanURL = scanURL
+                    self.resultSerial += 1
                     self.isProcessing = false
                     self.statusText = DevinCardExpertService.shared.lastCacheHit
                         ? "Cache 0 crédit : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"

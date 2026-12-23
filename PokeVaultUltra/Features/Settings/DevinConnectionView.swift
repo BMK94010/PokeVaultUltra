@@ -15,6 +15,10 @@ struct DevinConnectionView: View {
     @State private var isPinging: Bool = false
     @State private var statusBanner: String? = nil
     @State private var observerId: UUID? = nil
+    @State private var devinKeyInput: String = ""
+    @State private var hasDevinKey: Bool = DevinCardExpertService.shared.hasSavedDevinKey
+    @State private var sessionReport: [String] = []
+    @State private var isTestingSessions: Bool = false
 
     private var ledColor: Color {
         switch connectionState {
@@ -102,6 +106,54 @@ struct DevinConnectionView: View {
                 Text("Sessions Devin (FR + JP) ou Bot persistant")
             } footer: {
                 Text("Active le Bot Devin si tu veux un agent unique à mémoire permanente, sinon KARDS répartit automatiquement entre tes 4 sessions Fast FR & JP.")
+            }
+
+            Section {
+                HStack {
+                    Label(hasDevinKey ? "Clé Devin enregistrée" : "Aucune clé Devin", systemImage: hasDevinKey ? "checkmark.seal.fill" : "key.slash")
+                        .foregroundStyle(hasDevinKey ? KardsTokens.gain : KardsTokens.warning)
+                    Spacer()
+                }
+                SecureField(hasDevinKey ? "Remplacer la clé (apk_user_…)" : "Clé API Devin (apk_user_…)", text: $devinKeyInput)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button {
+                    Task {
+                        await DevinCardExpertService.shared.saveDevinAPIKey(devinKeyInput)
+                        devinKeyInput = ""
+                        hasDevinKey = DevinCardExpertService.shared.hasSavedDevinKey
+                        Haptics.success()
+                        sessionReport = await DevinCardExpertService.shared.testSessions()
+                    }
+                } label: {
+                    Label("Enregistrer et connecter", systemImage: "link.badge.plus")
+                }
+                .disabled(devinKeyInput.trimmingCharacters(in: .whitespaces).isEmpty)
+                .accessibilityLabel("Enregistrer la clé Devin et tester la connexion")
+                Button {
+                    isTestingSessions = true
+                    Task {
+                        sessionReport = await DevinCardExpertService.shared.testSessions()
+                        isTestingSessions = false
+                    }
+                } label: {
+                    HStack {
+                        Label("Tester les sessions FR / JP", systemImage: "stethoscope")
+                        Spacer()
+                        if isTestingSessions { ProgressView() }
+                    }
+                }
+                .disabled(isTestingSessions)
+                .accessibilityLabel("Tester les sessions Devin")
+                ForEach(sessionReport, id: \.self) { line in
+                    Text(line)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(line.hasPrefix("✓") ? KardsTokens.gain : KardsTokens.loss)
+                }
+            } header: {
+                Text("Clé API Devin (scan IA)")
+            } footer: {
+                Text("La clé reste dans le Keychain de l'iPhone. Une session en veille se réveille au premier scan (jusqu'à 1 min).")
             }
 
             Section("Actions") {

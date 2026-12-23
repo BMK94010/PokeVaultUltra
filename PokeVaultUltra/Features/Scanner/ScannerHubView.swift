@@ -176,7 +176,7 @@ struct ScannerHubView: View {
                 volumeMonitor.stop()
                 cameraManager.stop()
             }
-            .onChange(of: devinAuto.latestResult?.cardName) { _, _ in
+            .onChange(of: devinAuto.resultSerial) { _, _ in
                 guard let res = devinAuto.latestResult, let store = validationStore else { return }
                 let langUpper = res.language.uppercased()
                 let category: SessionCategory = langUpper == "JP" ? .cardsJP : .cardsFR

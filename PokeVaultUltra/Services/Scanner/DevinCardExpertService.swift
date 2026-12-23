@@ -53,7 +53,7 @@ enum DevinCardAPIError: LocalizedError {
         case .invalidAttachmentResponse:
             return "L'upload de la photo vers Devin a échoué."
         case .timeoutWaitingForDevin:
-            return "Devin met plus de 60s à répondre — ouvre la session sur app.devin.ai pour voir le résultat."
+            return "Devin met plus de 2 min à répondre (session en réveil ?) — réessaie ou ouvre la session sur app.devin.ai."
         }
     }
 }
@@ -174,13 +174,21 @@ final class DevinCardExpertService: ObservableObject {
         Analyse cette carte (\(channel.rawValue)) et renvoie uniquement `provide_structured_output` (nom, série, numéro, langue, rareté, état MT-PO, défauts, cote EUR marché réelle, authenticité, hook TikTok, titre SEO, et cardImageURL = URL du scan officiel haute qualité si dispo) puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
+        // The session keeps its previous structured_output: remember it so an old card is never returned.
+        let baseline: String?
+        do {
+            baseline = try await fetchSession(sessionID: sid, apiKey: apiKey).flatMap { Self.structuredSignature($0) }
+        } catch {
+            baseline = nil
+        }
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
 
-        // 4. Poll GET /v1/sessions/{id} for structured_output (max 55s)
-        for attempt in 1...22 {
+        // 4. Poll GET /v1/sessions/{id} for a new structured_output (max ~150s, a sleeping session needs time to wake)
+        for attempt in 1...60 {
             try await Task.sleep(nanoseconds: 2_500_000_000)
-            progressLabel = "Devin analyse la carte… (\(attempt * 2)s)"
-            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey) {
+            let seconds = attempt * 5 / 2
+            progressLabel = seconds < 20 ? "Réveil de la session Devin… (\(seconds)s)" : "Devin analyse la carte… (\(seconds)s)"
+            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, baseline: baseline) {
                 localCache[hashKey] = result
                 saveCache()
                 progressLabel = "Analyse Devin terminée ✓"
@@ -232,23 +240,50 @@ final class DevinCardExpertService: ObservableObject {
         try validateHTTP(resp, data: data)
     }
 
-    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String) async throws -> SuperAICardAnalysis? {
+    private func fetchSession(sessionID: String, apiKey: String) async throws -> [String: Any]? {
         guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)") else { return nil }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         let (data, resp) = try await URLSession.shared.data(for: req)
         try validateHTTP(resp, data: data)
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
 
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        let status = (json["status_enum"] as? String) ?? (json["status"] as? String) ?? ""
-        guard status == "blocked" || status == "finished" || status == "waiting_for_user" else {
-            return nil
-        }
+    nonisolated static func structuredSignature(_ json: [String: Any]) -> String? {
         guard let structured = json["structured_output"] as? [String: Any],
-              let sData = try? JSONSerialization.data(withJSONObject: structured) else {
+              let data = try? JSONSerialization.data(withJSONObject: structured, options: [.sortedKeys]) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String, baseline: String?) async throws -> SuperAICardAnalysis? {
+        guard let json = try await fetchSession(sessionID: sessionID, apiKey: apiKey),
+              let signature = Self.structuredSignature(json),
+              signature != baseline,
+              let sData = signature.data(using: .utf8) else {
             return nil
         }
         return try? JSONDecoder().decode(SuperAICardAnalysis.self, from: sData)
+    }
+
+    /// Checks the API key and every FR/JP session (or the Bot) the scanner will use.
+    func testSessions() async -> [String] {
+        let apiKey = (await KeychainManager.shared.readString(for: .devinAPIKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !apiKey.isEmpty else { return ["✗ Clé API Devin manquante"] }
+        var lines: [String] = []
+        var checked: Set<String> = []
+        for channel in DevinCardChannel.allCases {
+            let sid = sessionID(for: channel)
+            guard checked.insert(sid).inserted else { continue }
+            do {
+                let json = try await fetchSession(sessionID: sid, apiKey: apiKey)
+                let status = (json?["status_enum"] as? String) ?? (json?["status"] as? String) ?? "ok"
+                lines.append("✓ \(channel.rawValue) : \(status)")
+            } catch {
+                lines.append("✗ \(channel.rawValue) : \(error.localizedDescription)")
+            }
+        }
+        return lines
     }
 
     private func validateHTTP(_ response: URLResponse, data: Data) throws {
