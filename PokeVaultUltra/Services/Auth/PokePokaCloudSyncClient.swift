@@ -123,7 +123,7 @@ final class PokePokaCloudSyncClient {
                 notes: item.notes
             )
         }
-        let body = try JSONEncoder().encode(PokePokaCloudPushBody(stockItems: dtos, replaceAll: true))
+        let body = try JSONEncoder().encode(PokePokaCloudPushBody(stockItems: dtos, replaceAll: items.count <= 500))
         let data = try await performRequest(path: "/api/public/kards/sync/import", method: "POST", body: body, creds: creds)
         let result = try JSONDecoder().decode(PokePokaCloudPushResult.self, from: data)
         if let map = result.syncedMap, !map.isEmpty {
