@@ -3,6 +3,9 @@ import Foundation
 // MARK: - Automatic FR / JP / Sealed Session Router for Devin Fast
 
 enum DevinAutoRouter {
+    /// Routing hint used when the user picked the JP language chip (no OCR on the phone).
+    static let japaneseHint = "日本"
+
     /// Routes automatically to the right persistent Devin Fast session (FR or JP, Card or Sealed).
     nonisolated static func inferChannel(ocrText: String, isSealedProduct: Bool) -> DevinCardChannel {
         let hasJapanese = ocrText.unicodeScalars.contains { scalar in

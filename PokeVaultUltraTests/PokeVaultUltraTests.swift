@@ -322,6 +322,8 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Lugia V SAR 110/098", isSealedProduct: false), .jp)
         XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Dracaufeu ex 199/165", isSealedProduct: false), .fr)
         XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "Display 151", isSealedProduct: true), .sealedFR)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: DevinAutoRouter.japaneseHint, isSealedProduct: false), .jp)
+        XCTAssertEqual(DevinAutoRouter.inferChannel(ocrText: "", isSealedProduct: false), .fr)
     }
 
     func testDevinJSONObservedFormatsAndStrictValidation() {

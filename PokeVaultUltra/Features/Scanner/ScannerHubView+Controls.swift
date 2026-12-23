@@ -108,13 +108,6 @@ extension ScannerHubView {
                     .accessibilityLabel("Réinitialiser le compteur de la rafale")
                 }
 
-                Toggle("Rafale", isOn: $viewModel.isBurstMode)
-                    .toggleStyle(.button)
-                    .tint(KardsTokens.accent())
-                    .font(.caption.bold())
-                    .lineLimit(1)
-                    .fixedSize()
-                    .accessibilityLabel(viewModel.isBurstMode ? "Désactiver le mode rafale" : "Activer le mode rafale")
             }
         }
         .padding(.horizontal)
@@ -133,7 +126,7 @@ extension ScannerHubView {
             }
             devinAuto.enqueueToDevin(
                 image: UIImage(cgImage: cg),
-                ocrHint: viewModel.topSuggestion?.name ?? "",
+                ocrHint: viewModel.devinRoutingHint,
                 isSealed: viewModel.mode == .sealedEAN,
                 tcgdex: container.tcgdexService
             )
@@ -199,27 +192,6 @@ extension ScannerHubView {
                 }
 
                 Button {
-                    devinAuto.isAutoDevinEnabled.toggle()
-                    Haptics.selection()
-                    showToast(devinAuto.isAutoDevinEnabled ? "Auto-Devin activé (envoi auto photo + prix + scan)" : "Auto-Devin en pause")
-                } label: {
-                    HStack(spacing: 4) {
-                        if devinAuto.isProcessing {
-                            ProgressView().tint(.white).scaleEffect(0.7)
-                        } else {
-                            Image(systemName: devinAuto.isAutoDevinEnabled ? "bolt.fill" : "bolt.slash")
-                        }
-                        Text(devinAuto.isAutoDevinEnabled ? "Auto-Devin ON" : "Auto-Devin OFF")
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(devinAuto.isAutoDevinEnabled ? KardsTokens.accent(.pro) : KardsTokens.surface.opacity(0.85))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
-                }
-
-                Button {
                     showSuperAI = true
                     Haptics.selection()
                 } label: {
@@ -248,40 +220,6 @@ extension ScannerHubView {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(Color.black.opacity(0.62))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
-                }
-
-                Button { showBinderPageScanner = true } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "square.grid.3x3.fill")
-                        Text("Page 3×3")
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(KardsTokens.info.opacity(0.85))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
-                }
-
-                Button {
-                    if let cg = viewModel.lastFrameCGImage {
-                        aiPreGradingReport = AIPreGradingEngine.analyze(frontImage: cg)
-                        showAIPreGrading = true
-                        Haptics.impact(.medium)
-                    } else {
-                        showToast("Vise une carte devant la caméra pour lancer la Pré-Gradation IA.")
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "checkmark.seal.fill")
-                        Text("Pré-Grade IA")
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(KardsTokens.info.opacity(0.85))
                     .foregroundStyle(.white)
                     .clipShape(Capsule())
                 }
@@ -324,49 +262,6 @@ extension ScannerHubView {
                         .clipShape(Capsule())
                 }
 
-                Button { showSetLockPicker = true } label: {
-                    Label(
-                        viewModel.lockedSetName ?? "Série : Toutes",
-                        systemImage: viewModel.lockedSetId == nil ? "lock.open" : "lock.fill"
-                    )
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(viewModel.lockedSetId == nil ? Color.black.opacity(0.55) : KardsTokens.accent())
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
-                }
-
-                Button {
-                    viewModel.isHandsFreeAutoAdd.toggle()
-                    Haptics.selection()
-                } label: {
-                    Label(viewModel.isHandsFreeAutoAdd ? "Auto-ajout ON" : "Auto-ajout OFF", systemImage: viewModel.isHandsFreeAutoAdd ? "bolt.fill" : "bolt.slash.fill")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(viewModel.isHandsFreeAutoAdd ? KardsTokens.gain : Color.black.opacity(0.55))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                }
-                .accessibilityLabel(viewModel.isHandsFreeAutoAdd ? "Désactiver l'ajout automatique au stock" : "Activer l'ajout automatique au stock")
-
-                Button {
-                    viewModel.isTurboBurstMode.toggle()
-                    if viewModel.isTurboBurstMode {
-                        viewModel.isBurstMode = true
-                    }
-                    Haptics.selection()
-                } label: {
-                    Label("Turbo 0.6s", systemImage: "bolt.circle.fill")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(viewModel.isTurboBurstMode ? KardsTokens.warning : Color.black.opacity(0.55))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                }
-
                 Button {
                     showExpressNumpad.toggle()
                     Haptics.selection()
@@ -376,50 +271,6 @@ extension ScannerHubView {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(showExpressNumpad ? KardsTokens.accent() : Color.black.opacity(0.55))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                }
-
-                Button {
-                    showLotBudgetSheet = true
-                    Haptics.selection()
-                } label: {
-                    Label(
-                        viewModel.isLotBudgetMode
-                            ? "Lot \(Int(viewModel.lotBudgetTotalEUR))€ (\(viewModel.lotScannedItemIds.count))"
-                            : "Lot €",
-                        systemImage: "tray.full.fill"
-                    )
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(viewModel.isLotBudgetMode ? KardsTokens.gain : Color.black.opacity(0.55))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
-                }
-
-                Button {
-                    viewModel.autoCapturePhotoAndLabel.toggle()
-                    Haptics.selection()
-                } label: {
-                    Label("Auto Photo+QR", systemImage: "camera.badge.ellipsis")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(viewModel.autoCapturePhotoAndLabel ? KardsTokens.info : Color.black.opacity(0.55))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                }
-
-                Button {
-                    viewModel.isVoiceFeedbackEnabled.toggle()
-                    Haptics.selection()
-                } label: {
-                    Label("Voix", systemImage: viewModel.isVoiceFeedbackEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(viewModel.isVoiceFeedbackEnabled ? KardsTokens.accent() : Color.black.opacity(0.55))
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                 }

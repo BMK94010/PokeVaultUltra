@@ -150,18 +150,14 @@ final class ScannerViewModel {
         isProcessing = true
         defer { isProcessing = false }
 
-        // Zero-Copy Metal GPU Quality Gate (< 0.4ms on A18/A20 Pro)
-        let quality = MetalVisionPipeline.shared.evaluateQuality(pixelBuffer: pixelBuffer)
-        if quality.isBlurry || quality.hasExcessiveGlare {
-            if let hint = quality.userHint, topSuggestion == nil {
-                statusBanner = hint
-            }
-            return
-        }
-
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
         await processCGImage(cgImage, matcher: matcher, sealedService: sealedService, fastMode: true)
+    }
+
+    /// Routes to the JP session only when the user picked the JP language chip.
+    var devinRoutingHint: String {
+        selectedCatalogLanguage == .ja ? DevinAutoRouter.japaneseHint : ""
     }
 
     func selectCandidate(_ card: MatchedCardCandidate, matcher: CardMatcherService) {
@@ -192,130 +188,7 @@ final class ScannerViewModel {
         sealedService: SealedCatalogService,
         fastMode: Bool = false
     ) async {
-        switch mode {
-        case .cardToInventory:
-            lastFrameCGImage = cgImage
-            let smart = await VisionOCRService.recognizeCardSmart(in: cgImage, fastMode: fastMode)
-            isAligned = smart.aligned
-            if let rect = smart.rectifiedCard {
-                lastFrameCGImage = rect
-            }
-            if smart.isBlurry { return }
-
-            let extraction = smart.extraction
-            guard extraction.candidateName != nil || extraction.cardNumber != nil else { return }
-
-            let effectiveLang = selectedCatalogLanguage?.cardLanguage ?? extraction.detectedLanguage
-            detectedLanguage = effectiveLang
-            detectedVariant = extraction.detectedVariant
-            lastOCRSignature = ScannerCorrectionMemory.signature(for: extraction)
-
-            let top5 = await matcher.matchTop5(
-                extraction: extraction,
-                lockedSetId: lockedSetId,
-                rectifiedCard: smart.rectifiedCard,
-                language: effectiveLang,
-                explicitCatalogLanguage: selectedCatalogLanguage
-            )
-            if let rawBest = top5.first {
-                // In live camera mode, require multi-frame consensus (or >= 90% direct confidence)
-                let resolved: MatchedCardCandidate?
-                if fastMode {
-                    resolved = consensusVoter.vote(for: rawBest)
-                } else {
-                    resolved = rawBest
-                }
-                guard let best = resolved else { return }
-                if best.id != trackedCandidateId {
-                    trackedCandidateId = best.id
-                    trackedCandidateSince = Date()
-                }
-
-                // Skip if user just dismissed this exact card within the last 2.2 seconds
-                if best.id == lastDismissedCardId && Date().timeIntervalSince(lastDismissedAt) < 2.2 {
-                    return
-                }
-
-                // Turbo Burst (<0.6s on card change) / Burst Mode / Hands-Free Auto-Add with beep + haptics
-                if TurboBurstEvaluator.shouldAutoAdd(
-                    candidateId: best.id,
-                    confidence: best.confidenceScore,
-                    isTurboMode: isTurboBurstMode,
-                    isBurstMode: isBurstMode,
-                    isHandsFree: isHandsFreeAutoAdd,
-                    lastCardId: lastAutoAddedCardId,
-                    lastAddedAt: lastAutoAddedAt
-                ) {
-                    lastAutoAddedCardId = best.id
-                    lastAutoAddedAt = Date()
-                    lastAutoAddLatency = Date().timeIntervalSince(trackedCandidateSince)
-                    if QoLPreferences.scanSoundEnabled { AudioServicesPlaySystemSound(1108) }
-                    Haptics.notification(.success)
-                    if QoLPreferences.valueHapticEUR > 0, best.estimatedEUR >= QoLPreferences.valueHapticEUR {
-                        Haptics.impact(.heavy)
-                    }
-                    recordInHistory(best)
-                    onHandsFreeAutoAdd?(best)
-                    return
-                }
-
-                if topSuggestion?.id != best.id {
-                    var orderedTop5 = top5
-                    orderedTop5.removeAll { $0.id == best.id }
-                    orderedTop5.insert(best, at: 0)
-                    KardsMotion.animate(KardsMotion.snappy) {
-                        topSuggestion = best
-                        matchedCandidates = Array(orderedTop5.prefix(5))
-                    }
-                    recordInHistory(best)
-                    statusBanner = "\(best.name) · \(best.setName)"
-                    Haptics.impact(QoLPreferences.valueHapticEUR > 0 && best.estimatedEUR >= QoLPreferences.valueHapticEUR ? .heavy : .light)
-
-                    // Enrich live Cardmarket price in background without blocking suggestion display
-                    Task {
-                        let enriched = await matcher.enrichWithLivePrice(best, language: extraction.detectedLanguage)
-                        if self.topSuggestion?.id == enriched.id {
-                            self.topSuggestion = enriched
-                            self.recordInHistory(enriched)
-                            self.speakCardConfirmation(name: enriched.name, eurPrice: enriched.estimatedEUR)
-                        }
-                        if let idx = self.matchedCandidates.firstIndex(where: { $0.id == enriched.id }) {
-                            self.matchedCandidates[idx] = enriched
-                        }
-                    }
-                }
-            }
-
-        case .sealedEAN:
-            let barcodes = await VisionOCRService.detectBarcodes(in: cgImage)
-            if let code = barcodes.first?.payload {
-                detectedEAN = code
-                detectedSealedItem = await sealedService.lookup(ean13: code)
-                statusBanner = detectedSealedItem?.name ?? "EAN \(code) détecté"
-                Haptics.impact(.medium)
-            }
-
-        case .expressSale:
-            let barcodes = await VisionOCRService.detectBarcodes(in: cgImage)
-            if let qr = barcodes.first(where: { $0.payload.hasPrefix("pokevault://item/") }),
-               let uuidStr = qr.payload.split(separator: "/").last,
-               let uuid = UUID(uuidString: String(uuidStr)) {
-                detectedQRItemUUID = uuid
-                Haptics.notification(.success)
-            }
-
-        case .parcelBarcode:
-            let barcodes = await VisionOCRService.detectBarcodes(in: cgImage)
-            if let code = barcodes.first?.payload {
-                detectedParcelTracking = code
-                statusBanner = "Bordereau détecté : \(code)"
-                Haptics.notification(.success)
-            }
-
-        case .multiCardLot, .preGrading:
-            let rects = await VisionOCRService.detectCardRectangles(in: cgImage, maxCount: 9)
-            isAligned = !rects.isEmpty
-            statusBanner = rects.isEmpty ? "Alignez vos cartes à plat" : "\(rects.count) carte(s) détectée(s)"
-        }
+        // Devin is the only identifier: the phone keeps the latest frame for the send buttons, nothing else.
+        lastFrameCGImage = cgImage
     }
 }

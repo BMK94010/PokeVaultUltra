@@ -88,15 +88,6 @@ struct ScannerHubView: View {
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
 
-                            // Live 4-corner dynamic card tracking frame
-                            if viewModel.mode == .cardToInventory || viewModel.mode == .expressSale {
-                                LiveCardQuadOverlay(
-                                    quad: quadTracker.trackedQuad,
-                                    isLocked: viewModel.isAligned || viewModel.topSuggestion != nil
-                                )
-                                .ignoresSafeArea()
-                            }
-
                             VStack(spacing: 8) {
                                 scannerTopBar
                                 scannerToolsRow
@@ -104,22 +95,6 @@ struct ScannerHubView: View {
                             }
                         }
                     }
-                }
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    HStack(spacing: 4) {
-                        scannerTabPill("Cartes", icon: "viewfinder", active: !showLabelScannerTab) {
-                            showLabelScannerTab = false
-                        }
-                        scannerTabPill("Étiquettes", icon: "barcode.viewfinder", active: showLabelScannerTab) {
-                            showLabelScannerTab = true
-                        }
-                    }
-                    .padding(3)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75))
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity)
-                    .background(showLabelScannerTab ? KardsTokens.canvas : Color.black.opacity(0.35))
                 }
             .navigationBarHidden(true)
             .task {
@@ -130,16 +105,6 @@ struct ScannerHubView: View {
                     quickAddSuggestion(card, isAutomatic: true)
                 }
                 cameraManager.onSampleBuffer = { buffer in
-                    quadTracker.process(pixelBuffer: buffer)
-                    Task { @MainActor in
-                        devinAuto.handleLiveFrame(
-                            pixelBuffer: buffer,
-                            hasLockedQuad: quadTracker.trackedQuad != nil,
-                            ocrHint: viewModel.topSuggestion?.name ?? "",
-                            isSealed: viewModel.mode == .sealedEAN,
-                            tcgdex: container.tcgdexService
-                        )
-                    }
                     Task {
                         await viewModel.processPixelBuffer(
                             buffer,
@@ -237,13 +202,21 @@ struct ScannerHubView: View {
                             sealedService: container.sealedCatalogService,
                             fastMode: false
                         )
+                        if DevinCardExpertService.shared.hasSavedDevinKey {
+                            devinAuto.enqueueToDevin(
+                                image: uiImg,
+                                ocrHint: viewModel.devinRoutingHint,
+                                isSealed: viewModel.mode == .sealedEAN,
+                                tcgdex: container.tcgdexService
+                            )
+                        }
                     }
                 }
             }
-            .alert("Scanner IA Vision (5 Blocs)", isPresented: $showScanGuide) {
+            .alert("Comment marche le scanner", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
-                Text("Redressement 4 coins + OCR par zones + Neural Engine sur 3 815 cartes (100 % 30ᵉ Anniversaire 30th/30th-c + Ultra Rares ME, EV, SL, XY, NB). Active le verrouillage de série ou l'analyse Devin si besoin.")
+                Text("Vise la carte puis appuie sur « File Devin » ou « Devin IA » : ta session Devin l'identifie et donne sa cote. Choisis JP dans la langue pour une carte japonaise, et le mode Scellé pour un produit scellé. Une photo déjà envoyée revient du cache (0 crédit).")
             }
             .sheet(isPresented: $showSuperAI) {
                 SuperVisionAIView()

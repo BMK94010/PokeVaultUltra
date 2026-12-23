@@ -224,7 +224,7 @@ extension ScannerHubView {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(ScannerMode.allCases) { m in
+                    ForEach([ScannerMode.cardToInventory, .sealedEAN]) { m in
                         let selected = viewModel.mode == m
                         Button {
                             viewModel.mode = m
