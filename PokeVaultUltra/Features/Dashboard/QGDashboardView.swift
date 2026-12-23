@@ -289,7 +289,7 @@ struct QGDashboardView: View {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
                 }
                 KardsActionSquare(title: "Studio 9:16", icon: "video.badge.waveform.fill", tint: Color(kardsHex: 0xFF4557)) {
-                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .studio }
+                    KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .social }
                 }
                 KardsActionSquare(title: "Ajouter au stock", icon: "plus", tint: accent) { showQuickAdd = true }
                 KardsActionSquare(title: "Vendre", icon: "eurosign", tint: k.gain) { showQuickSale = true }

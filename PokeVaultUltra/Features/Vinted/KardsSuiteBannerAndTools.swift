@@ -119,7 +119,7 @@ struct KardsSuiteBannerCard: View {
                 }
             }
         }
-        .kardsCard(padding: KardsMetrics.s4, radius: KardsMetrics.rL, tint: accent)
+        .kardsCard(padding: KardsMetrics.s4, radius: KardsMetrics.rL, tint: vintedTeal)
     }
 }
 
