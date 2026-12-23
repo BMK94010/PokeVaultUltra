@@ -13,6 +13,33 @@ extension StocksContainerView {
         return (total, counts)
     }
 
+    /// Deletes after 5 s unless « Annuler » is tapped; a newer delete request confirms the previous one now.
+    func scheduleDelete(_ item: StockItem) {
+        if let previous = pendingDeleteItem, previous.id != item.id {
+            commitDelete(previous)
+        }
+        KardsMotion.animate { pendingDeleteItem = item }
+        Haptics.notification(.warning)
+        let itemId = item.id
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            guard let pending = pendingDeleteItem, pending.id == itemId else { return }
+            commitDelete(pending)
+        }
+    }
+
+    func commitDelete(_ item: StockItem) {
+        KardsMotion.animate(KardsMotion.snappy) {
+            if pendingDeleteItem?.id == item.id { pendingDeleteItem = nil }
+            modelContext.delete(item)
+            do {
+                try modelContext.save()
+            } catch {
+                showQoLToast("Suppression non enregistrée : \(error.localizedDescription)")
+            }
+        }
+    }
+
     func showQoLToast(_ message: String) {
         KardsMotion.animate { qolToast = message }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {

@@ -30,6 +30,8 @@ struct StocksContainerView: View {
     @State var photoItem: StockItem?
     @State var showClearInventoryConfirm = false
     @State var qolToast: String?
+    @State var visibleLimit = 500
+    @State var pendingDeleteItem: StockItem?
     enum StockQuickFilter: String, CaseIterable, Identifiable {
         case none = "Tous"
         case noPhoto = "Sans photo"
@@ -71,6 +73,24 @@ struct StocksContainerView: View {
                         .foregroundStyle(KardsTokens.gain)
                 }
 
+                if let pendingDeleteItem {
+                    HStack(spacing: 12) {
+                        Text("Suppression de \(pendingDeleteItem.name) dans 5 s")
+                            .font(KardsFont.caption.bold())
+                            .lineLimit(1)
+                        Button("Annuler") {
+                            KardsMotion.animate { self.pendingDeleteItem = nil }
+                            Haptics.selection()
+                        }
+                        .font(KardsFont.caption.bold())
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Annuler la suppression de \(pendingDeleteItem.name)")
+                    }
+                    .padding(.horizontal, 12)
+                    .background(KardsTokens.loss.opacity(0.18), in: Capsule())
+                    .foregroundStyle(KardsTokens.loss)
+                }
+
                 if container.pricingService.isSyncing {
                     ProgressBanner(
                         title: "Mise à jour des cotes…",
@@ -101,7 +121,7 @@ struct StocksContainerView: View {
                                 columns: Array(repeating: GridItem(.flexible(), spacing: activeCols >= 3 ? KardsMetrics.s3 : KardsMetrics.s4), count: activeCols),
                                 spacing: activeCols >= 3 ? KardsMetrics.s4 : KardsMetrics.s5
                             ) {
-                                ForEach(filtered) { item in
+                                ForEach(filtered.prefix(visibleLimit)) { item in
                                     StockGridCell(
                                         item: item,
                                         isCompact: activeCols >= 3,
@@ -128,12 +148,7 @@ struct StocksContainerView: View {
                                             }
                                         },
                                         onDuplicate: { duplicate(item) },
-                                        onDelete: {
-                                            KardsMotion.animate(KardsMotion.snappy) {
-                                                modelContext.delete(item)
-                                                try? modelContext.save()
-                                            }
-                                        }
+                                        onDelete: { scheduleDelete(item) }
                                     )
                                     .contentShape(Rectangle())
                                     .onTapGesture { selectedDetailItem = item }
@@ -154,7 +169,16 @@ struct StocksContainerView: View {
                             )
                             .padding(.horizontal, KardsMetrics.s5)
                             .padding(.top, KardsMetrics.s1)
-                            .padding(.bottom, KardsMetrics.dockClearance)
+                            .padding(.bottom, filtered.count > visibleLimit ? 0 : KardsMetrics.dockClearance)
+                            if filtered.count > visibleLimit {
+                                Button("Afficher 500 de plus (\(visibleLimit) / \(filtered.count))") {
+                                    visibleLimit += 500
+                                }
+                                .buttonStyle(KardsQuietStyle())
+                                .frame(minHeight: 44)
+                                .padding(.bottom, KardsMetrics.dockClearance)
+                                .accessibilityLabel("Afficher 500 cartes de plus")
+                            }
                         } else {
                             StockTableView(
                                 items: filtered,

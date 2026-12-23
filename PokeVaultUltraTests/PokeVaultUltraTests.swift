@@ -297,6 +297,13 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertNil(DevinCardExpertService.analysisFromMessages(json, after: 3))
     }
 
+    func testWeeklyAutoBackupIsDue() {
+        let now = Date()
+        XCTAssertTrue(KardsAutoBackup.isDue(now: now, last: nil))
+        XCTAssertFalse(KardsAutoBackup.isDue(now: now, last: now.addingTimeInterval(-3 * 24 * 3600)))
+        XCTAssertTrue(KardsAutoBackup.isDue(now: now, last: now.addingTimeInterval(-8 * 24 * 3600)))
+    }
+
     func testDevinSessionStatesAndErrors() {
         XCTAssertEqual(DevinCardExpertService.humanState("suspended"), "en veille")
         XCTAssertEqual(DevinCardExpertService.humanState("finished"), "terminée")

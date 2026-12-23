@@ -104,6 +104,9 @@ struct RootNavigationView: View {
         )) { item in
             ThermalLabelCropperView(initialPDFURL: item.url)
         }
+        .task(priority: .utility) {
+            await KardsAutoBackup.runIfDue(context: modelContext)
+        }
         .task {
             SideloadReminderService.scheduleIfNeeded()
             await refreshCatalogIfNeeded()

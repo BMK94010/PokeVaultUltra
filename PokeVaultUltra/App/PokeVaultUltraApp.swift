@@ -7,6 +7,8 @@ struct PokeVaultUltraApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     private let modelContainer: ModelContainer
+    /// Set when the on-disk store cannot be opened: the app shows an error instead of an empty collection.
+    private let databaseError: String?
 
     init() {
         KardsAppearance.install()
@@ -30,8 +32,10 @@ struct PokeVaultUltraApp: App {
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
             self.modelContainer = try ModelContainer(for: schema, configurations: [config])
+            self.databaseError = nil
         } catch {
-            // Fallback to in-memory store rather than crashing if migration fails
+            // Never touch the real store: keep it on disk and show the error instead of an empty collection.
+            self.databaseError = String(describing: error)
             let fallbackConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             do {
                 self.modelContainer = try ModelContainer(for: schema, configurations: [fallbackConfig])
@@ -44,7 +48,9 @@ struct PokeVaultUltraApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if container.authManager.mode == .unauthenticated {
+                if let databaseError {
+                    KardsDatabaseErrorView(detail: databaseError)
+                } else if container.authManager.mode == .unauthenticated {
                     AuthGateView()
                 } else if container.authManager.isFaceIDEnabled && !container.authManager.isUnlocked {
                     faceIDLockScreen
@@ -108,3 +114,46 @@ struct PokeVaultUltraApp: App {
         }
     }
 }
+
+private struct KardsDatabaseErrorView: View {
+    let detail: String
+    @State private var copied = false
+
+    var body: some View {
+        ZStack {
+            KardsTokens.canvas.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 16) {
+                    Image(systemName: "externaldrive.badge.exclamationmark")
+                        .font(.largeTitle)
+                        .foregroundStyle(KardsTokens.loss)
+                        .accessibilityHidden(true)
+                    Text("Ta collection n'a pas pu s'ouvrir")
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(KardsTokens.text)
+                    Text("Rien n'a été supprimé : la base reste sur l'iPhone. Ferme KARDS et relance-la. Si l'erreur revient, installe la version précédente ou restaure une sauvegarde .kards, puis envoie le détail ci-dessous.")
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                    Text(detail)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .textSelection(.enabled)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Button(copied ? "Détail copié" : "Copier le détail de l'erreur") {
+                        UIPasteboard.general.string = detail
+                        copied = true
+                    }
+                    .buttonStyle(KardsProminentStyle())
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Copier le détail de l'erreur de base de données")
+                }
+                .padding(24)
+            }
+        }
+    }
+}
+
