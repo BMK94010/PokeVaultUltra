@@ -16,13 +16,13 @@ class SessionSlot:
 
 
 class DevinSessionRouter:
-    """Routes scans to specialized KARDS Devin sessions and flags auto-respawn before session limits."""
+    """Routes scans to specialized KARDS Devin sessions (FR + JP priority, KR compatible) and flags auto-respawn."""
 
     DEFAULT_SESSIONS: Dict[SessionCategory, str] = {
         SessionCategory.cards_fr: "ddb0e7cacbfd4582bcbc975be52809d4",
-        SessionCategory.cards_jp: "8c7c6477489242baab7109bf3d9b6612",
+        SessionCategory.cards_jp: "95227d340c6241b3a0139672230a93ac",
         SessionCategory.sealed_fr: "37f4a10cf9324c96b8e3fa9261401215",
-        SessionCategory.sealed_jp: "625ec7864a63472d98b4be900de3a74f",
+        SessionCategory.sealed_jp: "a38780b0e52b4f61ad0df85c93f2bf78",
         SessionCategory.grading: "ddb0e7cacbfd4582bcbc975be52809d4",
     }
 

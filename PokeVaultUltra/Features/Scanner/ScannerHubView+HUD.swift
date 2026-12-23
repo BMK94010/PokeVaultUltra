@@ -137,35 +137,59 @@ extension ScannerHubView {
             }
         }
 
-        // Mini-Deck Empilé (FIFO 0-friction validation dock — never interrupts camera)
-        if let store = validationStore {
-            if store.currentCard != nil || store.pendingDevinJobsCount > 0 || store.lastAction != nil {
-                VStack(spacing: 4) {
-                    HStack {
-                        Spacer()
-                        Button {
-                            store.isAutoAddEnabled.toggle()
-                            Haptics.selection()
-                        } label: {
-                            Label(store.isAutoAddEnabled ? "Auto ⚡ ON" : "Auto ⚡", systemImage: "bolt.fill")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(store.isAutoAddEnabled ? .black : .white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(store.isAutoAddEnabled ? Color.yellow : Color.black.opacity(0.6), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(.horizontal, 16)
+        // Single Unified Result Surface (NEVER stacks 2 or 3 banners!)
+        let hasMiniDeckContent = validationStore.map {
+            $0.currentCard != nil || $0.lastAction != nil
+        } ?? false
 
-                    BottomValidationDock(store: store)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+        if devinAuto.isProcessing && !hasMiniDeckContent {
+            HStack(spacing: 8) {
+                ProgressView().tint(.white).scaleEffect(0.75)
+                Text(devinAuto.statusText.isEmpty ? "Identification IA…" : devinAuto.statusText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.75))
+            .transition(.opacity)
         }
 
-        // INSTANT TOP 5 INTERACTIVE SELECTION (Zero modal wait!)
-        if let suggestion = viewModel.topSuggestion {
+        if let store = validationStore, hasMiniDeckContent {
+            VStack(spacing: 6) {
+                HStack {
+                    if store.pendingDevinJobsCount > 0 {
+                        HStack(spacing: 5) {
+                            ProgressView().tint(.white).scaleEffect(0.65)
+                            Text("\(store.pendingDevinJobsCount) en cours")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.black.opacity(0.55), in: Capsule())
+                    }
+                    Spacer()
+                    Button {
+                        store.isAutoAddEnabled.toggle()
+                        Haptics.selection()
+                    } label: {
+                        Label(store.isAutoAddEnabled ? "Auto ON" : "Auto", systemImage: "bolt.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(store.isAutoAddEnabled ? .black : .white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(store.isAutoAddEnabled ? Color.yellow : Color.black.opacity(0.55), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 16)
+
+                BottomValidationDock(store: store)
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let suggestion = viewModel.topSuggestion {
             VStack(spacing: 6) {
                 instantSuggestionCard(suggestion)
                 if viewModel.matchedCandidates.count > 1 {
@@ -176,57 +200,91 @@ extension ScannerHubView {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
 
-        // Status + quick action buttons
-        VStack(spacing: 10) {
-            if viewModel.topSuggestion == nil {
+        // Compact Bottom Control Bar (no overlap with floating dock)
+        VStack(spacing: 8) {
+            if !hasMiniDeckContent && viewModel.topSuggestion == nil && !devinAuto.isProcessing {
                 Text(viewModel.statusBanner)
-                    .font(KardsFont.caption)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Capsule())
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(.ultraThinMaterial, in: Capsule())
             }
 
-            HStack(spacing: 10) {
-                Button("Recherche 5 Blocs") { showConfirmation = true }
-                    .buttonStyle(KardsProminentStyle())
-                    .tint(KardsTokens.accent())
-                Button("Scellés") { showSealedSearch = true }
-                    .buttonStyle(KardsQuietStyle())
-                    .tint(.white)
-                Button("Brocante") { showBrocante = true }
-                    .buttonStyle(KardsQuietStyle())
-                    .tint(KardsTokens.warning)
+            HStack(spacing: 8) {
+                scannerQuickPill("Recherche", icon: "magnifyingglass", accent: KardsTokens.accent()) {
+                    showConfirmation = true
+                }
+                scannerQuickPill("Scellés", icon: "shippingbox.fill", accent: .white.opacity(0.18), darkText: false) {
+                    showSealedSearch = true
+                }
+                scannerQuickPill("Brocante", icon: "tag.fill", accent: KardsTokens.warning.opacity(0.28), darkText: false) {
+                    showBrocante = true
+                }
             }
-            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 16)
 
-            // 6-Mode selector
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     ForEach(ScannerMode.allCases) { m in
+                        let selected = viewModel.mode == m
                         Button {
                             viewModel.mode = m
                             Haptics.selection()
                             if m == .multiCardLot { showMultiCardLot = true }
                             if m == .preGrading { showPreGrading = true }
                         } label: {
-                            VStack(spacing: 4) {
-                                Image(systemName: m.icon).kardsFont(16)
-                                Text(m.rawValue).font(KardsFont.micro)
+                            HStack(spacing: 5) {
+                                Image(systemName: m.icon).font(.system(size: 12, weight: .semibold))
+                                Text(m.rawValue).font(.system(size: 11, weight: .semibold))
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .foregroundStyle(viewModel.mode == m ? KardsTokens.onAccent : .white.opacity(0.75))
-                            .background(viewModel.mode == m ? KardsTokens.accent() : Color.black.opacity(0.55))
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .foregroundStyle(selected ? KardsTokens.onAccent : .white.opacity(0.8))
+                            .background(selected ? KardsTokens.accent() : Color.white.opacity(0.10), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(selected ? 0 : 0.12), lineWidth: 0.75))
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, 16)
             }
-            .padding(.bottom, 12)
+            .padding(.bottom, 6)
         }
+    }
+
+    func scannerTabPill(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            KardsMotion.animate(KardsMotion.snappy) { action() }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+                Text(title).font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(active ? KardsTokens.onAccent : .white.opacity(0.75))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(active ? KardsTokens.accent() : Color.clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    func scannerQuickPill(_ title: String, icon: String, accent: Color, darkText: Bool = true, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+                Text(title).font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(darkText ? KardsTokens.onAccent : .white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9)
+            .background(accent, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(darkText ? 0 : 0.16), lineWidth: 0.75))
+        }
+        .buttonStyle(.plain)
     }
 }

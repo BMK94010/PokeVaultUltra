@@ -16,5 +16,6 @@ enum DevinAutoRouter {
         case (false, true): return .sealedFR
         case (false, false): return .fr
         }
+        return isSealedProduct ? .sealedFR : .fr
     }
 }

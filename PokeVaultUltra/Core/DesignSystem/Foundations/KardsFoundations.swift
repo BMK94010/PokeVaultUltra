@@ -47,15 +47,15 @@ extension KardsSurfaceTheme {
         switch self {
         case .obsidianPro:
             return KardsPalette(
-                canvas: Color(kardsHex: 0x050608), canvasRaised: Color(kardsHex: 0x0A0C10),
-                surface: Color(kardsHex: 0x10131A), surfaceRaised: Color(kardsHex: 0x181C26),
-                surfaceFloating: Color(kardsHex: 0x202532),
-                line: Color.white.opacity(0.08), lineStrong: Color.white.opacity(0.16),
-                text: Color(kardsHex: 0xF5F6F8), textMuted: Color(kardsHex: 0xA2A8B5), textFaint: Color(kardsHex: 0x6C7280),
-                gain: Color(kardsHex: 0x2FD67B), loss: Color(kardsHex: 0xFF5A5F),
-                warn: Color(kardsHex: 0xF5A524), info: Color(kardsHex: 0x5AA9FF),
-                accentPro: Color(kardsHex: 0x7AA2FF), onAccentPro: Color(kardsHex: 0x0A0C10),
-                accentPerso: Color(kardsHex: 0xD4B26E), onAccentPerso: Color(kardsHex: 0x14161A),
+                canvas: Color(kardsHex: 0x050609), canvasRaised: Color(kardsHex: 0x0A0C12),
+                surface: Color(kardsHex: 0x10131C), surfaceRaised: Color(kardsHex: 0x171C28),
+                surfaceFloating: Color(kardsHex: 0x1C2130),
+                line: Color.white.opacity(0.09), lineStrong: Color.white.opacity(0.18),
+                text: Color(kardsHex: 0xF7F8FA), textMuted: Color(kardsHex: 0x9BA2B2), textFaint: Color(kardsHex: 0x676E7E),
+                gain: Color(kardsHex: 0x2CE080), loss: Color(kardsHex: 0xFF5A65),
+                warn: Color(kardsHex: 0xF5AD32), info: Color(kardsHex: 0x5BA8FF),
+                accentPro: Color(kardsHex: 0x6B93FF), onAccentPro: Color(kardsHex: 0x06080D),
+                accentPerso: Color(kardsHex: 0xE5C16E), onAccentPerso: Color(kardsHex: 0x12100B),
                 isLight: false
             )
         case .titaneBrut:
@@ -148,8 +148,8 @@ enum KardsMetrics {
     static let buttonPrimary: CGFloat = 56
     static let buttonCompact: CGFloat = 36
     static let rowHeight: CGFloat = 64
-    /// Breathing room under the last element; the dock itself is a safe-area inset.
-    static let dockClearance: CGFloat = 32
+    /// Breathing room under the last element; ensures nothing clips behind the floating dock.
+    static let dockClearance: CGFloat = 96
     /// A Pokémon card is 63 × 88 mm.
     static let cardRatio: CGFloat = 63.0 / 88.0
     /// Corner radius of a card picture, proportional like the real card.
@@ -177,9 +177,9 @@ enum KardsTextStyle {
 
     fileprivate var spec: Spec {
         switch self {
-        case .hero: return Spec(size: 56, weight: .bold, design: .rounded, digits: true, relativeTo: .largeTitle)
-        case .display: return Spec(size: 38, weight: .bold, expanded: true, relativeTo: .largeTitle)
-        case .title1: return Spec(size: 26, weight: .bold, expanded: true, relativeTo: .title)
+        case .hero: return Spec(size: 52, weight: .bold, design: .rounded, digits: true, tracking: -1.0, relativeTo: .largeTitle)
+        case .display: return Spec(size: 32, weight: .bold, design: .rounded, tracking: -0.6, relativeTo: .largeTitle)
+        case .title1: return Spec(size: 22, weight: .bold, tracking: -0.3, relativeTo: .title2)
         case .title2, .title: return Spec(size: 21, weight: .semibold, relativeTo: .title2)
         case .title3: return Spec(size: 18, weight: .semibold, relativeTo: .title3)
         case .body: return Spec(size: 17, weight: .regular)

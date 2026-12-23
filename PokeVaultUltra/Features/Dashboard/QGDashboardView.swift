@@ -101,6 +101,13 @@ struct QGDashboardView: View {
         let label = scrubbed.map { $0.date.formatted(date: .abbreviated, time: .omitted) }
             ?? (container.activeWorkspace == .perso ? "Valeur de la collection" : "Valeur du stock")
 
+        let deltaText: String = {
+            if abs(percent) < 0.05 && abs(profit) > 0.01 {
+                return formatSignedEUR(profit)
+            }
+            return "\(formatSignedEUR(profit)) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%"
+        }()
+
         return KardsHeroNumber(
             label: label,
             value: privacyManager.isBlurred ? "••••\u{00A0}€" : formatCleanEUR(scrubbed?.valueEUR ?? total),
@@ -108,12 +115,12 @@ struct QGDashboardView: View {
         ) {
             if !privacyManager.isBlurred {
                 KardsDelta(
-                    text: "\(formatSignedEUR(profit)) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%",
+                    text: deltaText,
                     direction: profit > 0 ? 1 : (profit < 0 ? -1 : 0)
                 )
             }
         }
-        .padding(.top, KardsMetrics.s4)
+        .padding(.top, KardsMetrics.s2)
     }
 
     // MARK: - Chart
@@ -136,13 +143,15 @@ struct QGDashboardView: View {
                             }
                         }
                     }
-                    KardsChip("Comparer 2 dates", icon: "arrow.left.and.right", isSelected: compareMode) {
+                    KardsChip("Comparer", icon: "arrow.left.and.right", isSelected: compareMode) {
                         compareMode.toggle()
                         compareStart = nil
                         compareEnd = nil
                     }
                 }
+                .padding(.horizontal, KardsMetrics.s5)
             }
+            .padding(.horizontal, -KardsMetrics.s5)
             if compareMode {
                 Text(comparisonText(snapshots: snapshots))
                     .kardsText(.callout)

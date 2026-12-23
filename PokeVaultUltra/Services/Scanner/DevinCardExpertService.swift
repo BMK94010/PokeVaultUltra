@@ -24,9 +24,9 @@ enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
     var defaultSessionID: String {
         switch self {
         case .fr: return "ddb0e7cacbfd4582bcbc975be52809d4"
-        case .jp: return "8c7c6477489242baab7109bf3d9b6612"
+        case .jp: return "95227d340c6241b3a0139672230a93ac"
         case .sealedFR: return "37f4a10cf9324c96b8e3fa9261401215"
-        case .sealedJP: return "625ec7864a63472d98b4be900de3a74f"
+        case .sealedJP: return "a38780b0e52b4f61ad0df85c93f2bf78"
         }
     }
 
