@@ -197,7 +197,12 @@ struct ScannerHubView: View {
                     imageUrl: devinAuto.latestOfficialScanURL.flatMap(URL.init(string:)),
                     localThumbnailPath: nil
                 )
-                store.enqueue(mapped)
+                if devinAuto.lastResultWasQueued {
+                    store.addDirectly(mapped)
+                    showToast("Ajouté au stock : \(res.cardName)")
+                } else {
+                    store.enqueue(mapped)
+                }
             }
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
                 if let uuid, let item = allItems.first(where: { $0.id == uuid }) {

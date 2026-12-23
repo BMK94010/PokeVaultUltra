@@ -174,6 +174,17 @@ final class ValidationQueueStore {
         }
     }
 
+    /// « File Devin » results go straight to the stock, in the order they come back.
+    func addDirectly(_ card: ScannedCardResult) {
+        guard !seenJobIds.contains(card.jobId) else { return }
+        seenJobIds.insert(card.jobId)
+        hapticEngine.playAcceptFeedback(priceEur: card.priceEur, rarity: card.rarity)
+        scheduleUndoToast(UndoableValidationAction(card: card, type: .accepted, timestamp: .now))
+        Task {
+            await vaultRepository.addCardToVault(card)
+        }
+    }
+
     /// Swipe Right / Quick Tap ✓ -> Add to vault immediately and advance queue in < 180ms.
     func acceptCurrentCard() {
         guard let card = readyCards.first else { return }

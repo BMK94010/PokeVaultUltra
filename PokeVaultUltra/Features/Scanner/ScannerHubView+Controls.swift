@@ -54,6 +54,8 @@ extension ScannerHubView {
             .accessibilityLabel("Informations")
         }
             HStack(spacing: 8) {
+                devinQueueButton
+
                 if viewModel.burstSessionCount > 0 {
                     Button {
                         viewModel.burstSessionCount = 0
@@ -85,6 +87,41 @@ extension ScannerHubView {
         }
         .padding(.horizontal)
         .padding(.top, 8)
+    }
+
+    var devinQueueButton: some View {
+        Button {
+            guard DevinCardExpertService.shared.hasSavedDevinKey else {
+                showToast("Ajoute ta clé Devin dans Réglages → Connexion Devin")
+                return
+            }
+            guard let cg = viewModel.lastFrameCGImage else {
+                showToast("Vise une carte d'abord")
+                return
+            }
+            devinAuto.enqueueToDevin(
+                image: UIImage(cgImage: cg),
+                ocrHint: viewModel.topSuggestion?.name ?? "",
+                isSealed: viewModel.mode == .sealedEAN,
+                tcgdex: container.tcgdexService
+            )
+            Haptics.impact(.medium)
+            showToast("Photo envoyée à Devin (/queue)")
+        } label: {
+            Label(
+                devinAuto.queuedCount > 0 ? "File Devin · \(devinAuto.queuedCount)" : "File Devin",
+                systemImage: "tray.and.arrow.up.fill"
+            )
+            .font(.caption.bold())
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(KardsTokens.accent(), in: Capsule())
+            .foregroundStyle(KardsTokens.onAccent)
+        }
+        .buttonStyle(KardsPressStyle())
+        .accessibilityLabel("Envoyer la photo à Devin en file d'attente, puis l'ajouter au stock")
     }
 
     var scannerToolsRow: some View {

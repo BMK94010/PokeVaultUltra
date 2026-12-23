@@ -140,7 +140,7 @@ final class DevinCardExpertService: ObservableObject {
     /// 1) Local SHA-256 cache (0 ACU on repeat!)
     /// 2) Resize & compress to 768px JPEG (min tokens)
     /// 3) Reuse persistent specialized channel session via POST /v1/sessions/{id}/message (no VM reboot!)
-    func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "") async throws -> SuperAICardAnalysis {
+    func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false) async throws -> SuperAICardAnalysis {
         guard let compressed = Self.compressForLowACU(image: image, maxDimension: 768, quality: 0.72) else {
             throw DevinCardAPIError.imageCompressionFailed
         }
@@ -171,7 +171,7 @@ final class DevinCardExpertService: ObservableObject {
         progressLabel = "Analyse par session Devin \(channel.rawValue)…"
 
         let shortPrompt = """
-        Analyse cette carte (\(channel.rawValue)). Si l'outil `provide_structured_output` existe, utilise-le ; sinon réponds UNIQUEMENT par un objet JSON valide avec exactement ces clés : {"cardName","setName","cardNumber","language","rarity","conditionGrade","centeringNote","defectsNote","estimatedMarketEUR","authenticityNote","viralTikTokHook","listingTitleSEO","cardImageURL"} (estimatedMarketEUR = nombre, cote EUR marché réelle ; cardImageURL = scan officiel haute qualité si dispo). Puis attends. \(extraNote)
+        \(queued ? "/queue " : "")Recherche cette carte (\(channel.rawValue)) : identification et prix uniquement, aucune recommandation. Réponds UNIQUEMENT par un objet JSON valide (via `provide_structured_output` s'il existe) avec ces clés : {"cardName","setName","cardNumber","language","rarity","estimatedMarketEUR","cardImageURL"} (estimatedMarketEUR = nombre, cote EUR marché réelle ; cardImageURL = scan officiel si dispo). Puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
         // The session keeps its previous structured_output: remember it so an old card is never returned.

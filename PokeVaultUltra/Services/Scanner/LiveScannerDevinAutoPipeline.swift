@@ -16,6 +16,17 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     @Published var latestOfficialScanURL: String? = nil
     @Published var latestCapturedJPEG: Data? = nil
     @Published var lastError: String? = nil
+    /// Photos sent with the « File Devin » button, waiting or in progress.
+    @Published var queuedCount: Int = 0
+    @Published var lastResultWasQueued: Bool = false
+
+    private struct QueuedPhoto {
+        let image: UIImage
+        let ocrHint: String
+        let isSealed: Bool
+        let tcgdex: TCGdexService
+    }
+    private var photoQueue: [QueuedPhoto] = []
 
     private var lastTriggerTime: Date = .distantPast
     private var consecutiveLockedFrames: Int = 0
@@ -31,7 +42,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     ) {
         guard isAutoDevinEnabled,
               DevinCardExpertService.shared.hasSavedDevinKey,
-              !isProcessing else { return }
+              !isProcessing,
+              photoQueue.isEmpty else { return }
 
         guard hasLockedQuad else {
             consecutiveLockedFrames = 0
@@ -60,24 +72,40 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         triggerDevinAnalysis(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
     }
 
+    /// Sends the photo to the Devin session with /queue; each result is added to the stock in order.
+    func enqueueToDevin(image: UIImage, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService) {
+        photoQueue.append(QueuedPhoto(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex))
+        queuedCount += 1
+        processNextQueuedPhoto()
+    }
+
+    private func processNextQueuedPhoto() {
+        guard !isProcessing, !photoQueue.isEmpty else { return }
+        let next = photoQueue.removeFirst()
+        triggerDevinAnalysis(image: next.image, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)
+    }
+
     private func triggerDevinAnalysis(
         image: UIImage,
         ocrHint: String,
         isSealed: Bool,
-        tcgdex: TCGdexService
+        tcgdex: TCGdexService,
+        queued: Bool = false
     ) {
         isProcessing = true
         lastError = nil
         latestCapturedJPEG = image.jpegData(compressionQuality: 0.78)
         let channel = DevinAutoRouter.inferChannel(ocrText: ocrHint, isSealedProduct: isSealed)
-        statusText = "Envoi auto vers Devin (\(channel.rawValue))…"
+        statusText = queued
+            ? "File Devin (\(queuedCount)) : envoi vers \(channel.rawValue)…"
+            : "Envoi auto vers Devin (\(channel.rawValue))…"
 
         Task {
             do {
                 let res = try await DevinCardExpertService.shared.analyzeWithDevin(
                     image: image,
                     channel: channel,
-                    extraNote: "Cherche le prix EUR exact et retourne aussi l'URL du scan officiel de la carte."
+                    queued: queued
                 )
 
                 // Resolve official high-res card scan URL (Devin URL or TCGdex fallback)
@@ -91,21 +119,29 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                 await MainActor.run {
                     self.latestResult = res
                     self.latestOfficialScanURL = scanURL
+                    self.lastResultWasQueued = queued
                     self.resultSerial += 1
                     self.isProcessing = false
                     self.statusText = DevinCardExpertService.shared.lastCacheHit
                         ? "Cache 0 crédit : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"
                         : "Devin : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"
                     Haptics.success()
+                    self.finishQueuedJob(queued)
                 }
             } catch {
                 await MainActor.run {
                     self.isProcessing = false
                     self.lastError = error.localizedDescription
                     self.statusText = ""
+                    self.finishQueuedJob(queued)
                 }
             }
         }
+    }
+
+    private func finishQueuedJob(_ queued: Bool) {
+        if queued { queuedCount = max(0, queuedCount - 1) }
+        processNextQueuedPhoto()
     }
 
     func saveLatestToStock(modelContext: ModelContext, isPersonal: Bool) -> StockItem? {
