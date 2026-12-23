@@ -57,7 +57,7 @@ enum VintedListingTemplates {
             return (title, desc)
 
         case .gradedCard:
-            let company = item.gradingCompany?.rawValue ?? "Gradée"
+            let company = item.gradingCompany?.label ?? "Gradée"
             let grade = (item.gradeValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let parts = [item.name, "\(company) \(grade)".trimmingCharacters(in: .whitespaces), item.setName, item.language.shortCode]
                 .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -129,7 +129,7 @@ enum VintedListingTemplates {
             "{etat}": item.condition.label,
             "{variante}": item.variant.label,
             "{prix}": priceEUR.formattedEUR(),
-            "{societe}": item.gradingCompany?.rawValue ?? "",
+            "{societe}": item.gradingCompany?.label ?? "",
             "{note}": item.gradeValue ?? "",
             "{certificat}": item.certNumber ?? "",
             "{quantite}": "\(item.quantity)",
