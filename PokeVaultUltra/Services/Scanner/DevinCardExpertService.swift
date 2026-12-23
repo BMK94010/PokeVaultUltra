@@ -163,8 +163,11 @@ final class DevinCardExpertService: ObservableObject {
             sawWorking = sawWorking || isWorking
             guard let output = state.output, output != previousOutput || (sawWorking && !isWorking) else { continue }
             if let result = try? JSONDecoder().decode(SuperAICardAnalysis.self, from: output) {
-                localCache[hashKey] = result
-                saveCache()
+                // An answer identical to the previous card may be stale: show it but never cache it for this photo.
+                if output != previousOutput {
+                    localCache[hashKey] = result
+                    saveCache()
+                }
                 progressLabel = "Analyse Devin terminée ✓"
                 return result
             }
