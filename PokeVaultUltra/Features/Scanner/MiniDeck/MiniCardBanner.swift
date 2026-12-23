@@ -33,6 +33,8 @@ struct MiniCardBanner: View {
                     let isJP = card.language.uppercased() == "JP"
                     Text(card.language.uppercased())
                         .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -47,6 +49,8 @@ struct MiniCardBanner: View {
                 HStack(spacing: 6) {
                     Text(String(format: "%.2f €", card.priceEur))
                         .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(card.isHighValue ? Color(kardsHex: 0x12100B) : Color(kardsHex: 0x06080D))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -56,6 +60,8 @@ struct MiniCardBanner: View {
 
                     Text(card.gradingEstimate ?? "\(Int(card.confidence * 100)) %")
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                         .foregroundStyle(.white.opacity(0.92))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)

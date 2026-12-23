@@ -5,7 +5,8 @@ import PhotosUI
 
 extension ScannerHubView {
     var scannerTopBar: some View {
-        HStack(spacing: 10) {
+        VStack(alignment: .trailing, spacing: 6) {
+        HStack(spacing: 8) {
             Button {
                 showSuperAI = true
                 Haptics.selection()
@@ -40,28 +41,6 @@ extension ScannerHubView {
 
             Spacer()
 
-            if viewModel.burstSessionCount > 0 {
-                Button {
-                    viewModel.burstSessionCount = 0
-                    viewModel.burstSessionValueEUR = 0
-                    sessionDuplicatesCount = 0
-                    Haptics.selection()
-                } label: {
-                    Text("\(viewModel.burstSessionCount) · \(viewModel.burstSessionValueEUR.formattedEUR())\(sessionDuplicatesCount > 0 ? " · ↺\(sessionDuplicatesCount)" : "") ✕")
-                        .kardsFont(11, weight: .bold, design: .rounded)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(KardsTokens.gain.opacity(0.9))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                }
-            }
-
-            Toggle("Rafale", isOn: $viewModel.isBurstMode)
-                .toggleStyle(.button)
-                .tint(KardsTokens.accent())
-                .font(.caption.bold())
-
             Button { showRecentScans = true } label: {
                 Image(systemName: "clock.arrow.circlepath")
                     .scannerControlStyle(active: !viewModel.recentScans.isEmpty)
@@ -73,6 +52,36 @@ extension ScannerHubView {
                     .scannerControlStyle(active: false)
             }
             .accessibilityLabel("Informations")
+        }
+            HStack(spacing: 8) {
+                if viewModel.burstSessionCount > 0 {
+                    Button {
+                        viewModel.burstSessionCount = 0
+                        viewModel.burstSessionValueEUR = 0
+                        sessionDuplicatesCount = 0
+                        Haptics.selection()
+                    } label: {
+                        Text("\(viewModel.burstSessionCount) · \(viewModel.burstSessionValueEUR.formattedEUR())\(sessionDuplicatesCount > 0 ? " · ↺\(sessionDuplicatesCount)" : "") ✕")
+                            .kardsFont(11, weight: .bold, design: .rounded)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(KardsTokens.gain.opacity(0.9))
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                    }
+                    .accessibilityLabel("Réinitialiser le compteur de la rafale")
+                }
+
+                Toggle("Rafale", isOn: $viewModel.isBurstMode)
+                    .toggleStyle(.button)
+                    .tint(KardsTokens.accent())
+                    .font(.caption.bold())
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel(viewModel.isBurstMode ? "Désactiver le mode rafale" : "Activer le mode rafale")
+            }
         }
         .padding(.horizontal)
         .padding(.top, 8)
