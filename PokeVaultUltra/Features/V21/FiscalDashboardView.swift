@@ -1,0 +1,121 @@
+import SwiftData
+import SwiftUI
+
+/// Ajout #5 — net profit, DAC7 thresholds and CSV export. Indicative figures, not tax advice.
+struct FiscalDashboardView: View {
+    @Environment(AppContainer.self) private var container
+    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
+    @AppStorage("pv.fiscal.contributionRate.v1") private var contributionRate = FiscalEngine.defaultContributionRatePercent
+    @State private var year = Calendar.current.component(.year, from: Date())
+    @State private var exportURL: URL?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        let workspace = container.activeWorkspace
+        let summary = FiscalEngine.summary(sales: sales, year: year, workspace: workspace, contributionRatePercent: contributionRate)
+        KardsScreen("Fiscalité & trésorerie") {
+            Stepper("Année \(String(year))", value: $year, in: 2020...2100)
+                .kardsText(.bodyStrong)
+                .kardsCard(padding: KardsMetrics.s3)
+            Text("Espace : \(workspace.fullLabel)")
+                .kardsText(.caption)
+                .foregroundStyle(KardsTokens.textSecondary)
+
+            HStack(spacing: KardsMetrics.s3) {
+                KardsStatTile(label: "Chiffre d'affaires", value: euro(summary.grossEUR), tint: KardsTokens.info, icon: "eurosign.circle.fill")
+                KardsStatTile(label: "Bénéfice net", value: euro(summary.netAfterContributionsEUR),
+                              tint: summary.netAfterContributionsEUR >= 0 ? KardsTokens.gain : KardsTokens.loss, icon: "chart.line.uptrend.xyaxis")
+            }
+            VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                line("Ventes", "\(summary.salesCount)")
+                line("Coût d'achat", euro(summary.purchaseCostEUR))
+                line("Frais (plateforme, envoi, fournitures)", euro(summary.feesEUR))
+                line("Bénéfice avant cotisations", euro(summary.netBeforeContributionsEUR))
+                if workspace != .perso {
+                    line("Cotisations estimées (\(String(format: "%.1f", contributionRate)) %)", euro(summary.contributionsEUR))
+                    Stepper("Taux de cotisation", value: $contributionRate, in: 0...30, step: 0.1)
+                        .kardsText(.caption)
+                }
+            }
+            .kardsCard(padding: KardsMetrics.s3)
+
+            KardsSection("Seuils DAC7", subtitle: "Déclaration par Vinted dès 30 ventes ou 2 000 € par an")
+            VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                gauge("Ventes : \(summary.salesCount) / 30", value: summary.dac7SalesRatio)
+                gauge("Montant : \(euro(summary.grossEUR)) / 2 000 €", value: summary.dac7RevenueRatio)
+                if summary.reachesDAC7 {
+                    Label("Seuil atteint : tes ventes seront déclarées au fisc.", systemImage: "exclamationmark.triangle.fill")
+                        .kardsText(.caption)
+                        .foregroundStyle(KardsTokens.warning)
+                }
+            }
+            .kardsCard(padding: KardsMetrics.s3)
+
+            if workspace != .perso {
+                KardsSection("Plafond micro-entreprise", subtitle: "Achat-revente, valeur indicative")
+                gauge("\(euro(summary.grossEUR)) / \(euro(FiscalEngine.microEnterpriseCeilingEUR))",
+                      value: summary.grossEUR / FiscalEngine.microEnterpriseCeilingEUR)
+                    .kardsCard(padding: KardsMetrics.s3)
+            }
+
+            if let errorMessage {
+                Text(errorMessage).kardsText(.callout).foregroundStyle(KardsTokens.loss)
+            }
+            Button {
+                exportCSV(workspace: workspace)
+            } label: {
+                Label("Exporter le livre des recettes (CSV)", systemImage: "square.and.arrow.up")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(KardsTokens.accent())
+            .accessibilityLabel(Text("Exporter le livre des recettes \(String(year)) en CSV"))
+            if let exportURL {
+                ShareLink(item: exportURL) {
+                    Label("Partager le fichier", systemImage: "doc.text")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+            }
+            Text("Montants indicatifs calculés sur tes ventes enregistrées. Vérifie avec l'URSSAF ou un comptable.")
+                .kardsText(.caption)
+                .foregroundStyle(KardsTokens.textSecondary)
+        }
+    }
+
+    private func line(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).kardsText(.callout).foregroundStyle(KardsTokens.textSecondary)
+            Spacer()
+            Text(value).kardsText(.bodyStrong).monospacedDigit().foregroundStyle(KardsTokens.text)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func gauge(_ title: String, value: Double) -> some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+            Text(title).kardsText(.caption).foregroundStyle(KardsTokens.text)
+            KardsProgress(value: value, tint: value >= 1 ? KardsTokens.warning : KardsTokens.gain)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text("\(Int(min(value, 9.99) * 100)) %"))
+    }
+
+    private func exportCSV(workspace: WorkspaceScope) {
+        let csv = FiscalEngine.receiptsCSV(sales: sales, year: year, workspace: workspace)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("KARDS_Livre_Recettes_\(year).csv")
+        do {
+            try csv.write(to: url, atomically: true, encoding: .utf8)
+            exportURL = url
+            errorMessage = nil
+            Haptics.success()
+        } catch {
+            errorMessage = "Export impossible : \(error.localizedDescription)"
+        }
+    }
+
+    private func euro(_ value: Double) -> String {
+        value.formatted(.currency(code: "EUR"))
+    }
+}

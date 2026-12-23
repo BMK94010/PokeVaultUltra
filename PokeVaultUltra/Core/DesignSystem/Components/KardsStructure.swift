@@ -10,6 +10,8 @@ struct KardsCardModifier: ViewModifier {
     var radius: CGFloat? = nil
     var tint: Color? = nil
     @Environment(\.kards) private var k
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let corner = radius ?? (style == .hero ? KardsMetrics.rXL : KardsMetrics.rL)
@@ -22,7 +24,7 @@ struct KardsCardModifier: ViewModifier {
             .background(
                 ZStack {
                     shape.fill(fill)
-                    if !k.isLight {
+                    if !k.isLight && !reduceTransparency {
                         shape.fill(
                             LinearGradient(
                                 colors: [Color.white.opacity(style == .hero ? 0.06 : 0.035), .clear],
@@ -31,7 +33,7 @@ struct KardsCardModifier: ViewModifier {
                             )
                         )
                     }
-                    if let tint {
+                    if let tint, !reduceTransparency {
                         shape.fill(
                             LinearGradient(
                                 colors: [tint.opacity(0.12), .clear],
@@ -42,13 +44,17 @@ struct KardsCardModifier: ViewModifier {
                     }
                 }
             )
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(colors: [topBorder, bottomBorder], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1
-                )
-            )
-            .shadow(color: .black.opacity(k.isLight ? 0.06 : 0.28), radius: style == .hero ? 18 : 10, y: 6)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(tint ?? k.lineStrong, lineWidth: 1.5)
+                } else {
+                    shape.strokeBorder(
+                        LinearGradient(colors: [topBorder, bottomBorder], startPoint: .top, endPoint: .bottom),
+                        lineWidth: 1
+                    )
+                }
+            }
+            .shadow(color: .black.opacity(reduceTransparency ? 0 : (k.isLight ? 0.06 : 0.28)), radius: style == .hero ? 18 : 10, y: 6)
     }
 }
 

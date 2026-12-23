@@ -3,10 +3,11 @@ import SwiftUI
 /// Press feedback shared by every tappable element.
 struct KardsPressStyle: ButtonStyle {
     var scale: CGFloat = 0.97
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .kardsAnimation(KardsMotion.instant, value: configuration.isPressed)
     }

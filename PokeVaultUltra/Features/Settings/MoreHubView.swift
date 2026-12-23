@@ -35,7 +35,7 @@ struct MoreHubView: View {
                 Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         Button { showLiveVideoOBSRecorder = true; Haptics.impact(.medium) } label: {
-                            quickHubCard(title: "Studio 9:16", subtitle: "Caméra Pro & OBS", icon: "video.badge.waveform.fill", tint: Color(kardsHex: 0xFF4557))
+                            quickHubCard(title: "Studio 9:16", subtitle: "Caméra Pro & OBS", icon: "video.badge.waveform.fill", tint: KardsTokens.loss)
                         }
                         .buttonStyle(.plain)
 
@@ -59,6 +59,12 @@ struct MoreHubView: View {
                 }
 
                 Group {
+                Section("Nouveautés v21") {
+                    NavigationLink { KardsV21HubView() } label: {
+                        toolRow(title: "5 outils pros v21", subtitle: "Drop & Rip, Repricing, Master Sets, Photo IA, Fiscalité", icon: "sparkles.rectangle.stack.fill", tint: KardsTokens.accent())
+                    }
+                }
+
                 Section("Studio Photo & Galerie Dédiée") {
                     Button { showLivePhotoGallery = true; Haptics.selection() } label: {
                         toolRow(title: "Studio Photo Live & Galerie", subtitle: "Prendre des photos en direct, galerie dédiée & association aux cartes", icon: "camera.on.rectangle.fill", tint: KardsTokens.accent())
@@ -219,23 +225,26 @@ struct MoreHubView: View {
     private func quickHubCard(title: String, subtitle: String, icon: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .bold))
+                .font(.body.weight(.bold))
                 .foregroundStyle(tint)
                 .frame(width: 34, height: 34)
+                .accessibilityHidden(true)
                 .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(KardsTokens.text)
                     .lineLimit(1)
                 Text(subtitle)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(KardsTokens.textSecondary)
                     .lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.35))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     private func toolRow(title: String, subtitle: String, icon: String, tint: Color) -> some View {
