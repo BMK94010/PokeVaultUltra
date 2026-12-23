@@ -6,6 +6,54 @@ import AVFoundation
 import AVKit
 
 extension ScannerHubView {
+    /// One tap = the current camera frame is sent to the Devin session. Nothing is sent without a tap.
+    func scanWithDevin() {
+        guard DevinCardExpertService.shared.hasSavedDevinKey else {
+            showToast("Ajoute ta clé Devin (bouton Devin IA) pour scanner")
+            showSuperAI = true
+            return
+        }
+        guard !devinAuto.isProcessing else {
+            showToast("Analyse en cours, patiente…")
+            return
+        }
+        guard let cg = viewModel.lastFrameCGImage else {
+            showToast("Attends 1 seconde que la caméra affiche une image…")
+            return
+        }
+        Haptics.impact(.medium)
+        devinAuto.scan(
+            image: UIImage(cgImage: cg),
+            ocrHint: viewModel.topSuggestion?.name ?? "",
+            isSealed: viewModel.mode == .sealedEAN,
+            forceJapanese: viewModel.selectedCatalogLanguage == .ja || viewModel.detectedLanguage == .jp,
+            tcgdex: container.tcgdexService
+        )
+    }
+
+    var devinScanButton: some View {
+        Button { scanWithDevin() } label: {
+            ZStack {
+                Circle()
+                    .strokeBorder(.white, lineWidth: 4)
+                    .frame(width: 76, height: 76)
+                Circle()
+                    .fill(devinAuto.isProcessing ? KardsTokens.surface : KardsTokens.accent(.pro))
+                    .frame(width: 62, height: 62)
+                if devinAuto.isProcessing {
+                    ProgressView().tint(.white)
+                } else {
+                    Image(systemName: "sparkles")
+                        .font(.title2.bold())
+                        .foregroundStyle(.white)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(devinAuto.isProcessing)
+        .accessibilityLabel("Scanner la carte avec Devin")
+    }
+
     @ViewBuilder
     var devinAutoOverlay: some View {
         if let res = devinAuto.latestResult {
@@ -60,6 +108,15 @@ extension ScannerHubView {
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(KardsTokens.accent(.pro).opacity(0.6), lineWidth: 1))
             .padding(.horizontal, 14)
             .padding(.bottom, 86)
+        } else if let error = devinAuto.lastError {
+            Text("Devin : \(error)")
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(KardsTokens.loss.opacity(0.9), in: Capsule())
+                .padding(.bottom, 86)
+                .onTapGesture { devinAuto.lastError = nil }
         } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
             HStack(spacing: 8) {
                 ProgressView().tint(.white).scaleEffect(0.8)

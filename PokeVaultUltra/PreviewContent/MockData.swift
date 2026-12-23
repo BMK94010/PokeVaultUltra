@@ -44,12 +44,12 @@ enum MockData {
                 purchaseSource: "Collection", targetSalePriceUnit: 1250, marketQuoteUnit: 1190
             ),
             StockItem(
-                stockBucket: .binderKR, itemType: .singleCard,
-                name: "Mew ex SAR (KR)", setId: "sv2a-kr", setName: "151 Coréen",
+                stockBucket: .binderJP, itemType: .singleCard,
+                name: "Méga-Lucario ex (JP)", setId: "M1L", setName: "Mega Brave",
                 cardNumber: "205/165", rarity: "SAR",
-                language: .kr, condition: .nearMint, variant: .sar, storageLocation: "KR-04",
+                language: .jp, condition: .nearMint, variant: .sar, storageLocation: "JP-04",
                 quantity: 2, purchasePriceUnit: 22, purchaseDate: cal.date(byAdding: .day, value: -12, to: now) ?? now,
-                purchaseSource: "Import KR", targetSalePriceUnit: 45, marketQuoteUnit: 42
+                purchaseSource: "Import JP", targetSalePriceUnit: 45, marketQuoteUnit: 42
             )
         ]
 

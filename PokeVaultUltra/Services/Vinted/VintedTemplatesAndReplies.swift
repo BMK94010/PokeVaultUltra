@@ -7,7 +7,7 @@ enum VintedTemplateKind: String, CaseIterable, Codable, Identifiable, Sendable {
     case auto = "Automatique"
     case singleCard = "Carte"
     case gradedCard = "Gradée"
-    case koreanCard = "Coréenne KR"
+    case japaneseCard = "Japonaise JP"
     case sealed = "Scellé"
     case concise = "Concis"
 
@@ -26,7 +26,7 @@ enum VintedListingTemplates {
         guard requested == .auto else { return requested }
         if item.itemType == .sealedProduct { return .sealed }
         if item.itemType == .gradedCard || item.gradingCompany != nil { return .gradedCard }
-        if item.language == .kr { return .koreanCard }
+        if item.language == .jp { return .japaneseCard }
         return .singleCard
     }
 
@@ -75,14 +75,14 @@ enum VintedListingTemplates {
             """
             return (title, desc)
 
-        case .koreanCard:
-            let parts = ["Carte Pokémon", item.name, numStr, item.setName, "KR Coréenne", item.condition.code]
+        case .japaneseCard:
+            let parts = ["Carte Pokémon", item.name, numStr, item.setName, "JP Japonaise", item.condition.code]
                 .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             let title = String(parts.joined(separator: " - ").prefix(100))
             let desc = """
-            Carte Pokémon officielle coréenne (KR) : \(item.name)
+            Carte Pokémon officielle japonaise (JP) : \(item.name)
             • Extension : \(item.setName)\(numStr.isEmpty ? "" : " (#\(numStr))")
-            • Langue : Coréen (KR)
+            • Langue : Japonais (JP)
             • État : \(item.condition.label) (\(item.condition.code))
             • Variante : \(item.variant.label)\(multiQtyNote)
 
@@ -90,7 +90,7 @@ enum VintedListingTemplates {
             • Envoyée sous sleeve + toploader + carton rigide + enveloppe bulle
             • Expédition rapide sous 24/48h · Réductions actives sur les lots !
 
-            \(hashtags(["pokemon", "pokemonkr", "pokemoncoreen", "cartepokemon", setTag]))
+            \(hashtags(["pokemon", "pokemonjp", "pokemonjaponais", "cartepokemon", setTag]))
             """
             return (title, desc)
 

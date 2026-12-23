@@ -20,8 +20,8 @@ def normalize_card_number(raw: str) -> str:
     return re.sub(r"\s+", "", m.group(1)).upper()
 
 
-def has_hangul(text: str) -> bool:
-    return any(0xAC00 <= ord(ch) <= 0xD7AF or 0x1100 <= ord(ch) <= 0x11FF for ch in (text or ""))
+def has_kana(text: str) -> bool:
+    return any(0x3040 <= ord(ch) <= 0x30FF or 0xFF66 <= ord(ch) <= 0xFF9F for ch in (text or ""))
 
 
 def hamming_distance_hex(h1: str, h2: str) -> int:

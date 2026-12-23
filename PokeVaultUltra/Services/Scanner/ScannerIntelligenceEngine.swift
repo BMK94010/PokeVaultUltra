@@ -6,7 +6,7 @@ import UIKit
 /// On-device Neural Engine & CoreImage intelligence engine for the Pokémon card scanner:
 /// 1. Perspective 4-corner dewarping (CIPerspectiveCorrection) + adaptive sleeve anti-glare contrast
 /// 2. Laplacian-style frame sharpness gate (rejects blurry live frames)
-/// 3. Visual finish heuristic (Holo / Full Art vs Normal) & Language detection (FR/EN/JP/KR)
+/// 3. Visual finish heuristic (Holo / Full Art vs Normal) & Language detection (FR/EN/JP)
 /// 4. Neural Engine artwork FeaturePrint re-ranker (VNGenerateImageFeaturePrintRequest) with persistent cache
 /// 5. Pokémon OCR digit/letter confusion repair & fast Levenshtein fuzzy similarity
 /// 6. Multi-frame temporal consensus voter (eliminates jitter & false positives)
@@ -239,17 +239,13 @@ enum ScannerIntelligenceEngine {
         return nil
     }
 
-    /// Detects card language from OCR text cues (Kana/Kanji -> JP, Hangul -> KR, HP -> EN, PV/accents -> FR).
+    /// Detects card language from OCR text cues (Kana -> JP, HP -> EN, PV/accents -> FR).
     static func detectLanguage(from lines: [String]) -> CardLanguage {
         let joined = lines.joined(separator: " ")
         for scalar in joined.unicodeScalars {
             // Hiragana / Katakana
             if (0x3040...0x30FF).contains(scalar.value) {
                 return .jp
-            }
-            // Hangul
-            if (0xAC00...0xD7AF).contains(scalar.value) {
-                return .kr
             }
         }
         let upper = joined.uppercased()

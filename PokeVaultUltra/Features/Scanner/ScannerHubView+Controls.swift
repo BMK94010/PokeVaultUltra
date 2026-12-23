@@ -102,22 +102,18 @@ extension ScannerHubView {
                 }
 
                 Button {
-                    devinAuto.isAutoDevinEnabled.toggle()
+                    viewModel.selectedCatalogLanguage = viewModel.selectedCatalogLanguage == .ja ? nil : .ja
                     Haptics.selection()
-                    showToast(devinAuto.isAutoDevinEnabled ? "Auto-Devin activé (envoi auto photo + prix + scan)" : "Auto-Devin en pause")
+                    showToast(viewModel.selectedCatalogLanguage == .ja ? "Mode carte japonaise (Méga-Évolution)" : "Langue détectée automatiquement")
                 } label: {
                     HStack(spacing: 4) {
-                        if devinAuto.isProcessing {
-                            ProgressView().tint(.white).scaleEffect(0.7)
-                        } else {
-                            Image(systemName: devinAuto.isAutoDevinEnabled ? "bolt.fill" : "bolt.slash")
-                        }
-                        Text(devinAuto.isAutoDevinEnabled ? "Auto-Devin ON" : "Auto-Devin OFF")
+                        Image(systemName: "sun.max.fill")
+                        Text(viewModel.selectedCatalogLanguage == .ja ? "JP" : "Auto")
                     }
                     .font(.caption2.bold())
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(devinAuto.isAutoDevinEnabled ? KardsTokens.accent(.pro) : KardsTokens.surface.opacity(0.85))
+                    .background(viewModel.selectedCatalogLanguage == .ja ? KardsTokens.accent(.pro) : KardsTokens.surface.opacity(0.85))
                     .foregroundStyle(.white)
                     .clipShape(Capsule())
                 }

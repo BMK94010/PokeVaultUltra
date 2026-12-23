@@ -49,6 +49,11 @@ extension ScannerHubView {
 
         Spacer()
 
+        if !showExpressNumpad {
+            devinScanButton
+                .padding(.bottom, 4)
+        }
+
         if showExpressNumpad {
             ExpressNumpadOverlayView(
                 lockedSetId: viewModel.lockedSetId,

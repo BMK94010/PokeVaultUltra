@@ -17,7 +17,7 @@ def _sample_push_payload(job_id: str = "krd_test_1") -> dict:
         "job_id": job_id,
         "request_id": "req_test_1",
         "source": "devin_turbo_search",
-        "session_category": "cards_kr",
+        "session_category": "cards_jp",
         "latency_ms": 120,
         "confidence": 0.98,
         "card": {

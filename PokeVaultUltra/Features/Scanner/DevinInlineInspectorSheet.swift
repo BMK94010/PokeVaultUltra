@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Compact Inline Devin Inspector Sheet (45% Detent · Auto-Routed FR/KR/Scellé · Idea #9 · v8.0)
+// MARK: - Compact Inline Devin Inspector Sheet (45% Detent · Auto-Routed FR/JP/Scellé · Idea #9 · v8.0)
 
 struct DevinInlineInspectorSheet: View {
     @Environment(\.dismiss) private var dismiss

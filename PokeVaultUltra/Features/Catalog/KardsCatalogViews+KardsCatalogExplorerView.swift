@@ -4,10 +4,10 @@ import SwiftData
 struct KardsCatalogExplorerView: View {
     enum Scope: String, CaseIterable, Identifiable {
         case fr = "Cartes FR"
-        case kr = "Cartes KR"
+        case jp = "Cartes JP"
         case sealed = "Scellés"
         var id: String { rawValue }
-        var language: CardLanguage { self == .kr ? .kr : .fr }
+        var language: CardLanguage { self == .jp ? .jp : .fr }
     }
 
     @Environment(AppContainer.self) private var container
@@ -19,7 +19,7 @@ struct KardsCatalogExplorerView: View {
     @State private var cards: [KardsCatalogCard] = []
     @State private var sealed: [KardsSealedProduct] = []
     @State private var sealedCategory: SealedCategory? = nil
-    @State private var counts: (fr: Int, kr: Int, sealed: Int) = (0, 0, 0)
+    @State private var counts: (fr: Int, jp: Int, sealed: Int) = (0, 0, 0)
     @State private var manifest: KardsCatalogManifest?
     @State private var statusText: String?
     @State private var isUpdating = false
@@ -80,7 +80,7 @@ struct KardsCatalogExplorerView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                case .fr, .kr:
+                case .fr, .jp:
                     if searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                         ForEach(sets) { set in
                             NavigationLink {
@@ -108,12 +108,12 @@ struct KardsCatalogExplorerView: View {
 
     private func header(theme: KardsSurfaceTheme) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(counts.fr.formatted()) cartes FR · \(counts.kr.formatted()) cartes KR · \(counts.sealed.formatted()) scellés")
+            Text("\(counts.fr.formatted()) cartes FR · \(counts.jp.formatted()) cartes JP · \(counts.sealed.formatted()) scellés")
                 .font(.footnote.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(theme.textPrimary)
-            if scope == .kr {
-                Text("Coréen : séries Soleil et Lune et Écarlate et Violet. Les cotes sont des estimations calculées depuis la cote japonaise (badge C).")
+            if scope == .jp {
+                Text("Japonais : série Méga-Évolution. Cote TCGPlayer convertie en euros, sinon Cardmarket JP ; sinon « Cote indisponible ».")
                     .font(.caption)
                     .foregroundStyle(theme.textSecondary)
             }
@@ -177,7 +177,7 @@ struct KardsCatalogExplorerView: View {
         if !ready { statusText = "Base absente. Touche la flèche pour la télécharger." }
         let cardCounts = await engine.counts()
         let sealedCount = await engine.sealedCount()
-        counts = (cardCounts.fr, cardCounts.kr, sealedCount)
+        counts = (cardCounts.fr, cardCounts.jp, sealedCount)
         manifest = await engine.installedManifest
     }
 
@@ -186,7 +186,7 @@ struct KardsCatalogExplorerView: View {
         switch scope {
         case .sealed:
             sealed = await engine.sealed(query: searchText, category: sealedCategory)
-        case .fr, .kr:
+        case .fr, .jp:
             sets = await engine.sets(language: scope.language)
             cards = await engine.search(searchText, language: scope.language)
         }
@@ -220,7 +220,7 @@ struct KardsCatalogCardRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.name).kardsText(.body).fontWeight(.semibold).foregroundStyle(theme.textPrimary).lineLimit(1)
-                if card.language == .kr, !card.nameFR.isEmpty {
+                if card.language == .jp, !card.nameFR.isEmpty {
                     Text(card.nameFR).kardsText(.caption).foregroundStyle(theme.textSecondary).lineLimit(1)
                 }
                 Text("\(card.setName) · \(card.numberLabel)")

@@ -15,7 +15,7 @@ struct SystemPulseHealthBar: View {
             KardsSection("System Pulse", subtitle: "État en direct · Tap pour réparer")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    diode("Devin FR/KR", ok: devin.hasSavedDevinKey) { showDevinSheet = true }
+                    diode("Devin FR/JP", ok: devin.hasSavedDevinKey) { showDevinSheet = true }
                     diode("YouTube API", ok: socialAPI.isYouTubeConnected) { showSocialAPISheet = true }
                     diode("TikTok API", ok: socialAPI.isTikTokConnected) { showSocialAPISheet = true }
                     diode("Base Offline", ok: true) {}

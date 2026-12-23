@@ -16,7 +16,7 @@ class BranchResult:
     card: PushCardBody
 
 
-# Fast local seed index for instant offline/benchmark lookups (FR/KR/EN iconic cards)
+# Fast local seed index for instant offline/benchmark lookups (FR/JP/EN iconic cards)
 _LOCAL_SEED_CARDS: list[dict] = [
     {
         "id": "sv03.5-199",
@@ -29,14 +29,14 @@ _LOCAL_SEED_CARDS: list[dict] = [
         "image_url": "https://assets.tcgdex.net/fr/sv/sv03.5/199/high.webp",
     },
     {
-        "id": "sv4a-190-kr",
-        "name": "Noctali VMAX",
-        "set_name": "Eevee Heroes (KR)",
-        "number": "095/069",
-        "rarity": "Secret Rare",
-        "language": "KR",
-        "price_eur": 285.00,
-        "image_url": "https://assets.tcgdex.net/en/swsh/swsh7/215/high.webp",
+        "id": "M1L-092",
+        "name": "Méga-Lucario ex",
+        "set_name": "Mega Brave (JP)",
+        "number": "092/063",
+        "rarity": "Mega Hyper Rare",
+        "language": "JP",
+        "price_eur": 225.00,
+        "image_url": "https://tcgplayer-cdn.tcgplayer.com/product/647201_in_1000x1000.jpg",
     },
     {
         "id": "swsh7-215",

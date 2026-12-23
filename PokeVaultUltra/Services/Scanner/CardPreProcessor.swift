@@ -109,7 +109,7 @@ enum CardPreProcessor {
         req.recognitionLevel = level
         req.regionOfInterest = roi
         req.usesLanguageCorrection = false
-        req.recognitionLanguages = ["fr-FR", "en-US", "ko-KR", "ja-JP"]
+        req.recognitionLanguages = ["fr-FR", "en-US", "ja-JP"]
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         try? handler.perform([req])
         let lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }

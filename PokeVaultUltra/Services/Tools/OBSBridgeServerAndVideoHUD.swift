@@ -69,7 +69,7 @@ struct OBSLiveOverlayState: Codable, Equatable {
         Top Hits :
         \(topStr)
 
-        pokepoka.com · FR · KR · Scellés
+        pokepoka.com · FR · JP · Scellés
         """
     }
 }

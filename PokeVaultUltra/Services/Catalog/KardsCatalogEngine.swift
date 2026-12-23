@@ -2,7 +2,7 @@ import Foundation
 import SQLite3
 import CryptoKit
 
-/// One card of the offline KARDS catalog (FR or KR print) with its consensus quote.
+/// One card of the offline KARDS catalog (FR or JP print) with its consensus quote.
 struct KardsCatalogCard: Identifiable, Sendable, Hashable {
     let cardId: String
     let language: CardLanguage
@@ -13,7 +13,6 @@ struct KardsCatalogCard: Identifiable, Sendable, Hashable {
     let localId: String
     let name: String
     let nameFR: String
-    /// False when the Korean name is unknown and the Japanese name is shown instead.
     let hasNativeName: Bool
     let category: String
     let rarity: String
@@ -21,8 +20,8 @@ struct KardsCatalogCard: Identifiable, Sendable, Hashable {
     let illustrator: String
     let dexId: Int?
     let imageURL: String
-    /// Where the picture comes from: "" (this exact print), "kr-official" (official Korean scan),
-    /// "ja" (Japanese print of the same card), "alt:en" / "alt:es"… (same card in another language).
+    /// Where the picture comes from: "" (this exact print), "tcgplayer" (TCGplayer scan of this JP print),
+    /// "fr" (French print with the same artwork), "alt:en" / "alt:es"… (same card in another language).
     let imageSource: String
     let quote: KardsQuote?
 
@@ -30,7 +29,7 @@ struct KardsCatalogCard: Identifiable, Sendable, Hashable {
 
     /// Shown under the picture when it is not a scan of this exact print.
     var imageNote: String? {
-        if imageSource == "ja" { return "Image de la version japonaise (même illustration)." }
+        if imageSource == "fr" { return "Image de la version française (même illustration)." }
         if imageSource.hasPrefix("alt:") {
             let names = ["en": "anglaise", "es": "espagnole", "it": "italienne", "de": "allemande", "pt": "portugaise"]
             return "Image de la version \(names[String(imageSource.dropFirst(4))] ?? "étrangère") (même illustration)."
@@ -97,22 +96,22 @@ struct KardsCatalogManifest: Codable, Sendable, Equatable {
     let sha256: String
     let bytes: Int
     let cardsFR: Int
-    let cardsKR: Int
+    let cardsJP: Int
     let setsFR: Int
-    let setsKR: Int
+    let setsJP: Int
     let pricedFR: Int
-    let pricedKREstimated: Int
+    let pricedJP: Int
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
         case generatedAt = "generated_at"
         case sha256, bytes
         case cardsFR = "cards_fr"
-        case cardsKR = "cards_kr"
+        case cardsJP = "cards_jp"
         case setsFR = "sets_fr"
-        case setsKR = "sets_kr"
+        case setsJP = "sets_jp"
         case pricedFR = "priced_fr"
-        case pricedKREstimated = "priced_kr_estimated"
+        case pricedJP = "priced_jp"
     }
 }
 
@@ -148,7 +147,7 @@ enum KardsCatalogUpdateOutcome: Sendable, Equatable {
     case failed(String)
 }
 
-/// Offline FR/KR catalog (SQLite + FTS5) built by `tools/build_catalog.py`.
+/// Offline FR/JP catalog (SQLite + FTS5) built by `tools/build_catalog.py`.
 /// A snapshot ships in the app bundle; newer builds are pulled from the `catalog-latest` GitHub release.
 actor KardsCatalogEngine {
     static let shared = KardsCatalogEngine()
@@ -257,15 +256,15 @@ actor KardsCatalogEngine {
         c.price_source, c.price_updated, c.image_source
         """
 
-    func counts() -> (fr: Int, kr: Int) {
+    func counts() -> (fr: Int, jp: Int) {
         guard ensureReady() else { return (0, 0) }
-        var fr = 0, kr = 0
+        var fr = 0, jp = 0
         query("SELECT language, COUNT(*) FROM cards GROUP BY language", binds: []) { stmt in
             let lang = Self.text(stmt, 0)
             let n = Int(sqlite3_column_int(stmt, 1))
-            if lang == "fr" { fr = n } else if lang == "kr" { kr = n }
+            if lang == "fr" { fr = n } else if lang == "jp" { jp = n }
         }
-        return (fr, kr)
+        return (fr, jp)
     }
 
     func sets(language: CardLanguage) -> [KardsCatalogSet] {
@@ -348,7 +347,7 @@ actor KardsCatalogEngine {
         }
         guard let cardNumber, !cardNumber.isEmpty else { return nil }
         let pool = candidates(number: cardNumber, language: language)
-        // Not `normalizedForSearch`: it strips Hangul, which would make every Korean name compare equal.
+        // Not `normalizedForSearch`: it strips Kana, which would make every Japanese name compare equal.
         func key(_ value: String) -> String {
             value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
                 .trimmingCharacters(in: .whitespacesAndNewlines)

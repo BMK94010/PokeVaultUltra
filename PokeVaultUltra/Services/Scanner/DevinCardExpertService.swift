@@ -2,31 +2,31 @@ import Foundation
 import CryptoKit
 import UIKit
 
-// MARK: - Devin Multi-Session Card Expert Client (FR / KR / JP / Scellé · Credit-Optimized · v7.4)
+// MARK: - Devin Multi-Session Card Expert Client (FR / JP / Scellé · Credit-Optimized · v7.4)
 
 enum DevinCardChannel: String, CaseIterable, Identifiable, Codable, Sendable {
     case fr = "Cartes FR"
-    case kr = "Cartes KR"
+    case jp = "Cartes JP"
     case sealedFR = "Scellé FR"
-    case sealedKR = "Scellé KR"
+    case sealedJP = "Scellé JP"
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
         case .fr: return "flag.fill"
-        case .kr: return "globe.asia.australia.fill"
+        case .jp: return "sun.max.fill"
         case .sealedFR: return "shippingbox.fill"
-        case .sealedKR: return "cube.box.fill"
+        case .sealedJP: return "cube.box.fill"
         }
     }
 
     var defaultSessionID: String {
         switch self {
         case .fr: return "ddb0e7cacbfd4582bcbc975be52809d4"
-        case .kr: return "8c7c6477489242baab7109bf3d9b6612"
+        case .jp: return "8c7c6477489242baab7109bf3d9b6612"
         case .sealedFR: return "37f4a10cf9324c96b8e3fa9261401215"
-        case .sealedKR: return "625ec7864a63472d98b4be900de3a74f"
+        case .sealedJP: return "625ec7864a63472d98b4be900de3a74f"
         }
     }
 
@@ -148,13 +148,15 @@ final class DevinCardExpertService: ObservableObject {
         Analyse cette carte (\(channel.rawValue)) et renvoie uniquement `provide_structured_output` (nom, série, numéro, langue, rareté, état MT-PO, défauts, cote EUR marché réelle, authenticité, hook TikTok, titre SEO, et cardImageURL = URL du scan officiel haute qualité si dispo) puis attends. \(extraNote)
         ATTACHMENT:"\(attachmentURL)"
         """
+        // The session keeps the previous card's structured output: only a new one is this card's answer.
+        let previousOutput = try? await fetchSessionState(sessionID: sid, apiKey: apiKey).output
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
 
-        // 4. Poll GET /v1/sessions/{id} for structured_output (max 55s)
-        for attempt in 1...22 {
+        // 4. Poll GET /v1/sessions/{id} for a new structured_output (max ~2 min)
+        for attempt in 1...48 {
             try await Task.sleep(nanoseconds: 2_500_000_000)
-            progressLabel = "Devin analyse la carte… (\(attempt * 2)s)"
-            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey) {
+            progressLabel = "Devin analyse la carte… (\(Int(Double(attempt) * 2.5))s)"
+            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, previous: previousOutput ?? nil) {
                 localCache[hashKey] = result
                 saveCache()
                 progressLabel = "Analyse Devin terminée ✓"
@@ -206,23 +208,23 @@ final class DevinCardExpertService: ObservableObject {
         try validateHTTP(resp, data: data)
     }
 
-    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String) async throws -> SuperAICardAnalysis? {
-        guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)") else { return nil }
+    private func fetchSessionState(sessionID: String, apiKey: String) async throws -> (status: String, output: Data?) {
+        guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)") else { return ("", nil) }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         let (data, resp) = try await URLSession.shared.data(for: req)
         try validateHTTP(resp, data: data)
 
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ("", nil) }
         let status = (json["status_enum"] as? String) ?? (json["status"] as? String) ?? ""
-        guard status == "blocked" || status == "finished" || status == "waiting_for_user" else {
-            return nil
-        }
-        guard let structured = json["structured_output"] as? [String: Any],
-              let sData = try? JSONSerialization.data(withJSONObject: structured) else {
-            return nil
-        }
-        return try? JSONDecoder().decode(SuperAICardAnalysis.self, from: sData)
+        guard let structured = json["structured_output"] as? [String: Any] else { return (status, nil) }
+        return (status, try? JSONSerialization.data(withJSONObject: structured, options: [.sortedKeys]))
+    }
+
+    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String, previous: Data?) async throws -> SuperAICardAnalysis? {
+        let state = try await fetchSessionState(sessionID: sessionID, apiKey: apiKey)
+        guard let output = state.output, output != previous else { return nil }
+        return try? JSONDecoder().decode(SuperAICardAnalysis.self, from: output)
     }
 
     private func validateHTTP(_ response: URLResponse, data: Data) throws {

@@ -85,9 +85,9 @@ async def test_first_valid_wins_cancels_slow_branch():
     res = await orchestrator.execute(
         TurboSearchRequest(
             job_id="krd_cancel_test",
-            ocr_name="Noctali VMAX",
-            ocr_number="095/069",
-            language_hint="KR",
+            ocr_name="Méga-Lucario ex",
+            ocr_number="092/063",
+            language_hint="JP",
             push_to_device=False,
         ),
         allow_network=False,
@@ -105,7 +105,7 @@ def test_turbo_and_requeue_http_routes_and_50_card_benchmark():
     app = create_app()
     cards = [
         ("Dracaufeu ex", "199/165", "FR"),
-        ("Noctali VMAX", "095/069", "KR"),
+        ("Méga-Lucario ex", "092/063", "JP"),
         ("Noctali VMAX", "215/203", "FR"),
         ("Pikachu", "173/165", "FR"),
         ("Dracaufeu", "4/102", "FR"),
@@ -135,7 +135,7 @@ def test_turbo_and_requeue_http_routes_and_50_card_benchmark():
 
         rq = client.post(
             "/v1/queue/requeue",
-            json={"job_id": "krd_50_0", "session_category": "cards_kr"},
+            json={"job_id": "krd_50_0", "session_category": "cards_jp"},
             headers={"X-API-Key": settings.bridge_api_key},
         )
         assert rq.status_code == 200

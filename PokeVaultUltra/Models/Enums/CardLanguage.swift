@@ -1,7 +1,7 @@
 import Foundation
 
 enum CardLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
-    case fr, en, jp, kr, de, it, es
+    case fr, en, jp, de, it, es
 
     var id: String { rawValue }
 
@@ -10,7 +10,6 @@ enum CardLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
         case .fr: return "Français"
         case .en: return "Anglais"
         case .jp: return "Japonais"
-        case .kr: return "Coréen"
         case .de: return "Allemand"
         case .it: return "Italien"
         case .es: return "Espagnol"
@@ -19,10 +18,15 @@ enum CardLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var shortCode: String { rawValue.uppercased() }
 
+    /// Decodes a stored raw value; the retired Korean code ("kr") now maps to Japanese.
+    static func stored(_ raw: String) -> CardLanguage? {
+        raw == "kr" ? .jp : CardLanguage(rawValue: raw)
+    }
+
     /// Language code supported by TCGdex API v2.
     var tcgdexPathCode: String {
         switch self {
-        case .kr: return "en"
+        case .jp: return "ja"
         default: return rawValue
         }
     }

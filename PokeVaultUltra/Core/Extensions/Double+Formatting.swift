@@ -16,7 +16,7 @@ extension Double {
         formatter.numberStyle = .currency
         formatter.currencyCode = code
         formatter.locale = Locale(identifier: "fr_FR")
-        formatter.maximumFractionDigits = code == "JPY" || code == "KRW" ? 0 : 2
+        formatter.maximumFractionDigits = code == "JPY" ? 0 : 2
         return formatter.string(from: NSNumber(value: self)) ?? "\(self) \(code)"
     }
 

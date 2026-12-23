@@ -36,16 +36,16 @@ curl -X POST http://localhost:8080/v1/push/card \
   -H "Content-Type: application/json" \
   -d '{
     "job_id": "krd_demo_1",
-    "session_category": "cards_kr",
+    "session_category": "cards_jp",
     "confidence": 0.98,
     "card": {
-      "id": "sv4a-190-kr",
-      "name": "Noctali VMAX (KR)",
-      "set_name": "Eevee Heroes (KR)",
-      "number": "095/069",
-      "rarity": "Secret Rare",
-      "language": "KR",
-      "market_prices": { "cardmarket_trend_eur": 285.0 }
+      "id": "M1L-092",
+      "name": "Méga-Lucario ex (JP)",
+      "set_name": "Mega Brave (JP)",
+      "number": "092/063",
+      "rarity": "Mega Hyper Rare",
+      "language": "JP",
+      "market_prices": { "cardmarket_trend_eur": 225.0 }
     }
   }'
 ```

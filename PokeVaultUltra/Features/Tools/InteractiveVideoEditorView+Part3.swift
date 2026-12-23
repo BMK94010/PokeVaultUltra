@@ -8,8 +8,8 @@ extension InteractiveVideoEditorView {
         NavigationStack {
             Form {
                 Group {
-                Section("Changer le Booster Ouvert (Catalogue FR / KR)") {
-                    TextField("Nom du booster (ex : 151 FR, Terastal KR…)", text: $vm.project.boosterTitle)
+                Section("Changer le Booster Ouvert (Catalogue FR / JP)") {
+                    TextField("Nom du booster (ex : 151 FR, Mega Brave JP…)", text: $vm.project.boosterTitle)
                         .font(.subheadline.bold())
 
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -22,7 +22,7 @@ extension InteractiveVideoEditorView {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(preset.languageTag)
                                             .font(.system(size: 9, weight: .black))
-                                            .foregroundStyle(preset.languageTag == "KR" ? KardsTokens.warning : KardsTokens.accent())
+                                            .foregroundStyle(preset.languageTag == "JP" ? KardsTokens.warning : KardsTokens.accent())
                                         Text(preset.name)
                                             .font(.caption.bold())
                                             .foregroundStyle(.primary)

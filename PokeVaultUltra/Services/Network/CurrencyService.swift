@@ -8,7 +8,6 @@ actor CurrencyService {
     private var cachedRates: [String: Double] = [
         "USD": 1.08,
         "JPY": 162.0,
-        "KRW": 1480.0,
         "GBP": 0.85
     ]
 
@@ -26,7 +25,7 @@ actor CurrencyService {
         }
         do {
             let dto: FrankfurterRatesDTO = try await client.fetch(
-                urlString: "https://api.frankfurter.app/latest?from=EUR&to=USD,JPY,KRW,GBP"
+                urlString: "https://api.frankfurter.app/latest?from=EUR&to=USD,JPY,GBP"
             )
             cachedRates = dto.rates
             UserDefaults.standard.set(dto.rates, forKey: cacheKey)

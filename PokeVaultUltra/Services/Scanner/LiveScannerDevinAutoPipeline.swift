@@ -4,11 +4,10 @@ import CoreImage
 import UIKit
 import SwiftData
 
-// MARK: - Live Scanner -> Auto-Devin Photo, Price & Official Card Scan Pipeline (v10.1)
+// MARK: - Scan tab -> Devin: one tap = one photo sent to the Devin session (never automatic)
 
 @MainActor
 final class LiveScannerDevinAutoPipeline: ObservableObject {
-    @Published var isAutoDevinEnabled: Bool = true
     @Published var isProcessing: Bool = false
     @Published var statusText: String = ""
     @Published var latestResult: SuperAICardAnalysis? = nil
@@ -16,73 +15,47 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     @Published var latestCapturedJPEG: Data? = nil
     @Published var lastError: String? = nil
 
-    private var lastTriggerTime: Date = .distantPast
-    private var consecutiveLockedFrames: Int = 0
-    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
-    private let cooldownSeconds: TimeInterval = 9.0
-
-    func handleLiveFrame(
-        pixelBuffer: CVPixelBuffer,
-        hasLockedQuad: Bool,
+    /// Called by the scan button: sends the current camera frame to Devin.
+    func scan(
+        image: UIImage,
         ocrHint: String,
         isSealed: Bool,
+        forceJapanese: Bool,
         tcgdex: TCGdexService
     ) {
-        guard isAutoDevinEnabled,
-              DevinCardExpertService.shared.hasSavedDevinKey,
-              !isProcessing else { return }
-
-        guard hasLockedQuad else {
-            consecutiveLockedFrames = 0
-            return
-        }
-
-        consecutiveLockedFrames += 1
-        // Require 3 steady frames with locked 4-corner card + cooldown so we never spam credits
-        guard consecutiveLockedFrames >= 3,
-              Date().timeIntervalSince(lastTriggerTime) >= cooldownSeconds else { return }
-
-        guard let image = makeUprightImage(from: pixelBuffer) else { return }
-        consecutiveLockedFrames = 0
-        lastTriggerTime = Date()
-        triggerDevinAnalysis(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
-    }
-
-    func triggerManualCapture(
-        pixelBuffer: CVPixelBuffer?,
-        ocrHint: String,
-        isSealed: Bool,
-        tcgdex: TCGdexService
-    ) {
-        guard let pixelBuffer, let image = makeUprightImage(from: pixelBuffer) else { return }
-        lastTriggerTime = Date()
-        triggerDevinAnalysis(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
+        guard !isProcessing else { return }
+        latestResult = nil
+        triggerDevinAnalysis(image: image, ocrHint: ocrHint, isSealed: isSealed, forceJapanese: forceJapanese, tcgdex: tcgdex)
     }
 
     private func triggerDevinAnalysis(
         image: UIImage,
         ocrHint: String,
         isSealed: Bool,
+        forceJapanese: Bool,
         tcgdex: TCGdexService
     ) {
         isProcessing = true
         lastError = nil
         latestCapturedJPEG = image.jpegData(compressionQuality: 0.78)
-        let channel = DevinAutoRouter.inferChannel(ocrText: ocrHint, isSealedProduct: isSealed)
-        statusText = "Envoi auto vers Devin (\(channel.rawValue))…"
+        let channel = DevinAutoRouter.inferChannel(ocrText: ocrHint, isSealedProduct: isSealed, forceJapanese: forceJapanese)
+        statusText = "Photo envoyée à Devin (\(channel.rawValue))…"
 
         Task {
             do {
                 let res = try await DevinCardExpertService.shared.analyzeWithDevin(
                     image: image,
                     channel: channel,
-                    extraNote: "Cherche le prix EUR exact et retourne aussi l'URL du scan officiel de la carte."
+                    extraNote: channel == .jp || channel == .sealedJP
+                        ? "Carte japonaise (priorité série Méga-Évolution, TCGdex /ja/). Prix : TCGPlayer converti en EUR, sinon Cardmarket JP ; si aucun prix, estimatedMarketEUR = 0. Donne l'équivalent FR dans defectsNote et l'URL du scan officiel."
+                        : "Cherche le prix EUR exact et retourne aussi l'URL du scan officiel de la carte."
                 )
 
                 // Resolve official high-res card scan URL (Devin URL or TCGdex fallback)
                 var scanURL = res.cardImageURL?.trimmingCharacters(in: .whitespacesAndNewlines)
                 if scanURL == nil || scanURL?.isEmpty == true {
-                    if let hit = try? await tcgdex.searchCards(query: res.cardName).first {
+                    let lang: CardLanguage = (channel == .jp || channel == .sealedJP) ? .jp : .fr
+                    if let hit = try? await tcgdex.searchCards(query: res.cardName, language: lang).first {
                         scanURL = hit.highImageURL
                     }
                 }
@@ -110,14 +83,13 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         guard let res = latestResult else { return nil }
         let lang: CardLanguage = {
             switch res.language.uppercased() {
-            case "KR": return .kr
-            case "JP": return .jp
+            case "JP", "JA": return .jp
             case "EN": return .en
             default: return .fr
             }
         }()
         let cond: CardCondition = CardCondition.allCases.first(where: { $0.code.uppercased() == res.conditionGrade.uppercased() }) ?? .nearMint
-        let bucket: StockBucket = (lang == .kr) ? .binderKR : .binderFR
+        let bucket: StockBucket = (lang == .jp) ? .binderJP : .binderFR
         let item = StockItem(
             stockBucket: bucket,
             name: res.cardName,
@@ -131,7 +103,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
             purchasePriceUnit: 0,
             targetSalePriceUnit: max(0, res.estimatedMarketEUR),
             marketQuoteUnit: max(0, res.estimatedMarketEUR),
-            notes: "Analysé auto via Devin · \(res.defectsNote)"
+            notes: "Analysé via Devin · \(res.defectsNote)"
         )
         item.isPersonal = isPersonal
         modelContext.insert(item)
@@ -139,11 +111,5 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         Haptics.success()
         latestResult = nil
         return item
-    }
-
-    private func makeUprightImage(from pixelBuffer: CVPixelBuffer) -> UIImage? {
-        let ciImage = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
-        guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return nil }
-        return UIImage(cgImage: cgImage)
     }
 }

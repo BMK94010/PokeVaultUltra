@@ -110,15 +110,6 @@ struct ScannerHubView: View {
                 }
                 cameraManager.onSampleBuffer = { buffer in
                     quadTracker.process(pixelBuffer: buffer)
-                    Task { @MainActor in
-                        devinAuto.handleLiveFrame(
-                            pixelBuffer: buffer,
-                            hasLockedQuad: quadTracker.trackedQuad != nil,
-                            ocrHint: viewModel.topSuggestion?.name ?? "",
-                            isSealed: viewModel.mode == .sealedEAN,
-                            tcgdex: container.tcgdexService
-                        )
-                    }
                     Task {
                         await viewModel.processPixelBuffer(
                             buffer,
@@ -158,7 +149,7 @@ struct ScannerHubView: View {
             }
             .onChange(of: devinAuto.latestResult?.cardName) { _, _ in
                 guard let res = devinAuto.latestResult, let store = validationStore else { return }
-                let category: SessionCategory = res.language.uppercased() == "KR" ? .cardsKR : .cardsFR
+                let category: SessionCategory = ["JP", "JA"].contains(res.language.uppercased()) ? .cardsJP : .cardsFR
                 let mapped = ScannedCardResult(
                     jobId: "devin_\(UUID().uuidString.prefix(8))",
                     sessionCategory: category,

@@ -1,4 +1,4 @@
-name: Build KARDS Catalog (FR/KR cards, sealed, quotes)
+name: Build KARDS Catalog (FR + JP Mega Evolution cards, sealed, quotes)
 
 on:
   schedule:

@@ -12,7 +12,7 @@ enum ProIntelligenceTool: String, CaseIterable, Identifiable {
     case deadStockRadar = "6. Capital Dormant"
     case retentionScore = "7. Score Rétention /100"
     case brocanteCashOffer = "8. Rachat Cash Brocante"
-    case roiByLanguage = "9. ROI FR vs KR vs JP"
+    case roiByLanguage = "9. ROI FR vs JP vs EN"
     case resellWindow = "10. Fenêtre Revente"
 
     var id: String { rawValue }
@@ -39,7 +39,6 @@ enum ProIntelligenceMath {
         case .fr: score += 25
         case .jp: score += 15
         case .en: score += 12
-        case .kr: score += 8
         default: score += 4
         }
         if marketQuote >= 5 && marketQuote <= 80 { score += 15 }
@@ -293,9 +292,9 @@ struct ProIntelligenceSuiteView: View {
             .kardsCard()
 
         case .roiByLanguage:
-            let langs: [CardLanguage] = [.fr, .kr, .jp, .en]
+            let langs: [CardLanguage] = [.fr, .jp, .en]
             VStack(alignment: .leading, spacing: 10) {
-                KardsSection("9. ROI Réel par Langue (FR vs KR vs JP)", subtitle: "Performance nette de ton stock par marché")
+                KardsSection("9. ROI Réel par Langue (FR vs JP vs EN)", subtitle: "Performance nette de ton stock par marché")
                 ForEach(langs) { lang in
                     let sub = items.filter { $0.quantity > 0 && $0.language == lang }
                     let cost = sub.reduce(0.0) { $0 + $1.totalPurchaseCost }

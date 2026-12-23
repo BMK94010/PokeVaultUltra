@@ -349,7 +349,7 @@ enum ViralSocialCopyGenerator {
     static let hashtagPacks: [(name: String, tags: String)] = [
         ("Ouverture Booster (TikTok + Shorts)", "#pokemon #ouverturebooster #pokemoncards #pokepoka #tcg #packopening #shorts"),
         ("Gros Hit / Rentabilité", "#pokemon #groshit #boosterpokemon #collectionpokemon #pokepoka #pokemonfr #shorts"),
-        ("Cartes FR / JP / KR", "#pokemonfr #pokemonjp #pokemonkr #cartespokemon #pokepoka #tcgpokemon #shorts")
+        ("Cartes FR / JP", "#pokemonfr #pokemonjp #cartespokemon #pokepoka #tcgpokemon #shorts")
     ]
 
     static func generate(
@@ -375,7 +375,7 @@ enum ViralSocialCopyGenerator {
         Ouverture \(boosterTitle) !
         Coût : \(costStr) · Cotes tirées : \(quotesStr) · Bilan : \(netStr) (\(verdict))
         Dis en commentaire si tu ouvres ou tu gardes scellé !
-        Cartes FR/KR & scellés sur pokepoka.com
+        Cartes FR/JP & scellés sur pokepoka.com
         """
 
         let hashtags = "#pokemon #ouverturebooster #pokepoka #pokemonfr #tcg #packopening #shorts"

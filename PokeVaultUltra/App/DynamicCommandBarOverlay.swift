@@ -46,13 +46,13 @@ enum PredictiveChipEngine {
         pendingParcels: Int,
         underpricedCount: Int,
         latestUneditedVideoID: UUID?,
-        preferKoreanChannel: Bool
+        preferJapaneseChannel: Bool
     ) -> [PredictiveChipAction] {
         var result: [PredictiveChipAction] = []
         if pendingParcels > 0 { result.append(.prepareParcels(count: pendingParcels)) }
         if underpricedCount > 0 { result.append(.raiseUnderpricedCards(count: underpricedCount)) }
         if let vid = latestUneditedVideoID { result.append(.editLatestVideo(videoID: vid)) }
-        result.append(.openDevinScanner(channel: preferKoreanChannel ? .kr : .fr))
+        result.append(.openDevinScanner(channel: preferJapaneseChannel ? .jp : .fr))
         result.append(.openBrocanteStealth)
         return Array(result.prefix(3))
     }
@@ -78,7 +78,7 @@ struct DynamicCommandBarSheet: View {
             pendingParcels: pending,
             underpricedCount: underpriced,
             latestUneditedVideoID: latestVid,
-            preferKoreanChannel: items.filter { $0.language == .kr }.count > items.filter { $0.language == .fr }.count
+            preferJapaneseChannel: items.filter { $0.language == .jp }.count > items.filter { $0.language == .fr }.count
         )
     }
 
@@ -96,7 +96,7 @@ struct DynamicCommandBarSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    KardsField(placeholder: "Rechercher carte, série, KR, outil, action…", text: $query, icon: "magnifyingglass")
+                    KardsField(placeholder: "Rechercher carte, série, JP, outil, action…", text: $query, icon: "magnifyingglass")
 
                     // Predictive Action Chips
                     VStack(alignment: .leading, spacing: 8) {
@@ -124,7 +124,7 @@ struct DynamicCommandBarSheet: View {
 
                     // Instant Power Shortcuts
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        shortcutTile("Devin IA FR/KR", icon: "sparkles", tint: KardsTokens.info) { showDevinAI = true }
+                        shortcutTile("Devin IA FR/JP", icon: "sparkles", tint: KardsTokens.info) { showDevinAI = true }
                         shortcutTile("Intelligence (10)", icon: "brain.head.profile", tint: KardsTokens.accent()) { showIntelligence = true }
                         shortcutTile("Mode Brocante", icon: "banknote.fill", tint: KardsTokens.warning) { showBrocante = true }
                         shortcutTile("Fiches Pro/Perso", icon: "doc.text.fill", tint: KardsTokens.gain) { showListings = true }

@@ -141,7 +141,7 @@ final class StockItem {
     }
 
     var stockBucket: StockBucket {
-        get { StockBucket(rawValue: stockBucketRaw) ?? .binderFR }
+        get { StockBucket(rawValue: stockBucketRaw) ?? (stockBucketRaw == "binderKR" ? .binderJP : .binderFR) }
         set { stockBucketRaw = newValue.rawValue }
     }
 
@@ -151,7 +151,7 @@ final class StockItem {
     }
 
     var language: CardLanguage {
-        get { CardLanguage(rawValue: languageRaw) ?? .fr }
+        get { CardLanguage.stored(languageRaw) ?? .fr }
         set { languageRaw = newValue.rawValue }
     }
 

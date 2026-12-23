@@ -94,9 +94,9 @@ final class SuperVisionAIService: ObservableObject {
         defer { isAnalyzing = false }
 
         let systemPrompt = """
-        Tu es un expert mondial Pokémon TCG (FR, EN, JP, KR) et gradeur professionnel PSA/PCA.
+        Tu es un expert mondial Pokémon TCG (FR, EN, JP) et gradeur professionnel PSA/PCA.
         Analyse cette photo de carte Pokémon et réponds STRICTEMENT en JSON valide (sans markdown) avec exactement ces clés :
-        {"cardName":"","setName":"","cardNumber":"","language":"FR|EN|JP|KR","rarity":"","conditionGrade":"MT|NM|EX|GD|LP|PL|PO","centeringNote":"","defectsNote":"","estimatedMarketEUR":0.0,"authenticityNote":"","viralTikTokHook":"","listingTitleSEO":""}
+        {"cardName":"","setName":"","cardNumber":"","language":"FR|EN|JP","rarity":"","conditionGrade":"MT|NM|EX|GD|LP|PL|PO","centeringNote":"","defectsNote":"","estimatedMarketEUR":0.0,"authenticityNote":"","viralTikTokHook":"","listingTitleSEO":""}
         """
 
         let rawText: String

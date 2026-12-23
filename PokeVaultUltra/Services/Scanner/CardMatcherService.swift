@@ -32,9 +32,9 @@ actor CardMatcherService {
         language: CardLanguage = .fr,
         explicitCatalogLanguage: CatalogLanguage? = nil
     ) async -> [MatchedCardCandidate] {
-        if extraction.detectedLanguage == .kr || language == .kr {
-            let korean = await koreanCandidates(for: extraction)
-            if !korean.isEmpty { return korean }
+        if extraction.detectedLanguage == .jp || language == .jp {
+            let japanese = await japaneseCandidates(for: extraction)
+            if !japanese.isEmpty { return japanese }
         }
 
         var localTop = PriorityBlocksCatalog.shared.matchTopCandidates(
@@ -43,7 +43,7 @@ actor CardMatcherService {
             limit: 5
         )
 
-        // Merge with offline SQLite3 multi-language catalog (FR / EN / JA / KO) when populated
+        // Merge with offline SQLite3 multi-language catalog (FR / EN / JA) when populated
         let sqliteHits = await SQLiteCatalogService.shared.matchCandidates(
             rawNumber: extraction.cardNumber,
             candidateName: extraction.candidateName,
@@ -95,17 +95,18 @@ actor CardMatcherService {
         return Array(fallback.prefix(5))
     }
 
-    /// Offline match against the Korean catalog: collection number first, Hangul name to break ties.
-    private func koreanCandidates(for extraction: OCRCardExtraction) async -> [MatchedCardCandidate] {
+    /// Offline match against the Japanese (Mega Evolution) catalog: collection number first, name to break ties.
+    /// Japanese numbers differ from the French ones, so only the JP catalog is searched here.
+    private func japaneseCandidates(for extraction: OCRCardExtraction) async -> [MatchedCardCandidate] {
         let engine = KardsCatalogEngine.shared
         let ocrName = (extraction.candidateName ?? "").replacingOccurrences(of: " ", with: "")
         var pool: [KardsCatalogCard] = []
         if let number = extraction.cardNumber, !number.isEmpty {
-            pool = await engine.candidates(number: number, language: .kr)
+            pool = await engine.candidates(number: number, language: .jp)
         }
         let matchedByNumber = !pool.isEmpty
         if pool.isEmpty, !ocrName.isEmpty {
-            pool = await engine.search(ocrName, language: .kr, limit: 10)
+            pool = await engine.search(ocrName, language: .jp, limit: 10)
         }
         let hasTotal = extraction.cardNumber?.contains("/") == true
         let scored = pool.map { card -> MatchedCardCandidate in
@@ -149,8 +150,8 @@ actor CardMatcherService {
         if let cached = detailCache[candidate.id] {
             return cached
         }
-        // Korean cards are priced from the offline catalog only: TCGdex has no Korean quotes.
-        guard language != .kr else { return candidate }
+        // Japanese cards keep the catalog quote (TCGplayer converted to EUR, else Cardmarket JP).
+        guard language != .jp else { return candidate }
         guard let detail = try? await tcgdex.fetchCardDetail(cardId: candidate.id, language: language) else {
             return candidate
         }

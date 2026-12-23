@@ -104,7 +104,7 @@ struct AuthenticityInspectorView: View {
                     }
                 }
 
-                Section(mode == 0 ? "Checklist Carte Raw (FR / KR / JP)" : "Checklist Scellé Anti-Reseal (Display / ETB)") {
+                Section(mode == 0 ? "Checklist Carte Raw (FR / JP)" : "Checklist Scellé Anti-Reseal (Display / ETB)") {
                     if mode == 0 {
                         ForEach(rawLabels.indices, id: \.self) { i in
                             Toggle(rawLabels[i], isOn: $rawChecks[i])

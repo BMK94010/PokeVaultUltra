@@ -55,7 +55,7 @@ final class ScannerViewModel {
     var lastFrameCGImage: CGImage? = nil
     var isRunningAIVision: Bool = false
     var aiStatusError: String? = nil
-    /// Quick Language selector (nil = Auto, or explicit FR / KR / JP / EN)
+    /// Quick Language selector (nil = Auto, or explicit FR / JP / EN)
     var selectedCatalogLanguage: CatalogLanguage? = nil
     var detectedLanguage: CardLanguage = .fr
     var detectedVariant: CardVariant = .normal

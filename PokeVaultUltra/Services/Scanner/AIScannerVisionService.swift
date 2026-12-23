@@ -93,7 +93,7 @@ actor AIScannerVisionService {
           "setCode": "Code d'extension 3-4 lettres si visible (ex: MEW, SVI, PRE, ME6)",
           "setName": "Nom de l'extension en français",
           "rarity": "Rareté (ex: Illustration spéciale rare, Illustration rare, Ultra Rare, Hyper rare, Double rare, Promo)",
-          "language": "FR ou EN ou JP ou KR",
+          "language": "FR ou EN ou JP",
           "finish": "normal ou reverse ou holo ou fullArt ou sar ou ar",
           "estimatedCondition": "NM ou EX ou GD ou LP"
         }

@@ -4,9 +4,9 @@ import Foundation
 
 enum SessionCategory: String, Codable, CaseIterable, Identifiable, Sendable {
     case cardsFR = "cards_fr"
-    case cardsKR = "cards_kr"
+    case cardsJP = "cards_jp"
     case sealedFR = "sealed_fr"
-    case sealedKR = "sealed_kr"
+    case sealedJP = "sealed_jp"
     case grading = "grading"
 
     var id: String { rawValue }
@@ -14,9 +14,9 @@ enum SessionCategory: String, Codable, CaseIterable, Identifiable, Sendable {
     var label: String {
         switch self {
         case .cardsFR: return "Cartes FR"
-        case .cardsKR: return "Cartes KR"
+        case .cardsJP: return "Cartes JP"
         case .sealedFR: return "Scellé FR"
-        case .sealedKR: return "Scellé KR"
+        case .sealedJP: return "Scellé JP"
         case .grading: return "Gradation"
         }
     }

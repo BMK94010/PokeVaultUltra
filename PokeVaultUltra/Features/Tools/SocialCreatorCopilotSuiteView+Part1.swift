@@ -61,7 +61,7 @@ extension SocialCopilotToolDetailView {
             }
             let tiktokCaption = "Ouverture ASMR \(productTitle) à \(paidPriceText) € — \(hitResultText) ! Rentable ou pas ?\n#pokemon #ouverturebooster #pokepoka #pokemonfr #asmrpokemon"
             let ytTitle = "\(productTitle) à \(paidPriceText) € : \(hitResultText) ? #Shorts"
-            let ytDesc = "Ouverture ASMR sans voix d'un \(productTitle) (\(paidPriceText) €) avec cotes et jauge de rentabilité en direct !\nCartes FR/KR & scellés : https://pokepoka.com (livraison Shop2Shop, relais offert dès 100 €).\n#Shorts #Pokemon #OuvertureBooster #PokePoka"
+            let ytDesc = "Ouverture ASMR sans voix d'un \(productTitle) (\(paidPriceText) €) avec cotes et jauge de rentabilité en direct !\nCartes FR/JP & scellés : https://pokepoka.com (livraison Shop2Shop, relais offert dès 100 €).\n#Shorts #Pokemon #OuvertureBooster #PokePoka"
 
             copyableRow(badge: "TIKTOK LÉGENDE (5 TAGS MAX)", text: tiktokCaption)
             copyableRow(badge: "YOUTUBE SHORTS TITRE", text: ytTitle)
@@ -79,7 +79,7 @@ extension SocialCopilotToolDetailView {
                 Button {
                     let concepts = [
                         ("Jour 1 · Ouverture 1 Booster ASMR (Rentable ?)", 17, 45),
-                        ("Jour 2 · Booster FR vs Coréen au même prix", 20, 30),
+                        ("Jour 2 · Booster FR vs Japonais au même prix", 20, 30),
                         ("Jour 3 · Préparation commande client pokepoka.com", 17, 45),
                         ("Jour 4 · Ouverture 1 Booster ASMR (Défi +50 €)", 20, 30),
                         ("Jour 5 · 3 signes pour repérer une fausse carte", 12, 15),
@@ -124,7 +124,7 @@ extension SocialCopilotToolDetailView {
                 ("00:05 – 00:35 · F2 Bloc 1", "Ouvertures rapides 10 boosters · Objectif likes pour débloquer un booster bonus."),
                 ("00:35 – 00:45 · F3 Zoom Gros Hit", "Mise en sleeve + toploader en gros plan sur les hits > 20 € · Rappel relais offert dès 100 € sur pokepoka.com."),
                 ("00:45 – 00:50 · F4 Pause / BRB", "Pause 5 min avec QR Code boutique actif à l'écran."),
-                ("00:50 – 01:50 · F2 Bloc 2 + Défis", "Ouvertures FR / KR, défis abonnés et suivi en direct de la jauge de rentabilité."),
+                ("00:50 – 01:50 · F2 Bloc 2 + Défis", "Ouvertures FR / JP, défis abonnés et suivi en direct de la jauge de rentabilité."),
                 ("01:50 – 02:00 · F5 Fin du Live", "Récap total des hits (Top 3) + annonce du prochain live + lien pokepoka.com.")
             ]
             ForEach(blocks, id: \.0) { title, body in
@@ -272,11 +272,11 @@ extension SocialCopilotToolDetailView {
     var ctaRepliesContent: some View {
         VStack(alignment: .leading, spacing: 10) {
             let replies: [(String, String)] = [
-                ("Où tu achètes tes boosters ?", "Directement sur ma boutique pokepoka.com (FR, KR et scellés, livraison Shop2Shop et relais offert dès 100 €) ! Tu ouvres quelle série en ce moment ?"),
-                ("Tu vends cette carte ?", "Oui, tous les hits tirés arrivent en stock sur pokepoka.com le soir même — tu la cherches en FR ou en KR ?"),
+                ("Où tu achètes tes boosters ?", "Directement sur ma boutique pokepoka.com (FR, JP et scellés, livraison Shop2Shop et relais offert dès 100 €) ! Tu ouvres quelle série en ce moment ?"),
+                ("Tu vends cette carte ?", "Oui, tous les hits tirés arrivent en stock sur pokepoka.com le soir même — tu la cherches en FR ou en JP ?"),
                 ("C'est quoi ton appli de cotes ?", "C'est mon appli perso KARDS : elle scanne les cartes et calcule la rentabilité du booster en direct !"),
                 ("Pas rentable ce booster…", "C'est le jeu de l'ouverture ! On affiche toujours le vrai bilan sans triche — tu veux voir quelle série au prochain épisode ?"),
-                ("Bio TikTok / Shorts optimisée", "Ouvertures Boosters Pokémon ASMR · Cotes & Rentabilité en direct · Boutique FR/KR : pokepoka.com")
+                ("Bio TikTok / Shorts optimisée", "Ouvertures Boosters Pokémon ASMR · Cotes & Rentabilité en direct · Boutique FR/JP : pokepoka.com")
             ]
             ForEach(replies, id: \.0) { q, a in
                 copyableRow(badge: q, text: a)
@@ -315,7 +315,7 @@ extension SocialCopilotToolDetailView {
             }
             cardBox {
                 Text("Créer une nouvelle série").font(.footnote.bold())
-                TextField("Nom (ex: 1 Display KR en 30 Shorts)", text: $newSeriesName).textFieldStyle(.roundedBorder)
+                TextField("Nom (ex: 1 Display JP en 30 Shorts)", text: $newSeriesName).textFieldStyle(.roundedBorder)
                 TextField("Règle du jeu en 1 phrase", text: $newSeriesRule).textFieldStyle(.roundedBorder)
                 Button("Ajouter la série") {
                     guard !newSeriesName.trimmingCharacters(in: .whitespaces).isEmpty else { return }

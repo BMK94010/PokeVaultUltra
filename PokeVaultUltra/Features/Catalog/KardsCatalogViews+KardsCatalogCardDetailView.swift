@@ -6,16 +6,6 @@ struct KardsCatalogCardDetailView: View {
     @Environment(\.modelContext) private var modelContext
 
     let card: KardsCatalogCard
-    @State private var ownQuote: KardsQuote?
-
-    private var koreanPriceKey: String {
-        KardsKoreanPriceBook.key(cardId: card.cardId, name: card.name, number: card.numberLabel)
-    }
-
-    private func loadOwnQuote() async {
-        guard card.language == .kr else { return }
-        ownQuote = await KardsKoreanPriceBook.shared.quote(for: koreanPriceKey)
-    }
 
     @State private var twins: [KardsCatalogCard] = []
     @State private var added = false
@@ -26,17 +16,12 @@ struct KardsCatalogCardDetailView: View {
         KardsScreen(ambient: ambient, spacing: KardsMetrics.s5) {
             artwork(theme: theme)
             identity(theme: theme)
-            if let own = ownQuote {
-                KardsPriceBar(quote: own, theme: theme)
-            } else if let quote = card.quote {
+            if let quote = card.quote {
                 KardsPriceBar(quote: quote, theme: theme, footnote: "Référence : état NM")
             } else {
-                Text("Pas de cote pour cette carte.")
+                Text(card.language == .jp ? "Cote indisponible" : "Pas de cote pour cette carte.")
                     .kardsText(.callout)
                     .foregroundStyle(theme.textSecondary)
-            }
-            if card.language == .kr {
-                KardsKoreanPriceHistoryView(priceKey: koreanPriceKey, onChange: { Task { await loadOwnQuote() } })
             }
             twinsSection(theme: theme)
         } actionBar: {
@@ -47,7 +32,6 @@ struct KardsCatalogCardDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             twins = await KardsCatalogEngine.shared.twins(of: card)
-            await loadOwnQuote()
             ambient = await KardsAmbient.tint(urlString: card.imageURL.isEmpty ? nil : card.imageURL, localFilename: nil)
         }
     }
@@ -73,14 +57,8 @@ struct KardsCatalogCardDetailView: View {
                 .foregroundStyle(theme.textPrimary)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
-            if card.language == .kr {
-                if !card.nameFR.isEmpty {
-                    Text("En français : \(card.nameFR)").kardsText(.body).foregroundStyle(theme.textSecondary)
-                }
-                if !card.hasNativeName {
-                    Text("Nom coréen non disponible, nom japonais affiché.")
-                        .kardsText(.caption).foregroundStyle(theme.textSecondary)
-                }
+            if card.language == .jp, !card.nameFR.isEmpty {
+                Text("En français : \(card.nameFR)").kardsText(.body).foregroundStyle(theme.textSecondary)
             }
             Text("\(card.setName) · \(card.numberLabel) · \(card.language.shortCode)")
                 .kardsText(.body).foregroundStyle(theme.textSecondary)
@@ -97,7 +75,7 @@ struct KardsCatalogCardDetailView: View {
     @ViewBuilder
     private func twinsSection(theme: KardsSurfaceTheme) -> some View {
         if !twins.isEmpty {
-            KardsSection(card.language == .kr ? "La même en français" : "La même en coréen",
+            KardsSection(card.language == .jp ? "La même en français" : "La même en japonais",
                          subtitle: "Même Pokémon, même illustrateur")
             ForEach(twins) { twin in
                 NavigationLink {
@@ -112,7 +90,7 @@ struct KardsCatalogCardDetailView: View {
 
     private func addToStock() {
         let item = StockItem(
-            stockBucket: card.language == .kr ? .binderKR : .binderFR,
+            stockBucket: card.language == .jp ? .binderJP : .binderFR,
             itemType: .singleCard,
             apiCardId: card.cardId,
             name: card.name,
@@ -122,8 +100,8 @@ struct KardsCatalogCardDetailView: View {
             rarity: card.rarity,
             imageURLString: card.imageURL.isEmpty ? nil : card.imageURL,
             language: card.language,
-            marketQuoteUnit: (ownQuote ?? card.quote)?.marketEUR ?? 0,
-            lastQuoteUpdate: (ownQuote ?? card.quote) == nil ? nil : Date()
+            marketQuoteUnit: card.quote?.marketEUR ?? 0,
+            lastQuoteUpdate: card.quote == nil ? nil : Date()
         )
         item.isPersonal = container.activeWorkspace == .perso
         modelContext.insert(item)

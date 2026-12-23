@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
-// MARK: - Radar Wishlist & Alertes Prix Cible FR / KR (v7.3)
+// MARK: - Radar Wishlist & Alertes Prix Cible FR / JP (v7.3)
 
 struct WishlistPriceRadarView: View {
     @Environment(\.dismiss) private var dismiss
@@ -30,10 +30,10 @@ struct WishlistPriceRadarView: View {
 
                     // Add new target
                     VStack(alignment: .leading, spacing: 10) {
-                        KardsSection("Ajouter une cible FR / KR")
-                        TextField("Nom carte ou scellé (ex : Noctali SAR KR)", text: $newName)
+                        KardsSection("Ajouter une cible FR / JP")
+                        TextField("Nom carte ou scellé (ex : Méga-Lucario ex JP)", text: $newName)
                             .textFieldStyle(.roundedBorder)
-                        TextField("Série (ex : Terastal Festival KR / 151 FR)", text: $newSet)
+                        TextField("Série (ex : Mega Brave JP / 151 FR)", text: $newSet)
                             .textFieldStyle(.roundedBorder)
                         HStack(spacing: 8) {
                             TextField("Prix cible max (€)", text: $targetPriceText)

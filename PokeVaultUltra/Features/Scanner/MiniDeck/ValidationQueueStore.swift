@@ -25,8 +25,7 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
     func addCardToVault(_ card: ScannedCardResult) async {
         let lang: CardLanguage = {
             switch card.language.uppercased() {
-            case "KR": return .kr
-            case "JP": return .jp
+            case "JP", "JA": return .jp
             case "EN": return .en
             default: return .fr
             }
@@ -37,8 +36,8 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
         }()
         let bucket: StockBucket = {
             switch card.sessionCategory {
-            case .sealedFR, .sealedKR: return .sealedFR
-            case .cardsKR: return .binderKR
+            case .sealedFR, .sealedJP: return .sealedFR
+            case .cardsJP: return .binderJP
             case .grading: return .graded
             case .cardsFR: return .binderFR
             }

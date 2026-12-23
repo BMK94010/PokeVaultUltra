@@ -6,7 +6,6 @@ enum CatalogLanguage: String, CaseIterable, Identifiable, Sendable {
     case fr = "fr"
     case en = "en"
     case ja = "ja"
-    case ko = "ko"
 
     var id: String { rawValue }
 
@@ -15,7 +14,6 @@ enum CatalogLanguage: String, CaseIterable, Identifiable, Sendable {
         case .fr: return "Français (FR)"
         case .en: return "English (EN)"
         case .ja: return "日本語 (JA)"
-        case .ko: return "한국어 (KO)"
         }
     }
 
@@ -26,7 +24,6 @@ enum CatalogLanguage: String, CaseIterable, Identifiable, Sendable {
         case .fr: return .fr
         case .en: return .en
         case .ja: return .jp
-        case .ko: return .kr
         }
     }
 }

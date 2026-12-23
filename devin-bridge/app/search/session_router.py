@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Dict
 
 from app.models import SessionCategory
-from app.search.normalizer import has_hangul
+from app.search.normalizer import has_kana
 
 
 @dataclass
@@ -20,9 +20,9 @@ class DevinSessionRouter:
 
     DEFAULT_SESSIONS: Dict[SessionCategory, str] = {
         SessionCategory.cards_fr: "ddb0e7cacbfd4582bcbc975be52809d4",
-        SessionCategory.cards_kr: "8c7c6477489242baab7109bf3d9b6612",
+        SessionCategory.cards_jp: "8c7c6477489242baab7109bf3d9b6612",
         SessionCategory.sealed_fr: "37f4a10cf9324c96b8e3fa9261401215",
-        SessionCategory.sealed_kr: "625ec7864a63472d98b4be900de3a74f",
+        SessionCategory.sealed_jp: "625ec7864a63472d98b4be900de3a74f",
         SessionCategory.grading: "ddb0e7cacbfd4582bcbc975be52809d4",
     }
 
@@ -33,10 +33,10 @@ class DevinSessionRouter:
         }
 
     def infer_category(self, ocr_text: str, language_hint: str, is_sealed: bool) -> SessionCategory:
-        is_kr = language_hint.upper() == "KR" or has_hangul(ocr_text)
+        is_jp = language_hint.upper() in ("JP", "JA") or has_kana(ocr_text)
         if is_sealed:
-            return SessionCategory.sealed_kr if is_kr else SessionCategory.sealed_fr
-        return SessionCategory.cards_kr if is_kr else SessionCategory.cards_fr
+            return SessionCategory.sealed_jp if is_jp else SessionCategory.sealed_fr
+        return SessionCategory.cards_jp if is_jp else SessionCategory.cards_fr
 
     def route(self, category: SessionCategory) -> dict:
         slot = self._slots[category]

@@ -52,7 +52,7 @@ final class SocialCopilotSuiteStore: ObservableObject {
         } else {
             series = [
                 RecurringSocialSeries(name: "1 Booster / Jour jusqu'à +100 €", rule: "1 booster ouvert en ASMR sans voix, cotes à droite + jauge rentabilité", currentEpisode: 1, targetEpisodes: 30),
-                RecurringSocialSeries(name: "FR vs Coréen au même prix", rule: "Duel de rentabilité entre 1 booster FR et des boosters KR pokepoka.com", currentEpisode: 1, targetEpisodes: 15),
+                RecurringSocialSeries(name: "FR vs Japonais au même prix", rule: "Duel de rentabilité entre 1 booster FR et des boosters JP pokepoka.com", currentEpisode: 1, targetEpisodes: 15),
                 RecurringSocialSeries(name: "Trouvaille Brocante → Cote réelle", rule: "Estimation instantanée en vidéo courte de mes achats terrain", currentEpisode: 1, targetEpisodes: 20)
             ]
         }

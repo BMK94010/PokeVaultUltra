@@ -25,17 +25,7 @@ struct AsyncCachedImage: View {
             } else if isLoading {
                 KardsSkeleton()
             } else {
-                VStack(spacing: 4) {
-                    Image(systemName: "rectangle.portrait.slash")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(KardsTokens.textTertiary)
-                    Text(fallbackText)
-                        .font(.caption2)
-                        .foregroundStyle(KardsTokens.textSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(6)
+                GenericCardBack(label: fallbackText)
             }
         }
         .task(id: "\(urlString ?? "")|\(localFilename ?? "")") {
@@ -65,5 +55,34 @@ struct AsyncCachedImage: View {
         if !Task.isCancelled {
             loadedImage = fetched
         }
+    }
+}
+
+/// Generic Pokémon-style card back shown when no scan exists, instead of a broken image.
+struct GenericCardBack: View {
+    let label: String
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            ZStack {
+                RoundedRectangle(cornerRadius: side * 0.06, style: .continuous)
+                    .fill(Color(red: 0.16, green: 0.33, blue: 0.70))
+                RoundedRectangle(cornerRadius: side * 0.05, style: .continuous)
+                    .strokeBorder(Color(red: 0.95, green: 0.80, blue: 0.25), lineWidth: max(1, side * 0.03))
+                    .padding(side * 0.05)
+                ZStack {
+                    Circle().fill(.white)
+                    Circle().trim(from: 0.5, to: 1).fill(Color(red: 0.85, green: 0.15, blue: 0.15))
+                    Rectangle().fill(.black).frame(height: side * 0.04)
+                    Circle().fill(.white).frame(width: side * 0.16, height: side * 0.16)
+                    Circle().strokeBorder(.black, lineWidth: max(1, side * 0.03)).frame(width: side * 0.16, height: side * 0.16)
+                    Circle().strokeBorder(.black, lineWidth: max(1, side * 0.03))
+                }
+                .frame(width: side * 0.5, height: side * 0.5)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .accessibilityLabel(label.isEmpty ? "Image indisponible" : "\(label), image indisponible")
     }
 }

@@ -159,7 +159,7 @@ enum VisionOCRService {
             let textRequest = VNRecognizeTextRequest()
             textRequest.recognitionLevel = fastMode ? .fast : .accurate
             textRequest.usesLanguageCorrection = false
-            textRequest.recognitionLanguages = ["fr-FR", "en-US", "ja-JP", "ko-KR"]
+            textRequest.recognitionLanguages = ["fr-FR", "en-US", "ja-JP"]
 
             let ocrHandler = VNImageRequestHandler(cgImage: targetImage, options: [:])
             do {

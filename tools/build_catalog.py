@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""KARDS Data Engine: builds the offline FR/KR card catalog with consensus quotes.
+"""KARDS Data Engine: builds the offline FR/JP card catalog with consensus quotes.
 
 Output (in --out dir): kards_catalog.sqlite, kards_catalog.sqlite.zz (raw DEFLATE), manifest.json
-Sources: TCGdex (cards + Cardmarket/TCGplayer price guide), PokeAPI CSV (localized Pokemon names),
-Frankfurter (USD->EUR).
+Sources: TCGdex (cards + Cardmarket price guide), TCGplayer via tcgcsv.com (Japanese prices + scans),
+PokeAPI CSV (localized Pokemon names), Frankfurter (USD->EUR).
 """
 import argparse, csv, hashlib, io, json, os, re, sqlite3, statistics, sys, time, zlib
 import urllib.parse, urllib.request
@@ -13,11 +13,11 @@ from datetime import datetime, timezone
 API = "https://api.tcgdex.net/v2"
 UA = {"User-Agent": "KARDS-DataEngine/13.0 (+https://github.com/BMK94010/PokeVaultUltra)"}
 FR_PREFIXES = ("30th", "me", "sv", "sm", "xy", "g1", "dc1", "bw", "dv1")
-KR_PREFIXES = ("SM", "SV")
+# Japanese catalog: TCGdex series "M" (Mega Evolution era).
+JA_SERIES = "M"
+TCGPLAYER_JAPAN = 85
 SCHEMA_VERSION = 3
 
-# Share of the Japanese Cardmarket quote used to ESTIMATE a Korean print (no free KR price feed exists).
-KR_RATIO = {"common": 0.50, "holo": 0.45, "art": 0.42, "chase": 0.52, "promo": 0.60}
 
 
 def get(url, tries=5):
@@ -89,20 +89,6 @@ def grade(c, cm, now):
     return "B", liq
 
 
-def rarity_bucket(rarity, is_promo):
-    r = (rarity or "").lower()
-    if is_promo:
-        return "promo"
-    if any(k in r for k in ("special illustration", "illustration spéciale", "hyper", "secret", "gold",
-                            "shiny ultra", "mega hyper")):
-        return "chase"
-    if "illustration" in r or "art rare" in r:
-        return "art"
-    if any(k in r for k in ("double", "ultra", "holo", "rare")):
-        return "holo"
-    return "common"
-
-
 def variants_of(card):
     v = card.get("variants") or {}
     flags = [k for k in ("normal", "reverse", "holo", "firstEdition", "wPromo") if v.get(k)]
@@ -130,7 +116,7 @@ def load_species_names():
     out = {}
     for row in csv.DictReader(io.StringIO(get_text(url))):
         out[(int(row["pokemon_species_id"]), int(row["local_language_id"]))] = row["name"]
-    return out  # language ids: 3 = Korean, 5 = French
+    return out  # language ids: 5 = French
 
 
 def fetch_details(lang, ids, workers):
@@ -244,9 +230,6 @@ class SealedImageMatcher:
         return (best, 0) if best_score >= 0.7 else ("", 0)
 
 
-KR_OFFICIAL_IMAGES = "https://pokemoncard.co.kr/public-assets/home/data/cards.image_www/data/wmimages"
-
-
 def url_exists(url):
     for attempt in range(3):
         try:
@@ -263,31 +246,8 @@ def url_exists(url):
 
 
 def enrich_images(rows, workers):
-    """Fills `image_source` for every card and finds a picture for the cards that have none.
-    - Korean cards: the official Korean scan from pokemoncard.co.kr when it exists ("kr-official"),
-      otherwise the Japanese print from TCGdex ("ja").
-    - French cards without a scan: the same card in another language from TCGdex ("alt:en", "alt:es"...)."""
-    for r in rows:
-        r["image_source"] = ("ja" if r["image_url"] else "") if r["language"] == "kr" else ""
-
-    def kr_block(set_id):
-        if set_id.startswith("SV"):
-            return "SV"
-        if set_id.startswith("SM"):
-            return "SM"
-        return "S" if set_id.startswith("S") else "MEGA"
-
-    def probe(r):
-        number = r["local_id"].zfill(3) if r["local_id"].isdigit() else r["local_id"]
-        url = f"{KR_OFFICIAL_IMAGES}/{kr_block(r['set_id'])}/{r['set_id']}/{r['set_id']}_{number}.webp"
-        return r, url, url_exists(url)
-
-    kr = [r for r in rows if r["language"] == "kr"]
-    with ThreadPoolExecutor(max_workers=min(workers, 8)) as pool:
-        for r, url, ok in pool.map(probe, kr):
-            if ok:
-                r["image_url"], r["image_source"] = url, "kr-official"
-
+    """Finds a picture for the French cards without a scan: the same card in another language from TCGdex
+    ("alt:en", "alt:es"...). Japanese pictures are resolved in `build` (TCGdex, TCGplayer, then the FR twin)."""
     missing = {}
     for r in rows:
         if r["language"] == "fr" and not r["image_url"]:
@@ -376,11 +336,48 @@ def export_priority_json(rows, path):
     print(f"priority json: {len(out)} cards -> {path}")
 
 
+def usd_to_eur():
+    rate = ((get("https://api.frankfurter.dev/v1/latest?from=USD&to=EUR") or {}).get("rates") or {}).get("EUR")
+    return float(rate) if rate else None
+
+
+def load_tcgplayer_japan(workers):
+    """TCGplayer Japan market prices and scans (tcgcsv.com mirror), keyed by lower-case set code then number."""
+    groups = (get(f"{TCGCSV}/{TCGPLAYER_JAPAN}/groups") or {}).get("results") or []
+    groups = [g for g in groups if (g.get("abbreviation") or "").upper().startswith("M")]
+
+    def fetch(group):
+        gid = group["groupId"]
+        products = (get(f"{TCGCSV}/{TCGPLAYER_JAPAN}/{gid}/products") or {}).get("results") or []
+        prices = (get(f"{TCGCSV}/{TCGPLAYER_JAPAN}/{gid}/prices") or {}).get("results") or []
+        by_product = {}
+        for p in prices:
+            if p.get("marketPrice") and (p["productId"] not in by_product or p.get("subTypeName") == "Holofoil"):
+                by_product[p["productId"]] = p
+        cards = {}
+        for p in products:
+            number = next((e.get("value") for e in p.get("extendedData") or [] if e.get("name") == "Number"), None)
+            if not number:
+                continue
+            key = norm_number(number.split("/")[0])
+            pr = by_product.get(p["productId"]) or {}
+            image = (p.get("imageUrl") or "").replace("_200w.jpg", "_in_1000x1000.jpg")
+            cards.setdefault(key, {"market": pos(pr.get("marketPrice")), "low": pos(pr.get("lowPrice")),
+                                   "mid": pos(pr.get("midPrice")), "image": image})
+        return group["abbreviation"].lower(), cards
+
+    out = {}
+    with ThreadPoolExecutor(max_workers=min(workers, 6)) as pool:
+        for code, cards in pool.map(fetch, groups):
+            out.setdefault(code, {}).update(cards)
+    return out
+
+
 def build(out_dir, workers, limit_sets, priority_json=None):
     os.makedirs(out_dir, exist_ok=True)
     now = datetime.now(timezone.utc)
     names = load_species_names()
-    rows, stats = [], {"fr": 0, "kr": 0, "kr_native": 0, "sets_fr": 0, "sets_kr": 0, "kr_sets_missing": []}
+    rows, stats = [], {"fr": 0, "jp": 0, "jp_linked_fr": 0, "sets_fr": 0, "sets_jp": 0, "jp_sets_missing": []}
 
     # ---------- French: every card of every present block ----------
     fr_sets = [s for s in get(f"{API}/fr/sets") if s["id"].lower().startswith(FR_PREFIXES)]
@@ -418,59 +415,72 @@ def build(out_dir, workers, limit_sets, priority_json=None):
             stats["fr"] += 1
         print(f"[fr] {s['id']:10s} {len(ids):4d} cards", flush=True)
 
-    # ---------- Korean: KR print where TCGdex has it, else the mirrored Japanese set ----------
-    ko_sets = [s for s in get(f"{API}/ko/sets") if s["id"].upper().startswith(KR_PREFIXES)]
+    # ---------- Japanese: Mega Evolution era (series M), linked to its French twin ----------
+    rate = usd_to_eur()
+    fr_twins = {}
+    for r in rows:
+        if r["language"] == "fr" and r["dex_id"] and r["illustrator"]:
+            key = (r["dex_id"], r["illustrator"])
+            if key not in fr_twins or r["set_id"].startswith("me"):
+                fr_twins[key] = r
+    tcgp = load_tcgplayer_japan(workers)
+    ja_sets = (get(f"{API}/ja/series/{JA_SERIES}") or {}).get("sets") or []
     if limit_sets:
-        ko_sets = ko_sets[:limit_sets]
-    for s in ko_sets:
-        sid = urllib.parse.quote(s["id"])
-        ko_sd = get(f"{API}/ko/sets/{sid}") or {}
-        ko_ids = [c["id"] for c in ko_sd.get("cards") or []]
-        ja_sd = get(f"{API}/ja/sets/{sid}") or {}
-        ja_ids = [c["id"] for c in ja_sd.get("cards") or []]
-        if not ko_ids and not ja_ids:
-            stats["kr_sets_missing"].append(s["id"])
+        ja_sets = ja_sets[:limit_sets]
+    for s in ja_sets:
+        sd = get(f"{API}/ja/sets/{urllib.parse.quote(s['id'])}") or {}
+        ids = [c["id"] for c in sd.get("cards") or []]
+        if not ids:
+            stats["jp_sets_missing"].append(s["id"])
             continue
-        stats["sets_kr"] += 1
-        ko_by_local = {d.get("localId"): d for d in fetch_details("ko", ko_ids, workers)}
-        ja_by_local = {d.get("localId"): d for d in fetch_details("ja", ja_ids, workers)}
-        official = (s.get("cardCount") or {}).get("official") or 0
-        for local in sorted(set(ko_by_local) | set(ja_by_local)):
-            ko, ja = ko_by_local.get(local), ja_by_local.get(local)
-            base = ko or ja
-            dex = (base.get("dexId") or [None])[0] if len(base.get("dexId") or []) == 1 else None
-            native = ko.get("name") if ko else localized_name(ja, names, 3)
-            name_fr = localized_name(base, names, 5) or ""
-            ja_cm = ((ja or {}).get("pricing") or {}).get("cardmarket") or {}
-            c = consensus(ja_cm)
-            is_promo = s["id"].upper().startswith(("SMP", "SVP"))
-            ratio = KR_RATIO[rarity_bucket(base.get("rarity"), is_promo)]
+        stats["sets_jp"] += 1
+        official = (sd.get("cardCount") or {}).get("official") or 0
+        tp_cards = tcgp.get(s["id"].lower(), {})
+        for d in fetch_details("ja", ids, workers):
+            local = d.get("localId") or ""
+            dex = (d.get("dexId") or [None])[0] if len(d.get("dexId") or []) == 1 else None
+            twin = fr_twins.get((dex, d.get("illustrator") or "")) if dex else None
+            tp = tp_cards.get(norm_number(local)) or {}
+            cm = (d.get("pricing") or {}).get("cardmarket") or {}
+            price, source, conf, liq, updated = None, "", "", 0, ""
+            if tp.get("market") and rate:
+                usd = tp["market"]
+                low = tp.get("low") or usd
+                price = {"low": low * rate, "market": usd * rate, "mint": max(usd, tp.get("mid") or usd) * rate}
+                source, conf, updated = "tcgplayer-usd", "B", now.strftime("%Y-%m-%d")
+            else:
+                c = consensus(cm)
+                if c:
+                    price = c
+                    conf, liq = grade(c, cm, now)
+                    source, updated = "cardmarket-jp", cm.get("updated") or ""
+            image, image_source = image_of(d), ""
+            if not image and tp.get("image"):
+                image, image_source = tp["image"], "tcgplayer"
+            if not image and twin and twin["image_url"]:
+                image, image_source = twin["image_url"], "fr"
             rows.append({
-                "card_id": f"{s['id']}-{local}", "language": "kr", "canonical_id": f"dex{dex}" if dex else "",
-                "block_id": (ko_sd.get("serie") or ja_sd.get("serie") or {}).get("id", ""),
-                "set_id": s["id"], "set_code": s["id"].upper(), "set_name": s["name"], "set_total": official,
-                "local_id": local or "", "normalized_number": norm_number(local),
-                "name": native or (ja or {}).get("name") or "", "name_fr": name_fr,
-                "name_native": 1 if native else 0,
-                "category": base.get("category") or "", "rarity": base.get("rarity") or "",
-                "variants": variants_of(base), "illustrator": base.get("illustrator") or "",
-                "dex_id": dex, "image_url": image_of(ja) if ja else "",
-                "price_low": c and round(c["low"] * ratio, 2), "price_market": c and round(c["market"] * ratio, 2),
-                "price_mint": c and round(c["mint"] * ratio, 2), "price_reverse": None,
-                "confidence": "C" if c else "", "liquidity": 0,
-                "price_source": f"estimate:ja-cardmarket x{ratio:.2f}" if c else "",
-                "price_updated": ja_cm.get("updated") or "",
+                "card_id": d["id"], "language": "jp", "canonical_id": f"dex{dex}" if dex else "",
+                "block_id": JA_SERIES, "set_id": s["id"], "set_code": s["id"].upper(),
+                "set_name": sd.get("name") or s["name"], "set_total": official,
+                "local_id": local, "normalized_number": norm_number(local),
+                "name": d.get("name") or "",
+                "name_fr": (twin or {}).get("name") or localized_name(d, names, 5) or "",
+                "name_native": 1,
+                "category": d.get("category") or "", "rarity": d.get("rarity") or "",
+                "variants": variants_of(d), "illustrator": d.get("illustrator") or "",
+                "dex_id": dex, "image_url": image, "image_source": image_source,
+                "price_low": price and round(price["low"], 2), "price_market": price and round(price["market"], 2),
+                "price_mint": price and round(price["mint"], 2), "price_reverse": None,
+                "confidence": conf, "liquidity": liq, "price_source": source, "price_updated": updated,
             })
-            stats["kr"] += 1
-            stats["kr_native"] += 1 if native else 0
-        print(f"[kr] {s['id']:10s} ko={len(ko_ids):3d} ja={len(ja_ids):3d}", flush=True)
+            stats["jp"] += 1
+            stats["jp_linked_fr"] += 1 if twin else 0
+        print(f"[jp] {s['id']:10s} {len(ids):4d} cards", flush=True)
 
+    for r in rows:
+        r.setdefault("image_source", "")
     enrich_images(rows, workers)
-    try:
-        from kr_shop_prices import apply_kr_shop_prices
-        apply_kr_shop_prices(rows, now)
-    except Exception as e:
-        print(f"[kr-shops] skipped: {e}", flush=True)
 
     # ---------- SQLite + FTS5 ----------
     db_path = os.path.join(out_dir, "kards_catalog.sqlite")
@@ -517,7 +527,7 @@ def build(out_dir, workers, limit_sets, priority_json=None):
                "SELECT rowid, name, name_fr, set_name, set_code, local_id FROM cards")
     generated = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     for k, v in {"schema_version": SCHEMA_VERSION, "generated_at": generated,
-                 "cards_fr": stats["fr"], "cards_kr": stats["kr"]}.items():
+                 "cards_fr": stats["fr"], "cards_jp": stats["jp"]}.items():
         db.execute("INSERT INTO meta VALUES (?, ?)", (k, str(v)))
     db.commit()
     db.execute("VACUUM")
@@ -532,16 +542,16 @@ def build(out_dir, workers, limit_sets, priority_json=None):
     manifest = {
         "schema_version": SCHEMA_VERSION, "generated_at": generated,
         "sha256": hashlib.sha256(packed).hexdigest(), "bytes": len(packed), "raw_bytes": len(raw),
-        "cards_fr": stats["fr"], "cards_kr": stats["kr"], "sets_fr": stats["sets_fr"], "sets_kr": stats["sets_kr"],
-        "kr_native_names": stats["kr_native"], "kr_sets_missing": stats["kr_sets_missing"],
+        "cards_fr": stats["fr"], "cards_jp": stats["jp"], "sets_fr": stats["sets_fr"], "sets_jp": stats["sets_jp"],
+        "jp_linked_fr": stats["jp_linked_fr"], "jp_sets_missing": stats["jp_sets_missing"],
         "priced_fr": priced("fr"), "priced_fr_A": priced("fr", "A"), "priced_fr_B": priced("fr", "B"),
-        "priced_kr_estimated": priced("kr"),
+        "priced_jp": priced("jp"),
+        "priced_jp_tcgplayer": sum(1 for r in rows if r["price_source"] == "tcgplayer-usd"),
         "sealed": len(sealed), "priced_sealed": sum(1 for r in sealed if r["price_market"]),
         "sealed_with_image": sum(1 for r in sealed if r["image_url"]),
         "sealed_with_exact_image": sum(1 for r in sealed if r["image_exact"]),
         "fr_without_image": sum(1 for r in rows if r["language"] == "fr" and not r["image_url"]),
-        "kr_without_image": sum(1 for r in rows if r["language"] == "kr" and not r["image_url"]),
-        "kr_official_images": sum(1 for r in rows if r["image_source"] == "kr-official"),
+        "jp_without_image": sum(1 for r in rows if r["language"] == "jp" and not r["image_url"]),
     }
     json.dump(manifest, open(os.path.join(out_dir, "manifest.json"), "w"), indent=2)
     print(json.dumps(manifest, indent=2))

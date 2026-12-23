@@ -248,7 +248,7 @@ struct VintedBulkRepriceView: View {
                   item.quantity > 0,
                   item.vintedStatus == .online else { return false }
             if languageFilter == "FR" { return item.language == .fr }
-            if languageFilter == "KR" { return item.language == .kr }
+            if languageFilter == "JP" { return item.language == .jp }
             return true
         }
     }
@@ -272,7 +272,7 @@ struct VintedBulkRepriceView: View {
             KardsScreen("Repricing en masse v2", spacing: KardsMetrics.s4) {
                 VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                     Picker("Langue", selection: $languageFilter) {
-                        Text("Tous").tag("Tous"); Text("FR").tag("FR"); Text("KR").tag("KR")
+                        Text("Tous").tag("Tous"); Text("FR").tag("FR"); Text("JP").tag("JP")
                     }.pickerStyle(.segmented)
 
                     HStack {

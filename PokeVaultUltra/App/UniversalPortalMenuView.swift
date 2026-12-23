@@ -50,8 +50,7 @@ enum KardsPortalDestination: String, Identifiable {
     case photoStudio = "photo_studio"
     case thermalCropper = "thermal_cropper"
 
-    // 5. Sourcing KR & Brocante
-    case krSourcing = "kr_sourcing"
+    // 5. Brocante
     case brocanteStealth = "brocante_stealth"
     case brocanteHunter = "brocante_hunter"
     case openings = "openings"
@@ -140,7 +139,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .tradeCalc, title: "Échange", subtitle: "Comparer deux côtés d'un échange", icon: "arrow.left.arrow.right", universe: .business),
         .init(destination: .consignment, title: "Dépôt-vente", subtitle: "Commissions et reversements", icon: "person.badge.key.fill", universe: .business),
         .init(destination: .pdfBackup, title: "Bilan et sauvegarde", subtitle: "PDF comptable et fichier .kards", icon: "doc.badge.arrow.up.fill", universe: .business),
-        .init(destination: .catalogDatabase, title: "Base de cartes et scellés", subtitle: "Cartes FR et KR, scellés, cotes", icon: "cylinder.split.1x2.fill", universe: .business),
+        .init(destination: .catalogDatabase, title: "Base de cartes et scellés", subtitle: "Cartes FR et JP, scellés, cotes", icon: "cylinder.split.1x2.fill", universe: .business),
         .init(destination: .carouselMystery, title: "Carrousel et mystery", subtitle: "Images 9:16 et lots mystère", icon: "rectangle.on.rectangle.angled", universe: .studio),
 
         // Studio 9:16 & Réseaux
@@ -152,8 +151,7 @@ struct UniversalPortalMenuView: View {
         .init(destination: .photoStudio, title: "Studio photo", subtitle: "Photos propres pour les annonces", icon: "camera.aperture", universe: .studio),
         .init(destination: .thermalCropper, title: "Étiquettes thermiques", subtitle: "Recadrer un bordereau en 10 × 15", icon: "printer.fill", universe: .studio),
 
-        // Sourcing KR & Brocante
-        .init(destination: .krSourcing, title: "Sourcing Corée", subtitle: "Prix coréens, conversion et frais", icon: "globe.asia.australia.fill", universe: .sourcing),
+        // Brocante
         .init(destination: .brocanteStealth, title: "Comptoir brocante", subtitle: "Calculer une marge discrètement", icon: "eye.slash.fill", universe: .sourcing),
         .init(destination: .brocanteHunter, title: "Chasse en brocante", subtitle: "Scan rapide sur le terrain", icon: "binoculars.fill", universe: .sourcing),
         .init(destination: .openings, title: "Journal d'ouvertures", subtitle: "Tirages et coût par carte", icon: "gift.fill", universe: .sourcing),
@@ -175,8 +173,8 @@ struct UniversalPortalMenuView: View {
         "cotes": ["cote"],
         "base": ["cartes", "scelles"],
         "catalogue": ["base"],
-        "coreen": ["kr"],
-        "coree": ["kr"],
+        "japonais": ["jp"],
+        "japon": ["jp"],
         "video": ["monteur", "studio", "camera"],
         "colis": ["expedition", "bordereau"],
         "envoi": ["expedition", "bordereau"],
@@ -359,7 +357,6 @@ struct UniversalPortalMenuView: View {
         case .liveBuyerCart: LiveBuyerCartView()
         case .photoStudio: LiveCardPhotoStudioView()
         case .thermalCropper: ThermalLabelCropperView()
-        case .krSourcing: KRSourcingHubView()
         case .brocanteStealth: BrocanteStealthCounterView()
         case .brocanteHunter: BrocanteHunterView()
         case .openings: OpeningTrackerView()

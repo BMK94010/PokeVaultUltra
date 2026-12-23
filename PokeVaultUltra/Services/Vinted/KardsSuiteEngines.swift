@@ -98,8 +98,8 @@ enum CrosslistEngine {
         case .all: return true
         case .sealed: return item.itemType == .sealedProduct
         case .graded: return item.gradingCompany != nil
-        case .korean: return item.language == .kr
-        case .rawCard: return item.itemType == .singleCard && item.gradingCompany == nil && item.language != .kr
+        case .japanese: return item.language == .jp
+        case .rawCard: return item.itemType == .singleCard && item.gradingCompany == nil && item.language != .jp
         case .bundle: return false
         }
     }
