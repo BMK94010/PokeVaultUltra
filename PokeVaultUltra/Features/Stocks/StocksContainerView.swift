@@ -174,6 +174,7 @@ struct StocksContainerView: View {
                     }
                 }
             }
+            .overlay(alignment: .bottomTrailing) { scanFab }
             .background(KardsTokens.canvas.ignoresSafeArea())
             .navigationTitle(container.activeWorkspace == .perso ? "Collection" : "Stock")
             .navigationBarTitleDisplayMode(.inline)
@@ -298,5 +299,27 @@ struct StocksContainerView: View {
                 ShareSheet(activityItems: [item.url])
             }
         }
+    }
+}
+
+extension StocksContainerView {
+    /// Floating shortcut to the scanner, the fastest way to add a card.
+    var scanFab: some View {
+        Button {
+            Haptics.impact(.medium)
+            KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
+        } label: {
+            Label("Ajouter par scan", systemImage: "camera.viewfinder")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(KardsTokens.onAccent)
+                .padding(.horizontal, KardsMetrics.s4)
+                .frame(minHeight: KardsMetrics.touch - 4)
+                .background(KardsTokens.accent(), in: Capsule())
+                .shadow(color: KardsTokens.accent().opacity(0.4), radius: 14, y: 6)
+        }
+        .buttonStyle(KardsPressStyle())
+        .accessibilityLabel("Ajouter une carte par scan")
+        .padding(.trailing, KardsMetrics.s5)
+        .padding(.bottom, KardsMetrics.s4)
     }
 }

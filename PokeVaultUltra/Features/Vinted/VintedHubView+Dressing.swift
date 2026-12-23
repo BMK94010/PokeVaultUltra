@@ -220,6 +220,12 @@ extension VintedHubView {
                         publishRow(item)
                     }
                 }
+                Label("Formulaire et photos remplis automatiquement — tu gardes le clic final « Publier ».", systemImage: "lock.fill")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .padding(KardsMetrics.s3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(KardsTokens.vinted.opacity(0.08), in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
             }
         }
     }
