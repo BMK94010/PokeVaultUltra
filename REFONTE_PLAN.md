@@ -48,18 +48,18 @@ Objectif : verrouiller 100 % du comportement métier existant avant tout refacto
 
 Objectif : poser des fondations propres, modulaires, accessibles et 100 % conformes ≤ 250 lignes/fichier.
 
-- [ ] Mettre en place l'outillage de qualité gratuit (0 €) :
-  - [ ] Script local de garde-fou qualité (`scripts/quality_check.sh` : vérification fichiers ≤ 250 L sur fichiers modifiés, détection `Any`/`try!`, `xcodegen generate`, build, tests).
-  - [ ] Vérifier/nettoyer `project.yml` et `.gitignore` (exclure artefacts locaux `build/`, `build-sim/`, `Payload/`, `*.ipa`, `.xcodeproj` généré si pertinent).
-- [ ] Refondre `Core/DesignSystem/Foundations/` (chaque fichier ≤ 250 L) :
-  - [ ] Découper `KardsFoundations.swift` (378 L) et `KardsDesignSystem.swift` (307 L) en tokens atomiques : couleurs Dark/Light mode vérifiées WCAG AA, typographie Dynamic Type, espacements, rayons, élévations, animations `spring`.
-  - [ ] Auditer et polir `KardsSurfaceTheme` (`obsidianPro`, `titaneBrut`) en **Dark Mode** et **Light Mode**.
-- [ ] Refondre et unifier `Core/DesignSystem/Components/` (chaque fichier ≤ 250 L) :
-  - [ ] Découper `KardsData.swift` (371 L), `KardsControls.swift` (352 L), `KardsStructure.swift` (311 L) en composants unitaires réutilisables.
-  - [ ] Créer `KardsSkeleton` (bloc, carte, ligne, grille, respect de `accessibilityReduceMotion`).
-  - [ ] Unifier `EmptyStateView.swift` + `KardsData+KardsEmptyState.swift` en un seul `KardsEmptyState`.
-  - [ ] Standardiser `KardsErrorFallback` et `KardsToastOverlay` (succès, erreur, avertissement, action `Annuler`/`Réessayer`).
-  - [ ] Vérifier les retours haptiques (`Haptics.swift`) et l'accessibilité (labels VoiceOver, tailles tactiles ≥ 44 pt, support mode gaucher iPhone 18 Pro).
+- [x] Mettre en place l'outillage de qualité gratuit (0 €) :
+  - [x] Script local de garde-fou qualité (`scripts/quality_check.sh` : vérification fichiers ≤ 250 L sur fichiers modifiés, détection `Any`/`try!`, `xcodegen generate`, build, tests).
+  - [x] Vérifier/nettoyer `project.yml` et `.gitignore` (exclure artefacts locaux `build/`, `build-sim/`, `Payload/`, `*.ipa`, `.xcodeproj` généré si pertinent).
+- [x] Refondre `Core/DesignSystem/Foundations/` (chaque fichier ≤ 250 L) :
+  - [x] Découper `KardsFoundations.swift` (378 L) et `KardsDesignSystem.swift` (307 L) en tokens atomiques : couleurs Dark/Light mode vérifiées WCAG AA, typographie Dynamic Type, espacements, rayons, élévations, animations `spring`.
+  - [x] Auditer et polir `KardsSurfaceTheme` (`obsidianPro`, `titaneBrut`) en **Dark Mode** et **Light Mode**.
+- [x] Refondre et unifier `Core/DesignSystem/Components/` (chaque fichier ≤ 250 L) :
+  - [x] Découper `KardsData.swift` (371 L), `KardsControls.swift` (352 L), `KardsStructure.swift` (311 L) en composants unitaires réutilisables.
+  - [x] Créer `KardsSkeleton` (bloc, carte, ligne, grille, respect de `accessibilityReduceMotion`).
+  - [x] Unifier `EmptyStateView.swift` + `KardsData+KardsEmptyState.swift` en un seul `KardsEmptyState`.
+  - [x] Standardiser `KardsErrorFallback` et `KardsToastOverlay` (succès, erreur, avertissement, action `Annuler`/`Réessayer`).
+  - [x] Vérifier les retours haptiques (`Haptics.swift`) et l'accessibilité (labels VoiceOver, tailles tactiles ≥ 44 pt, support mode gaucher iPhone 18 Pro).
 
 ---
 

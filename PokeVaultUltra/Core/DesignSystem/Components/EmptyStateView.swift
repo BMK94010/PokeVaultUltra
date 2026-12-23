@@ -9,6 +9,6 @@ struct EmptyStateView: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        KardsEmptyState(title: title, message: message, actionTitle: actionTitle, action: action)
+        KardsEmptyState(title: title, message: message, systemImage: systemImage, actionTitle: actionTitle, action: action)
     }
 }
