@@ -124,7 +124,7 @@ struct DynamicCommandBarSheet: View {
 
                     // Instant Power Shortcuts
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        shortcutTile("Devin IA FR/KR", icon: "sparkles", tint: KardsTokens.info) { showDevinAI = true }
+                        shortcutTile("Devin IA FR/JP", icon: "sparkles", tint: KardsTokens.info) { showDevinAI = true }
                         shortcutTile("Intelligence (10)", icon: "brain.head.profile", tint: KardsTokens.accent()) { showIntelligence = true }
                         shortcutTile("Mode Brocante", icon: "banknote.fill", tint: KardsTokens.warning) { showBrocante = true }
                         shortcutTile("Fiches Pro/Perso", icon: "doc.text.fill", tint: KardsTokens.gain) { showListings = true }

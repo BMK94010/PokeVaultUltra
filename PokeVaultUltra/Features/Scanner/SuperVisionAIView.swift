@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
-// MARK: - Devin Expert IA (4 Sessions Fast : Cartes FR, Cartes KR, Scellé FR, Scellé KR · v7.4.3)
+// MARK: - Devin Expert IA (4 sessions : Cartes FR, Cartes JP, Scellé FR, Scellé JP)
 
 struct SuperVisionAIView: View {
     @Environment(\.dismiss) private var dismiss
@@ -34,7 +34,7 @@ struct SuperVisionAIView: View {
                             )
                         }
 
-                        // 4 Specialized Channels (FR / KR / Scellé FR / Scellé KR)
+                        // 4 specialized channels (FR / JP / Scellé FR / Scellé JP)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                             ForEach(DevinCardChannel.allCases) { ch in
                                 Button {
