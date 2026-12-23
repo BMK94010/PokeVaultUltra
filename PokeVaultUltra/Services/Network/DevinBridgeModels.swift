@@ -11,6 +11,20 @@ enum SessionCategory: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// Retired Korean categories saved before the switch to Japanese decode as their Japanese twins.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        switch raw {
+        case "cards_kr": self = .cardsJP
+        case "sealed_kr": self = .sealedJP
+        default:
+            guard let value = SessionCategory(rawValue: raw) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown session category \(raw)"))
+            }
+            self = value
+        }
+    }
+
     var label: String {
         switch self {
         case .cardsFR: return "Cartes FR"
