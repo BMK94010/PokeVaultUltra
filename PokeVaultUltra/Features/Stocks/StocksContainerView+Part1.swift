@@ -65,6 +65,8 @@ extension StocksContainerView {
             filtered = items.filter { $0.quantity >= 2 }
         case .dormant30d:
             filtered = items.filter { (Calendar.current.dateComponents([.day], from: $0.createdAt, to: now).day ?? 0) >= 30 }
+        case .overpaid:
+            filtered = items.filter { $0.marketQuoteUnit > 0 && $0.purchasePriceUnit > $0.marketQuoteUnit }
         }
 
         switch quickSort {
@@ -78,6 +80,13 @@ extension StocksContainerView {
             return filtered.sorted { $0.createdAt > $1.createdAt }
         case .number:
             return filtered.sorted { ($0.cardNumber ?? "9999") < ($1.cardNumber ?? "9999") }
+        case .marginDesc:
+            func ratio(_ item: StockItem) -> Double {
+                item.purchasePriceUnit > 0 ? (item.effectiveSalePriceUnit - item.purchasePriceUnit) / item.purchasePriceUnit : -.infinity
+            }
+            return filtered.sorted { ratio($0) > ratio($1) }
+        case .oldest:
+            return filtered.sorted { $0.createdAt < $1.createdAt }
         }
     }
 

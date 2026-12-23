@@ -199,6 +199,9 @@ struct DevinConnectionView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityLabel("Délai d'attente de la réponse Devin")
+                LabeledContent("Aujourd'hui", value: "\(DevinUsageCounter.todaySent) envoi(s) Devin · \(DevinUsageCounter.todayCacheHits) en cache (0 crédit)")
+                    .font(.footnote)
+                    .accessibilityLabel("Aujourd'hui : \(DevinUsageCounter.todaySent) envois Devin et \(DevinUsageCounter.todayCacheHits) résultats en cache sans crédit")
                 Button {
                     Task {
                         do {

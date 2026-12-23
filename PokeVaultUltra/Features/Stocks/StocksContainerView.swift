@@ -39,6 +39,7 @@ struct StocksContainerView: View {
         case over20 = "> 20 €"
         case duplicates = "×2+"
         case dormant30d = "Dormantes 30j"
+        case overpaid = "Achat > cote"
         var id: String { rawValue }
     }
 
@@ -48,6 +49,8 @@ struct StocksContainerView: View {
         case pruDesc = "PRU ↓"
         case recent = "Récentes"
         case number = "Numéro"
+        case marginDesc = "Marge % ↓"
+        case oldest = "Plus ancien"
         var id: String { rawValue }
     }
 

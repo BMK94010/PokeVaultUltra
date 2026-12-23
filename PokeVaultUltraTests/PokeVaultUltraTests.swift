@@ -297,6 +297,20 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertNil(DevinCardExpertService.analysisFromMessages(json, after: 3))
     }
 
+    func testDevinJSONObservedFormatsAndStrictValidation() {
+        let bare = DevinCardExpertService.parseAnalysisJSON(in: "{\"cardName\":\"Pikachu\",\"language\":\"jp\",\"estimatedMarketEUR\":3}")
+        XCTAssertEqual(bare?.language, "JP")
+        let french = DevinCardExpertService.parseAnalysisJSON(in: "Résultat : {\"nom\":\"Dracaufeu\",\"numero\":\"4/102\",\"langue\":\"Français\",\"prix\":\"120 €\"}")
+        XCTAssertEqual(french?.cardNumber, "4/102")
+        XCTAssertEqual(french?.language, "FR")
+        XCTAssertEqual(french?.estimatedMarketEUR ?? 0, 120, accuracy: 0.001)
+        let numberString = DevinCardExpertService.parseAnalysisJSON(in: "{\"name\":\"Mew\",\"number\":151,\"priceEur\":9.5}")
+        XCTAssertEqual(numberString?.cardNumber, "151")
+        XCTAssertNil(DevinCardExpertService.parseAnalysisJSON(in: "{\"cardName\":\"Mew\",\"language\":\"KR\"}"))
+        XCTAssertNil(DevinCardExpertService.parseAnalysisJSON(in: "{\"cardName\":\"Mew\",\"estimatedMarketEUR\":-4}"))
+        XCTAssertNil(DevinCardExpertService.parseAnalysisJSON(in: "{\"cardName\":\"Mew\",\"estimatedMarketEUR\":250000}"))
+    }
+
     func testVintedPhotoInjectionReadyOnlyWhenAllPhotosReachTheForm() {
         XCTAssertEqual(VintedPhotoInjection.outcome(from: "OK_3", expected: 3), .ready(3))
         XCTAssertEqual(VintedPhotoInjection.outcome(from: "OK_1", expected: 3), .partial(1))

@@ -154,6 +154,7 @@ final class DevinCardExpertService: ObservableObject {
         // 0. Same card already identified by Devin (OCR name + number match) → 0 credit
         if let known = cachedCard(matchingOCR: ocrHint) {
             lastCacheHit = true
+            DevinUsageCounter.recordCacheHit()
             progressLabel = "Carte déjà connue (0 crédit) ✓"
             return known
         }
@@ -165,6 +166,7 @@ final class DevinCardExpertService: ObservableObject {
         let hashKey = "\(channel.rawValue)_\(Self.sha256Hex(of: compressed))"
         if let cached = localCache[hashKey] {
             lastCacheHit = true
+            DevinUsageCounter.recordCacheHit()
             progressLabel = "Résultat trouvé en cache local (0 crédit) ✓"
             return cached
         }
@@ -202,6 +204,7 @@ final class DevinCardExpertService: ObservableObject {
             baseline = nil
         }
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
+        DevinUsageCounter.recordSentMessage()
 
         // 4. Poll GET /v1/sessions/{id} (free, no ACU) until the timeout chosen in Réglages (60 / 150 / 300 s)
         if sessionStates[channel.rawValue] != "prête" { sessionStates[channel.rawValue] = "réveil…" }
@@ -332,14 +335,16 @@ final class DevinCardExpertService: ObservableObject {
         let price: Double = (rawPrice as? NSNumber)?.doubleValue
             ?? Double(((rawPrice as? String) ?? "").replacingOccurrences(of: ",", with: ".").filter { "0123456789.".contains($0) })
             ?? 0
-        let language = string("language", "langue")
+        if let number = rawPrice as? NSNumber, number.doubleValue < 0 { return nil }
+        guard price < 100_000 else { return nil }
+        guard let language = normalizedLanguage(string("language", "langue")) else { return nil }
         let condition = string("conditionGrade", "condition", "etat")
         let image = string("cardImageURL", "imageUrl", "imageURL")
         return SuperAICardAnalysis(
             cardName: name,
             setName: string("setName", "serie", "série", "set"),
             cardNumber: string("cardNumber", "number", "numero"),
-            language: language.isEmpty ? "FR" : language,
+            language: language,
             rarity: string("rarity", "rarete", "rareté"),
             conditionGrade: condition.isEmpty ? "NM" : condition,
             centeringNote: string("centeringNote"),
@@ -350,6 +355,14 @@ final class DevinCardExpertService: ObservableObject {
             listingTitleSEO: string("listingTitleSEO"),
             cardImageURL: image.isEmpty ? nil : image
         )
+    }
+
+    /// FR / JP only: anything else (KR, EN…) is rejected instead of being added to stock.
+    nonisolated static func normalizedLanguage(_ raw: String) -> String? {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if value.isEmpty || ["FR", "FRA", "FRANÇAIS", "FRANCAIS", "FRENCH"].contains(value) { return "FR" }
+        if ["JP", "JA", "JPN", "JAPONAIS", "JAPANESE", "日本語"].contains(value) { return "JP" }
+        return nil
     }
 
     nonisolated static func humanState(_ raw: String) -> String {

@@ -247,6 +247,7 @@ extension ScannerHubView {
             if isAutomatic {
                 KardsAutoAddLog.shared.record(name: card.name, confidence: card.confidenceScore, source: "OCR", quantity: existing.quantity, latency: viewModel.lastAutoAddLatency)
             }
+            AccessibilityNotification.Announcement("Déjà en stock : \(card.name), quantité \(existing.quantity)").post()
             showUndo(message: "Déjà en stock · \(card.name) ×\(existing.quantity)") {
                 existing.quantity = max(0, existing.quantity - 1)
                 KardsPersistence.save(modelContext)
@@ -313,6 +314,7 @@ extension ScannerHubView {
         if isAutomatic {
             KardsAutoAddLog.shared.record(name: card.name, confidence: card.confidenceScore, source: "OCR", quantity: 1, latency: viewModel.lastAutoAddLatency)
         }
+        AccessibilityNotification.Announcement("Ajoutée au stock : \(card.name)").post()
         showUndo(message: "Nouvelle carte · \(card.name) (\(item.isPersonal ? "Perso" : "Pro"))") {
             modelContext.delete(item)
             KardsPersistence.save(modelContext)
