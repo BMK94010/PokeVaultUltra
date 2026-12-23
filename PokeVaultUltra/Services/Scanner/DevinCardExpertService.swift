@@ -152,11 +152,17 @@ final class DevinCardExpertService: ObservableObject {
         let previousOutput = try? await fetchSessionState(sessionID: sid, apiKey: apiKey).output
         try await sendMessage(sessionID: sid, message: shortPrompt, apiKey: apiKey)
 
-        // 4. Poll GET /v1/sessions/{id} for a new structured_output (max ~2 min)
+        // 4. Poll GET /v1/sessions/{id} for this card's structured_output (max ~2 min).
+        // An output identical to the previous one is accepted once Devin has worked on this message and stopped.
+        var sawWorking = false
         for attempt in 1...48 {
             try await Task.sleep(nanoseconds: 2_500_000_000)
             progressLabel = "Devin analyse la carte… (\(Int(Double(attempt) * 2.5))s)"
-            if let result = try await fetchStructuredOutputIfReady(sessionID: sid, apiKey: apiKey, previous: previousOutput) {
+            let state = try await fetchSessionState(sessionID: sid, apiKey: apiKey)
+            let isWorking = ["working", "running", "resumed"].contains(state.status)
+            sawWorking = sawWorking || isWorking
+            guard let output = state.output, output != previousOutput || (sawWorking && !isWorking) else { continue }
+            if let result = try? JSONDecoder().decode(SuperAICardAnalysis.self, from: output) {
                 localCache[hashKey] = result
                 saveCache()
                 progressLabel = "Analyse Devin terminée ✓"
@@ -219,12 +225,6 @@ final class DevinCardExpertService: ObservableObject {
         let status = (json["status_enum"] as? String) ?? (json["status"] as? String) ?? ""
         guard let structured = json["structured_output"] as? [String: Any] else { return (status, nil) }
         return (status, try? JSONSerialization.data(withJSONObject: structured, options: [.sortedKeys]))
-    }
-
-    private func fetchStructuredOutputIfReady(sessionID: String, apiKey: String, previous: Data?) async throws -> SuperAICardAnalysis? {
-        let state = try await fetchSessionState(sessionID: sessionID, apiKey: apiKey)
-        guard let output = state.output, output != previous else { return nil }
-        return try? JSONDecoder().decode(SuperAICardAnalysis.self, from: output)
     }
 
     private func validateHTTP(_ response: URLResponse, data: Data) throws {
