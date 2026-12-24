@@ -324,6 +324,9 @@ final class PokeVaultUltraTests: XCTestCase {
         let card = DevinPrompt.cardSearch(channel: DevinCardChannel.fr.rawValue, queued: true, extraNote: "", attachmentURL: "https://x")
         XCTAssertFalse(card.contains(DevinPrompt.sealedNote))
         XCTAssertTrue(DevinPrompt.cardBatch(channel: DevinCardChannel.sealedJP.rawValue, attachmentURLs: ["https://a"]).contains("photos de produits"))
+        XCTAssertTrue(sealed.contains(DevinPrompt.sealedPriceRule))
+        XCTAssertTrue(card.contains(DevinPrompt.cardPriceRule))
+        XCTAssertFalse(card.contains("Aucun outil ni recherche web"))
     }
 
     func testDevinBatchPromptAndParsingKeepPhotoOrder() {
