@@ -16,17 +16,27 @@ struct FiscalDashboardView: View {
         let workspace = container.activeWorkspace
         let summary = FiscalEngine.summary(sales: sales, year: year, workspace: workspace, contributionRatePercent: contributionRate)
         KardsScreen("Fiscalité & trésorerie") {
-            Stepper("Année \(String(year))", value: $year, in: 2020...2100)
-                .kardsText(.bodyStrong)
-                .kardsCard(padding: KardsMetrics.s3)
-            Text("Espace : \(workspace.fullLabel)")
-                .kardsText(.caption)
-                .foregroundStyle(KardsTokens.textSecondary)
+            let currentYear = Calendar.current.component(.year, from: Date())
+            HStack(spacing: KardsMetrics.s2) {
+                ForEach((currentYear - 2)...currentYear, id: \.self) { y in
+                    KardsChip(String(y), isSelected: year == y) {
+                        KardsMotion.animate(KardsMotion.quick) { year = y }
+                    }
+                    .accessibilityLabel("Année \(String(y))")
+                }
+                Spacer(minLength: 0)
+                Text(workspace.fullLabel)
+                    .kardsText(.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
+            }
 
-            HStack(spacing: KardsMetrics.s3) {
-                KardsStatTile(label: "Chiffre d'affaires", value: euro(summary.grossEUR), tint: KardsTokens.info, icon: "eurosign.circle.fill")
-                KardsStatTile(label: "Bénéfice net", value: euro(summary.netAfterContributionsEUR),
-                              tint: summary.netAfterContributionsEUR >= 0 ? KardsTokens.gain : KardsTokens.loss, icon: "chart.line.uptrend.xyaxis")
+            KardsHeroNumber(
+                label: "Bénéfice net \(String(year))",
+                value: euro(summary.netAfterContributionsEUR),
+                caption: "\(summary.salesCount) vente\(summary.salesCount > 1 ? "s" : "") · après cotisations estimées"
+            ) {
+                KardsDelta(text: "\(euro(summary.grossEUR)) de CA",
+                           direction: summary.netAfterContributionsEUR > 0 ? 1 : (summary.netAfterContributionsEUR < 0 ? -1 : 0))
             }
             VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                 line("Ventes", "\(summary.salesCount)")

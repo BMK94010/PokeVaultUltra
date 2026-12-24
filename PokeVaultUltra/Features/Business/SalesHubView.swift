@@ -37,6 +37,7 @@ struct SalesHubView: View {
                     WorkspaceScopeBar()
                     monthHero
                     salesFunnel
+                    gmailCard
                 }
                 .padding(.horizontal, KardsMetrics.s5)
 
@@ -103,6 +104,52 @@ struct SalesHubView: View {
                 KardsDelta(text: "\(profit.formattedSignedEUR()) de marge", direction: profit > 0 ? 1 : (profit < 0 ? -1 : 0))
             }
         }
+    }
+
+    /// Gmail ↔ Devin import status, one tap to read the Vinted mails now.
+    private var gmailCard: some View {
+        let detail: String = {
+            if let status = gmailSync.status { return status }
+            let cadence = gmailInterval == 0 ? "Lecture auto désactivée" : "Auto toutes les \(gmailInterval) h"
+            guard let last = gmailSync.lastSync else { return cadence }
+            return "\(cadence) · dernier import \(last.formatted(.relative(presentation: .named)))"
+        }()
+        return HStack(spacing: KardsMetrics.s3) {
+            Image(systemName: "envelope.open.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(KardsTokens.vinted)
+                .frame(width: 36, height: 36)
+                .background(KardsTokens.vinted.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Import Gmail via Devin")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(KardsTokens.text)
+                Text(detail)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: KardsMetrics.s2)
+            Button {
+                Haptics.impact(.light)
+                Task { await gmailSync.syncNow(context: modelContext) }
+            } label: {
+                if gmailSync.isSyncing {
+                    ProgressView().tint(KardsTokens.vinted)
+                } else {
+                    Text("Importer").font(.subheadline.weight(.semibold))
+                }
+            }
+            .frame(minWidth: 88, minHeight: 44)
+            .background(KardsTokens.vinted.opacity(0.14), in: Capsule())
+            .foregroundStyle(KardsTokens.vinted)
+            .disabled(gmailSync.isSyncing)
+            .accessibilityLabel("Importer mes ventes Vinted depuis Gmail maintenant")
+        }
+        .kardsCard(padding: KardsMetrics.s3)
+        .contentShape(Rectangle())
+        .onTapGesture { showEmailImport = true }
+        .accessibilityAction(named: "Réglages d'import") { showEmailImport = true }
     }
 
     /// To list → online → to ship, interactive 1-tap funnel for the active universe.
