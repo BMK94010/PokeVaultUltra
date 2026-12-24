@@ -53,6 +53,8 @@ final class AppContainer {
     var selectedTab: MainTab = .dashboard
     var showQuickCommand: Bool = false
     var showUniversalPortal: Bool = false
+    /// Bumped by the dock centre button while the Scanner is open: sends the current frame to the « File Devin » queue.
+    var scannerShutterSerial = 0
     var deepLinkedItemId: UUID?
     /// pokevault://sold/<uuid> — opens the sale sheet of this item (e.g. from a Vinted « vendu » notification shortcut).
     var deepLinkedSoldItemId: UUID?

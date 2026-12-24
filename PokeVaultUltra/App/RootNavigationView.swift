@@ -186,8 +186,12 @@ struct RootNavigationView: View {
             .frame(maxWidth: .infinity)
 
             Button {
-                Haptics.impact(.medium)
-                KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
+                if scanning {
+                    container.scannerShutterSerial += 1
+                } else {
+                    Haptics.impact(.medium)
+                    KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
+                }
             } label: {
                 ZStack {
                     Circle()
@@ -204,13 +208,14 @@ struct RootNavigationView: View {
                         .frame(width: 54, height: 54)
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
                         .shadow(color: k.accent(container.activeWorkspace).opacity(scanning ? 0.55 : 0.32), radius: scanning ? 14 : 8, y: 4)
-                    Image(systemName: "viewfinder")
+                    Image(systemName: scanning ? "tray.and.arrow.up.fill" : "viewfinder")
                         .kardsFont(22, weight: .bold)
+                        .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(k.onAccent(container.activeWorkspace))
                 }
                 .scaleEffect(scanning ? 1.07 : 1.0)
             }
-            .accessibilityLabel("Scanner")
+            .accessibilityLabel(scanning ? "File Devin : envoyer la photo à Devin" : "Scanner")
             .buttonStyle(KardsPressStyle(scale: 0.94))
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.35).onEnded { _ in
