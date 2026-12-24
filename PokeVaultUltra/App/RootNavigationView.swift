@@ -14,6 +14,7 @@ struct RootNavigationView: View {
     @State private var showSplash = true
     @State private var showOnboarding = KardsLaunchScreens.needsOnboarding
     @State private var showWhatsNew = KardsLaunchScreens.needsWhatsNew
+    @State private var showQuickRecorder = false
 
     private var overdueParcelsCount: Int {
         let cutoff = Date().addingTimeInterval(-86400)
@@ -108,6 +109,9 @@ struct RootNavigationView: View {
         .sheet(isPresented: $showWhatsNew) {
             KardsWhatsNewView()
         }
+        .fullScreenCover(isPresented: $showQuickRecorder) {
+            LiveVideoRecorderAndOBSView(autoStartRecording: true)
+        }
         .sheet(item: Binding(
             get: { container.incomingThermalPDFURL.map { ShareableURL(url: $0) } },
             set: { if $0 == nil { container.incomingThermalPDFURL = nil } }
@@ -154,21 +158,32 @@ struct RootNavigationView: View {
 
     // MARK: - Floating dock
 
-    /// Four spaces around the scanner orb (Accueil, Collection | Orb | Vendre, Plus). Left-handed mode mirrors the order.
+    /// Scanner orb centred between Accueil, Collection | Studio, Vendre, Plus. Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
         let k = theme.palette
         let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", 0)
         let stock: (MainTab, String, String, Int) = (.stocks, container.activeWorkspace == .perso ? "Collection" : "Stock", "square.stack", 0)
         let sell: (MainTab, String, String, Int) = (.vinted, "Vendre", "tag", vintedPendingCount + overdueParcelsCount)
         let more: (MainTab, String, String, Int) = (.more, "Plus", "square.grid.2x2", 0)
-        let leftTabs = container.leftHandedMode ? [more, sell] : [home, stock]
-        let rightTabs = container.leftHandedMode ? [stock, home] : [sell, more]
+        let leftHanded = container.leftHandedMode
+        let leftTabs = leftHanded ? [more, sell] : [home, stock]
+        let rightTabs = leftHanded ? [stock, home] : [sell, more]
         let scanning = container.selectedTab == .scanner
+        let studio = KardsStudioDockButton(
+            isActive: container.selectedTab == .social,
+            mutedColor: k.textMuted,
+            onRecord: { showQuickRecorder = true },
+            onOpenStudio: { KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social } }
+        )
 
         return HStack(spacing: 0) {
-            ForEach(leftTabs, id: \.0) { tab in
-                capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
+            HStack(spacing: 0) {
+                ForEach(leftTabs, id: \.0) { tab in
+                    capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
+                }
+                if leftHanded { studio }
             }
+            .frame(maxWidth: .infinity)
 
             Button {
                 Haptics.impact(.medium)
@@ -209,9 +224,13 @@ struct RootNavigationView: View {
             .accessibilityAddTraits(scanning ? .isSelected : [])
             .accessibilityAction(named: "Ouvrir tous les outils") { container.showUniversalPortal = true }
 
-            ForEach(rightTabs, id: \.0) { tab in
-                capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
+            HStack(spacing: 0) {
+                if !leftHanded { studio }
+                ForEach(rightTabs, id: \.0) { tab in
+                    capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 10)
         .frame(height: 62)
@@ -244,7 +263,7 @@ struct RootNavigationView: View {
 
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let current = container.selectedTab
-        let isSelected = current == tab || (tab == .vinted && current == .sales) || (tab == .more && current == .social)
+        let isSelected = current == tab || (tab == .vinted && current == .sales)
         let isVintedHighlight = (tab == .vinted)
         let vintedColor = KardsTokens.vinted
         let activeColor = isVintedHighlight ? vintedColor : k.accent(container.activeWorkspace)

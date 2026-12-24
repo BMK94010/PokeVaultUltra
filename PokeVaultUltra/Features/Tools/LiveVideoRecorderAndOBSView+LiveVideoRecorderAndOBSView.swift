@@ -25,6 +25,8 @@ struct LiveVideoRecorderAndOBSView: View {
     @State var manualHitName = ""
     @State var manualHitPrice = ""
     @State var toastMessage: String? = nil
+    /// Set by the dock Studio button: the camera starts recording as soon as it is ready.
+    var autoStartRecording = false
     var body: some View {
         NavigationStack {
             ZStack {
@@ -167,6 +169,7 @@ struct LiveVideoRecorderAndOBSView: View {
                 camera.onRecordingFinished = { rawURL in
                     Task { await burnInHUDAndSave(rawURL: rawURL) }
                 }
+                camera.recordOnStart = autoStartRecording
                 camera.startSession()
             }
             .onDisappear {

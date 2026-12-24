@@ -33,6 +33,8 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
     var onSampleFrameForAutoQuote: ((CGImage) -> Void)?
     /// Called on MainActor when raw video file finishes recording
     var onRecordingFinished: ((URL) -> Void)?
+    /// Starts recording as soon as the session runs (dock Studio button: one tap = record).
+    var recordOnStart = false
 
     func startSession() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -86,6 +88,10 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
                 self.session.startRunning()
             }
             self.applyProSettingsInternal(self.proSettings)
+            if self.recordOnStart && self.session.isRunning {
+                self.recordOnStart = false
+                self.startRecording()
+            }
             DispatchQueue.main.async {
                 self.isRunning = self.session.isRunning
             }
@@ -200,7 +206,7 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
 
     func startRecording() {
         sessionQueue.async { [weak self] in
-            guard let self, !self.movieOutput.isRecording else { return }
+            guard let self, !self.movieOutput.isRecording, self.movieOutput.connection(with: .video) != nil else { return }
             if let conn = self.movieOutput.connection(with: .video), conn.isVideoRotationAngleSupported(90) {
                 conn.videoRotationAngle = 90
             }
