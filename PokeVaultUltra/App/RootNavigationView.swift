@@ -269,7 +269,7 @@ struct RootNavigationView: View {
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let current = container.selectedTab
         let isSelected = current == tab || (tab == .vinted && current == .sales)
-        let isVintedHighlight = (tab == .vinted)
+        let isVintedHighlight = (tab == .vinted) && isSelected
         let vintedColor = KardsTokens.vinted
         let activeColor = isVintedHighlight ? vintedColor : k.accent(container.activeWorkspace)
         return Button {
@@ -290,11 +290,6 @@ struct RootNavigationView: View {
                             .padding(.vertical, 1)
                             .background(k.loss, in: Capsule())
                             .offset(x: 9, y: -4)
-                    } else if isVintedHighlight && !isSelected {
-                        Circle()
-                            .fill(vintedColor)
-                            .frame(width: 6, height: 6)
-                            .offset(x: 6, y: -1)
                     }
                 }
                 Text(title)
@@ -302,7 +297,7 @@ struct RootNavigationView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .foregroundStyle(isSelected ? activeColor : (isVintedHighlight ? vintedColor.opacity(0.95) : k.textMuted))
+            .foregroundStyle(isSelected ? activeColor : k.textMuted)
             .padding(.horizontal, 4)
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity, minHeight: 46)
@@ -310,13 +305,6 @@ struct RootNavigationView: View {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(activeColor.opacity(0.14))
-                } else if isVintedHighlight {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(vintedColor.opacity(0.08))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(vintedColor.opacity(0.28), lineWidth: 0.75)
-                        )
                 }
             }
             .contentShape(Rectangle())

@@ -94,6 +94,7 @@ struct ScannerHubView: View {
                                 scannerToolsRow
                                 scannerBottomHUD
                             }
+                            .padding(.bottom, KardsMetrics.dockClearance)
                         }
                     }
                 }

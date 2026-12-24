@@ -59,11 +59,11 @@ extension ScannerHubView {
             .background(KardsTokens.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(KardsTokens.accent(.pro).opacity(0.6), lineWidth: 1))
             .padding(.horizontal, 14)
-            .padding(.bottom, 86)
+            .padding(.bottom, KardsMetrics.dockClearance + 110)
         } else if !devinAuto.isProcessing, devinAuto.queuedCount > 0, let deadline = devinAuto.queueDeadline {
             DevinQueueCard(count: devinAuto.queuedCount, deadline: deadline)
                 .padding(.horizontal, 14)
-                .padding(.bottom, 86)
+                .padding(.bottom, KardsMetrics.dockClearance + 110)
         } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
             HStack(spacing: 8) {
                 ProgressView().tint(.white).scaleEffect(0.8)
@@ -74,7 +74,7 @@ extension ScannerHubView {
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .background(KardsTokens.surface.opacity(0.94), in: Capsule())
-            .padding(.bottom, 86)
+            .padding(.bottom, KardsMetrics.dockClearance + 110)
         }
     }
 
