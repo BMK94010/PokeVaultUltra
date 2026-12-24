@@ -22,6 +22,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     /// When the waiting batch leaves for Devin (nil when nothing waits).
     @Published var queueDeadline: Date?
     @Published var lastResultWasQueued: Bool = false
+    @Published var lastResultWasSealed: Bool = false
 
     private struct QueuedPhoto {
         let image: UIImage
@@ -256,7 +257,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
 
                 // Resolve official high-res card scan URL (Devin URL or TCGdex fallback)
                 var scanURL = res.cardImageURL?.trimmingCharacters(in: .whitespacesAndNewlines)
-                if scanURL == nil || scanURL?.isEmpty == true {
+                if !isSealed, scanURL == nil || scanURL?.isEmpty == true {
                     if let hit = try? await tcgdex.searchCards(query: res.cardName).first {
                         scanURL = hit.highImageURL
                     }
@@ -266,6 +267,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                     self.latestResult = res
                     self.latestOfficialScanURL = scanURL
                     self.lastResultWasQueued = queued
+                    self.lastResultWasSealed = isSealed
                     self.resultSerial += 1
                     self.isProcessing = false
                     self.statusText = DevinCardExpertService.shared.lastCacheHit
@@ -303,13 +305,14 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                     }
                     markSent(photo.historyID, status: .done, cardName: res.cardName)
                     var scanURL = res.cardImageURL?.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if scanURL?.isEmpty ?? true, let hit = try? await photo.tcgdex.searchCards(query: res.cardName).first {
+                    if !photo.isSealed, scanURL?.isEmpty ?? true, let hit = try? await photo.tcgdex.searchCards(query: res.cardName).first {
                         scanURL = hit.highImageURL
                     }
                     latestCapturedJPEG = photo.image.jpegData(compressionQuality: 0.78)
                     latestResult = res
                     latestOfficialScanURL = scanURL
                     lastResultWasQueued = true
+                    lastResultWasSealed = photo.isSealed
                     resultSerial += 1
                     Haptics.success()
                     try? await Task.sleep(nanoseconds: 400_000_000)

@@ -57,8 +57,10 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
             return existing.quantity
         }
 
+        let isSealedProduct = card.sessionCategory == .sealedFR || card.sessionCategory == .sealedJP
         let item = StockItem(
             stockBucket: bucket,
+            itemType: isSealedProduct ? .sealedProduct : .singleCard,
             name: card.name,
             setName: card.setName,
             cardNumber: card.number,
@@ -70,7 +72,7 @@ final class SwiftDataKardsVaultRepository: KardsVaultRepositoryProtocol {
             purchasePriceUnit: 0,
             targetSalePriceUnit: max(0, card.priceEur),
             marketQuoteUnit: max(0, card.priceEur),
-            notes: "Validé Mini-Deck [job:\(card.jobId)]"
+            notes: "\(isSealedProduct ? "Scellé Devin" : "Validé Mini-Deck") [job:\(card.jobId)]"
         )
         item.isPersonal = isPersonalProvider()
         modelContext.insert(item)
@@ -226,7 +228,7 @@ final class ValidationQueueStore {
         addedHistory.append(card)
         Task {
             let quantity = await vaultRepository.addCardToVault(card)
-            lastAddedMessage = quantity > 1 ? "Déjà en stock · \(card.name) ×\(quantity)" : "Nouvelle carte · \(card.name)"
+            lastAddedMessage = quantity > 1 ? "Déjà en stock · \(card.name) ×\(quantity)" : "\(card.sessionCategory == .sealedFR || card.sessionCategory == .sealedJP ? "Nouveau scellé" : "Nouvelle carte") · \(card.name)"
             lastAddedSerial += 1
             if let logSource {
                 KardsAutoAddLog.shared.record(
