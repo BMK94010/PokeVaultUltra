@@ -14,6 +14,28 @@ struct ParcelsListView: View {
     @State private var carrier = "Mondial Relay"
     @State private var recipient = ""
     @State private var summary = ""
+    @State private var filter: ParcelFilter = .toShip
+
+    enum ParcelFilter: String, CaseIterable, Identifiable {
+        case toShip = "À préparer", inTransit = "En route", delivered = "Livrés", all = "Tous"
+        var id: String { rawValue }
+
+        func matches(_ status: ParcelStatus) -> Bool {
+            switch self {
+            case .toShip: return status == .toPrepare || status == .packed
+            case .inTransit: return status == .shipped
+            case .delivered: return status == .delivered
+            case .all: return true
+            }
+        }
+    }
+
+    private var filteredParcels: [Parcel] { parcels.filter { filter.matches($0.status) } }
+
+    private func filterTitle(_ f: ParcelFilter) -> String {
+        let n = parcels.filter { f.matches($0.status) }.count
+        return f == .all || n == 0 ? f.rawValue : "\(f.rawValue) · \(n)"
+    }
 
     var body: some View {
         VStack {
@@ -25,9 +47,12 @@ struct ParcelsListView: View {
                     actionTitle: "Nouveau colis"
                 ) { showAdd = true }
             } else {
+                KardsSegmented(items: ParcelFilter.allCases, selection: $filter, title: { filterTitle($0) })
+                    .padding(.horizontal, KardsMetrics.s4)
+                    .padding(.top, KardsMetrics.s2)
                 List {
                     Group {
-                    ForEach(parcels) { parcel in
+                    ForEach(filteredParcels) { parcel in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(parcel.recipientName.isEmpty ? "Destinataire" : parcel.recipientName)
@@ -40,6 +65,11 @@ struct ParcelsListView: View {
                                 .foregroundStyle(KardsTokens.textSecondary)
                             if !parcel.saleSummary.isEmpty {
                                 Text(parcel.saleSummary).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
+                            }
+                            if parcel.status == .delivered {
+                                Label("Mails Vinted archivés à la prochaine lecture Gmail", systemImage: "archivebox")
+                                    .font(KardsFont.micro)
+                                    .foregroundStyle(KardsTokens.gain)
                             }
                             HStack(spacing: 6) {
                                 ForEach([ParcelStatus.toPrepare, .packed, .shipped, .delivered], id: \.self) { st in
@@ -86,7 +116,8 @@ struct ParcelsListView: View {
                         .padding(.vertical, 4)
                     }
                     .onDelete { idx in
-                        for i in idx { modelContext.delete(parcels[i]) }
+                        let visible = filteredParcels
+                        for i in idx { modelContext.delete(visible[i]) }
                         KardsPersistence.save(modelContext)
                     }
                 }

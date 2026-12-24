@@ -60,6 +60,10 @@ extension ScannerHubView {
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(KardsTokens.accent(.pro).opacity(0.6), lineWidth: 1))
             .padding(.horizontal, 14)
             .padding(.bottom, 86)
+        } else if !devinAuto.isProcessing, devinAuto.queuedCount > 0, let deadline = devinAuto.queueDeadline {
+            DevinQueueCard(count: devinAuto.queuedCount, deadline: deadline)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 86)
         } else if devinAuto.isProcessing, !devinAuto.statusText.isEmpty {
             HStack(spacing: 8) {
                 ProgressView().tint(.white).scaleEffect(0.8)

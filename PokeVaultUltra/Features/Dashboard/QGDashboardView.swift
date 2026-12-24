@@ -329,9 +329,8 @@ struct QGDashboardView: View {
         let monthSales = sales.filter { $0.date >= monthStart && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
         let monthProfit = monthSales.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
         return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsSection("Aujourd'hui")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: KardsMetrics.s3), GridItem(.flexible(), spacing: KardsMetrics.s3)],
-                      spacing: KardsMetrics.s3) {
+            KardsSection("À faire aujourd'hui")
+            VStack(spacing: 0) {
                 todayTile("À vendre", value: toList, detail: "hors ligne", icon: "tag.fill", tint: KardsTokens.vinted, alert: false) {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
                 }
@@ -347,6 +346,9 @@ struct QGDashboardView: View {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales }
                 }
             }
+            .background(k.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous).strokeBorder(k.line, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
         }
     }
 
@@ -355,31 +357,35 @@ struct QGDashboardView: View {
             Haptics.selection()
             action()
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: icon)
-                        .kardsFont(12, weight: .semibold)
-                        .foregroundStyle(alert ? k.warn : tint)
-                        .frame(width: 26, height: 26)
-                        .background((alert ? k.warn : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    Spacer()
-                }
-                Text(privacyManager.isBlurred ? "••" : "\(value)")
-                    .font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(alert ? k.warn : k.text)
-                VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: KardsMetrics.s3) {
+                Image(systemName: icon)
+                    .kardsFont(15, weight: .semibold)
+                    .foregroundStyle(alert ? k.warn : tint)
+                    .frame(width: 36, height: 36)
+                    .background((alert ? k.warn : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .kardsFont(13, weight: .semibold)
+                        .kardsFont(15, weight: .semibold)
                         .foregroundStyle(k.text)
                         .lineLimit(1)
                     Text(detail)
-                        .kardsFont(11)
+                        .kardsFont(12, weight: .medium)
                         .foregroundStyle(k.textMuted)
                         .lineLimit(1)
                 }
+                Spacer(minLength: KardsMetrics.s2)
+                Text(privacyManager.isBlurred ? "••" : "\(value)")
+                    .kardsFont(17, weight: .bold)
+                    .monospacedDigit()
+                    .foregroundStyle(alert ? k.warn : k.text)
+                Image(systemName: "chevron.right")
+                    .kardsFont(12, weight: .semibold)
+                    .foregroundStyle(k.textFaint)
             }
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-            .kardsCard(padding: KardsMetrics.s3, tint: alert ? k.warn : nil)
+            .padding(.horizontal, KardsMetrics.s4)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { Rectangle().fill(k.line).frame(height: 1).padding(.leading, 64) }
         }
         .buttonStyle(KardsPressStyle())
         .accessibilityElement(children: .combine)

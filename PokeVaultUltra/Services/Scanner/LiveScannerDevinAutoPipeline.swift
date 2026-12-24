@@ -19,6 +19,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     @Published var lastError: String? = nil
     /// Photos sent with the « File Devin » button, waiting or in progress.
     @Published var queuedCount: Int = 0
+    /// When the waiting batch leaves for Devin (nil when nothing waits).
+    @Published var queueDeadline: Date?
     @Published var lastResultWasQueued: Bool = false
 
     private struct QueuedPhoto {
@@ -149,7 +151,11 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     private func scheduleQueueFlush() {
         sendTimer?.cancel()
         sendTimer = nil
-        guard let oldest = photoQueue.first else { return }
+        guard let oldest = photoQueue.first else {
+            queueDeadline = nil
+            return
+        }
+        queueDeadline = oldest.queuedAt.addingTimeInterval(Self.batchWindowSeconds)
         if isQueueReady {
             processNextQueuedPhoto()
             return
