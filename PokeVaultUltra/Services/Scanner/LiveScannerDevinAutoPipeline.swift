@@ -29,6 +29,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         let file: String
         var historyID: UUID?
         var bypassCache = false
+        var queuedAt = Date()
     }
     /// On-disk copy of the queue so photos survive an app close (Application Support/KardsDevinQueue).
     private struct StoredPhoto: Codable {
@@ -40,8 +41,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     }
     @Published private(set) var sentPhotos: [DevinSentPhoto] = DevinSentPhoto.load()
     private var photoQueue: [QueuedPhoto] = []
-    /// Photos taken in a row wait this long so they leave together in one Devin message.
-    static let groupingDelay: UInt64 = 2_000_000_000
+    /// The queue leaves for Devin once it holds this many photos, or this many seconds after its oldest photo.
+    static let batchWindowSeconds: TimeInterval = 50
     static let maxPhotosPerMessage = 6
     private var sendTimer: Task<Void, Never>?
     private var activeQueuedPhotos: [QueuedPhoto] = []
@@ -135,10 +136,28 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         photoQueue.append(QueuedPhoto(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex, file: file, historyID: historyID, bypassCache: bypassCache))
         queuedCount += 1
         saveQueueIndex()
+        scheduleQueueFlush()
+    }
+
+    private var isQueueReady: Bool {
+        guard let oldest = photoQueue.first else { return false }
+        return photoQueue.count >= Self.maxPhotosPerMessage
+            || Date().timeIntervalSince(oldest.queuedAt) >= Self.batchWindowSeconds - 0.5
+    }
+
+    /// Sends at 6 photos, otherwise waits until the oldest photo has been in the queue for 50 s.
+    private func scheduleQueueFlush() {
         sendTimer?.cancel()
-        statusText = "File Devin : \(photoQueue.count) photo(s) prête(s), envoi groupé dans 2 s…"
+        sendTimer = nil
+        guard let oldest = photoQueue.first else { return }
+        if isQueueReady {
+            processNextQueuedPhoto()
+            return
+        }
+        let wait = max(1, Self.batchWindowSeconds - Date().timeIntervalSince(oldest.queuedAt))
+        statusText = "File Devin : \(photoQueue.count)/\(Self.maxPhotosPerMessage) photo(s), envoi dans \(Int(wait.rounded(.up))) s…"
         sendTimer = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: Self.groupingDelay)
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             guard !Task.isCancelled else { return }
             self?.processNextQueuedPhoto()
         }
@@ -172,6 +191,12 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
             statusText = "Hors ligne : \(queuedCount) photo(s) en attente du réseau"
             return
         }
+        guard isQueueReady else {
+            scheduleQueueFlush()
+            return
+        }
+        sendTimer?.cancel()
+        sendTimer = nil
         let next = photoQueue.removeFirst()
         var batch = [next]
         while batch.count < Self.maxPhotosPerMessage, let peer = photoQueue.first, peer.isSealed == next.isSealed, peer.ocrHint == next.ocrHint, peer.bypassCache == next.bypassCache {
