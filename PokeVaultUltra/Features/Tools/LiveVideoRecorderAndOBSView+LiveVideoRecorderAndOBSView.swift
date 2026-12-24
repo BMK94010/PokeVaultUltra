@@ -10,8 +10,8 @@ struct LiveVideoRecorderAndOBSView: View {
     @Environment(\.dismiss) var dismiss
     @StateObject var camera = LiveBoosterCameraController()
     @StateObject var obsServer = OBSLocalHTTPServer.shared
-    @State var boosterTitle: String = "Booster 30e Anniversaire"
-    @State var boosterPriceText: String = "5.50"
+    @AppStorage(StudioBoosterDefaults.titleKey) var boosterTitle: String = StudioBoosterDefaults.title
+    @AppStorage(StudioBoosterDefaults.priceKey) var boosterPriceText: String = StudioBoosterDefaults.price
     @State var boostersCount: Int = 1
     @State var hits: [OBSLiveHit] = []
     @State var soundEnabled: Bool = true

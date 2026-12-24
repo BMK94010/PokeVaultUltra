@@ -110,7 +110,7 @@ struct RootNavigationView: View {
             KardsWhatsNewView()
         }
         .fullScreenCover(isPresented: $showQuickRecorder) {
-            LiveVideoRecorderAndOBSView(autoStartRecording: true)
+            LiveVideoRecorderAndOBSView()
         }
         .sheet(item: Binding(
             get: { container.incomingThermalPDFURL.map { ShareableURL(url: $0) } },

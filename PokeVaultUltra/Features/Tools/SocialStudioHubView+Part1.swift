@@ -194,6 +194,8 @@ extension SocialStudioHubView {
 
     var studioAndAISection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            StudioBoosterConfigCard()
+
             // Video Picker / Source Card
             VStack(alignment: .leading, spacing: 10) {
                 HStack {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dock Studio button: a tap opens the 9:16 camera already recording, a long press opens the Studio hub.
+/// Dock Studio button: a tap opens the 9:16 camera (recording starts on its red button), a long press opens the Studio hub.
 struct KardsStudioDockButton: View {
     let isActive: Bool
     let mutedColor: Color
@@ -53,8 +53,8 @@ struct KardsStudioDockButton: View {
                 onOpenStudio()
             }
         )
-        .accessibilityLabel("Studio : enregistrer une vidéo")
-        .accessibilityHint("Lance l'enregistrement. Appui long pour ouvrir le Studio.")
+        .accessibilityLabel("Studio : ouvrir la caméra")
+        .accessibilityHint("Ouvre la caméra 9:16 sans enregistrer. Appui long pour ouvrir le Studio.")
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityAction(named: "Ouvrir le Studio") { onOpenStudio() }
     }
