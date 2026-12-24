@@ -81,7 +81,7 @@ struct SocialStudioHubView: View {
                 .padding(.bottom, KardsMetrics.dockClearance)
             }
             .scrollIndicators(.hidden)
-            .background(KardsAmbientBackground(tint: Color(kardsHex: 0x6B93FF)))
+            .background(KardsAmbientBackground(tint: KardsTokens.studio))
             .navigationTitle("Studio")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
