@@ -41,6 +41,7 @@ struct KardsCalendarView: View {
                 Section { Text(status).kardsText(.callout) }
             }
         }
+        .kardsListStyle()
         .navigationTitle("Agenda iPhone")
     }
 

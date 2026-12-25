@@ -81,6 +81,7 @@ struct KardsWhatsNewView: View {
                     }
                 }
             }
+            .kardsListStyle()
             .navigationTitle("Quoi de neuf")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

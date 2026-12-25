@@ -56,6 +56,7 @@ struct LotComposerView: View {
                     }
                 }
             }
+            .kardsListStyle()
             .navigationTitle("Composer un lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

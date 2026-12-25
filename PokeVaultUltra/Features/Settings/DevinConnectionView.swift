@@ -277,6 +277,7 @@ struct DevinConnectionView: View {
                 }
             }
         }
+        .kardsListStyle()
         .navigationTitle("Connexion Devin")
         .task {
             let creds = await DevinBridgeManager.shared.loadCredentials()
