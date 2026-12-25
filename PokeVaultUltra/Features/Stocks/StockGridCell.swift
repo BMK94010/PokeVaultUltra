@@ -22,8 +22,14 @@ struct StockGridCell: View {
         let vintedTeal = KardsTokens.vinted
         let isJP = item.language == .jp
         VStack(alignment: .leading, spacing: isCompact ? 6 : 8) {
-            KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
-                           name: item.name, size: isCompact ? .thumb : .medium)
+            Group {
+                if isCompact {
+                    KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
+                                   name: item.name, size: .thumb)
+                } else {
+                    NexusHoloCard(item: item, intensity: 0.6)
+                }
+            }
                 .overlay(alignment: .topTrailing) {
                     if item.quantity > 1 { badge("×\(item.quantity)") }
                 }
