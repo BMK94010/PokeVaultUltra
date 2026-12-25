@@ -196,7 +196,7 @@ extension StocksContainerView {
                     Text(value.formattedEUR())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(.title, design: .rounded, weight: .bold).monospacedDigit())
                         .foregroundStyle(KardsTokens.text)
                         .contentTransition(.numericText())
                     HStack(spacing: 8) {
@@ -228,7 +228,7 @@ extension StocksContainerView {
                         Text(profit.formattedSignedEUR())
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
                             .foregroundStyle(isPos ? KardsTokens.gain : KardsTokens.loss)
                         Text("plus-value")
                             .kardsFont(10, weight: .medium)

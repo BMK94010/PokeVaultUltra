@@ -150,7 +150,7 @@ extension VintedHubView {
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(item.effectiveVintedPriceEUR.formattedEUR())
-                            .font(.system(size: 14.5, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(.callout, design: .rounded, weight: .bold).monospacedDigit())
                             .foregroundStyle(k.text)
                         if item.vintedStatus == .reserved {
                             Text("Réservé")
@@ -250,7 +250,7 @@ extension VintedHubView {
                             .lineLimit(1)
                         HStack(spacing: 6) {
                             Text("\(item.condition.code) · \(suggested.formattedEUR())")
-                                .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                                .font(.system(.caption, weight: .medium).monospacedDigit())
                                 .foregroundStyle(k.textMuted)
                                 .lineLimit(1)
                             Label(photoCount > 0 ? "\(photoCount)" : "+ Photo", systemImage: "camera.fill")

@@ -183,7 +183,7 @@ struct SalesHubView: View {
                     .frame(width: 24, height: 24)
                     .background((alert ? KardsTokens.warning : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 Text("\(value)")
-                    .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(alert ? KardsTokens.warning : KardsTokens.text)
                 Text(title)
                     .kardsFont(11, weight: .medium)

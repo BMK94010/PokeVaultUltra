@@ -42,7 +42,7 @@ extension LiveVideoRecorderAndOBSView {
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer()
                 Text(String(format: "%.2f €", st.totalCostEUR))
-                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
             }
 
@@ -52,7 +52,7 @@ extension LiveVideoRecorderAndOBSView {
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer()
                 Text(String(format: "%.2f €", st.totalQuotesEUR))
-                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
             }
 
@@ -87,7 +87,7 @@ extension LiveVideoRecorderAndOBSView {
                     .foregroundStyle(.white.opacity(0.78))
                 Spacer()
                 Text(String(format: "%@%.2f €", st.netProfitEUR >= 0 ? "+" : "", st.netProfitEUR))
-                    .font(.system(size: 13, weight: .black, design: .rounded).monospacedDigit())
+                    .font(.system(.footnote, design: .rounded, weight: .black).monospacedDigit())
                     .foregroundStyle(statusColor)
             }
 
@@ -132,7 +132,7 @@ extension LiveVideoRecorderAndOBSView {
                         .foregroundStyle(.white.opacity(0.65))
                     TextField("5.50", text: $boosterPriceText)
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(.caption, design: .rounded, weight: .bold).monospacedDigit())
                         .foregroundStyle(.white)
                         .frame(width: 44)
                 }
@@ -203,7 +203,7 @@ extension LiveVideoRecorderAndOBSView {
                             addHit(name: "Hit rapide", set: boosterTitle, quote: amount)
                         } label: {
                             Text("+\(Int(amount)) €")
-                                .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                                .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)

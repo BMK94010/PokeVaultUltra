@@ -40,7 +40,7 @@ struct BrocanteStealthCounterView: View {
                             .foregroundStyle(KardsTokens.textSecondary)
                         KardsNumericText(
                             value: formatEUR(cashOfferEUR),
-                            font: .system(size: 44, weight: .black),
+                            font: .system(.largeTitle, weight: .black),
                             color: KardsTokens.accent(.pro)
                         )
                         if revealSecretMargin {

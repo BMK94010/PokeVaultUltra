@@ -92,7 +92,7 @@ struct StockGridCell: View {
                         Text(unitMargin.formattedSignedEUR())
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                             .foregroundStyle(unitMargin >= 0 ? k.gain : k.loss)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)

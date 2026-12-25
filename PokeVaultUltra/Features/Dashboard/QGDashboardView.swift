@@ -292,7 +292,7 @@ struct QGDashboardView: View {
                                     .lineLimit(1)
                                 HStack {
                                     Text(privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue))
-                                        .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
+                                        .font(.system(.callout, design: .rounded, weight: .bold).monospacedDigit())
                                         .foregroundStyle(k.text)
                                     Spacer(minLength: 4)
                                     if !privacyManager.isBlurred && item.unrealizedProfitTotal != 0 {
@@ -300,7 +300,7 @@ struct QGDashboardView: View {
                                         Text(item.unrealizedProfitTotal.formattedSignedEUR())
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.75)
-                                            .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                                            .font(.system(.caption2, design: .rounded, weight: .semibold).monospacedDigit())
                                             .foregroundStyle(pos ? k.gain : k.loss)
                                     }
                                 }

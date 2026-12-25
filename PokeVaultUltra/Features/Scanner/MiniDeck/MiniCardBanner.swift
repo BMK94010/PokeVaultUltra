@@ -48,7 +48,7 @@ struct MiniCardBanner: View {
 
                 HStack(spacing: 6) {
                     Text(String(format: "%.2f €", card.priceEur))
-                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(.caption, design: .rounded, weight: .bold).monospacedDigit())
                         .lineLimit(1)
                         .fixedSize()
                         .foregroundStyle(card.isHighValue ? KardsTokens.onAccentColor(for: .perso) : KardsTokens.onAccentColor(for: .pro))

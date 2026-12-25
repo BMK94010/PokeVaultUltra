@@ -22,7 +22,7 @@ struct KardsOnboardingView: View {
                     let step = steps[index]
                     VStack(spacing: 18) {
                         Image(systemName: step.icon)
-                            .font(.system(size: 64, weight: .bold))
+                            .font(.system(.largeTitle, weight: .bold))
                             .foregroundStyle(KardsTokens.accent())
                             .accessibilityHidden(true)
                         Text(step.title)

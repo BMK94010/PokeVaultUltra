@@ -165,7 +165,7 @@ struct LiveOverlayAndP2PView: View {
                     .foregroundStyle(.white)
 
                     Text(hitsTotalEUR.formattedEUR())
-                        .font(.system(size: 38, weight: .black, design: .rounded).monospacedDigit())
+                        .font(.system(.largeTitle, design: .rounded, weight: .black).monospacedDigit())
                         .foregroundStyle(.white)
 
                     Text("Dernier Hit : \(lastHitName)")

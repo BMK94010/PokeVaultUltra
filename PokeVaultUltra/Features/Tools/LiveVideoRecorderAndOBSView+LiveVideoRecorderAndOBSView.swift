@@ -112,7 +112,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .frame(width: 8, height: 8)
                                         .shadow(color: KardsTokens.loss, radius: 5)
                                     Text("REC · \(formatDuration(camera.recordingSeconds))")
-                                        .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                                        .font(.system(.caption, design: .rounded, weight: .bold).monospacedDigit())
                                         .foregroundStyle(.white)
                                 }
                                 .padding(.horizontal, 11)
