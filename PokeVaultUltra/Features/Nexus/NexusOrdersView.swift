@@ -24,11 +24,7 @@ struct NexusOrdersView: View {
         let inTransit = parcels.filter { $0.status != .delivered }.count
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                HStack {
-                    Text("Ordres").kardsText(.display).foregroundStyle(KardsTokens.text)
-                    Spacer()
-                    KardsWorkspaceSwitch()
-                }
+                Text("Ordres").kardsText(.display).foregroundStyle(KardsTokens.text)
                 HStack(spacing: KardsMetrics.s2) {
                     stat("Annonces", "\(listed.count)", listed.reduce(0) { $0 + $1.totalMarketValue }.formattedEUR(), KardsTokens.vinted)
                     stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)
