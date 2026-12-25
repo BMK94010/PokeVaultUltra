@@ -50,7 +50,7 @@ struct DevinConnectionView: View {
                     if let pingResultText {
                         Text(pingResultText)
                             .font(.caption.bold().monospacedDigit())
-                            .foregroundStyle(.green)
+                            .foregroundStyle(KardsTokens.gain)
                     }
                 }
             } header: {

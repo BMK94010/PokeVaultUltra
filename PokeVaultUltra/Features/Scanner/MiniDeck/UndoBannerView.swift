@@ -23,7 +23,7 @@ struct UndoBannerView: View {
             Spacer(minLength: 4)
             Button("Annuler", action: onUndo)
                 .kardsFont(12, weight: .bold)
-                .foregroundStyle(.yellow)
+                .foregroundStyle(KardsTokens.warning)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
