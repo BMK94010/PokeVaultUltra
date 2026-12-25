@@ -27,9 +27,14 @@ struct NexusBinderView: View {
         let total = visible.reduce(0) { $0 + $1.totalMarketValue }
         KardsScreen(spacing: KardsMetrics.s4) {
             header(count: visible.reduce(0) { $0 + $1.quantity }, total: total)
+            KardsWorkspaceSwitch()
             KardsSearchField(placeholder: "Nom, extension, numéro", text: $query)
             filters
-            if visible.isEmpty {
+            if visible.isEmpty, hiddenCount > 0 {
+                KardsEmptyState(title: "\(hiddenCount) objet\(hiddenCount > 1 ? "s" : "") masqué\(hiddenCount > 1 ? "s" : "")",
+                                message: "Le filtre, la recherche ou l'espace \(container.activeWorkspace.shortLabel) les cache.",
+                                actionTitle: "Tout afficher") { showEverything() }
+            } else if visible.isEmpty {
                 KardsEmptyState(title: "Rien ici", message: "Aucune carte ne correspond. Scanne-en une avec la caméra.",
                                 actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
             } else {
@@ -46,6 +51,18 @@ struct NexusBinderView: View {
         }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
         .fullScreenCover(isPresented: $showFullStock) { NexusClosableHost { StocksContainerView() } }
+    }
+
+    private var hiddenCount: Int {
+        items.filter { $0.quantity > 0 }.count - visible.count
+    }
+
+    private func showEverything() {
+        KardsMotion.animate(KardsMotion.quick) {
+            query = ""
+            filter = .all
+            container.activeWorkspace = .all
+        }
     }
 
     private func header(count: Int, total: Double) -> some View {

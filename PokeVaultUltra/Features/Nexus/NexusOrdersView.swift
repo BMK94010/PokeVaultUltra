@@ -38,7 +38,7 @@ struct NexusOrdersView: View {
             Group {
                 switch section {
                 case .listings: VintedHubView()
-                case .sales: SalesHubView()
+                case .sales: SalesHubView(showsOverview: false)
                 case .fiscal: FiscalDashboardView()
                 }
             }

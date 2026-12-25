@@ -18,6 +18,12 @@ struct SalesHubView: View {
     @State private var showSalesCSVImporter = false
     @State private var gmailInterval = GmailSalesSyncService.shared.intervalHours
     private let gmailSync = GmailSalesSyncService.shared
+    /// Ordres already shows the month figures above: the embedded hub drops its own overview so the lists keep room to scroll.
+    private let showsOverview: Bool
+
+    init(showsOverview: Bool = true) {
+        self.showsOverview = showsOverview
+    }
 
     private var sections: [(id: Int, title: String, icon: String, badge: Int?)] {
         [
@@ -35,9 +41,11 @@ struct SalesHubView: View {
             VStack(spacing: KardsMetrics.s3) {
                 VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                     WorkspaceScopeBar()
-                    monthHero
-                    salesFunnel
-                    gmailCard
+                    if showsOverview {
+                        monthHero
+                        salesFunnel
+                        gmailCard
+                    }
                 }
                 .padding(.horizontal, KardsMetrics.s5)
 
