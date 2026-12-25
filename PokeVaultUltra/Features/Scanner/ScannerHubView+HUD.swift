@@ -23,7 +23,7 @@ extension ScannerHubView {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
-            .background(Color.black.opacity(0.68), in: Capsule())
+            .background(.ultraThinMaterial, in: Capsule())
             .padding(.horizontal, 20)
         }
 
@@ -92,7 +92,7 @@ extension ScannerHubView {
                             .font(.caption2.bold())
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(Color.black.opacity(0.65), in: Capsule())
+                            .background(.ultraThinMaterial, in: Capsule())
                             .foregroundStyle(.white)
                     }
 
@@ -108,7 +108,7 @@ extension ScannerHubView {
                             .font(.caption2.bold())
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(Color.black.opacity(0.65), in: Capsule())
+                            .background(.ultraThinMaterial, in: Capsule())
                             .foregroundStyle(.white)
                     }
 
@@ -126,7 +126,7 @@ extension ScannerHubView {
                             .font(.caption2.bold())
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(viewModel.defaultBurstPurchasePrice > 0 ? KardsTokens.warning : Color.black.opacity(0.65), in: Capsule())
+                            .background(viewModel.defaultBurstPurchasePrice > 0 ? KardsTokens.accent() : KardsTokens.canvas.opacity(0.7), in: Capsule())
                             .foregroundStyle(viewModel.defaultBurstPurchasePrice > 0 ? .black : .white)
                     }
                 }
@@ -165,7 +165,7 @@ extension ScannerHubView {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.black.opacity(0.55), in: Capsule())
+                        .background(.ultraThinMaterial, in: Capsule())
                     }
                     Spacer()
                     Button {
@@ -177,7 +177,7 @@ extension ScannerHubView {
                             .foregroundStyle(store.isAutoAddEnabled ? .black : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(store.isAutoAddEnabled ? KardsTokens.warning : Color.black.opacity(0.55), in: Capsule())
+                            .background(store.isAutoAddEnabled ? KardsTokens.accent() : KardsTokens.canvas.opacity(0.7), in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(store.isAutoAddEnabled ? "Désactiver la validation automatique" : "Activer la validation automatique")
