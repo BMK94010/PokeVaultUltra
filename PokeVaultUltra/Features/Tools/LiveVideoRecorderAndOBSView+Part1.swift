@@ -20,7 +20,7 @@ extension LiveVideoRecorderAndOBSView {
 
     var compactTopRightHUD: some View {
         let st = currentState
-        let statusColor = st.isProfitable ? Color(kardsHex: 0x2CE080) : Color(kardsHex: 0xFF5A65)
+        let statusColor = st.isProfitable ? KardsTokens.gain : KardsTokens.loss
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Text(st.boosterTitle)
@@ -64,8 +64,8 @@ extension LiveVideoRecorderAndOBSView {
                         .fill(
                             LinearGradient(
                                 colors: st.isProfitable
-                                    ? [Color(kardsHex: 0x2CE080), Color(kardsHex: 0x09B1BA)]
-                                    : [Color(kardsHex: 0xF5AD32), Color(kardsHex: 0xFF5A65)],
+                                    ? [KardsTokens.gain, KardsTokens.vinted]
+                                    : [KardsTokens.warning, KardsTokens.loss],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
@@ -110,12 +110,12 @@ extension LiveVideoRecorderAndOBSView {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(.ultraThinMaterial)
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color(kardsHex: 0x050609).opacity(0.78))
+                    .fill(KardsTokens.canvas.opacity(0.78))
             }
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(st.isProfitable ? Color(kardsHex: 0x2CE080).opacity(0.65) : Color.white.opacity(0.18), lineWidth: 1)
+                .strokeBorder(st.isProfitable ? KardsTokens.gain.opacity(0.65) : Color.white.opacity(0.18), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.42), radius: 14, y: 6)
     }
@@ -159,10 +159,10 @@ extension LiveVideoRecorderAndOBSView {
                 } label: {
                     Label(camera.isAutoScanEnabled ? "Auto-Cote" : "Manuel", systemImage: "sparkles")
                         .kardsFont(11, weight: .bold)
-                        .foregroundStyle(camera.isAutoScanEnabled ? Color(kardsHex: 0x06080D) : .white)
+                        .foregroundStyle(camera.isAutoScanEnabled ? KardsTokens.onAccentColor(for: .pro) : .white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(camera.isAutoScanEnabled ? Color(kardsHex: 0x2CE080) : Color.white.opacity(0.14), in: Capsule())
+                        .background(camera.isAutoScanEnabled ? KardsTokens.gain : Color.white.opacity(0.14), in: Capsule())
                 }
 
                 Spacer()
@@ -192,10 +192,10 @@ extension LiveVideoRecorderAndOBSView {
                     } label: {
                         Label("Hit", systemImage: "plus")
                             .kardsFont(11, weight: .bold)
-                            .foregroundStyle(Color(kardsHex: 0x12100B))
+                            .foregroundStyle(KardsTokens.onAccentColor(for: .perso))
                             .padding(.horizontal, 11)
                             .padding(.vertical, 6)
-                            .background(Color(kardsHex: 0xE5C16E), in: Capsule())
+                            .background(KardsTokens.accent(.perso), in: Capsule())
                     }
 
                     ForEach([2.0, 5.0, 15.0, 30.0, 50.0, 100.0], id: \.self) { amount in
@@ -222,10 +222,10 @@ extension LiveVideoRecorderAndOBSView {
                     } label: {
                         Label("Partager", systemImage: "square.and.arrow.up")
                             .kardsFont(12, weight: .bold)
-                            .foregroundStyle(Color(kardsHex: 0x06080D))
+                            .foregroundStyle(KardsTokens.onAccentColor(for: .pro))
                             .padding(.horizontal, 13)
                             .padding(.vertical, 9)
-                            .background(Color(kardsHex: 0x6B93FF), in: Capsule())
+                            .background(KardsTokens.accent(.pro), in: Capsule())
                     }
                     .frame(width: 96, alignment: .leading)
                 } else {
@@ -250,20 +250,20 @@ extension LiveVideoRecorderAndOBSView {
                             .frame(width: 72, height: 72)
                         if camera.isRecording {
                             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(Color(kardsHex: 0xFF4557))
+                                .fill(KardsTokens.loss)
                                 .frame(width: 28, height: 28)
-                                .shadow(color: Color(kardsHex: 0xFF4557).opacity(0.65), radius: 10)
+                                .shadow(color: KardsTokens.loss.opacity(0.65), radius: 10)
                         } else {
                             Circle()
                                 .fill(
                                     LinearGradient(
-                                        colors: [Color(kardsHex: 0xFF4D5E), Color(kardsHex: 0xD92638)],
+                                        colors: [KardsTokens.loss, KardsTokens.loss.opacity(0.8)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
                                 )
                                 .frame(width: 58, height: 58)
-                                .shadow(color: Color(kardsHex: 0xFF4557).opacity(0.55), radius: 12)
+                                .shadow(color: KardsTokens.loss.opacity(0.55), radius: 12)
                         }
                     }
                 }

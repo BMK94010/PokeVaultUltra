@@ -19,7 +19,7 @@ struct StockGridCell: View {
     private var unitMargin: Double { item.effectiveSalePriceUnit - item.purchasePriceUnit }
 
     var body: some View {
-        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let vintedTeal = KardsTokens.vinted
         let isJP = item.language == .jp
         VStack(alignment: .leading, spacing: isCompact ? 6 : 8) {
             KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
@@ -37,7 +37,7 @@ struct StockGridCell: View {
                     } else if !isCompact {
                         Text(item.language.shortCode)
                             .kardsFont(9.5, weight: .bold, design: .rounded)
-                            .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
+                            .foregroundStyle(isJP ? KardsTokens.info : .white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2.5)
                             .background(Color.black.opacity(0.62), in: Capsule())

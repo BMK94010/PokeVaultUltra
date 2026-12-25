@@ -60,7 +60,7 @@ extension InteractiveVideoEditorView {
                 HStack(spacing: 6) {
                     Image(systemName: "shippingbox.fill")
                         .kardsFont(11, weight: .bold)
-                        .foregroundStyle(Color(kardsHex: 0xE5C16E))
+                        .foregroundStyle(KardsTokens.accent(.perso))
                     Text(vm.project.boostersCount > 1
                          ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · \(vm.project.boosterTitle)"
                          : vm.project.boosterTitle)
@@ -69,7 +69,7 @@ extension InteractiveVideoEditorView {
                     Text("· \(formatEUR(vm.project.totalBoosterCostEUR))")
                         .kardsFont(11.5, weight: .bold, design: .rounded)
                         .monospacedDigit()
-                        .foregroundStyle(Color(kardsHex: 0xE5C16E))
+                        .foregroundStyle(KardsTokens.accent(.perso))
                     Image(systemName: "chevron.down")
                         .kardsFont(9, weight: .bold)
                         .foregroundStyle(KardsTokens.textSecondary)
@@ -89,7 +89,7 @@ extension InteractiveVideoEditorView {
             } label: {
                 Image(systemName: vm.showSafeZone ? "viewfinder.circle.fill" : "viewfinder.circle")
                     .kardsFont(17, weight: .semibold)
-                    .foregroundStyle(vm.showSafeZone ? Color(kardsHex: 0x6B93FF) : KardsTokens.textSecondary)
+                    .foregroundStyle(vm.showSafeZone ? KardsTokens.accent(.pro) : KardsTokens.textSecondary)
                     .frame(width: 36, height: 36)
                     .background(KardsTokens.surfaceElevated, in: Circle())
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
@@ -106,13 +106,13 @@ extension InteractiveVideoEditorView {
                     Text("Exporter")
                         .kardsFont(12.5, weight: .bold)
                 }
-                .foregroundStyle(vm.videoURL == nil ? .white.opacity(0.5) : Color(kardsHex: 0x06080D))
+                .foregroundStyle(vm.videoURL == nil ? .white.opacity(0.5) : KardsTokens.onAccentColor(for: .pro))
                 .padding(.horizontal, 14)
                 .frame(height: 36)
                 .background(
                     vm.videoURL == nil
                         ? AnyShapeStyle(KardsTokens.surfaceElevated)
-                        : AnyShapeStyle(LinearGradient(colors: [Color(kardsHex: 0x2CE080), Color(kardsHex: 0x09B1BA)], startPoint: .topLeading, endPoint: .bottomTrailing)),
+                        : AnyShapeStyle(LinearGradient(colors: [KardsTokens.gain, KardsTokens.vinted], startPoint: .topLeading, endPoint: .bottomTrailing)),
                     in: Capsule()
                 )
             }

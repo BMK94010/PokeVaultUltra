@@ -13,7 +13,7 @@ extension SocialStudioHubView {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(Color(kardsHex: 0xFF4557))
+                            .fill(KardsTokens.loss)
                             .frame(width: 7, height: 7)
                         Text("STUDIO 9:16 · SANS VOIX")
                             .kardsFont(11, weight: .bold)
@@ -52,18 +52,18 @@ extension SocialStudioHubView {
                 HStack(spacing: 14) {
                     ZStack {
                         Circle()
-                            .fill(Color(kardsHex: 0xFF4557).opacity(0.18))
+                            .fill(KardsTokens.loss.opacity(0.18))
                             .frame(width: 54, height: 54)
                         Circle()
                             .fill(
                                 LinearGradient(
-                                    colors: [Color(kardsHex: 0xFF4D5E), Color(kardsHex: 0xD92638)],
+                                    colors: [KardsTokens.loss, KardsTokens.loss.opacity(0.8)],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
                             .frame(width: 40, height: 40)
-                            .shadow(color: Color(kardsHex: 0xFF4557).opacity(0.45), radius: 10, y: 3)
+                            .shadow(color: KardsTokens.loss.opacity(0.45), radius: 10, y: 3)
                         Image(systemName: "video.fill")
                             .kardsFont(16, weight: .bold)
                             .foregroundStyle(.white)
@@ -93,7 +93,7 @@ extension SocialStudioHubView {
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(
                                 LinearGradient(
-                                    colors: [Color(kardsHex: 0xFF4557).opacity(0.14), accentPro.opacity(0.08), .clear],
+                                    colors: [KardsTokens.loss.opacity(0.14), accentPro.opacity(0.08), .clear],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
@@ -104,7 +104,7 @@ extension SocialStudioHubView {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
-                                colors: [Color(kardsHex: 0xFF4557).opacity(0.45), Color.white.opacity(0.08)],
+                                colors: [KardsTokens.loss.opacity(0.45), Color.white.opacity(0.08)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),

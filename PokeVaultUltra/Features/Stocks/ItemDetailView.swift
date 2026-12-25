@@ -173,7 +173,7 @@ struct ItemDetailView: View {
     }
 
     private var quickActionsStrip: some View {
-        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let vintedTeal = KardsTokens.vinted
         return HStack(spacing: 10) {
             quickActionButton(icon: "camera.fill", title: "Photo", tint: KardsTokens.accent()) {
                 showDirectCamera = true
@@ -218,7 +218,7 @@ struct ItemDetailView: View {
     private var vintedPhotosSection: some View {
         let linkedPhotos = photoGallery.photos(for: item.id)
         let filenames = photoGallery.photoFilenames(for: item)
-        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let vintedTeal = KardsTokens.vinted
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {

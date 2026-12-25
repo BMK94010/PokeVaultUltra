@@ -111,7 +111,7 @@ extension VintedHubView {
                 } label: {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                         .kardsFont(18, weight: .semibold)
-                        .foregroundStyle(selected ? Color(kardsHex: 0x09B1BA) : k.textMuted)
+                        .foregroundStyle(selected ? KardsTokens.vinted : k.textMuted)
                 }
                 .accessibilityLabel(selected ? "Désélectionner \(item.name)" : "Sélectionner \(item.name)")
             }
@@ -129,10 +129,10 @@ extension VintedHubView {
                                 .lineLimit(1)
                             Text(item.language.shortCode)
                                 .kardsFont(9.5, weight: .bold, design: .rounded)
-                                .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : k.textMuted)
+                                .foregroundStyle(isJP ? KardsTokens.info : k.textMuted)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1.5)
-                                .background((isJP ? Color(kardsHex: 0x5BA8FF) : k.textMuted).opacity(0.14), in: Capsule())
+                                .background((isJP ? KardsTokens.info : k.textMuted).opacity(0.14), in: Capsule())
                         }
                         HStack(spacing: 6) {
                             Text("\(item.setName) · \(item.condition.code)")
@@ -231,7 +231,7 @@ extension VintedHubView {
     }
 
     private func publishRow(_ item: StockItem) -> some View {
-        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let vintedTeal = KardsTokens.vinted
         let photoCount = VaultPhotoGalleryStore.shared.photoFilenames(for: item).count
         let suggested = VintedScriptProvider.psychologicalPrice(
             from: max(item.effectiveVintedPriceEUR, item.marketQuoteUnit),
@@ -277,7 +277,7 @@ extension VintedHubView {
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
                     .background(
-                        LinearGradient(colors: [vintedTeal, Color(kardsHex: 0x068E96)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        LinearGradient(colors: [vintedTeal, KardsTokens.vinted.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing),
                         in: Capsule()
                     )
             }

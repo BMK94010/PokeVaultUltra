@@ -35,10 +35,10 @@ struct MiniCardBanner: View {
                         .kardsFont(10, weight: .bold, design: .rounded)
                         .lineLimit(1)
                         .fixedSize()
-                        .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : .white)
+                        .foregroundStyle(isJP ? KardsTokens.info : .white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background((isJP ? Color(kardsHex: 0x5BA8FF).opacity(0.22) : Color.white.opacity(0.16)), in: Capsule())
+                        .background((isJP ? KardsTokens.info.opacity(0.22) : Color.white.opacity(0.16)), in: Capsule())
                 }
 
                 Text("\(card.setName) · \(card.number)")
@@ -51,11 +51,11 @@ struct MiniCardBanner: View {
                         .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
                         .lineLimit(1)
                         .fixedSize()
-                        .foregroundStyle(card.isHighValue ? Color(kardsHex: 0x12100B) : Color(kardsHex: 0x06080D))
+                        .foregroundStyle(card.isHighValue ? KardsTokens.onAccentColor(for: .perso) : KardsTokens.onAccentColor(for: .pro))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(
-                            Capsule().fill(card.isHighValue ? Color(kardsHex: 0xE5C16E) : Color(kardsHex: 0x2CE080))
+                            Capsule().fill(card.isHighValue ? KardsTokens.accent(.perso) : KardsTokens.gain)
                         )
 
                     Text(card.gradingEstimate ?? "\(Int(card.confidence * 100)) %")
@@ -65,7 +65,7 @@ struct MiniCardBanner: View {
                         .foregroundStyle(.white.opacity(0.92))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(Color(kardsHex: 0x6B93FF).opacity(0.32), in: Capsule())
+                        .background(KardsTokens.accent(.pro).opacity(0.32), in: Capsule())
                 }
             }
 
@@ -75,20 +75,20 @@ struct MiniCardBanner: View {
             Button(action: onQuickAccept) {
                 ZStack {
                     Circle()
-                        .fill(Color(kardsHex: 0x2CE080).opacity(0.20))
+                        .fill(KardsTokens.gain.opacity(0.20))
                         .frame(width: 42, height: 42)
 
                     if autoAddProgress > 0 {
                         Circle()
                             .trim(from: 0, to: autoAddProgress)
-                            .stroke(Color(kardsHex: 0x2CE080), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .stroke(KardsTokens.gain, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .frame(width: 42, height: 42)
                     }
 
                     Image(systemName: "checkmark")
                         .kardsFont(16, weight: .bold)
-                        .foregroundStyle(Color(kardsHex: 0x2CE080))
+                        .foregroundStyle(KardsTokens.gain)
                 }
             }
             .buttonStyle(.plain)
@@ -103,7 +103,7 @@ struct MiniCardBanner: View {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color(kardsHex: 0x10131C).opacity(0.88), Color(kardsHex: 0x050609).opacity(0.92)],
+                            colors: [KardsTokens.surface.opacity(0.88), KardsTokens.canvas.opacity(0.92)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -113,16 +113,16 @@ struct MiniCardBanner: View {
         .overlay(alignment: .leading) {
             if swipeRightGlow > 0 {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(Color(kardsHex: 0x2CE080).opacity(swipeRightGlow), lineWidth: 2.5)
+                    .strokeBorder(KardsTokens.gain.opacity(swipeRightGlow), lineWidth: 2.5)
             } else if swipeLeftGlow > 0 {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder((isDeepRequeue ? Color(kardsHex: 0xF5AD32) : Color(kardsHex: 0xFF5A65)).opacity(swipeLeftGlow), lineWidth: 2.5)
+                    .strokeBorder((isDeepRequeue ? KardsTokens.warning : KardsTokens.loss).opacity(swipeLeftGlow), lineWidth: 2.5)
             } else {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: card.isHighValue
-                                ? [Color(kardsHex: 0xE5C16E), Color(kardsHex: 0xE5C16E).opacity(0.35)]
+                                ? [KardsTokens.accent(.perso), KardsTokens.accent(.perso).opacity(0.35)]
                                 : [Color.white.opacity(0.22), Color.white.opacity(0.06)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing

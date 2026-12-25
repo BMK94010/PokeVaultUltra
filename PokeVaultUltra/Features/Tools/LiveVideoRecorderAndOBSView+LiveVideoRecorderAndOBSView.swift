@@ -71,9 +71,9 @@ struct LiveVideoRecorderAndOBSView: View {
                                 } label: {
                                     Image(systemName: camera.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
                                         .kardsFont(13, weight: .bold)
-                                        .foregroundStyle(camera.isTorchOn ? Color(kardsHex: 0x12100B) : .white)
+                                        .foregroundStyle(camera.isTorchOn ? KardsTokens.onAccentColor(for: .perso) : .white)
                                         .frame(width: 36, height: 36)
-                                        .background(camera.isTorchOn ? Color(kardsHex: 0xE5C16E) : Color.black.opacity(0.45), in: Circle())
+                                        .background(camera.isTorchOn ? KardsTokens.accent(.perso) : Color.black.opacity(0.45), in: Circle())
                                         .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                                 .accessibilityLabel(camera.isTorchOn ? "Éteindre la lampe" : "Allumer la lampe")
@@ -97,10 +97,10 @@ struct LiveVideoRecorderAndOBSView: View {
                                     let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
                                     Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
                                         .kardsFont(11, weight: .bold)
-                                        .foregroundStyle(obsActive ? Color(kardsHex: 0x06080D) : .white)
+                                        .foregroundStyle(obsActive ? KardsTokens.onAccentColor(for: .pro) : .white)
                                         .padding(.horizontal, 11)
                                         .frame(height: 36)
-                                        .background(obsActive ? Color(kardsHex: 0x2CE080) : Color.black.opacity(0.45), in: Capsule())
+                                        .background(obsActive ? KardsTokens.gain : Color.black.opacity(0.45), in: Capsule())
                                         .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                             }
@@ -108,9 +108,9 @@ struct LiveVideoRecorderAndOBSView: View {
                             if camera.isRecording {
                                 HStack(spacing: 6) {
                                     Circle()
-                                        .fill(Color(kardsHex: 0xFF4557))
+                                        .fill(KardsTokens.loss)
                                         .frame(width: 8, height: 8)
-                                        .shadow(color: Color(kardsHex: 0xFF4557), radius: 5)
+                                        .shadow(color: KardsTokens.loss, radius: 5)
                                     Text("REC · \(formatDuration(camera.recordingSeconds))")
                                         .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
                                         .foregroundStyle(.white)
@@ -118,7 +118,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 6)
                                 .background(Color.black.opacity(0.72), in: Capsule())
-                                .overlay(Capsule().strokeBorder(Color(kardsHex: 0xFF4557).opacity(0.55), lineWidth: 1))
+                                .overlay(Capsule().strokeBorder(KardsTokens.loss.opacity(0.55), lineWidth: 1))
                             }
                         }
 

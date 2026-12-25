@@ -159,7 +159,7 @@ struct SalesHubView: View {
         let online = scoped.count - toList
         let toShip = parcels.filter { $0.status == .toPrepare }.count
         return HStack(spacing: KardsMetrics.s2) {
-            funnelColumn("À lister", value: toList, icon: "tag.fill", tint: Color(kardsHex: 0x09B1BA)) {
+            funnelColumn("À lister", value: toList, icon: "tag.fill", tint: KardsTokens.vinted) {
                 KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .vinted }
             }
             funnelColumn("En ligne", value: online, icon: "checkmark.seal.fill", tint: KardsTokens.gain) {

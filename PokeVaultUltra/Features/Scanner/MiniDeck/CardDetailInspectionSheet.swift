@@ -36,7 +36,7 @@ struct CardDetailInspectionSheet: View {
                             .strokeBorder(
                                 LinearGradient(
                                     colors: card.isHighValue
-                                        ? [Color(kardsHex: 0xE5C16E), Color(kardsHex: 0xE5C16E).opacity(0.35)]
+                                        ? [KardsTokens.accent(.perso), KardsTokens.accent(.perso).opacity(0.35)]
                                         : [Color.white.opacity(0.22), Color.white.opacity(0.06)],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
@@ -44,7 +44,7 @@ struct CardDetailInspectionSheet: View {
                                 lineWidth: card.isHighValue ? 2 : 1
                             )
                     )
-                    .shadow(color: (card.isHighValue ? Color(kardsHex: 0xE5C16E) : Color.black).opacity(0.32), radius: 18, y: 8)
+                    .shadow(color: (card.isHighValue ? KardsTokens.accent(.perso) : Color.black).opacity(0.32), radius: 18, y: 8)
 
                     VStack(spacing: 6) {
                         Text(card.name)
@@ -58,10 +58,10 @@ struct CardDetailInspectionSheet: View {
                             let isJP = card.language.uppercased() == "JP"
                             Text(card.language.uppercased())
                                 .kardsFont(10, weight: .bold, design: .rounded)
-                                .foregroundStyle(isJP ? Color(kardsHex: 0x5BA8FF) : k.text)
+                                .foregroundStyle(isJP ? KardsTokens.info : k.text)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
-                                .background((isJP ? Color(kardsHex: 0x5BA8FF) : k.textMuted).opacity(0.16), in: Capsule())
+                                .background((isJP ? KardsTokens.info : k.textMuted).opacity(0.16), in: Capsule())
                         }
                     }
 
@@ -69,7 +69,7 @@ struct CardDetailInspectionSheet: View {
                     HStack(spacing: 10) {
                         statBox(title: "Cote Raw", value: String(format: "%.2f €", card.priceEur), tint: k.gain)
                         statBox(title: "PSA 9 est.", value: String(format: "%.0f €", card.priceEur * 1.45), tint: k.info)
-                        statBox(title: "PSA 10 est.", value: String(format: "%.0f €", card.priceEur * 2.80), tint: Color(kardsHex: 0xE5C16E))
+                        statBox(title: "PSA 10 est.", value: String(format: "%.0f €", card.priceEur * 2.80), tint: KardsTokens.accent(.perso))
                     }
 
                     HStack(spacing: 10) {
@@ -93,7 +93,7 @@ struct CardDetailInspectionSheet: View {
                                 } label: {
                                     Text("Analyser")
                                         .kardsFont(12, weight: .bold)
-                                        .foregroundStyle(Color(kardsHex: 0x06080D))
+                                        .foregroundStyle(KardsTokens.onAccentColor(for: .pro))
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
                                         .background(KardsTokens.accent(), in: Capsule())
@@ -122,11 +122,11 @@ struct CardDetailInspectionSheet: View {
                         Button(action: onAccept) {
                             Label("Valider & Ajouter au coffre", systemImage: "checkmark.circle.fill")
                                 .kardsFont(15, weight: .bold)
-                                .foregroundStyle(Color(kardsHex: 0x06080D))
+                                .foregroundStyle(KardsTokens.onAccentColor(for: .pro))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
                                 .background(
-                                    LinearGradient(colors: [Color(kardsHex: 0x2CE080), Color(kardsHex: 0x09B1BA)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                    LinearGradient(colors: [KardsTokens.gain, KardsTokens.vinted], startPoint: .topLeading, endPoint: .bottomTrailing),
                                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 )
                         }

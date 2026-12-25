@@ -40,7 +40,7 @@ extension InteractiveVideoEditorView {
                         Capsule()
                             .fill(
                                 LinearGradient(
-                                    colors: [Color(kardsHex: 0x6B93FF), Color(kardsHex: 0x09B1BA)],
+                                    colors: [KardsTokens.accent(.pro), KardsTokens.vinted],
                                     startPoint: .leading,
                                     endPoint: .trailing
                                 )
@@ -50,7 +50,7 @@ extension InteractiveVideoEditorView {
                         // Colored markers for each placed hit
                         ForEach(vm.project.events) { ev in
                             let xRatio = vm.duration > 0 ? min(max(ev.timestamp / vm.duration, 0), 1) : 0
-                            let markerColor: Color = ev.tier == .maxiHit ? Color(kardsHex: 0xFF4557) : (ev.tier == .bigHit ? Color(kardsHex: 0xE5C16E) : Color(kardsHex: 0x2CE080))
+                            let markerColor: Color = ev.tier == .maxiHit ? KardsTokens.loss : (ev.tier == .bigHit ? KardsTokens.accent(.perso) : KardsTokens.gain)
                             Circle()
                                 .fill(markerColor)
                                 .frame(width: 12, height: 12)
@@ -68,7 +68,7 @@ extension InteractiveVideoEditorView {
                         Capsule()
                             .fill(Color.white)
                             .frame(width: 4, height: 22)
-                            .shadow(color: Color(kardsHex: 0x6B93FF).opacity(0.8), radius: 5)
+                            .shadow(color: KardsTokens.accent(.pro).opacity(0.8), radius: 5)
                             .position(x: w * CGFloat(progress), y: 12)
                     }
                     .frame(height: 24)

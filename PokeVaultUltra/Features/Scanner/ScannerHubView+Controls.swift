@@ -151,8 +151,8 @@ extension ScannerHubView {
                     .kardsFont(11, weight: .bold)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 7)
-                    .background(Color(kardsHex: 0xE5C16E), in: Capsule())
-                    .foregroundStyle(Color(kardsHex: 0x12100B))
+                    .background(KardsTokens.accent(.perso), in: Capsule())
+                    .foregroundStyle(KardsTokens.onAccentColor(for: .perso))
                 }
 
                 Button {

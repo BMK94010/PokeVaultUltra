@@ -42,7 +42,7 @@ struct KardsSuiteBannerCard: View {
     let onOpenTool: (KardsSuiteTool) -> Void
 
     var body: some View {
-        let vintedTeal = Color(kardsHex: 0x09B1BA)
+        let vintedTeal = KardsTokens.vinted
         VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             HStack(alignment: .top, spacing: KardsMetrics.s3) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -79,7 +79,7 @@ struct KardsSuiteBannerCard: View {
                     .padding(.vertical, 12)
                     .background(
                         LinearGradient(
-                            colors: [vintedTeal, Color(kardsHex: 0x068E96)],
+                            colors: [vintedTeal, KardsTokens.vinted.opacity(0.75)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
