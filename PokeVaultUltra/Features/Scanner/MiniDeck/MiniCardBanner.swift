@@ -139,7 +139,7 @@ struct MiniCardBanner: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(isDeepRequeue ? Color.orange : Color.red, in: Capsule())
+                    .background(isDeepRequeue ? KardsTokens.warning : KardsTokens.loss, in: Capsule())
                     .padding(.trailing, 12)
             }
         }
@@ -170,7 +170,7 @@ struct MiniCardBanner: View {
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(card.isHighValue ? Color.yellow : Color.white.opacity(0.25), lineWidth: card.isHighValue ? 1.5 : 0.8)
+                .strokeBorder(card.isHighValue ? KardsTokens.warning : Color.white.opacity(0.25), lineWidth: card.isHighValue ? 1.5 : 0.8)
         )
     }
 
@@ -216,6 +216,6 @@ struct DevinAnalyzingPill: View {
         .padding(.vertical, 8)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().fill(Color.black.opacity(0.45)))
-        .overlay(Capsule().strokeBorder(Color.indigo.opacity(0.6), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(KardsTokens.accent().opacity(0.6), lineWidth: 1))
     }
 }

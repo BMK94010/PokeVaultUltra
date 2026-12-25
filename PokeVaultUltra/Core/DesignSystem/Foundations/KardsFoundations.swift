@@ -373,6 +373,25 @@ struct KardsAmbientBackground: View {
     var body: some View {
         ZStack {
             k.canvas
+            if KardsTokens.theme == .prisme {
+                GeometryReader { geo in
+                    ZStack {
+                        Circle()
+                            .fill(KardsTokens.accent().opacity(k.isLight ? 0.10 : 0.12))
+                            .frame(width: geo.size.width * 1.1)
+                            .blur(radius: 90)
+                            .offset(x: geo.size.width * 0.45, y: -geo.size.width * 0.55)
+                        Circle()
+                            .fill(k.info.opacity(0.08))
+                            .frame(width: geo.size.width * 0.9)
+                            .blur(radius: 100)
+                            .offset(x: -geo.size.width * 0.5, y: -geo.size.width * 0.35)
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
             if let tint {
                 LinearGradient(
                     stops: [

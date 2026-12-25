@@ -177,7 +177,7 @@ extension ScannerHubView {
                             .foregroundStyle(store.isAutoAddEnabled ? .black : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(store.isAutoAddEnabled ? Color.yellow : Color.black.opacity(0.55), in: Capsule())
+                            .background(store.isAutoAddEnabled ? KardsTokens.warning : Color.black.opacity(0.55), in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(store.isAutoAddEnabled ? "Désactiver la validation automatique" : "Activer la validation automatique")
