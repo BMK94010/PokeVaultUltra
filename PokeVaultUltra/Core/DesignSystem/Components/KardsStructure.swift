@@ -117,7 +117,7 @@ extension KardsScreen where Bar == EmptyView {
 private extension View {
     /// An empty `safeAreaInset` takes the whole height on iOS 27 and collapses the scroll view, so it is only added for a real bar.
     @ViewBuilder func kardsActionBar<Bar: View>(_ bar: (() -> Bar)?) -> some View {
-        if let bar { safeAreaInset(edge: .bottom, spacing: 0) { bar() } } else { self }
+        if let bar { safeAreaInset(edge: .bottom, spacing: 0) { bar().fixedSize(horizontal: false, vertical: true) } } else { self }
     }
 
     @ViewBuilder func kardsNavigationTitle(_ title: String?) -> some View {

@@ -15,6 +15,7 @@ struct NexusCardSheet: View {
     private var privacy: PrivacyManager { container.privacyManager }
 
     var body: some View {
+        ScrollView {
         VStack(spacing: KardsMetrics.s5) {
             HStack {
                 KardsPill(text: item.stockBucket.label, tint: KardsTokens.accent(container.activeWorkspace))
@@ -47,6 +48,9 @@ struct NexusCardSheet: View {
             }
         }
         .padding(KardsMetrics.s5)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.large])
         .presentationBackground(KardsTokens.canvas)
         .sheet(isPresented: $showSale) { QuickSaleSheet(item: item) }

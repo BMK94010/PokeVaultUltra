@@ -43,6 +43,7 @@ struct NexusOrdersView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
         }
         .background(KardsAmbientBackground(tint: nil))
         .onAppear { section = container.selectedTab == .sales ? .sales : section }
