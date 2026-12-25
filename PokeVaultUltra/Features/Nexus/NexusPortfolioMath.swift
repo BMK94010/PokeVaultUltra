@@ -45,7 +45,7 @@ struct NexusSlice: Identifiable {
 enum NexusPortfolioMath {
     static func curve(_ snapshots: [PriceSnapshot], range: NexusRange) -> [NexusPoint] {
         snapshots
-            .filter { $0.isGlobalPortfolio && (range.start.map { start in $0.date >= start } ?? true) }
+            .filter { snapshot in snapshot.isGlobalPortfolio && (range.start.map { snapshot.date >= $0 } ?? true) }
             .map { NexusPoint(date: $0.date, value: $0.valueEUR) }
     }
 
