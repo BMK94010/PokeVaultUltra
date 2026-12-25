@@ -25,6 +25,7 @@ struct NexusOrdersView: View {
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 Text("Ordres").kardsText(.display).foregroundStyle(KardsTokens.text)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 HStack(spacing: KardsMetrics.s2) {
                     stat("Annonces", "\(listed.count)", listed.reduce(0) { $0 + $1.totalMarketValue }.formattedEUR(), KardsTokens.vinted)
                     stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)

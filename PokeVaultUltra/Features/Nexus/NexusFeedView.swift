@@ -22,6 +22,7 @@ struct NexusFeedView: View {
         KardsScreen(spacing: KardsMetrics.s4) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Fil").kardsText(.display).foregroundStyle(KardsTokens.text)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 Text(tasks.isEmpty ? "Tout est à jour" : "\(tasks.count) chose\(tasks.count > 1 ? "s" : "") à régler")
                     .kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)

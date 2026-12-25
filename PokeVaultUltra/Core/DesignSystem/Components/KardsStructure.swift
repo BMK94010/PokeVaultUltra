@@ -102,7 +102,7 @@ struct KardsScreen<Content: View, Bar: View>: View {
         }
         .scrollIndicators(.hidden)
         .background(KardsAmbientBackground(tint: ambient))
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar() }
+        .kardsActionBar(Bar.self == EmptyView.self ? nil : actionBar)
         .kardsNavigationTitle(title)
     }
 }
@@ -115,6 +115,11 @@ extension KardsScreen where Bar == EmptyView {
 }
 
 private extension View {
+    /// An empty `safeAreaInset` takes the whole height on iOS 27 and collapses the scroll view, so it is only added for a real bar.
+    @ViewBuilder func kardsActionBar<Bar: View>(_ bar: (() -> Bar)?) -> some View {
+        if let bar { safeAreaInset(edge: .bottom, spacing: 0) { bar() } } else { self }
+    }
+
     @ViewBuilder func kardsNavigationTitle(_ title: String?) -> some View {
         if let title { navigationTitle(title) } else { self }
     }

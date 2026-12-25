@@ -42,6 +42,7 @@ struct NexusPortfolioView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("KARDS").kardsText(.micro).foregroundStyle(KardsTokens.textTertiary)
                     Text("Portefeuille").kardsText(.display).foregroundStyle(KardsTokens.text)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
                 KardsIconButton(privacy.isBlurred ? "eye.slash" : "eye",
