@@ -13,7 +13,7 @@ struct FiscalSettingsCard: View {
             block(title: "Pro (micro-entreprise)", subtitle: "Cotisations URSSAF sur le chiffre d'affaires",
                   isOn: $proEnabled, rate: $proRate, range: 0...30)
             Divider().overlay(KardsTokens.hairline)
-            block(title: "Perso (particulier)", subtitle: "Taxe sur les ventes de collection, si tu y es soumis",
+            block(title: "Perso (particulier)", subtitle: "Taxe sur les objets de collection, seulement pour une vente de plus de 5 000 €",
                   isOn: $persoEnabled, rate: $persoRate, range: 0...40)
             Text("Chiffres indicatifs, pas un conseil fiscal.")
                 .kardsText(.micro)
