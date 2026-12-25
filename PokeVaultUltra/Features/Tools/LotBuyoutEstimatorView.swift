@@ -35,7 +35,7 @@ struct LotBuyoutEstimatorView: View {
 
     private func offerTier(percent: Double) -> (buyPrice: Double, netAfterURSSAF: Double) {
         let buy = (totalMarketValue * percent).rounded()
-        let netSale = totalMarketValue * (1.0 - container.urssafRatePercent / 100.0)
+        let netSale = totalMarketValue * (1.0 - container.effectiveTaxRatePercent / 100.0)
         return (buy, netSale - buy)
     }
 

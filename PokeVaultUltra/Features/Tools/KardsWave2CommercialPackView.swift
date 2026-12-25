@@ -184,7 +184,7 @@ struct KardsFinancialPDFAndBackupView: View {
         let accent = theme.accent(for: container.activeWorkspace)
         let proSales = sales.filter { !$0.isPersonal }
         let totalCA = proSales.reduce(0) { $0 + $1.grossAmountEUR }
-        let totalURSSAF = totalCA * (container.urssafRatePercent / 100.0)
+        let totalURSSAF = totalCA * (container.effectiveTaxRatePercent / 100.0)
         let stockVal = items.filter { !$0.isPersonal && $0.quantity > 0 }.reduce(0) { $0 + $1.totalMarketValue }
 
         NavigationStack {
@@ -317,7 +317,7 @@ struct KardsFinancialPDFAndBackupView: View {
                 let lines = [
                     "Nombre de ventes Pro      : \(salesCount)",
                     String(format: "Chiffre d'affaires brut   : %.2f EUR", ca),
-                    String(format: "Cotisations URSSAF (%.1f%%) : %.2f EUR", container.urssafRatePercent, urssaf),
+                    String(format: "Cotisations URSSAF (%.1f%%) : %.2f EUR", container.effectiveTaxRatePercent, urssaf),
                     String(format: "Résultat net après URSSAF : %.2f EUR", ca - urssaf),
                     String(format: "Valorisation Stock Pro    : %.2f EUR", stockVal)
                 ]

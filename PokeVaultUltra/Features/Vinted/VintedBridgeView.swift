@@ -163,7 +163,7 @@ struct VintedBridgeView: View {
         _ = KardsBridgeProtocol.syncOutgoing(
             items: allItems,
             workspace: container.activeWorkspace,
-            urssafRatePercent: container.urssafRatePercent
+            urssafRatePercent: container.effectiveTaxRatePercent
         )
         let json = KardsBridgeProtocol.outgoingJSONString()
         coordinator.installOverlay(outgoingJSON: json)

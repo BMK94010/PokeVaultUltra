@@ -107,10 +107,10 @@ struct QuickSaleSheet: View {
 
                 Section("Simulation bénéfice net") {
                     let pruTotal = (item?.purchasePriceUnit ?? 0) * Double(quantitySold)
-                    let urssaf = grossAmount * (container.urssafRatePercent / 100.0)
+                    let urssaf = grossAmount * (container.effectiveTaxRatePercent / 100.0)
                     let net = grossAmount - platformFees - shippingCost - supplyCost - pruTotal - urssaf
                     LabeledContent("PRU total", value: pruTotal.formattedEUR())
-                    LabeledContent("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)", value: urssaf.formattedEUR())
+                    LabeledContent("URSSAF (\(String(format: "%.1f", container.effectiveTaxRatePercent))%)", value: urssaf.formattedEUR())
                     LabeledContent("Bénéfice net estimé", value: net.formattedSignedEUR())
                         .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }

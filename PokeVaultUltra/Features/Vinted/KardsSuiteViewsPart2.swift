@@ -170,7 +170,7 @@ struct VintedNegotiationView: View {
                             let res = VintedNegotiationEngine.evaluate(
                                 offerEUR: offer, listPriceEUR: item.effectiveVintedPriceEUR,
                                 purchaseEUR: item.purchasePriceUnit, round: round, profile: profile,
-                                urssafRatePercent: container.urssafRatePercent, isPersonal: item.isPersonal
+                                urssafRatePercent: container.effectiveTaxRatePercent, isPersonal: item.isPersonal
                             )
                             let tint: Color = res.decision == .accept ? k.gain : (res.decision == .counter ? k.warn : k.loss)
                             let replyText = localizedReply(res: res, lang: languageCode)
@@ -260,7 +260,7 @@ struct VintedBulkRepriceView: View {
         if respectFloor {
             let floor = VintedOfferAdvisor.evaluate(
                 offerEUR: cur, listPriceEUR: cur, purchaseEUR: item.purchasePriceUnit,
-                urssafRatePercent: container.urssafRatePercent, isPersonal: item.isPersonal
+                urssafRatePercent: container.effectiveTaxRatePercent, isPersonal: item.isPersonal
             ).floorEUR
             next = max(next, floor)
         }

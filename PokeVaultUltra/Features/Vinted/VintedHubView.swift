@@ -104,7 +104,7 @@ struct VintedHubView: View {
                     lifecycleCount: VintedLifecycleEngine.evaluate(
                         items: allItems,
                         workspace: container.activeWorkspace,
-                        urssafRatePercent: container.urssafRatePercent,
+                        urssafRatePercent: container.effectiveTaxRatePercent,
                         dailyCap: suiteStore.activeDailyCap
                     ).count,
                     onOpenBridge: { platform in
@@ -154,7 +154,7 @@ struct VintedHubView: View {
                 _ = KardsBridgeProtocol.syncOutgoing(
                     items: allItems,
                     workspace: container.activeWorkspace,
-                    urssafRatePercent: container.urssafRatePercent
+                    urssafRatePercent: container.effectiveTaxRatePercent
                 )
             }
             .confirmationDialog(

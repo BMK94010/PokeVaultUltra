@@ -21,7 +21,7 @@ struct VintedListingGeneratorSheet: View {
             marketEUR: base,
             mintEUR: base * 1.20,
             purchaseEUR: item.purchasePriceUnit,
-            urssafRatePercent: container.urssafRatePercent,
+            urssafRatePercent: container.effectiveTaxRatePercent,
             isPersonal: item.isPersonal
         )
     }

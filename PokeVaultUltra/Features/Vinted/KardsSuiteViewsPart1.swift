@@ -19,7 +19,7 @@ struct VintedSchedulerView: View {
         VintedLifecycleEngine.evaluate(
             items: items,
             workspace: container.activeWorkspace,
-            urssafRatePercent: container.urssafRatePercent,
+            urssafRatePercent: container.effectiveTaxRatePercent,
             dailyCap: store.activeDailyCap
         )
     }

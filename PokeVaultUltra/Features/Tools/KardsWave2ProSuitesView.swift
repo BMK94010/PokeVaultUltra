@@ -31,7 +31,7 @@ struct KardsBusinessCommercialHubView: View {
     var body: some View {
         let theme = container.surfaceTheme
         let accent = theme.accent(for: container.activeWorkspace)
-        let urssaf = container.urssafRatePercent / 100.0
+        let urssaf = container.effectiveTaxRatePercent / 100.0
 
         NavigationStack {
             ZStack {
@@ -78,7 +78,7 @@ struct KardsBusinessCommercialHubView: View {
                                 .foregroundStyle(theme.textPrimary)
                             ProgressView(value: ratio)
                                 .tint(ratio > 0.85 ? KardsTokens.loss : accent)
-                            Text("Colis en attente : \(parcels.filter { $0.status == .toPrepare }.count) · URSSAF \(String(format: "%.1f", container.urssafRatePercent)) %")
+                            Text("Colis en attente : \(parcels.filter { $0.status == .toPrepare }.count) · URSSAF \(String(format: "%.1f", container.effectiveTaxRatePercent)) %")
                                 .font(.footnote)
                                 .foregroundStyle(theme.textSecondary)
                         }

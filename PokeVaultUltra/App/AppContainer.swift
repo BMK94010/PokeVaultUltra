@@ -104,6 +104,11 @@ final class AppContainer {
         didSet { UserDefaults.standard.set(urssafRatePercent, forKey: "pv.urssafRate") }
     }
 
+    /// Taux appliqué aux calculs de marge : 0 si la fiscalité est coupée ; en Perso, la taxe ne vise que les ventes > 5 000 €.
+    var effectiveTaxRatePercent: Double {
+        KardsFiscalSettings.rate(isPersonal: activeWorkspace == .perso, proRate: urssafRatePercent)
+    }
+
     var preferredColorSchemeRaw: String {
         didSet { UserDefaults.standard.set(preferredColorSchemeRaw, forKey: "pv.colorScheme") }
     }

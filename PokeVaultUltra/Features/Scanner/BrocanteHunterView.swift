@@ -15,7 +15,7 @@ struct BrocanteHunterView: View {
     @State private var savedBanner: String?
 
     private var urssafCostEUR: Double {
-        customQuoteEUR * (container.urssafRatePercent / 100.0)
+        customQuoteEUR * (container.effectiveTaxRatePercent / 100.0)
     }
 
     private var estimatedNetProfitEUR: Double {
@@ -72,7 +72,7 @@ struct BrocanteHunterView: View {
                             .contentTransition(.numericText())
                             .currencyStyle()
 
-                        Text("Net réel après URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%) & emballage · ROI \(String(format: "%.0f", netMarginPercent))%")
+                        Text("Net réel après URSSAF (\(String(format: "%.1f", container.effectiveTaxRatePercent))%) & emballage · ROI \(String(format: "%.0f", netMarginPercent))%")
                             .font(KardsFont.micro)
                             .foregroundStyle(KardsTokens.textSecondary)
                             .multilineTextAlignment(.center)

@@ -71,7 +71,7 @@ struct OfferSimulatorView: View {
                 Section("Résultat net réel") {
                     let discountPct = totalTargetPrice > 0 ? ((totalTargetPrice - proposedOfferEUR) / totalTargetPrice) * 100 : 0
                     let fees = proposedOfferEUR * (channel.defaultFeePercent / 100.0)
-                    let urssaf = proposedOfferEUR * (container.urssafRatePercent / 100.0)
+                    let urssaf = proposedOfferEUR * (container.effectiveTaxRatePercent / 100.0)
                     let netMargin = proposedOfferEUR - fees - supplyCostEUR - urssaf - totalPRU
 
                     LabeledContent("Prix affiché total", value: totalTargetPrice.formattedEUR())

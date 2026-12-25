@@ -77,7 +77,7 @@ struct KardsCarouselAndMysteryPackView: View {
                         } else {
                             let revenue = packCount * packPriceEUR
                             let totalCost = chaseValueEUR + max(0, packCount - 1) * avgFloorEUR + packCount * 0.65
-                            let urssaf = revenue * (container.urssafRatePercent / 100.0)
+                            let urssaf = revenue * (container.effectiveTaxRatePercent / 100.0)
                             let net = revenue - totalCost - urssaf
                             let evPerPack = (chaseValueEUR + max(0, packCount - 1) * avgFloorEUR) / max(1, packCount)
 

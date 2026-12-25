@@ -49,7 +49,7 @@ extension VintedHubView {
                             offerEUR: offerValue,
                             listPriceEUR: item.effectiveVintedPriceEUR,
                             purchaseEUR: item.purchasePriceUnit,
-                            urssafRatePercent: container.urssafRatePercent,
+                            urssafRatePercent: container.effectiveTaxRatePercent,
                             isPersonal: item.isPersonal
                         )
                         let tint: Color = verdict.decision == .accept ? k.gain : (verdict.decision == .counter ? k.warn : k.loss)
@@ -100,7 +100,7 @@ extension VintedHubView {
         let quote = chosen.isEmpty ? nil : VintedBundleBuilder.quote(
             items: chosen,
             discountPercent: bundleDiscount,
-            urssafRatePercent: container.urssafRatePercent,
+            urssafRatePercent: container.effectiveTaxRatePercent,
             isPersonal: chosen.first?.isPersonal ?? (container.activeWorkspace == .perso)
         )
 

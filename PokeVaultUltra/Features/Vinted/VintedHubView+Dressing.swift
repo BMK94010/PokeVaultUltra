@@ -65,7 +65,7 @@ extension VintedHubView {
                                 offerEUR: it.effectiveVintedPriceEUR,
                                 listPriceEUR: it.effectiveVintedPriceEUR,
                                 purchaseEUR: it.purchasePriceUnit,
-                                urssafRatePercent: container.urssafRatePercent,
+                                urssafRatePercent: container.effectiveTaxRatePercent,
                                 isPersonal: it.isPersonal
                             ).floorEUR
                             return VintedRelistPlanner.loweredPrice(currentEUR: it.effectiveVintedPriceEUR, percent: 10, floorEUR: floor)
@@ -336,7 +336,7 @@ extension VintedHubView {
             offerEUR: item.effectiveVintedPriceEUR,
             listPriceEUR: item.effectiveVintedPriceEUR,
             purchaseEUR: item.purchasePriceUnit,
-            urssafRatePercent: container.urssafRatePercent,
+            urssafRatePercent: container.effectiveTaxRatePercent,
             isPersonal: item.isPersonal
         ).floorEUR
         let lowered10 = VintedRelistPlanner.loweredPrice(currentEUR: item.effectiveVintedPriceEUR, percent: 10, floorEUR: floor)

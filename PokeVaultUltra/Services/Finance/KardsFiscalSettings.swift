@@ -8,6 +8,8 @@ enum KardsFiscalSettings {
     static let persoRateKey = "pv.fiscal.persoRate.v1"
     /// Taxe forfaitaire sur les objets de collection vendus plus de 5 000 € (particuliers).
     static let defaultPersoRatePercent = 6.5
+    /// La taxe Perso ne s'applique qu'aux ventes de plus de 5 000 € (prix unitaire de cession).
+    static let persoThresholdEUR = 5_000.0
 
     static func isEnabled(_ workspace: WorkspaceScope, defaults: UserDefaults = .standard) -> Bool {
         switch workspace {
@@ -30,8 +32,12 @@ enum KardsFiscalSettings {
     }
 
     /// Contribution rate applied to one sale, 0 when the module is off for its universe.
-    static func rate(isPersonal: Bool, proRate: Double, defaults: UserDefaults = .standard) -> Double {
-        if isPersonal { return persoEnabled(defaults) ? max(0, persoRate(defaults)) : 0 }
+    static func rate(isPersonal: Bool, proRate: Double, grossAmount: Double? = nil,
+                     defaults: UserDefaults = .standard) -> Double {
+        if isPersonal {
+            guard persoEnabled(defaults), (grossAmount ?? 0) > persoThresholdEUR else { return 0 }
+            return max(0, persoRate(defaults))
+        }
         return proEnabled(defaults) ? max(0, proRate) : 0
     }
 }

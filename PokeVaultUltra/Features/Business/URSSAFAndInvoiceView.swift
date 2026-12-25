@@ -73,7 +73,7 @@ struct URSSAFAndInvoiceView: View {
 
     private var urssafSection: some View {
         let monthCA = proSalesThisMonth.reduce(0.0) { $0 + $1.grossAmountEUR }
-        let monthTax = monthCA * (container.urssafRatePercent / 100.0)
+        let monthTax = monthCA * (container.effectiveTaxRatePercent / 100.0)
         let yearCA = proSalesThisYear.reduce(0.0) { $0 + $1.grossAmountEUR }
         let persoCount = allSales.filter(\.isPersonal).count
 
@@ -93,7 +93,7 @@ struct URSSAFAndInvoiceView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
-                    Text("URSSAF (\(String(format: "%.1f", container.urssafRatePercent))%)").font(.footnote).foregroundStyle(KardsTokens.textSecondary)
+                    Text("URSSAF (\(String(format: "%.1f", container.effectiveTaxRatePercent))%)").font(.footnote).foregroundStyle(KardsTokens.textSecondary)
                     Text(monthTax.formattedEUR()).font(.title3.bold()).foregroundStyle(KardsTokens.warning).monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -185,7 +185,7 @@ struct URSSAFAndInvoiceView: View {
         let df = DateFormatter()
         df.dateFormat = "dd/MM/yyyy"
         for s in proSalesThisYear {
-            let tax = s.grossAmountEUR * (container.urssafRatePercent / 100.0)
+            let tax = s.grossAmountEUR * (container.effectiveTaxRatePercent / 100.0)
             rows.append("\(s.receiptNumber);\(df.string(from: s.date));\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
         }
         let csv = "\u{FEFF}" + rows.joined(separator: "\n")

@@ -30,7 +30,7 @@ struct ReceiptsBookView: View {
                 }
                 Spacer()
                 Button {
-                    let csv = CSVExportManager.exportReceiptsBookCSV(sales: filtered, urssafRatePercent: container.urssafRatePercent)
+                    let csv = CSVExportManager.exportReceiptsBookCSV(sales: filtered, urssafRatePercent: container.effectiveTaxRatePercent)
                     exportURL = try? CSVExportManager.writeTemporaryFile(content: csv, filename: "Livre_Recettes_PokeVault.csv")
                 } label: {
                     Label("Export CSV", systemImage: "square.and.arrow.up")
@@ -72,7 +72,7 @@ struct ReceiptsBookView: View {
                                     .minimumScaleFactor(0.75)
                                     .font(.system(.callout, design: .rounded, weight: .bold).monospacedDigit())
                                     .foregroundStyle(KardsTokens.text)
-                                let net = sale.netProfitAfterURSSAF(ratePercent: container.urssafRatePercent)
+                                let net = sale.netProfitAfterURSSAF(ratePercent: container.effectiveTaxRatePercent)
                                 Text("Net \(net.formattedSignedEUR())")
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
