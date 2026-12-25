@@ -308,10 +308,17 @@ extension ScannerHubView {
 extension View {
     func scannerControlStyle(active: Bool) -> some View {
         self
-            .foregroundStyle(active ? .black : .white)
-            .frame(width: 38, height: 38)
-            .background(active ? KardsTokens.warning : Color.black.opacity(0.55))
-            .clipShape(Circle())
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(active ? KardsTokens.onAccentColor(for: KardsTokens.workspace) : KardsTokens.text)
+            .frame(width: 44, height: 44)
+            .background {
+                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+                    .fill(active ? AnyShapeStyle(KardsTokens.accent()) : AnyShapeStyle(.ultraThinMaterial))
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+                    .strokeBorder(KardsTokens.hairline, lineWidth: 1)
+            )
     }
 }
 
