@@ -86,6 +86,7 @@ struct NexusTaskCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: KardsMetrics.s1) {
                     Text(task.title).kardsText(.bodyStrong).foregroundStyle(KardsTokens.text)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     if task.count > 0 { KardsPill(text: "\(task.count)", tint: task.tint, showDot: false) }
                 }
                 Text(task.detail).kardsText(.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(2)
@@ -93,7 +94,7 @@ struct NexusTaskCard: View {
             Spacer(minLength: 0)
             Button(action: onAction) {
                 Group {
-                    if isBusy { ProgressView() } else { Text(task.actionTitle).kardsText(.callout).fontWeight(.semibold) }
+                    if isBusy { ProgressView() } else { Text(task.actionTitle).kardsText(.callout).fontWeight(.semibold).lineLimit(1).fixedSize() }
                 }
                 .padding(.horizontal, KardsMetrics.s3)
                 .frame(minWidth: 44, minHeight: 44)

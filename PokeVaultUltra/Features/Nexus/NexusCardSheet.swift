@@ -31,6 +31,7 @@ struct NexusCardSheet: View {
             .frame(maxWidth: 300)
             .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .onTapGesture { flip() }
+            .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(flipped ? "Cote de \(item.name)" : item.name)
             .accessibilityHint("Toucher pour retourner la carte")
@@ -78,6 +79,10 @@ struct NexusCardSheet: View {
                 .chartYAxis(.hidden)
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 70)
+            } else {
+                Text("L'historique de cote apparaît après deux actualisations.")
+                    .kardsText(.caption)
+                    .foregroundStyle(KardsTokens.textTertiary)
             }
             Spacer(minLength: 0)
             row("Prix d'achat", item.purchasePriceUnit > 0 ? item.purchasePriceUnit.formattedEUR() : "—")

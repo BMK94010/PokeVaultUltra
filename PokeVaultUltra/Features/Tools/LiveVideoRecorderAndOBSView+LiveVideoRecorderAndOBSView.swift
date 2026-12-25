@@ -97,6 +97,8 @@ struct LiveVideoRecorderAndOBSView: View {
                                     let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
                                     Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
                                         .kardsFont(11, weight: .bold)
+                                        .lineLimit(1)
+                                        .fixedSize()
                                         .foregroundStyle(obsActive ? KardsTokens.onAccentColor(for: .pro) : .white)
                                         .padding(.horizontal, 11)
                                         .frame(height: 36)

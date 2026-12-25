@@ -38,7 +38,7 @@ enum NexusFeedEngine {
         if !unlisted.isEmpty {
             let value = unlisted.reduce(0) { $0 + $1.totalMarketValue }
             tasks.append(NexusTask(kind: .list, title: "À mettre en vente", detail: "\(value.formattedEUR()) qui dorment en stock",
-                                   count: unlisted.count, icon: "tag.fill", tint: KardsTokens.vinted, actionTitle: "Préparer les annonces"))
+                                   count: unlisted.count, icon: "tag.fill", tint: KardsTokens.vinted, actionTitle: "Annoncer"))
         }
 
         let stale = held.filter {
