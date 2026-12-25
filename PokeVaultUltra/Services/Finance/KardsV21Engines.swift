@@ -218,7 +218,9 @@ enum FiscalEngine {
         let purchase = filtered.reduce(0) { $0 + $1.totalPurchaseCostEUR }
         let fees = filtered.reduce(0) { $0 + $1.platformFeesEUR + $1.shippingCostEUR + $1.supplyCostEUR }
         let net = filtered.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
-        let contributions = workspace == .perso ? 0 : gross * max(0, contributionRatePercent) / 100
+        let contributions = filtered.reduce(0) {
+            $0 + $1.grossAmountEUR * KardsFiscalSettings.rate(isPersonal: $1.isPersonal, proRate: contributionRatePercent) / 100
+        }
         return FiscalSummary(
             year: year,
             salesCount: filtered.count,

@@ -45,6 +45,19 @@ extension KardsSurfaceTheme {
     /// text and textMuted ≥ 4.5:1, textFaint ≥ 3:1, signals and inks ≥ 4.5:1, onAccent ≥ 4.5:1.
     var palette: KardsPalette {
         switch self {
+        case .prisme:
+            return KardsPalette(
+                canvas: Color(kardsHex: 0x0C0B0A), canvasRaised: Color(kardsHex: 0x12110F),
+                surface: Color(kardsHex: 0x181614), surfaceRaised: Color(kardsHex: 0x221F1C),
+                surfaceFloating: Color(kardsHex: 0x2B2824),
+                line: Color.white.opacity(0.08), lineStrong: Color.white.opacity(0.17),
+                text: Color(kardsHex: 0xFAF7F0), textMuted: Color(kardsHex: 0xB4AC9E), textFaint: Color(kardsHex: 0x80786C),
+                gain: Color(kardsHex: 0x5EE6A0), loss: Color(kardsHex: 0xFF6E61),
+                warn: Color(kardsHex: 0xFFC34D), info: Color(kardsHex: 0x7CC6FF),
+                accentPro: Color(kardsHex: 0xD6FF3F), onAccentPro: Color(kardsHex: 0x131509),
+                accentPerso: Color(kardsHex: 0xFF9A6B), onAccentPerso: Color(kardsHex: 0x1C0E07),
+                isLight: false
+            )
         case .obsidianPro:
             return KardsPalette(
                 canvas: Color(kardsHex: 0x050609), canvasRaised: Color(kardsHex: 0x0A0C12),
@@ -102,6 +115,7 @@ extension KardsSurfaceTheme {
     /// Short name shown in the surface picker.
     var label: String {
         switch self {
+        case .prisme: return "Prisme"
         case .obsidianPro: return "Obsidian"
         case .titaneBrut: return "Titane"
         case .papierMineral: return "Papier"
@@ -140,8 +154,8 @@ enum KardsMetrics {
     static let rXS: CGFloat = 8
     static let rS: CGFloat = 12
     static let rM: CGFloat = 16
-    static let rL: CGFloat = 24
-    static let rXL: CGFloat = 32
+    static let rL: CGFloat = 28
+    static let rXL: CGFloat = 36
 
     /// Minimum touch target.
     static let touch: CGFloat = 48
@@ -177,9 +191,9 @@ enum KardsTextStyle {
 
     fileprivate var spec: Spec {
         switch self {
-        case .hero: return Spec(size: 52, weight: .bold, design: .rounded, digits: true, tracking: -1.0, relativeTo: .largeTitle)
-        case .display: return Spec(size: 32, weight: .bold, design: .rounded, tracking: -0.6, relativeTo: .largeTitle)
-        case .title1: return Spec(size: 22, weight: .bold, tracking: -0.3, relativeTo: .title2)
+        case .hero: return Spec(size: 54, weight: .heavy, expanded: true, digits: true, tracking: -1.4, relativeTo: .largeTitle)
+        case .display: return Spec(size: 32, weight: .heavy, expanded: true, tracking: -0.8, relativeTo: .largeTitle)
+        case .title1: return Spec(size: 22, weight: .bold, expanded: true, tracking: -0.4, relativeTo: .title2)
         case .title2, .title: return Spec(size: 21, weight: .semibold, relativeTo: .title2)
         case .title3: return Spec(size: 18, weight: .semibold, relativeTo: .title3)
         case .body: return Spec(size: 17, weight: .regular)
@@ -187,11 +201,11 @@ enum KardsTextStyle {
         case .callout: return Spec(size: 15, weight: .regular, relativeTo: .callout)
         case .caption: return Spec(size: 13, weight: .regular, relativeTo: .footnote)
         case .micro, .section: return Spec(size: 11, weight: .semibold, tracking: 0.6, relativeTo: .caption2)
-        case .amountL, .figureLarge: return Spec(size: 34, weight: .bold, design: .rounded, digits: true, relativeTo: .title)
-        case .amountM: return Spec(size: 22, weight: .semibold, design: .rounded, digits: true, relativeTo: .title3)
-        case .amountS, .figure: return Spec(size: 15, weight: .semibold, design: .rounded, digits: true, relativeTo: .callout)
+        case .amountL, .figureLarge: return Spec(size: 34, weight: .heavy, expanded: true, digits: true, relativeTo: .title)
+        case .amountM: return Spec(size: 22, weight: .bold, expanded: true, digits: true, relativeTo: .title3)
+        case .amountS, .figure: return Spec(size: 15, weight: .semibold, digits: true, relativeTo: .callout)
         case .mono: return Spec(size: 13, weight: .medium, design: .monospaced, relativeTo: .footnote)
-        case .serifTitle: return Spec(size: 24, weight: .semibold, design: .serif, relativeTo: .title2)
+        case .serifTitle: return Spec(size: 24, weight: .bold, expanded: true, tracking: -0.4, relativeTo: .title2)
         }
     }
 

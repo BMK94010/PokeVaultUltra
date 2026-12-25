@@ -30,6 +30,8 @@ struct FiscalDashboardView: View {
                     .foregroundStyle(KardsTokens.textSecondary)
             }
 
+            FiscalSettingsCard()
+
             KardsHeroNumber(
                 label: "Bénéfice net \(String(year))",
                 value: euro(summary.netAfterContributionsEUR),
@@ -43,10 +45,8 @@ struct FiscalDashboardView: View {
                 line("Coût d'achat", euro(summary.purchaseCostEUR))
                 line("Frais (plateforme, envoi, fournitures)", euro(summary.feesEUR))
                 line("Bénéfice avant cotisations", euro(summary.netBeforeContributionsEUR))
-                if workspace != .perso {
-                    line("Cotisations estimées (\(String(format: "%.1f", contributionRate)) %)", euro(summary.contributionsEUR))
-                    Stepper("Taux de cotisation", value: $contributionRate, in: 0...30, step: 0.1)
-                        .kardsText(.caption)
+                if KardsFiscalSettings.isEnabled(workspace) {
+                    line("Cotisations et taxes estimées", euro(summary.contributionsEUR))
                 }
             }
             .kardsCard(padding: KardsMetrics.s3)

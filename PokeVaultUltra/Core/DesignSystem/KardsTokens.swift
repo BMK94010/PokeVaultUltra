@@ -6,7 +6,7 @@ enum KardsTokens {
 
     /// Active surface and universe, cached so color lookups stay cheap. `AppContainer` keeps them in sync.
     private(set) static var theme: KardsSurfaceTheme =
-        UserDefaults.standard.string(forKey: defaultsKey).flatMap(KardsSurfaceTheme.init(rawValue:)) ?? .obsidianPro
+        UserDefaults.standard.string(forKey: defaultsKey).flatMap(KardsSurfaceTheme.init(rawValue:)) ?? .prisme
     private(set) static var workspace: WorkspaceScope =
         UserDefaults.standard.string(forKey: "pv.workspaceScope").flatMap(WorkspaceScope.init(rawValue:)) ?? .all
 

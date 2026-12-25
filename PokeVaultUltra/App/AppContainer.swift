@@ -9,30 +9,33 @@ enum MainTab: Int, CaseIterable, Identifiable {
     case sales = 4
     case more = 5
     case vinted = 6
+    case feed = 7
 
     var id: Int { rawValue }
 
     var title: String {
         switch self {
-        case .dashboard: return "QG"
-        case .stocks: return "Stocks"
-        case .scanner: return "Scanner"
+        case .dashboard: return "Portefeuille"
+        case .stocks: return "Classeur"
+        case .scanner: return "Caméra"
+        case .feed: return "Fil"
         case .social: return "Réseaux"
         case .sales: return "Ventes"
         case .more: return "Plus"
-        case .vinted: return "Vinted"
+        case .vinted: return "Ordres"
         }
     }
 
     var icon: String {
         switch self {
-        case .dashboard: return "chart.xyaxis.line"
-        case .stocks: return "square.grid.2x2.fill"
+        case .dashboard: return "chart.line.uptrend.xyaxis"
+        case .stocks: return "rectangle.stack.fill"
+        case .feed: return "bolt.horizontal.fill"
         case .scanner: return "camera.viewfinder"
         case .social: return "sparkles.tv.fill"
         case .sales: return "eurosign.circle.fill"
         case .more: return "ellipsis.circle.fill"
-        case .vinted: return "tag.fill"
+        case .vinted: return "arrow.left.arrow.right"
         }
     }
 }
@@ -111,8 +114,14 @@ final class AppContainer {
         let savedURSSAF = UserDefaults.standard.double(forKey: "pv.urssafRate")
         self.urssafRatePercent = savedURSSAF > 0 ? savedURSSAF : MicroEnterpriseCalculator.defaultURSSAFRatePercent
         self.preferredColorSchemeRaw = UserDefaults.standard.string(forKey: "pv.colorScheme") ?? "dark"
-        let savedTheme = UserDefaults.standard.string(forKey: "kards.surfaceTheme") ?? KardsSurfaceTheme.obsidianPro.rawValue
-        self.surfaceTheme = KardsSurfaceTheme(rawValue: savedTheme) ?? .obsidianPro
+        if !UserDefaults.standard.bool(forKey: "pv.theme.prismeMigrated.v1") {
+            UserDefaults.standard.set(KardsSurfaceTheme.prisme.rawValue, forKey: "kards.surfaceTheme")
+            UserDefaults.standard.set(true, forKey: "pv.theme.prismeMigrated.v1")
+        }
+        let savedTheme = UserDefaults.standard.string(forKey: "kards.surfaceTheme") ?? KardsSurfaceTheme.prisme.rawValue
+        let resolvedTheme = KardsSurfaceTheme(rawValue: savedTheme) ?? .prisme
+        KardsTokens.apply(resolvedTheme)
+        self.surfaceTheme = resolvedTheme
         self.leftHandedMode = UserDefaults.standard.bool(forKey: "kards.leftHanded")
         self.pinnedPortalToolIds = UserDefaults.standard.stringArray(forKey: "kards.pinnedPortalTools")
             ?? ["devin_ai", "binder_3d", "swipe_tinder", "video_editor"]

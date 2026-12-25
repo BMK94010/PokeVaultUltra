@@ -161,13 +161,13 @@ struct RootNavigationView: View {
     /// Scanner orb centred between Accueil, Collection | Studio, Vendre, Plus. Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
         let k = theme.palette
-        let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", 0)
-        let stock: (MainTab, String, String, Int) = (.stocks, container.activeWorkspace == .perso ? "Collection" : "Stock", "square.stack", 0)
-        let sell: (MainTab, String, String, Int) = (.vinted, "Vendre", "tag", vintedPendingCount + overdueParcelsCount)
-        let more: (MainTab, String, String, Int) = (.more, "Plus", "square.grid.2x2", 0)
+        let home: (MainTab, String, String, Int) = (.dashboard, "Portefeuille", "chart.pie", 0)
+        let stock: (MainTab, String, String, Int) = (.stocks, "Classeur", "rectangle.stack", 0)
+        let feed: (MainTab, String, String, Int) = (.feed, "Fil", "bolt", overdueParcelsCount)
+        let sell: (MainTab, String, String, Int) = (.vinted, "Ordres", "arrow.left.arrow.right.circle", vintedPendingCount)
         let leftHanded = container.leftHandedMode
-        let leftTabs = leftHanded ? [more, sell] : [home, stock]
-        let rightTabs = leftHanded ? [stock, home] : [sell, more]
+        let leftTabs = leftHanded ? [sell, feed] : [home, stock]
+        let rightTabs = leftHanded ? [stock, home] : [feed, sell]
         let scanning = container.selectedTab == .scanner
         let studio = KardsStudioDockButton(
             isActive: container.selectedTab == .social,
@@ -194,19 +194,15 @@ struct RootNavigationView: View {
                 }
             } label: {
                 ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    k.accent(container.activeWorkspace),
-                                    k.accent(container.activeWorkspace).opacity(0.82)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+                    RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
+                        .fill(k.accent(container.activeWorkspace))
+                        .frame(width: 56, height: 56)
+                        .rotationEffect(.degrees(scanning ? 0 : 45))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.3), lineWidth: 1)
+                                .rotationEffect(.degrees(scanning ? 0 : 45))
                         )
-                        .frame(width: 54, height: 54)
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
                         .shadow(color: k.accent(container.activeWorkspace).opacity(scanning ? 0.55 : 0.32), radius: scanning ? 14 : 8, y: 4)
                     Image(systemName: scanning ? "tray.and.arrow.up.fill" : "viewfinder")
                         .kardsFont(22, weight: .bold)
@@ -269,9 +265,7 @@ struct RootNavigationView: View {
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let current = container.selectedTab
         let isSelected = current == tab || (tab == .vinted && current == .sales)
-        let isVintedHighlight = (tab == .vinted) && isSelected
-        let vintedColor = KardsTokens.vinted
-        let activeColor = isVintedHighlight ? vintedColor : k.accent(container.activeWorkspace)
+        let activeColor = k.accent(container.activeWorkspace)
         return Button {
             guard container.selectedTab != tab else { return }
             Haptics.selection()
@@ -280,7 +274,7 @@ struct RootNavigationView: View {
             VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: isSelected ? "\(icon).fill" : icon)
-                        .font(.system(size: 18, weight: (isSelected || isVintedHighlight) ? .semibold : .medium))
+                        .font(.body.weight(isSelected ? .bold : .medium))
                         .frame(height: 22)
                     if badge > 0 {
                         Text("\(min(badge, 99))")
@@ -293,18 +287,17 @@ struct RootNavigationView: View {
                     }
                 }
                 Text(title)
-                    .font(.system(size: 10, weight: (isSelected || isVintedHighlight) ? .semibold : .medium))
+                    .font(.caption2.weight(isSelected ? .bold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .foregroundStyle(isSelected ? activeColor : k.textMuted)
+            .foregroundStyle(isSelected ? k.onAccent(container.activeWorkspace) : k.textMuted)
             .padding(.horizontal, 4)
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity, minHeight: 46)
             .background {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(activeColor.opacity(0.14))
+                    Capsule().fill(activeColor)
                 }
             }
             .contentShape(Rectangle())
@@ -317,11 +310,12 @@ struct RootNavigationView: View {
     @ViewBuilder
     private func tabContent(for tab: MainTab) -> some View {
         switch tab {
-        case .dashboard: QGDashboardView()
-        case .stocks:    StocksContainerView()
+        case .dashboard: NexusPortfolioView()
+        case .stocks:    NexusBinderView()
+        case .feed:      NexusFeedView()
         case .scanner:   ScannerHubView()
         case .social:    SocialStudioHubView()
-        case .sales, .vinted: KardsSellHubView()
+        case .sales, .vinted: NexusOrdersView()
         case .more:      MoreHubView()
         }
     }

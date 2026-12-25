@@ -5,6 +5,7 @@ import CoreMotion
 // MARK: - KARDS Design System (Minimalist Brutalist · Mineral Ceramic · 120 Hz)
 
 enum KardsSurfaceTheme: String, CaseIterable, Identifiable {
+    case prisme = "Prisme"
     case obsidianPro = "Obsidian Pro"
     case titaneBrut = "Titane Brut"
     case papierMineral = "Papier Minéral"
@@ -29,6 +30,7 @@ enum KardsSurfaceTheme: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .prisme:        return "rhombus.fill"
         case .obsidianPro:   return "moon.stars.fill"
         case .titaneBrut:    return "cube.fill"
         case .papierMineral: return "sun.max.fill"
