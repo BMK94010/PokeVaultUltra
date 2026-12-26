@@ -107,6 +107,33 @@ final class DataSafetyTests: XCTestCase {
         XCTAssertEqual(try itemNames(context), ["A"])
     }
 
+    func testClearInventoryBacksUpThenDeletesOnlyScope() throws {
+        let context = try makeContext()
+        let perso = StockItem(name: "Perso", setName: "151")
+        perso.isPersonal = true
+        context.insert(perso)
+        context.insert(StockItem(name: "Pro", setName: "151"))
+        try context.save()
+
+        let removed = try KardsInventoryClearing.clear(scope: .pro, context: context, safetyDirectory: directory)
+
+        XCTAssertEqual(removed, 1)
+        XCTAssertEqual(try itemNames(context), ["Perso"])
+        XCTAssertEqual(try safetyFiles().count, 1)
+    }
+
+    func testClearInventoryAbortsWhenBackupFails() throws {
+        let context = try makeContext()
+        context.insert(StockItem(name: "A", setName: "151"))
+        try context.save()
+        let file = directory.appendingPathComponent("fichier.txt")
+        try Data("x".utf8).write(to: file)
+
+        XCTAssertThrowsError(try KardsInventoryClearing.clear(scope: .all, context: context,
+                                                              safetyDirectory: file.appendingPathComponent("sub")))
+        XCTAssertEqual(try itemNames(context), ["A"])
+    }
+
     func testReplaceWithEmptySourceIsRefused() throws {
         let context = try makeContext()
         context.insert(StockItem(name: "A", setName: "151"))

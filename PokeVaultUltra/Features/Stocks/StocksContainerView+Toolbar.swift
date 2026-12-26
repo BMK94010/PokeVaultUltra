@@ -249,20 +249,18 @@ extension StocksContainerView {
     }
 
     func clearInventory(scope: WorkspaceScope) {
-        let targets = allItems.filter { scope.matches(isPersonal: $0.isPersonal) }
-        let count = targets.count
-        guard count > 0 else {
-            showQoLToast("Aucun article à supprimer.")
-            return
-        }
-        KardsMotion.animate(KardsMotion.standard) {
-            for item in targets {
-                modelContext.delete(item)
+        do {
+            let count = try KardsInventoryClearing.clear(scope: scope, context: modelContext)
+            guard count > 0 else {
+                showQoLToast("Rien à supprimer.")
+                return
             }
-            KardsPersistence.save(modelContext)
+            Haptics.notification(.warning)
+            showQoLToast("\(count) objet(s) supprimé(s). Une sauvegarde a été gardée dans Réglages.")
+        } catch {
+            Haptics.notification(.error)
+            showQoLToast("Sauvegarde impossible : rien n'a été supprimé.")
         }
-        Haptics.notification(.warning)
-        showQoLToast("\(count) article(s) supprimé(s) ✓")
     }
 
     func duplicate(_ item: StockItem) {

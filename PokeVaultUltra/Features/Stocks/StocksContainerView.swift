@@ -35,6 +35,7 @@ struct StocksContainerView: View {
     @State var show3DBinder = false
     @State var photoItem: StockItem?
     @State var showClearInventoryConfirm = false
+    @State var pendingClearScope: WorkspaceScope?
     @State var qolToast: String?
     @State var visibleLimit = 500
     @State var pendingDeleteItem: StockItem?
@@ -346,18 +347,30 @@ struct StocksContainerView: View {
                 isPresented: $showClearInventoryConfirm,
                 titleVisibility: .visible
             ) {
-                Button("Vider Stock PRO uniquement (\(allItems.filter { !$0.isPersonal }.count))", role: .destructive) {
-                    clearInventory(scope: .pro)
+                Button("Vider le stock Pro (\(allItems.filter { !$0.isPersonal }.count))", role: .destructive) {
+                    pendingClearScope = .pro
                 }
-                Button("Vider Collection PERSO uniquement (\(allItems.filter { $0.isPersonal }.count))", role: .destructive) {
-                    clearInventory(scope: .perso)
+                Button("Vider la collection Perso (\(allItems.filter { $0.isPersonal }.count))", role: .destructive) {
+                    pendingClearScope = .perso
                 }
-                Button("Vider TOUT l'inventaire (\(allItems.count))", role: .destructive) {
-                    clearInventory(scope: .all)
+                Button("Tout vider (\(allItems.count))", role: .destructive) {
+                    pendingClearScope = .all
                 }
                 Button("Annuler", role: .cancel) {}
             } message: {
-                Text("Action irréversible : les cartes sélectionnées seront supprimées de ton inventaire.")
+                Text("Choisis ce que tu veux supprimer. Une confirmation te sera demandée.")
+            }
+            .alert("Supprimer définitivement ?", isPresented: Binding(
+                get: { pendingClearScope != nil },
+                set: { if !$0 { pendingClearScope = nil } }
+            )) {
+                Button("Supprimer", role: .destructive) {
+                    if let scope = pendingClearScope { clearInventory(scope: scope) }
+                    pendingClearScope = nil
+                }
+                Button("Annuler", role: .cancel) { pendingClearScope = nil }
+            } message: {
+                Text("KARDS enregistre d'abord une sauvegarde complète. Si elle échoue, rien n'est supprimé.")
             }
             .sheet(isPresented: $showDuplicates) {
                 DuplicatesMergerSheet(groups: duplicates) { group in
