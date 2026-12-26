@@ -41,6 +41,7 @@ final class KardsBluetoothPrinter: NSObject {
         CBUUID(string: "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2"),
         CBUUID(string: "FF00"), CBUUID(string: "18F0"), CBUUID(string: "AE30"), CBUUID(string: "FFE0")
     ]
+    private static let restoreIdentifier = "com.pokevault.ultra.printer"
     private static let maxChunk = 180
     private static let chunksPerTick = 8
 
@@ -66,6 +67,8 @@ final class KardsBluetoothPrinter: NSObject {
     @ObservationIgnored private var chunks: [Data] = []
     @ObservationIgnored private var totalChunks = 0
     @ObservationIgnored private var queuedJob: Data?
+    @ObservationIgnored private var completion: ((Bool) -> Void)?
+    @ObservationIgnored private var queuedCompletion: ((Bool) -> Void)?
     @ObservationIgnored private var pumpScheduled = false
 
     init(defaults: UserDefaults = .standard) {
@@ -78,7 +81,16 @@ final class KardsBluetoothPrinter: NSObject {
     /// Creates the Bluetooth manager lazily so the permission prompt only appears when the user opens the printer screen.
     func activate() {
         guard central == nil else { reconnectSaved(); return }
-        central = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: true])
+        central = CBCentralManager(delegate: self, queue: nil, options: [
+            CBCentralManagerOptionShowPowerAlertKey: true,
+            CBCentralManagerOptionRestoreIdentifierKey: Self.restoreIdentifier
+        ])
+    }
+
+    /// Starts Bluetooth only when a printer was paired before, so launching the app never shows the permission prompt.
+    func activateIfPaired() {
+        guard savedPrinterName != nil else { return }
+        activate()
     }
 
     func startScan() {
@@ -113,8 +125,9 @@ final class KardsBluetoothPrinter: NSObject {
     }
 
     func forget() {
-        if let active { central?.cancelPeripheralConnection(active) }
+        let previous = active
         active = nil
+        if let previous { central?.cancelPeripheralConnection(previous) }
         writer = nil
         defaults.removeObject(forKey: Keys.peripheralID)
         defaults.removeObject(forKey: Keys.peripheralName)
@@ -123,13 +136,20 @@ final class KardsBluetoothPrinter: NSObject {
     }
 
     /// Sends a raw command job; if the printer is not connected yet, the job waits for the saved printer to reconnect.
-    func send(_ job: Data) {
+    func send(_ job: Data, completion: ((Bool) -> Void)? = nil) {
+        guard chunks.isEmpty else {
+            completion?(false)
+            return
+        }
         guard let active, let writer, active.state == .connected else {
+            queuedCompletion?(false)
             queuedJob = job
+            queuedCompletion = completion
             activate()
             if savedPrinterName == nil { status = .failed("Aucune imprimante associée. Lance une recherche.") }
             return
         }
+        self.completion = completion
         let type: CBCharacteristicWriteType = writer.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         let size = max(20, min(Self.maxChunk, active.maximumWriteValueLength(for: type)))
         chunks = stride(from: 0, to: job.count, by: size).map { job.subdata(in: $0..<min($0 + size, job.count)) }
@@ -139,6 +159,11 @@ final class KardsBluetoothPrinter: NSObject {
     }
 
     private func reconnectSaved() {
+        if let active, active.state == .connected, writer == nil {
+            active.delegate = self
+            active.discoverServices(nil)
+            return
+        }
         guard let central, central.state == .poweredOn, active?.state != .connected,
               let raw = defaults.string(forKey: Keys.peripheralID), let id = UUID(uuidString: raw) else { return }
         if let peripheral = central.retrievePeripherals(withIdentifiers: [id]).first {
@@ -182,6 +207,7 @@ final class KardsBluetoothPrinter: NSObject {
         updateProgress()
         if chunks.isEmpty {
             status = .connected(active.name ?? "Imprimante")
+            finish(true)
         } else if withoutResponse, !pumpScheduled {
             pumpScheduled = true
             Task { @MainActor [weak self] in
@@ -190,6 +216,12 @@ final class KardsBluetoothPrinter: NSObject {
                 self?.pump()
             }
         }
+    }
+
+    private func finish(_ success: Bool) {
+        let done = completion
+        completion = nil
+        done?(success)
     }
 
     private func updateProgress() {
@@ -204,13 +236,24 @@ final class KardsBluetoothPrinter: NSObject {
         savedPrinterName = name
         status = .connected(name)
         if let job = queuedJob {
+            let done = queuedCompletion
             queuedJob = nil
-            send(job)
+            queuedCompletion = nil
+            send(job, completion: done)
+        } else {
+            KardsPrintQueue.shared.printerBecameReady()
         }
     }
 }
 
 extension KardsBluetoothPrinter: CBCentralManagerDelegate {
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        guard let restored = (dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral])?.first else { return }
+        peripherals[restored.identifier] = restored
+        active = restored
+        restored.delegate = self
+    }
+
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
@@ -243,7 +286,12 @@ extension KardsBluetoothPrinter: CBCentralManagerDelegate {
         writer = nil
         let interrupted = !chunks.isEmpty
         chunks = []
+        if interrupted { finish(false) }
         status = interrupted ? .failed("Impression interrompue : imprimante déconnectée.") : .idle
+        if KardsPrintQueue.shared.printWhenNearby {
+            status = interrupted ? status : .connecting(peripheral.name ?? "Imprimante")
+            central.connect(peripheral)
+        }
     }
 }
 
@@ -282,6 +330,7 @@ extension KardsBluetoothPrinter: CBPeripheralDelegate {
         if let error {
             chunks = []
             status = .failed("Erreur d'envoi : \(error.localizedDescription)")
+            finish(false)
             return
         }
         pump()

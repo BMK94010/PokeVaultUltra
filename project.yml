@@ -55,6 +55,7 @@ targets:
         NSSpeechRecognitionUsageDescription: "PokéVault Ultra génère automatiquement les sous-titres français de vos vidéos TikTok et YouTube Shorts sur l'appareil."
         UIBackgroundModes:
           - fetch
+          - bluetooth-central
         BGTaskSchedulerPermittedIdentifiers:
           - com.pokevault.ultra.gmailSync
         LSApplicationQueriesSchemes:

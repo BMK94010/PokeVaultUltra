@@ -50,4 +50,59 @@ final class ThermalPrinterCommandsTests: XCTestCase {
         XCTAssertTrue(KardsBluetoothPrinter.looksLikePrinter("Y41BT-D86F_LE"))
         XCTAssertFalse(KardsBluetoothPrinter.looksLikePrinter("AirPods"))
     }
+
+    func testOptionsSetDensityAndRepeatCopies() throws {
+        let image = blackImage(CGSize(width: 100, height: 150))
+        let options = ThermalPrintOptions(density: 12, copies: 3)
+        let data = try XCTUnwrap(ThermalPrinterCommands.job(for: [image], language: .tspl, options: options))
+        let text = String(decoding: data, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("SIZE 100 mm,150 mm\r\n"))
+        XCTAssertEqual(text.components(separatedBy: "DENSITY 12").count - 1, 3)
+        XCTAssertEqual(text.components(separatedBy: "PRINT 1,1").count - 1, 3)
+    }
+
+    func testQuietHoursWrapAroundMidnight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Paris"))
+        func at(_ hour: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 26, hour: hour)))
+        }
+        XCTAssertTrue(KardsPrintQueue.isQuietHour(try at(23), calendar: calendar))
+        XCTAssertTrue(KardsPrintQueue.isQuietHour(try at(3), calendar: calendar))
+        XCTAssertFalse(KardsPrintQueue.isQuietHour(try at(8), calendar: calendar))
+        XCTAssertFalse(KardsPrintQueue.isQuietHour(try at(18), calendar: calendar))
+    }
+
+    func testQueueDeduplicatesAndPersists() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "kards.tests.\(UUID().uuidString)"))
+        let printer = KardsBluetoothPrinter(defaults: defaults)
+        let queue = KardsPrintQueue(directory: directory, defaults: defaults, printer: printer)
+        let pdf = Data("%PDF-1.4 label".utf8)
+        let first = try XCTUnwrap(queue.enqueue(pdf: pdf, title: "Bordereau A"))
+        let again = try XCTUnwrap(queue.enqueue(pdf: pdf, title: "Bordereau A bis"))
+        XCTAssertEqual(first.id, again.id)
+        XCTAssertEqual(queue.pending.count, 1)
+        let reloaded = KardsPrintQueue(directory: directory, defaults: defaults, printer: printer)
+        XCTAssertEqual(reloaded.pending.map(\.id), [first.id])
+        reloaded.remove(first)
+        XCTAssertTrue(reloaded.pending.isEmpty)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testParcelTrackingMatchIgnoresSpacesAndCase() {
+        let pdfText = "Mondial Relay — Colis n° 1234 5678 · Destinataire : Léa Martin"
+        XCTAssertTrue(ParcelLabelLinker.text(pdfText, mentions: "12345678", minimumLength: 6))
+        XCTAssertTrue(ParcelLabelLinker.text(pdfText, mentions: "lea martin", minimumLength: 6))
+        XCTAssertFalse(ParcelLabelLinker.text(pdfText, mentions: "123", minimumLength: 6))
+        XCTAssertFalse(ParcelLabelLinker.text(pdfText, mentions: "87654321", minimumLength: 6))
+    }
+
+    func testTemplatesArePortrait100x150() {
+        let slip = ThermalLabelTemplates.packingSlip(recipient: "Léa", summary: "Dracaufeu ex", carrier: "Mondial Relay",
+                                                     tracking: "12345678", message: "Merci !")
+        XCTAssertEqual(slip.size, CGSize(width: 800, height: 1200))
+        XCTAssertEqual(ThermalLabelTemplates.thankYou(message: "Merci", shopName: "KARDS").size, CGSize(width: 800, height: 1200))
+    }
+
 }
