@@ -38,7 +38,7 @@ struct ThermalLabelCropperView: View {
                                     .lineLimit(1)
                                 Text("Sélectionne plusieurs bordereaux Vinted pour les imprimer d'un coup.")
                                     .font(KardsFont.micro)
-                                    .foregroundStyle(.white.opacity(0.85))
+                                    .foregroundStyle(KardsTokens.onAccent.opacity(0.8))
                             }
                             Spacer()
                         }
@@ -63,7 +63,7 @@ struct ThermalLabelCropperView: View {
 
                     // Carrier presets
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Transporteur (recadrage étiquette seule)")
+                        Text("Transporteur")
                             .font(KardsFont.caption)
                             .foregroundStyle(KardsTokens.textSecondary)
 
@@ -182,14 +182,8 @@ struct ThermalLabelCropperView: View {
                             .buttonStyle(KardsPressStyle())
                         }
                     } else {
-                        EmptyStateView(
-                            title: "Prêt pour ton imprimante thermique",
-                            message: "Importe un bordereau PDF Vinted (Mondial Relay, Shop2Shop, Vinted Go, Colissimo…) pour couper automatiquement les consignes A4 et garder uniquement l'étiquette 100×150 mm.",
-                            systemImage: "printer.dotmatrix.filled.and.paper",
-                            actionTitle: "Choisir des PDF (jusqu'à 20)"
-                        ) {
-                            showFileImporter = true
-                        }
+                        KardsEmptyState(title: "Aucun bordereau ouvert",
+                                        message: "Choisis tes PDF Vinted : KARDS garde seulement l'étiquette, au format 100 × 150 mm.")
                     }
 
                     if let errorMessage {
@@ -201,7 +195,7 @@ struct ThermalLabelCropperView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Étiquettes thermiques")
+            .navigationTitle("Bordereaux")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
