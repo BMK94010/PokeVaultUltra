@@ -53,6 +53,7 @@ struct ThermalLabelCropperView: View {
                     .buttonStyle(KardsPressStyle())
 
                     devinCropToggle
+                    VintedDailyFolderRow(refreshToken: queue.jobs.count)
 
                     if let progress = queue.batchProgress {
                         ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {

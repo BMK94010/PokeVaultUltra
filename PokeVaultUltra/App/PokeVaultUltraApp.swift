@@ -75,6 +75,7 @@ struct PokeVaultUltraApp: App {
                 }
             }
             .task {
+                VintedDailyArchive.shared.openDay()
                 await container.authManager.restoreSession()
                 await container.currencyService.refreshIfNeeded()
                 if container.authManager.isFaceIDEnabled && !container.authManager.isUnlocked {
@@ -82,6 +83,7 @@ struct PokeVaultUltraApp: App {
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active { VintedDailyArchive.shared.openDay() }
                 if newPhase == .background {
                     container.authManager.lockIfNeeded()
                     GmailSalesSyncService.shared.scheduleBackgroundRefresh()

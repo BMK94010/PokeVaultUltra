@@ -77,6 +77,7 @@ targets:
             LSItemContentTypes:
               - com.adobe.pdf
         LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
         UIApplicationShortcutItems:
           - UIApplicationShortcutItemType: "com.pokevault.shortcut.scanner"
             UIApplicationShortcutItemTitle: "Scanner KARDS"

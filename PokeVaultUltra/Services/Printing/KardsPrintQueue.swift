@@ -150,6 +150,7 @@ final class KardsPrintQueue {
         if linkParcels, let context, let text = PDFDocument(data: sourcePDF)?.string {
             parcelID = ParcelLabelLinker.attach(thermalPDF: thermal, sourceText: text, context: context)
         }
+        VintedDailyArchive.shared.store(sourcePDF: sourcePDF, thermalPDF: thermal, title: title)
         let sourceHash = SHA256.hash(data: sourcePDF).map { String(format: "%02x", $0) }.joined()
         return enqueue(pdf: thermal, title: title, parcelID: parcelID, sourceHash: sourceHash)
     }
