@@ -168,7 +168,7 @@ struct MasterSetTrackerView: View {
                 }
                 .padding(14)
             }
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
             .task(id: "\(selectedSetId)|\(ownedCount)") { await loadCompletionCost() }
             .navigationTitle("Master set")
             .navigationBarTitleDisplayMode(.inline)

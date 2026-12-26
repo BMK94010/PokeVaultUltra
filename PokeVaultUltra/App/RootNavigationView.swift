@@ -53,7 +53,7 @@ struct RootNavigationView: View {
                     }
                 } else {
                     ZStack {
-                        theme.canvas.ignoresSafeArea()
+                        KardsBackdrop()
                         tabContent(for: container.selectedTab)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

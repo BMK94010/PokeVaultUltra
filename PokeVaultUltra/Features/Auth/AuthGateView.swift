@@ -6,8 +6,7 @@ struct AuthGateView: View {
 
     var body: some View {
         ZStack {
-            KardsTokens.canvas.ignoresSafeArea()
-
+            KardsBackdrop()
             VStack(spacing: 28) {
                 Spacer()
 

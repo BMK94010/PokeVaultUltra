@@ -27,7 +27,7 @@ struct KardsCatalogExplorerView: View {
         let theme = container.surfaceTheme
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 content(theme: theme)
             }
             .navigationTitle("Base de cartes et scellés")
@@ -263,7 +263,7 @@ struct KardsCatalogSetView: View {
             }
             .padding(16)
         }
-        .background(theme.canvas.ignoresSafeArea())
+        .background(KardsBackdrop())
         .navigationTitle(set.name)
         .navigationBarTitleDisplayMode(.inline)
         .task { cards = await KardsCatalogEngine.shared.cards(inSet: set.setId, language: set.language) }

@@ -24,8 +24,7 @@ struct InteractiveVideoEditorView: View {
 
     var body: some View {
         ZStack {
-            KardsTokens.canvas.ignoresSafeArea()
-
+            KardsBackdrop()
             VStack(spacing: 0) {
                 topToolbar
 

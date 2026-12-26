@@ -253,7 +253,7 @@ struct KardsSealedDetailView: View {
             .padding(16)
             .padding(.bottom, 72)
         }
-        .background(theme.canvas.ignoresSafeArea())
+        .background(KardsBackdrop())
         .navigationTitle(product.category.label)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { addButton(theme: theme, accent: accent) }

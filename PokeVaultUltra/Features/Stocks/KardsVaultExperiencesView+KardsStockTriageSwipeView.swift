@@ -21,8 +21,7 @@ struct KardsStockTriageSwipeView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
-
+                KardsBackdrop()
                 VStack(spacing: 18) {
                     HStack {
                         Text("TRI RAPIDE STOCK")
@@ -239,7 +238,7 @@ struct KardsTerminalWallView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 VStack(spacing: 10) {
                     Picker("Tri", selection: $sortCol) {
                         ForEach(SortCol.allCases) { col in Text(col.rawValue).tag(col) }

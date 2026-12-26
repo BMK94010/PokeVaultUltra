@@ -17,7 +17,7 @@ struct KardsCardFlipAndCompareView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 VStack(spacing: 18) {
                     Picker("Mode", selection: $compareMode) {
                         Text("Flip 3D Recto/Verso").tag(false)

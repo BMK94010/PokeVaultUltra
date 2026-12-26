@@ -212,7 +212,7 @@ struct StocksContainerView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) { scanFab }
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
             .navigationTitle(container.activeWorkspace == .perso ? "Collection" : "Stock")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")

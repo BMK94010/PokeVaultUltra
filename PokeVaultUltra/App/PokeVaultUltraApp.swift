@@ -114,7 +114,7 @@ struct PokeVaultUltraApp: App {
 
     private var faceIDLockScreen: some View {
         ZStack {
-            KardsTokens.canvas.ignoresSafeArea()
+            KardsBackdrop()
             VStack(spacing: 20) {
                 Image(systemName: "faceid")
                     .kardsFont(56)
@@ -146,7 +146,7 @@ private struct KardsDatabaseErrorView: View {
 
     var body: some View {
         ZStack {
-            KardsTokens.canvas.ignoresSafeArea()
+            KardsBackdrop()
             ScrollView {
                 VStack(spacing: 16) {
                     Image(systemName: "externaldrive.badge.exclamationmark")

@@ -24,7 +24,7 @@ struct KardsCarouselAndMysteryPackView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         Picker("Outil", selection: $selectedTab) {

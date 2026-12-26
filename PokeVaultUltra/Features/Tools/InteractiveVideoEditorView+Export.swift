@@ -336,7 +336,7 @@ extension InteractiveVideoEditorView {
                 Spacer()
             }
             .padding(16)
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
             .navigationTitle("Exporter la vidéo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

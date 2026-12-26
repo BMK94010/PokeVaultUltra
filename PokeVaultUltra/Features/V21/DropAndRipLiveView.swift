@@ -113,7 +113,7 @@ struct DropAndRipLiveView: View {
             hitComposer(startedAt: startedAt)
         }
         .padding(KardsMetrics.s4)
-        .background(KardsTokens.canvas.ignoresSafeArea())
+        .background(KardsBackdrop())
     }
 
     private func hitComposer(startedAt: Date) -> some View {

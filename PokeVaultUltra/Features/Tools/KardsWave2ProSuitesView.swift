@@ -35,7 +35,7 @@ struct KardsBusinessCommercialHubView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         // A. Multi-platform net margin comparator
@@ -209,7 +209,7 @@ struct KardsCollectorVaultHubView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         // Zero-Price Pure Collection Toggle

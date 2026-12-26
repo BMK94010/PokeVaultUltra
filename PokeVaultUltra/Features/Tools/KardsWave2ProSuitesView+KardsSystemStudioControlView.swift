@@ -16,7 +16,7 @@ struct KardsSystemStudioControlView: View {
 
         NavigationStack {
             ZStack {
-                theme.canvas.ignoresSafeArea()
+                KardsBackdrop()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         // 4 Adaptive Surfaces

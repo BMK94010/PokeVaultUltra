@@ -124,7 +124,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                 }
                 .padding(16)
             }
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
             .navigationTitle("Découpe par booster")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

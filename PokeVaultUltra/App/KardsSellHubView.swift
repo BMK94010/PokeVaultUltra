@@ -16,7 +16,7 @@ struct KardsSellHubView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(KardsTokens.canvas.ignoresSafeArea())
+        .background(KardsBackdrop())
     }
 
     private var switcher: some View {

@@ -203,7 +203,7 @@ struct SocialCopilotToolDetailView: View {
                 }
                 .padding(16)
             }
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
             .onChange(of: pickedReplayItem) { _, newItem in
                 guard let newItem else { return }
                 Task {

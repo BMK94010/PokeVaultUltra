@@ -95,7 +95,7 @@ struct MarketPulseTreemapView: View {
                 }
                 .padding(16)
             }
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
             .navigationTitle("Carte du marché")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

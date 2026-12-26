@@ -58,7 +58,7 @@ struct KardsOnboardingView: View {
                 .frame(minHeight: 44)
                 .padding(.bottom, 12)
         }
-        .background(KardsTokens.canvas.ignoresSafeArea())
+        .background(KardsBackdrop())
     }
 
     private func finish(openScanner: Bool) {
