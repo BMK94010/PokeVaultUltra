@@ -1,7 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
-import PDFKit
 
 struct ThermalLabelCropperView: View {
     @Environment(\.dismiss) private var dismiss
@@ -15,8 +14,6 @@ struct ThermalLabelCropperView: View {
     @State private var previewImage: UIImage?
     @State private var exportedURL: URL?
     @State private var errorMessage: String?
-    @State private var showBluetoothPrinter = false
-    private let printer = KardsBluetoothPrinter.shared
 
     var body: some View {
         NavigationStack {
@@ -125,21 +122,6 @@ struct ThermalLabelCropperView: View {
                         }
                         .kardsCard()
 
-                        Button {
-                            printViaBluetooth()
-                        } label: {
-                            Label(printer.isReady ? "Imprimer en Bluetooth" : "Imprimer en Bluetooth (\(printer.savedPrinterName ?? "connecter"))",
-                                  systemImage: "dot.radiowaves.left.and.right")
-                                .font(.subheadline.bold())
-                                .lineLimit(1).minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .foregroundStyle(KardsTokens.onAccent)
-                                .background(KardsTokens.gain)
-                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
-                        }
-                        .buttonStyle(KardsPressStyle())
-                        .accessibilityLabel("Imprimer le bordereau sur l'imprimante Bluetooth")
-
                         // Print / Share to Thermal Printer App
                         HStack(spacing: 10) {
                             Button {
@@ -192,10 +174,6 @@ struct ThermalLabelCropperView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { showBluetoothPrinter = true } label: { Image(systemName: "printer.fill") }
-                        .accessibilityLabel("Réglages de l'imprimante Bluetooth")
-                }
             }
             .fileImporter(
                 isPresented: $showFileImporter,
@@ -220,7 +198,6 @@ struct ThermalLabelCropperView: View {
                     errorMessage = err.localizedDescription
                 }
             }
-            .sheet(isPresented: $showBluetoothPrinter) { BluetoothPrinterView() }
             .sheet(item: Binding(
                 get: { exportedURL.map { ShareableURL(url: $0) } },
                 set: { if $0 == nil { exportedURL = nil } }
@@ -268,23 +245,6 @@ struct ThermalLabelCropperView: View {
             preset: selectedPreset,
             adjustments: adjustments
         )
-    }
-
-    private func printViaBluetooth() {
-        guard let sourcePDFData, let document = PDFDocument(data: sourcePDFData) else { return }
-        guard printer.savedPrinterName != nil else {
-            showBluetoothPrinter = true
-            return
-        }
-        let pages = (0..<max(1, document.pageCount)).compactMap {
-            ThermalLabelCropperService.previewImage(sourceData: sourcePDFData, pageIndex: $0, preset: selectedPreset, adjustments: adjustments)
-        }
-        guard let job = ThermalPrinterCommands.job(for: pages, language: printer.language) else {
-            errorMessage = "Impossible de préparer l'étiquette pour l'imprimante."
-            return
-        }
-        printer.send(job)
-        Haptics.notification(.success)
     }
 
     private func printThermalPDF() {
