@@ -16,7 +16,7 @@ extension VintedHubView {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 KardsSection("Outils d'expédition")
                 HStack(spacing: KardsMetrics.s2) {
-                    KardsButton("Bordereau 10×15", icon: "printer", kind: .secondary) { showThermalCropper = true }
+                    KardsButton("Bordereau 100×150", icon: "printer", kind: .secondary) { showThermalCropper = true }
                     KardsButton("Studio photo", icon: "camera.aperture", kind: .secondary) { showPhotoStudio = true }
                 }
             }

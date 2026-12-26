@@ -30,7 +30,7 @@ struct VintedShippingCenterView: View {
             KardsScreen("Centre d'Expédition", spacing: KardsMetrics.s4) {
                 VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                     KardsSection("Bordereaux thermiques 10×15 en lot")
-                    KardsButton("Importer 1 ou plusieurs PDF", icon: "doc.badge.plus", kind: .primary) {
+                    KardsButton("Choisir des PDF (jusqu'à 20)", icon: "doc.badge.plus", kind: .primary) {
                         showPDFImporter = true
                     }
                     if !detectedLabels.isEmpty {
@@ -46,7 +46,7 @@ struct VintedShippingCenterView: View {
                         }
                         if let outURL = combinedPDFURL {
                             ShareLink(item: outURL) {
-                                Label("Imprimer / Partager le PDF 10×15 groupé", systemImage: "printer.fill")
+                                Label("Imprimer ou partager le PDF 100×150", systemImage: "printer.fill")
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(KardsProminentStyle())
@@ -97,7 +97,8 @@ struct VintedShippingCenterView: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
             .fileImporter(isPresented: $showPDFImporter, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
-                guard case .success(let urls) = result else { return }
+                guard case .success(let picked) = result else { return }
+                let urls = Array(picked.prefix(20))
                 detectedLabels = urls.compactMap { BatchLabelService.inspect(url: $0) }
                 combinedPDFURL = BatchLabelService.buildCombinedThermal10x15PDF(from: urls)
                 if combinedPDFURL != nil {
@@ -173,7 +174,7 @@ struct VintedPhotoOrderView: View {
                             .kardsCard(padding: KardsMetrics.s2, radius: KardsMetrics.rS)
                         }
 
-                        KardsButton("Enregistrer l'ordre + Exporter vers album « KARDS Vinted »", icon: "photo.on.rectangle.angled", kind: .primary) {
+                        KardsButton("Enregistrer et exporter vers l'album KARDS Vinted", icon: "photo.on.rectangle.angled", kind: .primary) {
                             item.vintedPhotoOrderRaw = orderedSlots.joined(separator: "|")
                             KardsPersistence.save(modelContext)
                             exportPhotoToKardsAlbum(item: item)
@@ -247,7 +248,7 @@ struct AccountingSuiteView: View {
 
     var body: some View {
         NavigationStack {
-            KardsScreen("Factures & Registres", spacing: KardsMetrics.s4) {
+            KardsScreen("Factures et registres", spacing: KardsMetrics.s4) {
                 // 3 Legal Ledgers
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                     KardsSection("3 Registres Pro (CSV)", subtitle: "Outil d'aide à la gestion — ne remplace pas un expert-comptable.")

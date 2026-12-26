@@ -220,7 +220,7 @@ extension VintedHubView {
                         publishRow(item)
                     }
                 }
-                Label("Formulaire et photos remplis automatiquement — tu gardes le clic final « Publier ».", systemImage: "lock.fill")
+                Label("Le formulaire et les photos sont préremplis. Tu touches toi-même « Publier ».", systemImage: "lock.fill")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(KardsTokens.textSecondary)
                     .padding(KardsMetrics.s3)
@@ -285,7 +285,7 @@ extension VintedHubView {
         }
         .kardsCard(padding: 11, radius: 18)
         .contextMenu {
-            Button("Publier via l'assistant intégré", systemImage: "safari") { bridgeItem = item }
+            Button("Préparer dans l'assistant Vinted", systemImage: "safari") { bridgeItem = item }
             Button("Marquer déjà en ligne", systemImage: "checkmark.circle") {
                 VintedPublishFlow.shared.confirmPublished(item: item, context: modelContext)
                 container.showKardsToast("\(item.name) marqué en ligne")

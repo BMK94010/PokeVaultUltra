@@ -3,15 +3,15 @@ import SwiftData
 import UIKit
 
 enum KardsSuiteTool: String, CaseIterable, Identifiable {
-    case scheduler = "Planning & Coffre"
+    case scheduler = "Planning"
     case crosslist = "Vinted ↔ Cardmarket"
-    case templates = "Templates illimités"
-    case favoritesAB = "Favoris A/B"
-    case negotiation = "Négo & Traduction"
-    case bulkReprice = "Repricing v2"
-    case shippingCenter = "Bordereaux 10×15"
-    case photoOrder = "Ordre Photos"
-    case accounting = "Factures & Registres"
+    case templates = "Modèles d'annonce"
+    case favoritesAB = "Messages aux favoris"
+    case negotiation = "Négociation"
+    case bulkReprice = "Prix en masse"
+    case shippingCenter = "Bordereaux 100×150"
+    case photoOrder = "Ordre des photos"
+    case accounting = "Factures et registres"
 
     var id: String { rawValue }
 
@@ -49,15 +49,16 @@ struct KardsSuiteBannerCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.shield.fill")
                             .foregroundStyle(vintedTeal)
-                        Text("KARDS SUITE · VINTED & CARDMARKET")
+                        Text("VINTED ET CARDMARKET")
                             .kardsFont(11, weight: .heavy)
                             .tracking(0.6)
                             .foregroundStyle(vintedTeal)
                     }
-                    Text("Copilote 1-tap & Extension")
+                    Text("Préparer mes annonces")
                         .kardsText(.title2)
                         .foregroundStyle(k.text)
-                    Text("Rythme humain : \(todayActions)/\(dailyCap) actions ajd\(lifecycleCount > 0 ? " · \(lifecycleCount) relance(s)" : "")")
+                    Text("\(todayActions) action(s) sur \(dailyCap) aujourd'hui\(lifecycleCount > 0 ? " · \(lifecycleCount) relance(s) à faire" : ""). Tu publies toujours toi-même.")
+                        .fixedSize(horizontal: false, vertical: true)
                         .kardsText(.caption)
                         .foregroundStyle(k.textMuted)
                 }

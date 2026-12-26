@@ -131,7 +131,7 @@ struct VintedHubView: View {
                     Button { showEmailImport = true } label: { Image(systemName: "envelope.badge") }
                         .accessibilityLabel("Importer un e-mail de vente Vinted")
                     Button { showThermalCropper = true } label: { Image(systemName: "printer") }
-                        .accessibilityLabel("Bordereaux thermiques 10 × 15")
+                        .accessibilityLabel("Bordereaux 100 × 150 mm")
                     Button { showGeneralBridge = true } label: { Image(systemName: "safari") }
                         .accessibilityLabel("Ouvrir l'assistant Vinted")
                 }

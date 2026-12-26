@@ -135,7 +135,7 @@ struct VintedNegotiationView: View {
         let offer = Double(offerText.replacingOccurrences(of: ",", with: ".")) ?? 0
 
         NavigationStack {
-            KardsScreen("Négo & Traduction", spacing: KardsMetrics.s4) {
+            KardsScreen("Négociation", spacing: KardsMetrics.s4) {
                 if let item = active {
                     VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                         Picker("Article", selection: Binding(get: { selectedItemId ?? item.id }, set: { selectedItemId = $0 })) {

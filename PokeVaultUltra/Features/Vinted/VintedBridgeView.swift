@@ -106,7 +106,7 @@ struct VintedBridgeView: View {
                             toastMessage = "Copilote K synchronisé (\(allItems.count) cartes)"
                             Haptics.selection()
                         } label: {
-                            Label("Sync Copilote K", systemImage: "arrow.triangle.2.circlepath")
+                            Label("Synchroniser", systemImage: "arrow.triangle.2.circlepath")
                         }
                         .buttonStyle(KardsQuietStyle())
 

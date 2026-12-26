@@ -31,7 +31,7 @@ struct VintedSchedulerView: View {
 
     var body: some View {
         NavigationStack {
-            KardsScreen("Planning & Coffre", spacing: KardsMetrics.s4) {
+            KardsScreen("Planning", spacing: KardsMetrics.s4) {
                 // Schedule a draft
                 VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                     KardsSection("Programmer une publication")
@@ -44,7 +44,7 @@ struct VintedSchedulerView: View {
                         }
                         .pickerStyle(.menu)
                         DatePicker("Créneau", selection: $scheduleDate, in: Date()...)
-                        KardsButton("Planifier + Rappel iOS", icon: "bell.badge.fill", kind: .primary) {
+                        KardsButton("Planifier avec un rappel", icon: "bell.badge.fill", kind: .primary) {
                             let targetId = scheduleItemId ?? first.id
                             if let it = items.first(where: { $0.id == targetId }) {
                                 it.scheduledPublishAt = scheduleDate
@@ -248,7 +248,7 @@ struct VintedTemplateEditorView: View {
 
     var body: some View {
         NavigationStack {
-            KardsScreen("Templates illimités", spacing: KardsMetrics.s4) {
+            KardsScreen("Modèles d'annonce", spacing: KardsMetrics.s4) {
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                     KardsSection("Nouveau template", subtitle: "Variables : {nom} {serie} {numero} {langue} {etat} {grade} {prix} {sku} {hashtags}")
                     TextField("Nom du template", text: $name)
@@ -263,7 +263,7 @@ struct VintedTemplateEditorView: View {
                     TextEditor(text: $bodyPattern).frame(minHeight: 80).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(k.line))
                     TextField("Hashtags", text: $hashtags).textFieldStyle(.roundedBorder)
 
-                    KardsButton("Enregistrer le template", icon: "plus.circle.fill", kind: .primary) {
+                    KardsButton("Enregistrer le modèle", icon: "plus.circle.fill", kind: .primary) {
                         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
                         store.state.customTemplates.append(VintedUserTemplate(
                             name: name, platform: platform, matchRule: rule,
@@ -297,7 +297,7 @@ struct VintedTemplateEditorView: View {
                                 store.state.customTemplates.removeAll { $0.id == tpl.id }
                                 store.save()
                             } label: { Image(systemName: "trash") }
-                            .accessibilityLabel("Supprimer le template")
+                            .accessibilityLabel("Supprimer le modèle")
                         }
                         .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
                     }
