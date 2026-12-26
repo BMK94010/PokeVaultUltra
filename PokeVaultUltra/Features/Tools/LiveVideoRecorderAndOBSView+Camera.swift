@@ -86,7 +86,7 @@ extension LiveVideoRecorderAndOBSView {
                     .kardsFont(10, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.78))
                 Spacer()
-                Text(String(format: "%@%.2f €", st.netProfitEUR >= 0 ? "+" : "", st.netProfitEUR))
+                Text(st.netProfitEUR.formattedSignedEUR())
                     .font(.system(.footnote, design: .rounded, weight: .black).monospacedDigit())
                     .foregroundStyle(statusColor)
             }
