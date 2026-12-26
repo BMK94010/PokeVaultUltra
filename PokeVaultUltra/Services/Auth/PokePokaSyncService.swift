@@ -64,9 +64,14 @@ final class PokePokaSyncService {
     func applyPayload(
         _ payload: PokePokaSyncPayloadDTO,
         mode: PokePokaImportMode,
-        context: ModelContext
-    ) throws -> Int {
+        context: ModelContext,
+        safetyDirectory: URL? = KardsSafetyBackup.defaultDirectory
+    ) throws -> BackupImportResult {
+        var safetyURL: URL?
         if mode == .replace {
+            guard !payload.stockItems.isEmpty else { throw KardsSafetyBackupError.emptySource }
+            safetyURL = try KardsSafetyBackup.snapshotBeforeReplace(context: context, reason: "pokepoka",
+                                                                    directory: safetyDirectory)
             try context.delete(model: StockItem.self)
             try context.delete(model: SaleRecord.self)
             try context.delete(model: PurchaseRecord.self)
@@ -75,10 +80,10 @@ final class PokePokaSyncService {
             try context.delete(model: ClientContact.self)
         }
 
-        let existingRemoteIds = Set(
-            ((try? context.fetch(FetchDescriptor<StockItem>())) ?? [])
-                .compactMap(\.pokepokaRemoteId)
-        )
+        let existingRemoteIds = Set(try context.fetch(FetchDescriptor<StockItem>()).compactMap(\.pokepokaRemoteId))
+        let merging = mode == .merge
+        let existingReceipts = merging ? Set(try context.fetch(FetchDescriptor<SaleRecord>()).map(\.receiptNumber)) : []
+        let existingTrackings = merging ? Set(try context.fetch(FetchDescriptor<Parcel>()).map(\.trackingNumber)) : []
 
         var imported = 0
 
@@ -110,6 +115,7 @@ final class PokePokaSyncService {
         }
 
         for sale in payload.sales {
+            if let receipt = sale.receiptNumber, existingReceipts.contains(receipt) { continue }
             context.insert(SaleRecord(
                 receiptNumber: sale.receiptNumber ?? "PKP-\(Int.random(in: 1000...9999))",
                 date: sale.date ?? Date(),
@@ -138,6 +144,7 @@ final class PokePokaSyncService {
         }
 
         for parcel in payload.parcels {
+            if !parcel.trackingNumber.isEmpty, existingTrackings.contains(parcel.trackingNumber) { continue }
             context.insert(Parcel(
                 trackingNumber: parcel.trackingNumber,
                 carrier: parcel.carrier ?? "Mondial Relay",
@@ -172,6 +179,6 @@ final class PokePokaSyncService {
         }
 
         try context.save()
-        return imported
+        return BackupImportResult(importedCount: imported, safetyBackupURL: safetyURL)
     }
 }

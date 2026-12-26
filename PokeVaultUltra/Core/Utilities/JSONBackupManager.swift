@@ -264,12 +264,20 @@ enum JSONBackupManager {
         return try encoder.encode(snapshot)
     }
 
-    static func importBackupData(_ data: Data, mode: BackupImportMode, context: ModelContext) throws -> Int {
+    /// Merge never deletes and skips every record whose id already exists.
+    /// Replace is refused for an empty file and writes a safety backup before deleting anything.
+    @discardableResult
+    static func importBackupData(_ data: Data, mode: BackupImportMode, context: ModelContext,
+                                 safetyDirectory: URL? = KardsSafetyBackup.defaultDirectory) throws -> BackupImportResult {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let snapshot = try decoder.decode(FullBackupSnapshotDTO.self, from: data)
 
+        var safetyURL: URL?
         if mode == .replace {
+            guard !snapshot.stockItems.isEmpty else { throw KardsSafetyBackupError.emptySource }
+            safetyURL = try KardsSafetyBackup.snapshotBeforeReplace(context: context, reason: "restauration",
+                                                                    directory: safetyDirectory)
             try context.delete(model: StockItem.self)
             try context.delete(model: SaleRecord.self)
             try context.delete(model: PurchaseRecord.self)
@@ -281,7 +289,16 @@ enum JSONBackupManager {
             try context.delete(model: Binder.self)
         }
 
-        let existingIds = Set((try? context.fetch(FetchDescriptor<StockItem>()).map(\.id)) ?? [])
+        let merging = mode == .merge
+        let existingIds = Set(try context.fetch(FetchDescriptor<StockItem>()).map(\.id))
+        let saleIds = merging ? Set(try context.fetch(FetchDescriptor<SaleRecord>()).map(\.id)) : []
+        let purchaseIds = merging ? Set(try context.fetch(FetchDescriptor<PurchaseRecord>()).map(\.id)) : []
+        let parcelIds = merging ? Set(try context.fetch(FetchDescriptor<Parcel>()).map(\.id)) : []
+        let supplyIds = merging ? Set(try context.fetch(FetchDescriptor<SupplyItem>()).map(\.id)) : []
+        let clientIds = merging ? Set(try context.fetch(FetchDescriptor<ClientContact>()).map(\.id)) : []
+        let wishlistIds = merging ? Set(try context.fetch(FetchDescriptor<WishlistItem>()).map(\.id)) : []
+        let openingIds = merging ? Set(try context.fetch(FetchDescriptor<OpeningSession>()).map(\.id)) : []
+        let binderIds = merging ? Set(try context.fetch(FetchDescriptor<Binder>()).map(\.id)) : []
         var importedCount = 0
 
         for dto in snapshot.stockItems where mode == .replace || !existingIds.contains(dto.id) {
@@ -327,7 +344,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.sales {
+        for dto in snapshot.sales where !saleIds.contains(dto.id) {
             context.insert(SaleRecord(
                 id: dto.id, receiptNumber: dto.receiptNumber, date: dto.date,
                 itemId: dto.itemId, itemName: dto.itemName, setName: dto.setName,
@@ -340,7 +357,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.purchases {
+        for dto in snapshot.purchases where !purchaseIds.contains(dto.id) {
             context.insert(PurchaseRecord(
                 id: dto.id, date: dto.date, title: dto.title, supplier: dto.supplier,
                 totalAmountEUR: dto.totalAmountEUR, itemCount: dto.itemCount,
@@ -349,7 +366,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.parcels {
+        for dto in snapshot.parcels where !parcelIds.contains(dto.id) {
             context.insert(Parcel(
                 id: dto.id, trackingNumber: dto.trackingNumber, carrier: dto.carrier,
                 status: ParcelStatus(rawValue: dto.statusRaw) ?? .toPrepare,
@@ -358,7 +375,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.supplies {
+        for dto in snapshot.supplies where !supplyIds.contains(dto.id) {
             context.insert(SupplyItem(
                 id: dto.id, name: dto.name,
                 category: SupplyCategory(rawValue: dto.categoryRaw) ?? .autre,
@@ -368,7 +385,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.clients {
+        for dto in snapshot.clients where !clientIds.contains(dto.id) {
             context.insert(ClientContact(
                 id: dto.id, name: dto.name, handle: dto.handle,
                 platform: SaleChannel(rawValue: dto.platformRaw) ?? .vinted,
@@ -378,7 +395,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.wishlist {
+        for dto in snapshot.wishlist where !wishlistIds.contains(dto.id) {
             context.insert(WishlistItem(
                 id: dto.id, apiCardId: dto.apiCardId, name: dto.name, setName: dto.setName,
                 cardNumber: dto.cardNumber, imageURLString: dto.imageURLString,
@@ -388,7 +405,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.openings {
+        for dto in snapshot.openings where !openingIds.contains(dto.id) {
             context.insert(OpeningSession(
                 id: dto.id, date: dto.date, productName: dto.productName, setName: dto.setName,
                 sealedCostEUR: dto.sealedCostEUR, packsOpened: dto.packsOpened,
@@ -398,7 +415,7 @@ enum JSONBackupManager {
             importedCount += 1
         }
 
-        for dto in snapshot.binders {
+        for dto in snapshot.binders where !binderIds.contains(dto.id) {
             context.insert(Binder(
                 id: dto.id, name: dto.name, setId: dto.setId, setName: dto.setName,
                 totalCardsInSet: dto.totalCardsInSet, isMasterSet: dto.isMasterSet, notes: dto.notes
@@ -407,6 +424,6 @@ enum JSONBackupManager {
         }
 
         try context.save()
-        return importedCount
+        return BackupImportResult(importedCount: importedCount, safetyBackupURL: safetyURL)
     }
 }
