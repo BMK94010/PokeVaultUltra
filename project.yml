@@ -44,6 +44,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        NSBluetoothAlwaysUsageDescription: "KARDS se connecte en Bluetooth à ton imprimante d'étiquettes thermique pour imprimer tes bordereaux 100×150 mm."
         NSCameraUsageDescription: "PokéVault Ultra utilise la caméra pour scanner vos cartes Pokémon, codes-barres scellés, QR codes d'étiquettes et bordereaux de colis."
         NSMicrophoneUsageDescription: "PokéVault Ultra utilise le microphone pour enregistrer vos vidéos d'ouverture de boosters 9:16 avec le filtre cotes & rentabilité."
         NSLocalNetworkUsageDescription: "PokéVault Ultra utilise votre réseau Wi-Fi local pour diffuser l'overlay de cotes en temps réel vers OBS Studio sur votre PC."

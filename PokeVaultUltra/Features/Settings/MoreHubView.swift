@@ -12,6 +12,7 @@ struct MoreHubView: View {
     @State private var showPhotoStudio = false
     @State private var showLabels = false
     @State private var showThermalCropper = false
+    @State private var showBluetoothPrinter = false
     @State private var showBrocante = false
     @State private var showLotBuyout = false
     @State private var showLiveSelling = false
@@ -168,6 +169,10 @@ struct MoreHubView: View {
                     Button { showThermalCropper = true; Haptics.selection() } label: {
                         toolRow(title: "Bordereaux Thermiques 100×150", subtitle: "Découpe auto PDF Vinted (Mondial Relay, Shop2Shop…)", icon: "printer.dotmatrix.filled.and.paper", tint: KardsTokens.gain)
                     }
+                    Button { showBluetoothPrinter = true; Haptics.selection() } label: {
+                        toolRow(title: "Imprimante Bluetooth", subtitle: "Connecter ton imprimante d'étiquettes (Y41BT…)", icon: "printer.fill", tint: KardsTokens.gain)
+                    }
+                    .accessibilityLabel("Imprimante Bluetooth")
                     Button { showLabels = true; Haptics.selection() } label: {
                         toolRow(title: "Étiquettes QR (AirPrint)", subtitle: "Impression rapide pour classeurs", icon: "qrcode", tint: KardsTokens.info)
                     }
@@ -204,6 +209,7 @@ struct MoreHubView: View {
             .sheet(isPresented: $showFiscal) { NavigationStack { FiscalDashboardView() } }
             .sheet(isPresented: $showLabels) { LabelPrinterView(items: items.filter { $0.quantity > 0 }) }
             .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
+            .sheet(isPresented: $showBluetoothPrinter) { BluetoothPrinterView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
             .sheet(isPresented: $showLotBuyout) { LotBuyoutEstimatorView() }
             .sheet(isPresented: $showLiveSelling) { LiveSellingSessionView() }
