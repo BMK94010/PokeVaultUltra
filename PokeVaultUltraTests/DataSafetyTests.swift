@@ -167,3 +167,11 @@ final class DataSafetyTests: XCTestCase {
         XCTAssertTrue(files.contains { $0.lastPathComponent == last?.lastPathComponent })
     }
 }
+
+final class KardsRelativeDateTests: XCTestCase {
+    func testRelativeDateIsNeverEnglish() {
+        let text = Date().addingTimeInterval(-86_400).kardsRelative
+        XCTAssertFalse(text.lowercased().contains("yesterday"))
+        XCTAssertFalse(text.lowercased().contains("ago"))
+    }
+}

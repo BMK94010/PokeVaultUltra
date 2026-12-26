@@ -22,16 +22,42 @@ struct NexusOrdersView: View {
         let listed = items.filter { $0.quantity > 0 && ws.matches(isPersonal: $0.isPersonal) && ($0.isListedOnVinted || $0.isListedOnCardmarket) }
         let month = sales.filter { ws.matches(isPersonal: $0.isPersonal) && Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
         let inTransit = parcels.filter { $0.status != .delivered }.count
+        let hidden = items.filter { $0.quantity > 0 && !ws.matches(isPersonal: $0.isPersonal) && ($0.isListedOnVinted || $0.isListedOnCardmarket) }.count
+            + sales.filter { !ws.matches(isPersonal: $0.isPersonal) }.count
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                Text("Ordres").kardsText(.display).foregroundStyle(KardsTokens.text)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                HStack(alignment: .center, spacing: KardsMetrics.s3) {
+                    Text("Ordres").kardsText(.display).foregroundStyle(KardsTokens.text)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    KardsWorkspaceSwitch()
+                }
                 HStack(spacing: KardsMetrics.s2) {
                     stat("Annonces", "\(listed.count)", listed.reduce(0) { $0 + $1.totalMarketValue }.formattedEUR(), KardsTokens.vinted)
                     stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)
                     stat("Colis", "\(inTransit)", "en cours", KardsTokens.warning)
                 }
                 KardsSegmented(items: sections, selection: $section) { $0.label }
+                if hidden > 0 {
+                    Button {
+                        Haptics.selection()
+                        KardsMotion.animate(KardsMotion.quick) { container.activeWorkspace = .all }
+                    } label: {
+                        HStack(spacing: KardsMetrics.s2) {
+                            Image(systemName: "eye.slash").accessibilityHidden(true)
+                            Text("\(hidden) élément\(hidden > 1 ? "s" : "") masqué\(hidden > 1 ? "s" : "") par l'espace \(ws.shortLabel)")
+                                .lineLimit(2)
+                            Spacer(minLength: 0)
+                            Text("Tout afficher").fontWeight(.semibold).foregroundStyle(KardsTokens.accent(ws))
+                        }
+                        .kardsText(.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(hidden) éléments masqués par l'espace \(ws.shortLabel). Tout afficher")
+                }
             }
             .padding(.horizontal, KardsMetrics.s5)
             .padding(.top, KardsMetrics.s2)

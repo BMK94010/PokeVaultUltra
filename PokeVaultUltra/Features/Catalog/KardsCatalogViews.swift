@@ -43,7 +43,7 @@ struct KardsPriceBar: View {
             parts.append("Cardmarket")
         }
         if let updatedAt = quote.updatedAt {
-            parts.append("mis à jour \(updatedAt.formatted(.relative(presentation: .named)))")
+            parts.append("mis à jour \(updatedAt.kardsRelative)")
         }
         return parts.joined(separator: " · ")
     }

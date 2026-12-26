@@ -57,7 +57,7 @@ enum NexusFeedEngine {
         }
 
         if workspace != .perso, lastGmailSync.map({ now.timeIntervalSince($0) > 12 * 3600 }) ?? true {
-            tasks.append(NexusTask(kind: .gmail, title: "Ventes Gmail", detail: lastGmailSync.map { "Dernier import \($0.formatted(.relative(presentation: .named)))" } ?? "Jamais importées",
+            tasks.append(NexusTask(kind: .gmail, title: "Ventes Gmail", detail: lastGmailSync.map { "Dernier import \($0.kardsRelative)" } ?? "Jamais importées",
                                    count: 0, icon: "envelope.badge.fill", tint: KardsTokens.accent(workspace), actionTitle: "Importer"))
         }
 

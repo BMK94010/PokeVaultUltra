@@ -170,7 +170,7 @@ struct NexusActivityList: View {
                             Text(event.detail).kardsText(.caption).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
-                        Text(event.date.formatted(.relative(presentation: .named)))
+                        Text(event.date.kardsRelative)
                             .kardsText(.micro)
                             .foregroundStyle(KardsTokens.textTertiary)
                     }

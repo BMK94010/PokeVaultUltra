@@ -120,7 +120,7 @@ struct SalesHubView: View {
             if let status = gmailSync.status { return status }
             let cadence = gmailInterval == 0 ? "Lecture auto désactivée" : "Auto toutes les \(gmailInterval) h"
             guard let last = gmailSync.lastSync else { return cadence }
-            return "\(cadence) · dernier import \(last.formatted(.relative(presentation: .named)))"
+            return "\(cadence) · dernier import \(last.kardsRelative)"
         }()
         return HStack(spacing: KardsMetrics.s3) {
             Image(systemName: "envelope.open.fill")

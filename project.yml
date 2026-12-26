@@ -1,6 +1,7 @@
 name: PokeVaultUltra
 options:
   bundleIdPrefix: com.pokevault
+  developmentLanguage: fr
   deploymentTarget:
     iOS: "17.0"
   xcodeVersion: "15.4"
@@ -34,6 +35,8 @@ targets:
       properties:
         CFBundleDisplayName: "KARDS"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, ja]
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen:
           UIColorName: ""
@@ -111,6 +114,8 @@ targets:
       properties:
         CFBundleDisplayName: "KARDS Vinted & Cardmarket"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, ja]
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension

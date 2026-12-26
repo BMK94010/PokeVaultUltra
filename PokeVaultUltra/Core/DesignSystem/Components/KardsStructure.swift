@@ -80,6 +80,7 @@ struct KardsScreen<Content: View, Bar: View>: View {
     private let spacing: CGFloat
     private let content: () -> Content
     private let actionBar: () -> Bar
+    @Environment(\.kards) private var k
 
     init(_ title: String? = nil, ambient: Color? = nil, spacing: CGFloat = KardsMetrics.s6,
          @ViewBuilder content: @escaping () -> Content, @ViewBuilder actionBar: @escaping () -> Bar) {
@@ -102,6 +103,18 @@ struct KardsScreen<Content: View, Bar: View>: View {
         }
         .scrollIndicators(.hidden)
         .background(KardsAmbientBackground(tint: ambient))
+        .overlay(alignment: .top) {
+            // Without a navigation bar, scrolled content would show through the clock and battery.
+            if title == nil {
+                GeometryReader { proxy in
+                    k.canvas.opacity(0.94)
+                        .frame(height: proxy.safeAreaInsets.top)
+                        .offset(y: -proxy.safeAreaInsets.top)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .kardsActionBar(Bar.self == EmptyView.self ? nil : actionBar)
         .kardsNavigationTitle(title)
     }
