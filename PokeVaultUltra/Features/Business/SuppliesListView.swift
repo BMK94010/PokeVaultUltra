@@ -16,11 +16,10 @@ struct SuppliesListView: View {
         VStack {
             if supplies.isEmpty {
                 EmptyStateView(
-                    title: "Aucune fourniture suivie",
-                    message: "Suivez vos sleeves, toploaders et enveloppes bulles avec alerte seuil bas.",
-                    systemImage: "tray.2",
-                    actionTitle: "Ajouter une fourniture"
-                ) { showAdd = true }
+                    title: "Aucune fourniture",
+                    message: "Suis tes sleeves, toploaders et enveloppes, avec une alerte quand il en reste peu.",
+                    systemImage: "tray.2"
+                )
             } else {
                 List {
                     Group {
@@ -70,9 +69,10 @@ struct SuppliesListView: View {
             }
             .buttonStyle(KardsProminentStyle())
             .tint(KardsTokens.accent())
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.horizontal, KardsMetrics.s5)
+            .padding(.bottom, KardsMetrics.dockClearance)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {

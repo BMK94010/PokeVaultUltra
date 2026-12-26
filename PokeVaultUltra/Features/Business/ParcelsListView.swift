@@ -15,6 +15,7 @@ struct ParcelsListView: View {
     @State private var recipient = ""
     @State private var summary = ""
     @State private var filter: ParcelFilter = .toShip
+    @State private var parcelToDelete: Parcel?
 
     enum ParcelFilter: String, CaseIterable, Identifiable {
         case toShip = "À préparer", inTransit = "En route", delivered = "Livrés", all = "Tous"
@@ -40,87 +41,33 @@ struct ParcelsListView: View {
     var body: some View {
         VStack {
             if parcels.isEmpty {
-                EmptyStateView(
-                    title: "Aucun colis",
-                    message: "Créez un colis manuellement ou depuis une vente rapide.",
-                    systemImage: "shippingbox",
-                    actionTitle: "Nouveau colis"
-                ) { showAdd = true }
+                KardsEmptyState(title: "Aucun colis", message: "Crée un colis ici ou depuis une vente rapide.",
+                                actionTitle: "Nouveau colis") { showAdd = true }
+                    .padding(.horizontal, KardsMetrics.s5)
+                Spacer(minLength: 0)
             } else {
                 KardsSegmented(items: ParcelFilter.allCases, selection: $filter, title: { filterTitle($0) })
                     .padding(.horizontal, KardsMetrics.s4)
                     .padding(.top, KardsMetrics.s2)
+                if filteredParcels.isEmpty {
+                    KardsEmptyState(title: "Rien dans « \(filter.rawValue) »",
+                                    message: "\(parcels.count) colis dans les autres statuts.",
+                                    actionTitle: "Tout afficher") { filter = .all }
+                        .padding(.horizontal, KardsMetrics.s5)
+                    Spacer(minLength: 0)
+                }
                 List {
                     Group {
                     ForEach(filteredParcels) { parcel in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(parcel.recipientName.isEmpty ? "Destinataire" : parcel.recipientName)
-                                    .font(KardsFont.cardTitle)
-                                Spacer()
-                                StatusBadge(text: parcel.status.label, color: parcel.status.color, icon: parcel.status.icon)
-                            }
-                            Text("\(parcel.carrier) • \(parcel.trackingNumber.isEmpty ? "Sans n° suivi" : parcel.trackingNumber)")
-                                .font(KardsFont.caption)
-                                .foregroundStyle(KardsTokens.textSecondary)
-                            if !parcel.saleSummary.isEmpty {
-                                Text(parcel.saleSummary).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
-                            }
-                            if parcel.status == .delivered {
-                                Label("Mails Vinted archivés à la prochaine lecture Gmail", systemImage: "archivebox")
-                                    .font(KardsFont.micro)
-                                    .foregroundStyle(KardsTokens.gain)
-                            }
-                            HStack(spacing: 6) {
-                                ForEach([ParcelStatus.toPrepare, .packed, .shipped, .delivered], id: \.self) { st in
-                                    Button(st.label) {
-                                        advanceStatus(parcel: parcel, to: st)
-                                    }
-                                    .kardsFont(10, weight: .semibold)
-                                    .buttonStyle(KardsQuietStyle())
-                                    .tint(parcel.status == st ? st.color : .secondary)
-                                }
-                            }
-
-                            HStack(spacing: 8) {
-                                Button {
-                                    let msg = "Bonjour ! Ta commande (\(parcel.saleSummary.isEmpty ? "carte Pokémon" : parcel.saleSummary)) est bien protégée sous sleeve + toploader + carton rigide. Envoi très rapide !"
-                                    UIPasteboard.general.string = msg
-                                    copiedToast = "Message « Protégé » copié !"
-                                    Haptics.notification(.success)
-                                } label: {
-                                    Label("Msg Protégé", systemImage: "doc.on.doc")
-                                        .kardsFont(10, weight: .semibold)
-                                }
-                                .buttonStyle(KardsQuietStyle())
-                                .tint(KardsTokens.info)
-
-                                Button {
-                                    let trackPart = parcel.trackingNumber.isEmpty ? "" : " (suivi : \(parcel.trackingNumber))"
-                                    let msg = "Bonjour ! Ton colis est déposé chez \(parcel.carrier)\(trackPart). Bonne réception et merci pour ta confiance !"
-                                    UIPasteboard.general.string = msg
-                                    copiedToast = "Message « Déposé » copié !"
-                                    Haptics.notification(.success)
-                                } label: {
-                                    Label("Msg Déposé", systemImage: "paperplane.fill")
-                                        .kardsFont(10, weight: .semibold)
-                                }
-                                .buttonStyle(KardsQuietStyle())
-                                .tint(KardsTokens.accent())
-
-                                printMenu(parcel)
-                            }
-                        }
-                        .kardsCard(padding: 12, radius: 16)
+                        ParcelCard(parcel: parcel,
+                                   onStatus: { advanceStatus(parcel: parcel, to: $0) },
+                                   onCopy: { copy($0, toast: $1) },
+                                   onDelete: { parcelToDelete = parcel }) { printMenu(parcel) }
+                        .kardsCard(padding: KardsMetrics.s3)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .padding(.vertical, 4)
-                    }
-                    .onDelete { idx in
-                        let visible = filteredParcels
-                        for i in idx { modelContext.delete(visible[i]) }
-                        KardsPersistence.save(modelContext)
                     }
                 }
                     .listRowBackground(KardsTokens.surface)
@@ -136,26 +83,34 @@ struct ParcelsListView: View {
                     .padding(.vertical, 2)
             }
 
-            HStack(spacing: 8) {
-                Button { showAdd = true } label: {
-                    Label("Nouveau colis", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
+            HStack(spacing: KardsMetrics.s2) {
+                KardsButton("Bordereaux PDF", icon: "printer.fill", compact: true) {
+                    Haptics.selection()
+                    showThermalCropper = true
                 }
-                .buttonStyle(KardsProminentStyle())
-                .tint(KardsTokens.accent())
-
-                Button { showThermalCropper = true; Haptics.selection() } label: {
-                    Label("Thermique 100×150", systemImage: "printer.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(KardsProminentStyle())
-                .tint(KardsTokens.info)
+                .accessibilityHint("Découpe et imprime jusqu'à 20 bordereaux au format 100 × 150")
+                KardsButton("Nouveau colis", icon: "plus", kind: .secondary, compact: true) { showAdd = true }
             }
-            .font(.footnote.weight(.semibold))
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.horizontal, KardsMetrics.s5)
+            .padding(.bottom, KardsMetrics.dockClearance)
         }
         .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
+        .confirmationDialog("Supprimer ce colis ?", isPresented: Binding(get: { parcelToDelete != nil }, set: { if !$0 { parcelToDelete = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer le colis", role: .destructive) {
+                if let parcel = parcelToDelete {
+                    modelContext.delete(parcel)
+                    KardsPersistence.save(modelContext)
+                    Haptics.notification(.warning)
+                }
+                parcelToDelete = nil
+            }
+            .accessibilityLabel("Confirmer la suppression du colis")
+            Button("Annuler", role: .cancel) { parcelToDelete = nil }
+                .accessibilityLabel("Annuler la suppression")
+        } message: {
+            Text("La vente liée et le bordereau ne sont pas supprimés.")
+        }
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {
@@ -201,6 +156,12 @@ struct ParcelsListView: View {
         }
     }
 
+    private func copy(_ message: String, toast: String) {
+        UIPasteboard.general.string = message
+        copiedToast = toast
+        Haptics.notification(.success)
+    }
+
     private func advanceStatus(parcel: Parcel, to newStatus: ParcelStatus) {
         parcel.status = newStatus
         if newStatus == .packed && !parcel.suppliesDeducted {
@@ -234,10 +195,8 @@ extension ParcelsListView {
                 KardsPrintQueue.shared.printImages([slip], label: "Bon de colis")
             } label: { Label("Imprimer le bon de colis", systemImage: "list.bullet.rectangle") }
         } label: {
-            Label("Imprimer", systemImage: "printer.fill").kardsFont(10, weight: .semibold)
+            ParcelCard<EmptyView>.menuLabel("Imprimer", icon: "printer.fill")
         }
-        .buttonStyle(KardsQuietStyle())
-        .tint(KardsTokens.gain)
         .accessibilityLabel("Imprimer pour ce colis")
     }
 }

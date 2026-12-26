@@ -15,11 +15,10 @@ struct ClientsListView: View {
         VStack {
             if clients.isEmpty {
                 EmptyStateView(
-                    title: "CRM Clients vide",
-                    message: "Enregistrez vos acheteurs réguliers Vinted, Cardmarket et boutique.",
-                    systemImage: "person.2",
-                    actionTitle: "Ajouter un client"
-                ) { showAdd = true }
+                    title: "Aucun client",
+                    message: "Note ici tes acheteurs réguliers.",
+                    systemImage: "person.2"
+                )
             } else {
                 List {
                     Group {
@@ -55,9 +54,10 @@ struct ClientsListView: View {
             }
             .buttonStyle(KardsProminentStyle())
             .tint(KardsTokens.accent())
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.horizontal, KardsMetrics.s5)
+            .padding(.bottom, KardsMetrics.dockClearance)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {

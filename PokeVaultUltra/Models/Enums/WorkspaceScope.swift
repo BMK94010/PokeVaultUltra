@@ -52,10 +52,26 @@ enum WorkspaceScope: String, CaseIterable, Identifiable, Codable, Sendable {
 /// Reusable compact segmented bar to switch between Pro, Perso, and All anywhere in the app.
 /// Universe switch placed at the top of a root screen.
 struct WorkspaceScopeBar: View {
+    @Environment(\.kardsHostShowsWorkspace) private var hostShowsWorkspace
+
     var body: some View {
-        HStack {
-            KardsWorkspaceSwitch()
-            Spacer(minLength: 0)
+        if !hostShowsWorkspace {
+            HStack {
+                KardsWorkspaceSwitch()
+                Spacer(minLength: 0)
+            }
         }
+    }
+}
+
+private struct KardsHostShowsWorkspaceKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True when the hosting screen already shows the Tout / Pro / Perso switch.
+    var kardsHostShowsWorkspace: Bool {
+        get { self[KardsHostShowsWorkspaceKey.self] }
+        set { self[KardsHostShowsWorkspaceKey.self] = newValue }
     }
 }

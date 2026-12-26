@@ -39,26 +39,29 @@ struct SalesHubView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: KardsMetrics.s3) {
-                VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                    WorkspaceScopeBar()
-                    if showsOverview {
+                if showsOverview {
+                    VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                        WorkspaceScopeBar()
                         monthHero
                         salesFunnel
                         gmailCard
                     }
+                    .padding(.horizontal, KardsMetrics.s5)
                 }
-                .padding(.horizontal, KardsMetrics.s5)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: KardsMetrics.s2) {
-                        ForEach(sections, id: \.id) { section in
-                            KardsChip(section.badge.map { "\(section.title) \($0)" } ?? section.title,
-                                      isSelected: selectedSection == section.id) {
-                                KardsMotion.animate(KardsMotion.quick) { selectedSection = section.id }
+                HStack(spacing: 0) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: KardsMetrics.s2) {
+                            ForEach(sections, id: \.id) { section in
+                                KardsChip(section.badge.map { "\(section.title) \($0)" } ?? section.title,
+                                          isSelected: selectedSection == section.id) {
+                                    KardsMotion.animate(KardsMotion.quick) { selectedSection = section.id }
+                                }
                             }
                         }
+                        .padding(.horizontal, KardsMetrics.s5)
                     }
-                    .padding(.horizontal, KardsMetrics.s5)
+                    if !showsOverview { addMenu.padding(.trailing, KardsMetrics.s5) }
                 }
 
                 Group {
@@ -71,11 +74,13 @@ struct SalesHubView: View {
                     default: ClientsListView()
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .transition(.opacity)
             }
             .background(KardsBackdrop(accent: KardsTokens.warning))
             .navigationTitle("Ventes")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(showsOverview ? .visible : .hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showVintedBridge = true } label: { Image(systemName: "safari") }
@@ -91,6 +96,22 @@ struct SalesHubView: View {
             .sheet(isPresented: $showEmailImport) { emailImportSheet }
             .task { await gmailSync.runCycle(context: modelContext) }
         }
+    }
+
+    /// Embedded in Ordres there is no navigation bar: the three entry points live in one menu next to the chips.
+    private var addMenu: some View {
+        Menu {
+            Button { showQuickSale = true } label: { Label("Enregistrer une vente", systemImage: "plus") }
+            Button { showEmailImport = true } label: { Label("Importer depuis un e-mail", systemImage: "envelope.badge") }
+            Button { showVintedBridge = true } label: { Label("Ouvrir Vinted", systemImage: "safari") }
+        } label: {
+            Image(systemName: "plus")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(KardsTokens.onAccentColor(for: container.activeWorkspace))
+                .frame(width: 44, height: 44)
+                .background(KardsTokens.accent(container.activeWorkspace), in: Circle())
+        }
+        .accessibilityLabel("Ajouter une vente")
     }
 
     private var soldThisMonth: [SaleRecord] {
@@ -186,7 +207,7 @@ struct SalesHubView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: icon)
-                    .kardsFont(11, weight: .bold)
+                    .kardsText(.caption).fontWeight(.bold)
                     .foregroundStyle(alert ? KardsTokens.warning : tint)
                     .frame(width: 24, height: 24)
                     .background((alert ? KardsTokens.warning : tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -194,7 +215,7 @@ struct SalesHubView: View {
                     .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(alert ? KardsTokens.warning : KardsTokens.text)
                 Text(title)
-                    .kardsFont(11, weight: .medium)
+                    .kardsText(.caption).fontWeight(.medium)
                     .foregroundStyle(KardsTokens.textSecondary)
                     .lineLimit(1)
             }

@@ -28,10 +28,12 @@ struct KardsEmptyState: View {
                     .kardsText(.serifTitle)
                     .foregroundStyle(k.text)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(message)
                     .kardsText(.callout)
                     .foregroundStyle(k.textMuted)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
 

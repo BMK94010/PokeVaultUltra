@@ -21,11 +21,10 @@ struct PurchasesListView: View {
         VStack {
             if purchases.isEmpty {
                 EmptyStateView(
-                    title: "Journal des achats vide",
-                    message: "Suivez vos achats de lots, brocantes et displays.",
-                    systemImage: "cart",
-                    actionTitle: "Ajouter un achat"
-                ) { showAdd = true }
+                    title: "Aucun achat",
+                    message: "Note ici tes lots, brocantes et displays.",
+                    systemImage: "cart"
+                )
             } else {
                 List {
                     Group {
@@ -61,9 +60,10 @@ struct PurchasesListView: View {
             }
             .buttonStyle(KardsProminentStyle())
             .tint(KardsTokens.accent())
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.horizontal, KardsMetrics.s5)
+            .padding(.bottom, KardsMetrics.dockClearance)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .sheet(isPresented: $showAdd) {
             NavigationStack {
                 Form {

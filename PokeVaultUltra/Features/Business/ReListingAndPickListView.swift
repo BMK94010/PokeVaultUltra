@@ -42,12 +42,11 @@ struct ReListingAndPickListView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Picker("Vue", selection: $subTab) {
-                Text("Re-Listing >21j (\(staleVintedItems.count))").tag(0)
-                Text("Pick-List Ramassage").tag(1)
+            KardsSegmented(items: ReListingTab.allCases,
+                           selection: Binding(get: { ReListingTab(rawValue: subTab) ?? .relist }, set: { subTab = $0.rawValue })) {
+                $0 == .relist ? "À relancer · \(staleVintedItems.count)" : "À ramasser"
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, KardsMetrics.s5)
 
             if subTab == 0 {
                 reListingContent
@@ -62,8 +61,8 @@ struct ReListingAndPickListView: View {
     private var reListingContent: some View {
         if staleVintedItems.isEmpty {
             EmptyStateView(
-                title: "Aucune annonce stagnante",
-                message: "Les cartes en stock depuis plus de 21 jours apparaîtront ici pour relance Vinted (-10 % + re-publication).",
+                title: "Rien à relancer",
+                message: "Les annonces de plus de 21 jours arrivent ici, avec une baisse de 10 % proposée.",
                 systemImage: "arrow.clockwise.circle"
             )
         } else {
@@ -135,8 +134,8 @@ struct ReListingAndPickListView: View {
     private var pickListContent: some View {
         if pickListGroups.isEmpty {
             EmptyStateView(
-                title: "Pick-List vide",
-                message: "Les cartes en vente Vinted ou Boutique seront regroupées ici par classeur / boîte pour préparer tes colis.",
+                title: "Rien à ramasser",
+                message: "Les cartes en vente sont regroupées ici par classeur ou boîte pour préparer tes colis.",
                 systemImage: "checklist"
             )
         } else {
@@ -188,4 +187,9 @@ struct ReListingAndPickListView: View {
             }
         }
     }
+}
+
+private enum ReListingTab: Int, CaseIterable, Identifiable {
+    case relist, pick
+    var id: Int { rawValue }
 }

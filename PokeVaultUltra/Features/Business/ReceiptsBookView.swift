@@ -41,8 +41,8 @@ struct ReceiptsBookView: View {
 
             if filtered.isEmpty {
                 EmptyStateView(
-                    title: "Livre des Recettes vide",
-                    message: "Enregistrez une vente rapide ou importez depuis Vinted.",
+                    title: "Aucune vente",
+                    message: "Enregistre une vente avec le bouton +, ou importe-la depuis un e-mail Vinted.",
                     systemImage: "book.pages"
                 )
             } else {
@@ -53,16 +53,16 @@ struct ReceiptsBookView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(sale.receiptNumber)
-                                        .kardsFont(10, weight: .bold, design: .monospaced)
+                                        .kardsText(.mono).fontWeight(.bold)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                     StatusBadge(text: sale.channel.label, color: sale.channel.badgeColor)
                                 }
                                 Text(sale.itemName)
-                                    .kardsFont(14, weight: .semibold)
+                                    .kardsText(.callout).fontWeight(.semibold)
                                     .foregroundStyle(KardsTokens.text)
                                     .lineLimit(1)
                                 Text("\(sale.date.formattedShortFR())\(sale.buyerName.isEmpty ? "" : " · \(sale.buyerName)")")
-                                    .kardsFont(11)
+                                    .kardsText(.caption)
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()

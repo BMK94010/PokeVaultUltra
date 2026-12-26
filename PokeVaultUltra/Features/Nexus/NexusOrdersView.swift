@@ -70,6 +70,7 @@ struct NexusOrdersView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
+            .environment(\.kardsHostShowsWorkspace, true)
         }
         .background(KardsAmbientBackground(tint: nil))
         .onAppear { section = container.selectedTab == .sales ? .sales : section }
