@@ -14,6 +14,7 @@ struct KardsPrintJob: Codable, Identifiable, Equatable {
     var printedAt: Date?
     var parcelID: UUID?
     let contentHash: String
+    var sourceHash: String?
 }
 
 /// Persistent 100 × 150 label queue plus the in-app printing automations (print on open, print when the printer is nearby).
@@ -106,12 +107,14 @@ final class KardsPrintQueue {
 
     /// Adds a 100 × 150 PDF; the same PDF already waiting is never queued twice.
     @discardableResult
-    func enqueue(pdf: Data, title: String, parcelID: UUID? = nil) -> KardsPrintJob? {
+    func enqueue(pdf: Data, title: String, parcelID: UUID? = nil, sourceHash: String? = nil) -> KardsPrintJob? {
         let hash = SHA256.hash(data: pdf).map { String(format: "%02x", $0) }.joined()
-        if let existing = pending.first(where: { $0.contentHash == hash }) { return existing }
+        if let existing = pending.first(where: {
+            $0.contentHash == hash || (sourceHash != nil && $0.sourceHash == sourceHash)
+        }) { return existing }
         guard let directory else { return nil }
         let job = KardsPrintJob(id: UUID(), title: title, filename: "\(UUID().uuidString).pdf",
-                                createdAt: Date(), printedAt: nil, parcelID: parcelID, contentHash: hash)
+                                createdAt: Date(), printedAt: nil, parcelID: parcelID, contentHash: hash, sourceHash: sourceHash)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try pdf.write(to: directory.appendingPathComponent(job.filename), options: .atomic)
@@ -123,6 +126,10 @@ final class KardsPrintQueue {
         persist()
         lastMessage = "« \(title) » ajouté à la file d'impression."
         return job
+    }
+
+    func updateLastMessage(_ message: String?) {
+        lastMessage = message
     }
 
     /// Crops a Vinted PDF to 100 × 150, links it to the matching parcel and queues it.
@@ -137,7 +144,8 @@ final class KardsPrintQueue {
         if linkParcels, let context, let text = PDFDocument(data: sourcePDF)?.string {
             parcelID = ParcelLabelLinker.attach(thermalPDF: thermal, sourceText: text, context: context)
         }
-        return enqueue(pdf: thermal, title: title, parcelID: parcelID)
+        let sourceHash = SHA256.hash(data: sourcePDF).map { String(format: "%02x", $0) }.joined()
+        return enqueue(pdf: thermal, title: title, parcelID: parcelID, sourceHash: sourceHash)
     }
 
     func remove(_ job: KardsPrintJob) {

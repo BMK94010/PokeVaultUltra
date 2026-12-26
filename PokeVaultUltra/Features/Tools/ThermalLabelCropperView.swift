@@ -33,10 +33,10 @@ struct ThermalLabelCropperView: View {
                             Image(systemName: "doc.badge.plus")
                                 .font(.title3)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(sourceFilename.isEmpty ? "Importer un bordereau Vinted (PDF A4)" : sourceFilename)
+                                Text("Choisir des PDF (jusqu'à 20)")
                                     .font(.subheadline.bold())
                                     .lineLimit(1)
-                                Text("Lot multi-pages accepté · Découpe stricte 100×150 mm (4×6\")")
+                                Text("Sélectionne plusieurs bordereaux Vinted pour les imprimer d'un coup.")
                                     .font(KardsFont.micro)
                                     .foregroundStyle(.white.opacity(0.85))
                             }
@@ -48,6 +48,18 @@ struct ThermalLabelCropperView: View {
                         .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                     }
                     .buttonStyle(KardsPressStyle())
+
+                    if let progress = queue.batchProgress {
+                        ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
+                            Text("Impression \(progress.done)/\(progress.total)").kardsText(.caption)
+                        }
+                        .tint(KardsTokens.gain)
+                    }
+                    if let message = queue.lastMessage {
+                        Text(message)
+                            .font(KardsFont.micro)
+                            .foregroundStyle(KardsTokens.textSecondary)
+                    }
 
                     // Carrier presets
                     VStack(alignment: .leading, spacing: 8) {
@@ -141,10 +153,6 @@ struct ThermalLabelCropperView: View {
                         }
                         .buttonStyle(KardsPressStyle())
                         .accessibilityLabel("Imprimer le bordereau sur l'imprimante Bluetooth")
-                        if let message = queue.lastMessage {
-                            Text(message).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
-                        }
-
                         // Print / Share to Thermal Printer App
                         HStack(spacing: 10) {
                             Button {
@@ -178,7 +186,7 @@ struct ThermalLabelCropperView: View {
                             title: "Prêt pour ton imprimante thermique",
                             message: "Importe un bordereau PDF Vinted (Mondial Relay, Shop2Shop, Vinted Go, Colissimo…) pour couper automatiquement les consignes A4 et garder uniquement l'étiquette 100×150 mm.",
                             systemImage: "printer.dotmatrix.filled.and.paper",
-                            actionTitle: "Choisir un PDF Vinted"
+                            actionTitle: "Choisir des PDF (jusqu'à 20)"
                         ) {
                             showFileImporter = true
                         }
@@ -205,22 +213,34 @@ struct ThermalLabelCropperView: View {
             .fileImporter(
                 isPresented: $showFileImporter,
                 allowedContentTypes: [.pdf],
-                allowsMultipleSelection: false
+                allowsMultipleSelection: true
             ) { result in
                 switch result {
                 case .success(let urls):
-                    guard let url = urls.first else { return }
-                    let accessed = url.startAccessingSecurityScopedResource()
-                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                    if let data = try? Data(contentsOf: url) {
-                        sourcePDFData = data
-                        sourceFilename = url.lastPathComponent
-                        errorMessage = nil
-                        if let detected = ThermalLabelCropperService.detectCarrier(from: data) { selectedPreset = detected }
-                        refreshPreview()
-                        Haptics.notification(.success)
+                    guard !urls.isEmpty else { return }
+                    if urls.count == 1, let url = urls.first {
+                        let accessed = url.startAccessingSecurityScopedResource()
+                        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                        if let data = try? Data(contentsOf: url) {
+                            sourcePDFData = data
+                            sourceFilename = url.lastPathComponent
+                            errorMessage = nil
+                            if let detected = ThermalLabelCropperService.detectCarrier(from: data) { selectedPreset = detected }
+                            refreshPreview()
+                            Haptics.notification(.success)
+                        } else {
+                            errorMessage = "Impossible de lire le fichier PDF."
+                        }
                     } else {
-                        errorMessage = "Impossible de lire le fichier PDF."
+                        errorMessage = nil
+                        let result = queue.enqueueBordereaux(urls: urls, fallbackPreset: selectedPreset,
+                                                             adjustments: adjustments, context: modelContext)
+                        if result.queued > 0 { Haptics.notification(.success) }
+                        if printer.savedPrinterName != nil {
+                            queue.printPending()
+                        } else {
+                            showBluetoothPrinter = true
+                        }
                     }
                 case .failure(let err):
                     errorMessage = err.localizedDescription
