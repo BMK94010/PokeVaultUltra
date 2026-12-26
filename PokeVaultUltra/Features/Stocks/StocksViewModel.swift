@@ -86,11 +86,29 @@ final class StocksViewModel {
             primary.isListedOnVinted = primary.isListedOnVinted || duplicate.isListedOnVinted
             primary.isListedOnCardmarket = primary.isListedOnCardmarket || duplicate.isListedOnCardmarket
             primary.isListedOnLeboncoin = primary.isListedOnLeboncoin || duplicate.isListedOnLeboncoin
+            Self.inheritMissingDetails(from: duplicate, into: primary)
             primary.updatedAt = Date()
             context.delete(duplicate)
         }
         KardsPersistence.save(context)
         Haptics.notification(.success)
+    }
+
+    /// Keeps the photo, links and notes of a duplicate that the kept item lacks.
+    static func inheritMissingDetails(from duplicate: StockItem, into primary: StockItem) {
+        func fill(_ keyPath: ReferenceWritableKeyPath<StockItem, String?>) {
+            if (primary[keyPath: keyPath] ?? "").isEmpty, let value = duplicate[keyPath: keyPath], !value.isEmpty {
+                primary[keyPath: keyPath] = value
+            }
+        }
+        [\StockItem.localImageFilename, \.imageURLString, \.vintedListingURL, \.cardmarketURL,
+         \.leboncoinURL, \.apiCardId, \.eanCode].forEach(fill)
+        if primary.storageLocation.isEmpty { primary.storageLocation = duplicate.storageLocation }
+        if primary.marketQuoteUnit == 0 { primary.marketQuoteUnit = duplicate.marketQuoteUnit }
+        if primary.targetSalePriceUnit == 0 { primary.targetSalePriceUnit = duplicate.targetSalePriceUnit }
+        if !duplicate.notes.isEmpty, !primary.notes.contains(duplicate.notes) {
+            primary.notes = primary.notes.isEmpty ? duplicate.notes : primary.notes + "\n" + duplicate.notes
+        }
     }
 
     func applyDiscount(_ percent: Double, to items: [StockItem], context: ModelContext) {

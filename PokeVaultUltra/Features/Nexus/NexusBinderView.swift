@@ -50,7 +50,7 @@ struct NexusBinderView: View {
             }
         }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
-        .fullScreenCover(isPresented: $showFullStock) { NexusClosableHost { StocksContainerView() } }
+        .fullScreenCover(isPresented: $showFullStock) { StocksContainerView() }
     }
 
     private var hiddenCount: Int {

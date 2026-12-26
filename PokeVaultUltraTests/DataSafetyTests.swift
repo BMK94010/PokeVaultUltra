@@ -134,6 +134,21 @@ final class DataSafetyTests: XCTestCase {
         XCTAssertEqual(try itemNames(context), ["A"])
     }
 
+    func testMergingDuplicatesKeepsPhotoAndNotes() {
+        let kept = StockItem(name: "A", setName: "151")
+        kept.notes = "coin abîmé"
+        let duplicate = StockItem(name: "A", setName: "151")
+        duplicate.localImageFilename = "photo.jpg"
+        duplicate.notes = "acheté à Lyon"
+        duplicate.storageLocation = "B1"
+
+        StocksViewModel.inheritMissingDetails(from: duplicate, into: kept)
+
+        XCTAssertEqual(kept.localImageFilename, "photo.jpg")
+        XCTAssertEqual(kept.storageLocation, "B1")
+        XCTAssertEqual(kept.notes, "coin abîmé\nacheté à Lyon")
+    }
+
     func testReplaceWithEmptySourceIsRefused() throws {
         let context = try makeContext()
         context.insert(StockItem(name: "A", setName: "151"))

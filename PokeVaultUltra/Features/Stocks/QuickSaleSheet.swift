@@ -22,6 +22,8 @@ struct QuickSaleSheet: View {
     @State private var isPersonalSale: Bool = false
     @State private var notes: String = ""
     @State private var doubleSaleWarningPlatforms: [SaleChannel] = []
+    @State private var saleRecorded = false
+    @State private var showCosts = false
 
     var body: some View {
         NavigationStack {
@@ -41,9 +43,9 @@ struct QuickSaleSheet: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(KardsTokens.warning)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Alerte Anti-Double Vente")
+                                Text("Vente enregistrée · stock épuisé")
                                     .font(.subheadline.bold())
-                                Text("Stock épuisé — pensez à retirer l'annonce de : \(doubleSaleWarningPlatforms.map(\.label).joined(separator: ", ")).")
+                                Text("Pense à retirer l'annonce sur \(doubleSaleWarningPlatforms.map(\.label).joined(separator: ", ")).")
                                     .font(KardsFont.caption)
                             }
                         }
@@ -56,16 +58,22 @@ struct QuickSaleSheet: View {
                     Stepper("Quantité vendue : \(quantitySold)", value: $quantitySold, in: 1...max(1, item?.quantity ?? 99))
                 }
 
-                Section("Détails de la vente") {
+                Section("Vente") {
                     Picker("Canal", selection: $channel) {
                         ForEach(SaleChannel.allCases) { ch in Text(ch.label).tag(ch) }
                     }
                     .onChange(of: channel) { _, newChannel in
-                        platformFees = (grossAmount * newChannel.defaultFeePercent / 100.0 * 100).rounded() / 100
+                        platformFees = Self.defaultFees(gross: grossAmount, channel: newChannel)
+                        createParcel = newChannel != .mainPropre
+                    }
+                    .onChange(of: grossAmount) { old, new in
+                        if platformFees == Self.defaultFees(gross: old, channel: channel) {
+                            platformFees = Self.defaultFees(gross: new, channel: channel)
+                        }
                     }
 
                     HStack {
-                        Text("Montant brut (€)")
+                        Text("Prix de vente (€)")
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                         Spacer()
@@ -73,6 +81,10 @@ struct QuickSaleSheet: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                     }
+                    TextField("Acheteur (nom ou pseudo)", text: $buyerName)
+                    Toggle("Créer le colis à préparer", isOn: $createParcel)
+                    TextField("Notes", text: $notes)
+                    DisclosureGroup("Frais, port et fournitures", isExpanded: $showCosts) {
                     HStack {
                         Text("Frais plateforme (€)")
                             .lineLimit(1)
@@ -100,17 +112,15 @@ struct QuickSaleSheet: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                     }
-                    TextField("Nom / pseudo acheteur", text: $buyerName)
-                    Toggle("Créer un colis 'À préparer'", isOn: $createParcel)
-                    TextField("Notes", text: $notes)
+                    }
                 }
 
-                Section("Simulation bénéfice net") {
+                Section("Bénéfice estimé") {
                     let pruTotal = (item?.purchasePriceUnit ?? 0) * Double(quantitySold)
                     let urssaf = grossAmount * (container.effectiveTaxRatePercent / 100.0)
                     let net = grossAmount - platformFees - shippingCost - supplyCost - pruTotal - urssaf
                     LabeledContent("PRU total", value: pruTotal.formattedEUR())
-                    LabeledContent("URSSAF (\(String(format: "%.1f", container.effectiveTaxRatePercent))%)", value: urssaf.formattedEUR())
+                    LabeledContent("URSSAF (\(container.effectiveTaxRatePercent.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "fr_FR")))) %)", value: urssaf.formattedEUR())
                     LabeledContent("Bénéfice net estimé", value: net.formattedSignedEUR())
                         .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
@@ -121,18 +131,18 @@ struct QuickSaleSheet: View {
             .navigationTitle("Vendre")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
-                KardsActionBar(primary: .init("Vendre", icon: "eurosign",
-                                              isEnabled: !itemName.trimmingCharacters(in: .whitespaces).isEmpty && grossAmount > 0) {
-                    recordSale()
-                })
+                if saleRecorded {
+                    KardsActionBar(primary: .init("Fermer", icon: "checkmark") { dismiss() })
+                } else {
+                    KardsActionBar(primary: .init("Vendre", icon: "eurosign",
+                                                  isEnabled: !itemName.trimmingCharacters(in: .whitespaces).isEmpty && grossAmount > 0) {
+                        recordSale()
+                    })
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Vendre") { recordSale() }
-                        .disabled(itemName.trimmingCharacters(in: .whitespaces).isEmpty || grossAmount <= 0)
+                    Button(saleRecorded ? "Fermer" : "Annuler") { dismiss() }
                 }
             }
             .onAppear {
@@ -144,11 +154,17 @@ struct QuickSaleSheet: View {
                 } else {
                     isPersonalSale = (container.activeWorkspace == .perso)
                 }
+                platformFees = Self.defaultFees(gross: grossAmount, channel: channel)
             }
         }
     }
 
+    static func defaultFees(gross: Double, channel: SaleChannel) -> Double {
+        (gross * channel.defaultFeePercent).rounded() / 100
+    }
+
     private func recordSale() {
+        guard !saleRecorded else { return }
         let year = Calendar.current.component(.year, from: Date())
         let nextNum = existingSales.count + 1
         let receiptNo = String(format: "REC-%d-%04d", year, nextNum)
@@ -193,6 +209,7 @@ struct QuickSaleSheet: View {
                 let otherPlatforms = item.activeListedPlatforms.filter { $0 != channel }
                 if !otherPlatforms.isEmpty {
                     doubleSaleWarningPlatforms = otherPlatforms
+                    saleRecorded = true
                     KardsPersistence.save(modelContext)
                     Haptics.notification(.warning)
                     return
