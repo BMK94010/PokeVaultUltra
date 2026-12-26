@@ -18,6 +18,8 @@ struct DevinLabelBox: Equatable {
 enum DevinLabelCropPlan {
     static let version = 1
     static let sessionKey = "pv.devin.labelSessionID.v1"
+    /// Ready-made « KARDS · Bordereaux » session; a custom one replaces it only when this one is gone.
+    static let defaultSessionID = "509cf9687f6540669f3011d3b8d7f7a4"
     static let enabledKey = "pv.auto.devinLabelCrop.enabled.v1"
     static let maxPages = 20
 

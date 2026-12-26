@@ -21,8 +21,7 @@ extension DevinCardExpertService {
             try await sendMessage(sessionID: sessionID, message: DevinLabelCropPlan.message(attachmentURLs: urls), apiKey: apiKey)
         } catch DevinCardAPIError.httpError(let code, _) where [400, 404, 410].contains(code) {
             // The stored session is gone: open a new one once.
-            UserDefaults.standard.removeObject(forKey: DevinLabelCropPlan.sessionKey)
-            sessionID = try await labelSessionID(apiKey: apiKey)
+            sessionID = try await labelSessionID(apiKey: apiKey, forceNew: true)
             (baseline, messageBaseline) = (nil, 0)
             try await sendMessage(sessionID: sessionID, message: DevinLabelCropPlan.message(attachmentURLs: urls), apiKey: apiKey)
         }
@@ -42,8 +41,11 @@ extension DevinCardExpertService {
         throw DevinCardAPIError.timeoutWaitingForDevin
     }
 
-    private func labelSessionID(apiKey: String) async throws -> String {
-        if let stored = UserDefaults.standard.string(forKey: DevinLabelCropPlan.sessionKey), !stored.isEmpty { return stored }
+    private func labelSessionID(apiKey: String, forceNew: Bool = false) async throws -> String {
+        if !forceNew {
+            let stored = UserDefaults.standard.string(forKey: DevinLabelCropPlan.sessionKey) ?? ""
+            return stored.isEmpty ? DevinLabelCropPlan.defaultSessionID : stored
+        }
         guard let url = URL(string: "https://api.devin.ai/v1/sessions") else { throw DevinCardAPIError.httpError(0, "URL invalide") }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

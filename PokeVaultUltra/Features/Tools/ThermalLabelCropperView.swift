@@ -283,6 +283,11 @@ struct ThermalLabelCropperView: View {
                 .font(KardsFont.micro)
                 .foregroundStyle(KardsTokens.textSecondary)
             if isDevinCropping { ProgressView().tint(KardsTokens.accent()) }
+            if devinCropEnabled, let url = URL(string: "https://app.devin.ai/sessions/\(UserDefaults.standard.string(forKey: DevinLabelCropPlan.sessionKey) ?? DevinLabelCropPlan.defaultSessionID)") {
+                Link("Ouvrir la session Devin « Bordereaux »", destination: url)
+                    .font(KardsFont.caption)
+                    .frame(minHeight: 44)
+            }
         }
         .padding(14)
         .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
