@@ -35,7 +35,7 @@ struct BrocanteStealthCounterView: View {
                 VStack(spacing: 14) {
                     // Big Seller-Facing Cash Offer (Hold to peek hidden net profit!)
                     VStack(spacing: 6) {
-                        Text("OFFRE CASH RACHAT")
+                        Text("OFFRE DE RACHAT")
                             .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.textSecondary)
                         KardsNumericText(
@@ -48,7 +48,7 @@ struct BrocanteStealthCounterView: View {
                                 .font(.footnote.bold().monospacedDigit())
                                 .foregroundStyle(projectedNetProfitEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                         } else {
-                            Text("Maintiens le doigt sur le montant pour révéler ta marge secrète")
+                            Text("Maintiens le doigt sur le montant pour voir ta marge")
                                 .font(.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }

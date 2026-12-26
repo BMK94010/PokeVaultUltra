@@ -135,75 +135,39 @@ extension ScannerHubView {
 
     var scannerToolsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: KardsMetrics.s2) {
                 Button {
                     if let cg = viewModel.lastFrameCGImage {
                         capturedPhotoToAssociate = UIImage(cgImage: cg)
                         Haptics.impact(.medium)
                     } else {
-                        showToast("Attends 1 seconde que la caméra affiche une image…")
+                        showToast("Attends une seconde que la caméra affiche une image.")
                     }
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "camera.badge.ellipsis")
-                        Text("Photo → Carte")
-                    }
-                    .kardsFont(11, weight: .bold)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 7)
-                    .background(KardsTokens.accent(.perso), in: Capsule())
-                    .foregroundStyle(KardsTokens.onAccentColor(for: .perso))
+                    toolChip("Photo → Carte", icon: "camera.badge.ellipsis")
                 }
+                .accessibilityLabel("Associer la photo à une carte du stock")
 
                 Button {
                     showSuperAI = true
                     Haptics.selection()
                 } label: {
-                    HStack(spacing: 4) {
-                        if DevinCardExpertService.shared.isRunning {
-                            ProgressView().tint(.white).scaleEffect(0.7)
-                        } else {
-                            Image(systemName: "sparkles")
-                        }
-                        Text("Devin IA")
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(DevinCardExpertService.shared.hasSavedDevinKey ? KardsTokens.info : KardsTokens.info.opacity(0.75))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
+                    toolChip("Devin IA", icon: "sparkles", busy: DevinCardExpertService.shared.isRunning)
                 }
+                .accessibilityLabel("Analyser avec Devin")
 
                 Button { showSentPhotos = true } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "photo.stack")
-                        Text("Photos envoyées")
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .background(KardsTokens.accent().opacity(0.85))
-                    .foregroundStyle(KardsTokens.onAccent)
-                    .clipShape(Capsule())
+                    toolChip("Photos envoyées", icon: "photo.stack")
                 }
                 .accessibilityLabel("Voir les photos envoyées à Devin et choisir celles à renvoyer")
 
                 Button { showManualSearch = true } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "magnifyingglass")
-                        Text("Base")
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.black.opacity(0.62))
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
+                    toolChip("Base", icon: "magnifyingglass")
                 }
+                .accessibilityLabel("Chercher dans la base de cartes")
 
                 Menu {
-                    Button("Auto (Toutes langues)") {
+                    Button("Auto (toutes langues)") {
                         viewModel.selectedCatalogLanguage = nil
                         Haptics.selection()
                     }
@@ -215,45 +179,48 @@ extension ScannerHubView {
                         }
                     }
                 } label: {
-                    Label(
-                        viewModel.selectedCatalogLanguage?.shortBadge ?? "Auto",
-                        systemImage: "globe"
-                    )
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(viewModel.selectedCatalogLanguage == nil ? Color.black.opacity(0.62) : KardsTokens.accent())
-                    .foregroundStyle(.white)
-                    .clipShape(Capsule())
+                    toolChip(viewModel.selectedCatalogLanguage?.shortBadge ?? "Auto", icon: "globe",
+                             active: viewModel.selectedCatalogLanguage != nil)
                 }
+                .accessibilityLabel("Langue du catalogue")
 
                 Button {
                     showExposureSlider.toggle()
                     Haptics.selection()
                 } label: {
-                    Label(String(format: "%+.1f EV", cameraManager.exposureBias), systemImage: "sun.max.fill")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(showExposureSlider ? KardsTokens.warning : Color.black.opacity(0.55))
-                        .foregroundStyle(showExposureSlider ? .black : .white)
-                        .clipShape(Capsule())
+                    toolChip(String(format: "%+.1f EV", cameraManager.exposureBias), icon: "sun.max.fill",
+                             active: showExposureSlider)
                 }
+                .accessibilityLabel("Exposition")
 
                 Button {
                     showExpressNumpad.toggle()
                     Haptics.selection()
                 } label: {
-                    Label("Pavé n°", systemImage: "number.square.fill")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(showExpressNumpad ? KardsTokens.accent() : Color.black.opacity(0.55))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
+                    toolChip("Pavé n°", icon: "number.square.fill", active: showExpressNumpad)
                 }
+                .accessibilityLabel("Saisir le numéro de carte")
             }
-            .padding(.horizontal)
+            .padding(.horizontal, KardsMetrics.s4)
         }
+    }
+
+    private func toolChip(_ title: String, icon: String, active: Bool = false, busy: Bool = false) -> some View {
+        HStack(spacing: KardsMetrics.s1) {
+            if busy {
+                ProgressView().controlSize(.mini).tint(.white)
+            } else {
+                Image(systemName: icon)
+            }
+            Text(title).lineLimit(1)
+        }
+        .kardsText(.caption)
+        .fontWeight(.semibold)
+        .padding(.horizontal, KardsMetrics.s3)
+        .frame(minHeight: 44)
+        .foregroundStyle(active ? KardsTokens.onAccent : .white)
+        .background(active ? AnyShapeStyle(KardsTokens.accent()) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(active ? 0 : 0.14), lineWidth: 0.75))
+        .contentShape(Capsule())
     }
 }

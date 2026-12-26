@@ -75,8 +75,8 @@ extension ScannerHubView {
                             .font(.caption2.bold())
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(container.activeWorkspace == .perso ? KardsTokens.info : KardsTokens.accent(), in: Capsule())
-                            .foregroundStyle(.white)
+                            .background(KardsTokens.accent(container.activeWorkspace), in: Capsule())
+                            .foregroundStyle(KardsTokens.onAccentColor(for: container.activeWorkspace))
                     }
 
                     Menu {

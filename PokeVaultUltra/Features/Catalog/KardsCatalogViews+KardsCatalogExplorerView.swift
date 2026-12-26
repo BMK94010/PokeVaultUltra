@@ -33,7 +33,8 @@ struct KardsCatalogExplorerView: View {
             .navigationTitle("Base de cartes et scellés")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: scope == .sealed ? "Produit, extension" : "Nom, numéro 199/165, 리자몽")
+                        prompt: scope == .sealed ? "Produit, extension" : "Nom ou numéro 199/165")
+            .autocorrectionDisabled()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }

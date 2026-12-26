@@ -213,6 +213,7 @@ struct StocksContainerView: View {
             .navigationTitle(container.activeWorkspace == .perso ? "Collection" : "Stock")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Dracaufeu, 151, B1-T12…")
+            .autocorrectionDisabled()
             .onChange(of: container.deepLinkedSoldItemId, initial: true) { _, id in
                 guard let id, let item = allItems.first(where: { $0.id == id }) else { return }
                 sellingItem = item

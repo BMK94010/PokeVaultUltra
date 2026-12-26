@@ -305,6 +305,7 @@ struct KardsTerminalWallView: View {
                 .padding(.top, 8)
             }
             .searchable(text: $search, prompt: "Filtrer un actif ou une série…")
+            .autocorrectionDisabled()
             .navigationTitle("Mur de cotes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

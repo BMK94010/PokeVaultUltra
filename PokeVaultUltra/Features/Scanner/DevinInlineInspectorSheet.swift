@@ -57,7 +57,7 @@ struct DevinInlineInspectorSheet: View {
                                 .frame(width: 64, height: 88)
                                 .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Frame prête (compression 768px)")
+                                Text("Photo prête")
                                     .font(.footnote.bold())
                                 Button {
                                     runDevin(image: img)
@@ -102,7 +102,7 @@ struct DevinInlineInspectorSheet: View {
                                     Haptics.success()
                                     dismiss()
                                 } label: {
-                                    Label("Appliquer à la fiche (1-Tap)", systemImage: "checkmark.circle.fill")
+                                    Label("Appliquer à la fiche", systemImage: "checkmark.circle.fill")
                                         .font(.footnote.bold())
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .frame(maxWidth: .infinity)

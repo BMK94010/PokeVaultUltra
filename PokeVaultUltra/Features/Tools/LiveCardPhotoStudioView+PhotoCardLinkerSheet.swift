@@ -78,6 +78,7 @@ struct PhotoCardLinkerSheet: View {
                 }
                 .kardsListStyle()
                 .searchable(text: $searchText, prompt: "Chercher une carte (nom, set, n°)…")
+                .autocorrectionDisabled()
             }
             .navigationTitle("Associer la photo")
             .navigationBarTitleDisplayMode(.inline)

@@ -66,7 +66,7 @@ struct SuperVisionAIView: View {
                         HStack(spacing: 8) {
                             SecureField("Clé API Devin (app.devin.ai/settings/api-keys)", text: $devinKeyInput)
                                 .textFieldStyle(.roundedBorder)
-                            Button("Sauver") {
+                            Button("Enregistrer") {
                                 Task {
                                     await devin.saveDevinAPIKey(devinKeyInput)
                                     devinKeyInput = ""
@@ -202,7 +202,7 @@ struct SuperVisionAIView: View {
                                 isErrorBanner = false
                                 statusBanner = "Titre SEO & diagnostic Devin copiés !"
                             } label: {
-                                Label("Copier Fiche SEO & Grading Devin", systemImage: "doc.on.doc")
+                                Label("Copier la fiche", systemImage: "doc.on.doc")
                                     .font(.footnote.bold())
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)

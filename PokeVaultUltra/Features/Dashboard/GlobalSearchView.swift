@@ -65,6 +65,7 @@ struct GlobalSearchView: View {
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Rechercher partout")
+            .autocorrectionDisabled()
             .kardsListStyle()
             .navigationTitle("Recherche")
             .navigationBarTitleDisplayMode(.inline)

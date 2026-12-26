@@ -200,7 +200,7 @@ final class CameraManager: NSObject {
                       self.session.canAddInput(input) else {
                     self.session.commitConfiguration()
                     Task { @MainActor in
-                        self.errorMessage = AppError.cameraSetupFailed("Caméra arrière indisponible (Simulateur ?).").localizedDescription
+                        self.errorMessage = "Caméra indisponible sur cet appareil. Utilise Recherche ou importe une photo."
                     }
                     return
                 }

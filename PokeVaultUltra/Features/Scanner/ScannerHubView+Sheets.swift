@@ -190,6 +190,7 @@ extension ScannerHubView {
             }
             .kardsListStyle()
             .searchable(text: $manualSearchQuery, prompt: "Nom, n° (ex: 199), 30th, Pikachu…")
+            .autocorrectionDisabled()
             .navigationTitle("Base de cartes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

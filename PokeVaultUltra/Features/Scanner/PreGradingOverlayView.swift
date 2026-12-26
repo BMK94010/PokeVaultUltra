@@ -37,7 +37,7 @@ struct PreGradingOverlayView: View {
                                 .fill(KardsTokens.surface)
                                 .frame(height: 240)
                                 .overlay(
-                                    Text("Importez une photo de carte (recto ou verso)")
+                                    Text("Importe une photo de la carte, recto ou verso")
                                         .font(KardsFont.caption)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 )
@@ -51,7 +51,7 @@ struct PreGradingOverlayView: View {
                     }
 
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        Label("Importer photo de la carte", systemImage: "photo")
+                        Label("Importer une photo", systemImage: "photo")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(KardsProminentStyle())
@@ -68,13 +68,13 @@ struct PreGradingOverlayView: View {
                         Toggle("Filtre Contraste Dos (Whitening & Rayures)", isOn: $backContrastEnabled)
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Bord Gauche : \(String(format: "%.1f", leftBorder)) mm").font(KardsFont.micro)
+                            Text("Bord gauche : \(String(format: "%.1f", leftBorder)) mm").font(KardsFont.micro)
                             Slider(value: $leftBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Bord Droit : \(String(format: "%.1f", rightBorder)) mm").font(KardsFont.micro)
+                            Text("Bord droit : \(String(format: "%.1f", rightBorder)) mm").font(KardsFont.micro)
                             Slider(value: $rightBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Bord Haut : \(String(format: "%.1f", topBorder)) mm").font(KardsFont.micro)
+                            Text("Bord haut : \(String(format: "%.1f", topBorder)) mm").font(KardsFont.micro)
                             Slider(value: $topBorder, in: 1.0...5.0, step: 0.1)
-                            Text("Bord Bas : \(String(format: "%.1f", bottomBorder)) mm").font(KardsFont.micro)
+                            Text("Bord bas : \(String(format: "%.1f", bottomBorder)) mm").font(KardsFont.micro)
                             Slider(value: $bottomBorder, in: 1.0...5.0, step: 0.1)
                             Text("Opacité grille : \(Int(overlayOpacity * 100)) %").font(KardsFont.micro)
                             Slider(value: $overlayOpacity, in: 0...1)
@@ -85,7 +85,7 @@ struct PreGradingOverlayView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .navigationTitle("Pré-grading")
+            .navigationTitle("Pré-gradation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

@@ -37,7 +37,7 @@ struct SealedCatalogSearchView: View {
                     }
                 }
 
-                Section("Catalogue Scellés (\(results.count))") {
+                Section("\(results.count) produits") {
                     ForEach(results) { product in
                         Button {
                             selectedProduct = product
@@ -48,16 +48,16 @@ struct SealedCatalogSearchView: View {
                                     Text(product.name)
                                         .font(KardsFont.cardTitle)
                                         .foregroundStyle(KardsTokens.text)
-                                    Text("\(product.setName) • \(product.category.label)")
+                                    Text([product.setName, product.category.label].filter { !$0.isEmpty }.joined(separator: " · "))
                                         .font(KardsFont.caption)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
-                                Text(product.estimatedMarketEUR.formattedEUR())
+                                Text(product.estimatedMarketEUR > 0 ? product.estimatedMarketEUR.formattedEUR() : "Sans cote")
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
                                     .font(KardsFont.caption)
-                                    .foregroundStyle(KardsTokens.gain)
+                                    .foregroundStyle(product.estimatedMarketEUR > 0 ? KardsTokens.text : KardsTokens.textTertiary)
                                     .currencyStyle()
                             }
                         }
@@ -67,7 +67,8 @@ struct SealedCatalogSearchView: View {
                 .listRowBackground(KardsTokens.surface)
             }
             .kardsListStyle()
-            .searchable(text: $query, prompt: "151 Elite Trainer Box, Booster Box… (noms en anglais)")
+            .searchable(text: $query, prompt: "Nom en anglais")
+            .autocorrectionDisabled()
             .navigationTitle("Scellés")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

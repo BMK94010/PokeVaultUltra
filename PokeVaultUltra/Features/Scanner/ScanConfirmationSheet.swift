@@ -16,12 +16,14 @@ struct ScanConfirmationSheet: View {
     @State private var manualQuery: String = ""
     @State private var searchResults: [MatchedCardCandidate] = []
     @State private var isSearching: Bool = false
+    @State private var didSearch = false
 
     // Step 2
-    @State private var selectedVariant: CardVariant = .normal
-    @State private var selectedLanguage: CardLanguage = .fr
+    @AppStorage("kards.scan.lastVariant") private var selectedVariant: CardVariant = .normal
+    @AppStorage("kards.scan.lastLanguage") private var selectedLanguage: CardLanguage = .fr
     @State private var selectedCondition: CardCondition = .nearMint
-    @State private var selectedBucket: StockBucket = .binderFR
+    @AppStorage("kards.scan.lastBucket") private var selectedBucket: StockBucket = .binderFR
+    @State private var quantity: Int = 1
     @State private var storageLocation: String = ""
     @State private var purchasePrice: Double = 0
     @State private var targetSalePrice: Double = 0
@@ -36,7 +38,7 @@ struct ScanConfirmationSheet: View {
                 }
             }
             .background(KardsTokens.canvas)
-            .navigationTitle(step == 1 ? "Proposition #1 (ME · EV · SL)" : "Version & Stock")
+            .navigationTitle(step == 1 ? "Identifier la carte" : "Version et stock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -58,20 +60,26 @@ struct ScanConfirmationSheet: View {
         ScrollView {
             VStack(spacing: 16) {
                 if let active = selectedCandidate ?? searchResults.first ?? candidates.first {
-                    VStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: KardsMetrics.s3) {
                         AsyncCachedImage(urlString: active.imageURL, localFilename: nil, fallbackText: active.name)
-                            .frame(width: 175)
                             .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
+                            .frame(width: 96)
                             .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
+                            .accessibilityHidden(true)
 
-                        Text(active.name)
-                            .font(.title3.bold())
-                        Text("\(active.setName)\(active.cardNumber.map { " • #\($0)" } ?? "")\(active.rarity.map { " • \($0)" } ?? "")")
-                            .font(KardsFont.caption)
-                            .foregroundStyle(KardsTokens.textSecondary)
-                        if active.estimatedEUR > 0 {
-                            StatusBadge(text: "Cote ~ \(active.estimatedEUR.formattedEUR())", color: KardsTokens.gain)
+                        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                            Text(active.name)
+                                .font(.title3.bold())
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("\(active.setName)\(active.cardNumber.map { " · n° \($0)" } ?? "")\(active.rarity.map { " · \($0)" } ?? "")")
+                                .font(KardsFont.caption)
+                                .foregroundStyle(KardsTokens.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if active.estimatedEUR > 0 {
+                                StatusBadge(text: "Cote \(active.estimatedEUR.formattedEUR())", color: KardsTokens.gain)
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity)
                     .kardsCard()
@@ -79,14 +87,17 @@ struct ScanConfirmationSheet: View {
 
                 // Instant local offline search across ME / EV / SL (7 799 cards)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Recherche instantanée (ME · EV · SL — \(PriorityBlocksCatalog.shared.totalCardCount) cartes)")
+                    Text("Recherche hors ligne · \(PriorityBlocksCatalog.shared.totalCardCount) cartes")
                         .font(KardsFont.caption)
                         .foregroundStyle(KardsTokens.textSecondary)
                     HStack {
-                        TextField("Nom ou n° (ex: Dracaufeu, 199, ME06…)", text: $manualQuery)
+                        TextField("Nom ou numéro", text: $manualQuery)
                             .textFieldStyle(.roundedBorder)
                             .submitLabel(.search)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
                             .onSubmit { runAssistedSearch() }
+                            .onChange(of: manualQuery) { _, _ in didSearch = false }
                         Button("Chercher") { runAssistedSearch() }
                             .buttonStyle(KardsProminentStyle())
                             .tint(KardsTokens.accent())
@@ -95,6 +106,11 @@ struct ScanConfirmationSheet: View {
                     if isSearching {
                         ProgressView("Chargement de la cote…")
                             .font(KardsFont.caption)
+                    }
+                    if didSearch && searchResults.isEmpty {
+                        Text("Aucune carte trouvée. Essaie le numéro ou le nom en français.")
+                            .font(KardsFont.caption)
+                            .foregroundStyle(KardsTokens.textSecondary)
                     }
                     if !searchResults.isEmpty {
                         ForEach(searchResults.prefix(5)) { cand in
@@ -132,7 +148,7 @@ struct ScanConfirmationSheet: View {
                     step = 2
                     Haptics.selection()
                 } label: {
-                    Text("Continuer vers Stock & Prix")
+                    Text("Continuer")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -150,7 +166,7 @@ struct ScanConfirmationSheet: View {
     private var stepTwoView: some View {
         Form {
             Group {
-            Section("Version & Langue") {
+            Section("Carte") {
                 Picker("Version", selection: $selectedVariant) {
                     ForEach(CardVariant.allCases) { v in Text(v.label).tag(v) }
                 }
@@ -160,13 +176,14 @@ struct ScanConfirmationSheet: View {
                 Picker("État", selection: $selectedCondition) {
                     ForEach(CardCondition.allCases) { c in Text(c.label).tag(c) }
                 }
-                Picker("Classeur / Stock", selection: $selectedBucket) {
+                Picker("Rangement", selection: $selectedBucket) {
                     ForEach(StockBucket.activeCases) { b in Text(b.label).tag(b) }
                 }
             }
 
-            Section("Logistique & Prix") {
-                TextField("Emplacement (ex: C1-P04-02)", text: $storageLocation)
+            Section("Stock et prix") {
+                Stepper("Quantité : \(quantity)", value: $quantity, in: 1...99)
+                TextField("Emplacement (ex. C1-P04-02)", text: $storageLocation)
                 HStack {
                     Text("Prix d'achat (€)")
                         .lineLimit(1)
@@ -191,12 +208,12 @@ struct ScanConfirmationSheet: View {
                 Button {
                     saveCard()
                 } label: {
-                    Text("Valider et ajouter à l'inventaire")
+                    Text("Ajouter au stock")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(KardsProminentStyle())
-                .tint(KardsTokens.gain)
+                .tint(KardsTokens.accent())
 
                 Button("Retour") { step = 1 }
             }
@@ -211,6 +228,7 @@ struct ScanConfirmationSheet: View {
         guard !q.isEmpty else { return }
         let instant = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
         searchResults = instant
+        didSearch = true
         selectedCandidate = instant.first
 
         if let first = instant.first {
@@ -241,7 +259,7 @@ struct ScanConfirmationSheet: View {
             condition: selectedCondition,
             variant: selectedVariant,
             storageLocation: storageLocation,
-            quantity: 1,
+            quantity: quantity,
             purchasePriceUnit: purchasePrice,
             targetSalePriceUnit: targetSalePrice > 0 ? targetSalePrice : card.estimatedEUR,
             marketQuoteUnit: card.estimatedEUR

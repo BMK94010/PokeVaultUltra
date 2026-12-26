@@ -29,9 +29,9 @@ struct BrocanteHunterView: View {
 
     private var verdict: (label: String, color: Color, icon: String) {
         if netMarginPercent >= 35 {
-            return ("EXCELLENT DEAL", KardsTokens.gain, "checkmark.seal.fill")
+            return ("TRÈS BONNE AFFAIRE", KardsTokens.gain, "checkmark.seal.fill")
         } else if netMarginPercent >= 15 {
-            return ("DEAL CORRECT", KardsTokens.warning, "hand.thumbsup.fill")
+            return ("AFFAIRE CORRECTE", KardsTokens.warning, "hand.thumbsup.fill")
         } else {
             return ("TROP CHER", KardsTokens.loss, "xmark.octagon.fill")
         }
@@ -72,7 +72,7 @@ struct BrocanteHunterView: View {
                             .contentTransition(.numericText())
                             .currencyStyle()
 
-                        Text("Net réel après URSSAF (\(String(format: "%.1f", container.effectiveTaxRatePercent))%) & emballage · ROI \(String(format: "%.0f", netMarginPercent))%")
+                        Text("Net après URSSAF (\(String(format: "%.1f", container.effectiveTaxRatePercent)) %) et emballage · marge \(String(format: "%.0f", netMarginPercent)) %")
                             .font(KardsFont.micro)
                             .foregroundStyle(KardsTokens.textSecondary)
                             .multilineTextAlignment(.center)
@@ -137,7 +137,7 @@ struct BrocanteHunterView: View {
                         savedBanner = "\(selectedName) ajouté en stock (PRU \(askingPriceEUR.formattedEUR())) !"
                         Haptics.notification(.success)
                     } label: {
-                        Label("J'achète ! Ajouter au stock (\(askingPriceEUR.formattedEUR()))", systemImage: "cart.badge.plus")
+                        Label("Acheter et ajouter au stock · \(askingPriceEUR.formattedEUR())", systemImage: "cart.badge.plus")
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -182,7 +182,7 @@ struct BrocanteHunterView: View {
 
                     if !catalogMatches.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Catalogue hors-ligne ME · EV · SL")
+                            Text("Catalogue hors ligne")
                                 .font(KardsFont.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                             ForEach(catalogMatches) { cand in
@@ -212,7 +212,8 @@ struct BrocanteHunterView: View {
                 .padding()
             }
             .background(KardsTokens.canvas)
-            .searchable(text: $query, prompt: "Chercher dans ME · EV · SL hors-ligne…")
+            .searchable(text: $query, prompt: "Chercher une carte")
+            .autocorrectionDisabled()
             .navigationTitle("Chasse en brocante")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -221,7 +221,7 @@ struct ScannerHubView: View {
             .alert("Comment marche le scanner", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
-                Text("Vise la carte puis appuie sur le bouton central de la barre du bas (File Devin) ou sur « Devin IA » : ta session Devin l'identifie et donne sa cote. Les photos partent ensemble dans un seul message dès qu'il y en a 6, ou 50 s après la première, et chaque carte est ajoutée au stock. Choisis JP dans la langue pour une carte japonaise, et le mode Scellé pour un produit scellé. Une photo déjà envoyée revient du cache (0 crédit).")
+                Text("1. Vise la carte.\n2. Touche le bouton central : Devin l'identifie, donne sa cote et l'ajoute au stock.\n3. Les photos partent par 6, ou 50 s après la première.\n\nCarte japonaise : choisis JP dans la langue. Produit scellé : passe en mode Scellé. Une photo déjà envoyée ne coûte aucun crédit.")
             }
             .sheet(isPresented: $showSuperAI) {
                 SuperVisionAIView()

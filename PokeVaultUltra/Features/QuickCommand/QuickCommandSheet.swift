@@ -136,6 +136,7 @@ struct QuickCommandSheet: View {
             }
             .kardsListStyle()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Carte, set, B1-T12, colis, client…")
+            .autocorrectionDisabled()
             .navigationTitle("Commande rapide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

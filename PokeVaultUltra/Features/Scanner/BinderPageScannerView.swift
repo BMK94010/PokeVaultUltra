@@ -88,7 +88,7 @@ struct BinderPageScannerView: View {
                                 Text("\(matchedCount)/\(slots.count) Ultra Rares reconnues")
                                     .font(KardsFont.cardTitle)
                                     .foregroundStyle(KardsTokens.text)
-                                Text("Total estimé : \(totalValueEUR.formattedEUR()) · Rachat 65% : \((totalValueEUR * 0.65).formattedEUR())")
+                                Text("Total estimé : \(totalValueEUR.formattedEUR()) · Rachat à 65 % : \((totalValueEUR * 0.65).formattedEUR())")
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
                                     .font(KardsFont.caption)
@@ -170,7 +170,7 @@ struct BinderPageScannerView: View {
                 .padding(16)
             }
             .background(KardsTokens.canvas.ignoresSafeArea())
-            .navigationTitle("Scan de page de classeur")
+            .navigationTitle("Page de classeur")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
