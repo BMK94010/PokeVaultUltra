@@ -32,10 +32,14 @@ struct NexusOrdersView: View {
                     Spacer(minLength: 0)
                     KardsWorkspaceSwitch()
                 }
-                HStack(spacing: KardsMetrics.s2) {
-                    stat("Annonces", "\(listed.count)", listed.reduce(0) { $0 + $1.totalMarketValue }.formattedEUR(), KardsTokens.vinted)
-                    stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)
-                    stat("Colis", "\(inTransit)", "en cours", KardsTokens.warning)
+                if section == .sales {
+                    NexusParcelPipeline(parcels: parcels)
+                } else {
+                    HStack(spacing: KardsMetrics.s2) {
+                        stat("Annonces", "\(listed.count)", listed.reduce(0) { $0 + $1.totalMarketValue }.formattedEUR(), KardsTokens.vinted)
+                        stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)
+                        stat("Colis", "\(inTransit)", "en cours", KardsTokens.warning)
+                    }
                 }
                 KardsSegmented(items: sections, selection: $section) { $0.label }
                 if hidden > 0 {

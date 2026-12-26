@@ -56,19 +56,24 @@ struct KardsGlassLights: View {
     @Environment(\.kards) private var k
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    /// Drawn in screen coordinates, so a backdrop nested in a smaller area lines up with the one behind it.
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [k.canvas, k.canvasRaised], startPoint: .top, endPoint: .bottom)
-            if !reduceTransparency, k.lights.count >= 3 {
-                GeometryReader { geo in
-                    let side = min(geo.size.width, geo.size.height)
-                    ZStack {
-                        light(k.lights[0], side * 0.9).position(x: geo.size.width * 0.15, y: geo.size.height * 0.12)
-                        light(k.lights[1], side * 1.0).position(x: geo.size.width * 0.95, y: geo.size.height * 0.45)
-                        light(k.lights[2], side * 0.9).position(x: geo.size.width * 0.2, y: geo.size.height * 0.88)
-                    }
+        GeometryReader { geo in
+            let screen = UIScreen.main.bounds.size
+            let origin = geo.frame(in: .global).origin
+            let side = min(screen.width, screen.height)
+            ZStack {
+                LinearGradient(colors: [k.canvas, k.canvasRaised], startPoint: .top, endPoint: .bottom)
+                if !reduceTransparency, k.lights.count >= 3 {
+                    light(k.lights[0], side * 0.9).position(x: screen.width * 0.15, y: screen.height * 0.12)
+                    light(k.lights[1], side * 1.0).position(x: screen.width * 0.95, y: screen.height * 0.45)
+                    light(k.lights[2], side * 0.9).position(x: screen.width * 0.2, y: screen.height * 0.88)
                 }
             }
+            .frame(width: screen.width, height: screen.height)
+            .offset(x: -origin.x, y: -origin.y)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .clipped()
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

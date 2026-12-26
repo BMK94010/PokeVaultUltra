@@ -325,7 +325,11 @@ struct KardsBackdrop: View {
     @Environment(\.kards) private var k
 
     var body: some View {
-        k.canvas.ignoresSafeArea()
+        if k.isGlass {
+            KardsGlassLights().ignoresSafeArea()
+        } else {
+            k.canvas.ignoresSafeArea()
+        }
     }
 }
 
@@ -334,6 +338,6 @@ extension View {
     func kardsListStyle() -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background(KardsTokens.canvas.ignoresSafeArea())
+            .background(KardsBackdrop())
     }
 }

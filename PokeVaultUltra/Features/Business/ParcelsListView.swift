@@ -18,7 +18,7 @@ struct ParcelsListView: View {
     @State private var parcelToDelete: Parcel?
 
     enum ParcelFilter: String, CaseIterable, Identifiable {
-        case toShip = "À préparer", inTransit = "En route", delivered = "Livrés", all = "Tous"
+        case toShip = "À faire", inTransit = "En route", delivered = "Livrés", all = "Tous"
         var id: String { rawValue }
 
         func matches(_ status: ParcelStatus) -> Bool {
