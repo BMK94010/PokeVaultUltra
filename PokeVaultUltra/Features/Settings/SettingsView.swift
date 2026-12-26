@@ -164,10 +164,12 @@ struct SettingsView: View {
                     importMode = .merge
                     showBackupImporter = true
                 }
+                .accessibilityLabel("Restaurer une sauvegarde en fusion")
                 .accessibilityHint("Ajoute le contenu du fichier sans rien supprimer")
 
                 DisclosureGroup("Options avancées") {
                     Button("Remplacer toute la collection…", role: .destructive) { showReplaceWarning = true }
+                        .accessibilityLabel("Remplacer toute la collection par une sauvegarde")
                         .frame(minHeight: 44)
                 }
             }
@@ -227,16 +229,20 @@ struct SettingsView: View {
         )) { ShareSheet(activityItems: [$0.url]) }
         .confirmationDialog("Remplacer toute ta collection ?", isPresented: $showReplaceWarning, titleVisibility: .visible) {
             Button("Continuer", role: .destructive) { showReplaceFinalWarning = true }
+                .accessibilityLabel("Continuer vers la dernière confirmation")
             Button("Annuler", role: .cancel) {}
+                .accessibilityLabel("Annuler le remplacement")
         } message: {
             Text("Tout ce qui est dans KARDS sera remplacé par le contenu du fichier.")
         }
         .alert("Dernière confirmation", isPresented: $showReplaceFinalWarning) {
             Button("Annuler", role: .cancel) {}
+                .accessibilityLabel("Annuler le remplacement")
             Button("Remplacer", role: .destructive) {
                 importMode = .replace
                 showBackupImporter = true
             }
+            .accessibilityLabel("Remplacer toute la collection")
         } message: {
             Text("Une sauvegarde de sécurité de ta collection actuelle sera créée juste avant dans Fichiers > KARDS > KardsBackups.")
         }

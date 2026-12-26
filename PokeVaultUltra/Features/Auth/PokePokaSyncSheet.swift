@@ -109,6 +109,7 @@ struct PokePokaSyncSheet: View {
                 }
                 .buttonStyle(KardsProminentStyle())
                 .tint(KardsTokens.accent())
+                .accessibilityLabel("Importer en fusion")
                 .accessibilityHint("Ajoute les données détectées sans rien supprimer")
 
                 Button("Retour au navigateur", role: .cancel) {
@@ -121,6 +122,7 @@ struct PokePokaSyncSheet: View {
             Section {
                 DisclosureGroup("Options avancées") {
                     Button("Remplacer tout…", role: .destructive) { showReplaceWarning = true }
+                        .accessibilityLabel("Remplacer toute la collection par les données PokéPoka")
                         .frame(minHeight: 44)
                 }
             }
@@ -130,13 +132,17 @@ struct PokePokaSyncSheet: View {
         .kardsListStyle()
         .confirmationDialog("Remplacer toute ta collection ?", isPresented: $showReplaceWarning, titleVisibility: .visible) {
             Button("Continuer", role: .destructive) { showReplaceFinalWarning = true }
+                .accessibilityLabel("Continuer vers la dernière confirmation")
             Button("Annuler", role: .cancel) {}
+                .accessibilityLabel("Annuler le remplacement")
         } message: {
             Text("Tout ce qui est dans KARDS sera remplacé par les données PokéPoka détectées.")
         }
         .alert("Dernière confirmation", isPresented: $showReplaceFinalWarning) {
             Button("Annuler", role: .cancel) {}
+                .accessibilityLabel("Annuler le remplacement")
             Button("Remplacer", role: .destructive) { applyImport(payload, mode: .replace) }
+                .accessibilityLabel("Remplacer toute la collection")
         } message: {
             Text("Une sauvegarde de sécurité de ta collection actuelle sera créée juste avant dans Fichiers > KARDS > KardsBackups.")
         }
