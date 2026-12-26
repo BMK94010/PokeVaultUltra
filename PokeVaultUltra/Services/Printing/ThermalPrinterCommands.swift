@@ -24,46 +24,25 @@ struct ThermalBitmap: Equatable, Sendable {
     var bytesPerRow: Int { widthDots / 8 }
 }
 
-/// User-tunable print settings, persisted by `KardsPrintQueue`.
-struct ThermalPrintOptions: Codable, Equatable, Sendable {
-    var density: Int = 8
-    var copies: Int = 1
-    var offsetXMM: Double = 0
-    var offsetYMM: Double = 0
-
-    static let densityRange = 1...15
-    static let copiesRange = 1...5
-    static let offsetRange = -5.0...5.0
-}
-
 enum ThermalPrinterCommands {
-    /// Portrait 100 mm wide × 150 mm high at 203 dpi (8 dots/mm).
+    /// 100 × 150 mm at 203 dpi (8 dots/mm).
     static let labelWidthDots = 800
     static let labelHeightDots = 1200
-    static let dotsPerMM = 8.0
 
-    static func job(for images: [UIImage], language: ThermalPrinterLanguage, options: ThermalPrintOptions = ThermalPrintOptions()) -> Data? {
-        let offset = CGSize(width: options.offsetXMM * dotsPerMM, height: options.offsetYMM * dotsPerMM)
-        let bitmaps = images.compactMap { bitmap(from: $0, offset: offset) }
+    static func job(for images: [UIImage], language: ThermalPrinterLanguage) -> Data? {
+        let bitmaps = images.compactMap { bitmap(from: $0) }
         guard !bitmaps.isEmpty else { return nil }
-        let copies = min(max(options.copies, ThermalPrintOptions.copiesRange.lowerBound), ThermalPrintOptions.copiesRange.upperBound)
-        let density = min(max(options.density, ThermalPrintOptions.densityRange.lowerBound), ThermalPrintOptions.densityRange.upperBound)
-        var data = Data()
-        for bitmap in bitmaps {
-            for _ in 0..<copies {
-                switch language {
-                case .tspl: data.append(tspl(bitmap, density: density))
-                case .escpos: data.append(escpos(bitmap))
-                }
+        return bitmaps.reduce(into: Data()) { data, bitmap in
+            switch language {
+            case .tspl: data.append(tspl(bitmap))
+            case .escpos: data.append(escpos(bitmap))
             }
         }
-        return data
     }
 
     static func bitmap(from image: UIImage,
                        widthDots: Int = labelWidthDots,
                        heightDots: Int = labelHeightDots,
-                       offset: CGSize = .zero,
                        threshold: UInt8 = 160) -> ThermalBitmap? {
         guard widthDots > 0, widthDots % 8 == 0, heightDots > 0, image.size.width > 0, image.size.height > 0 else { return nil }
         let canvas = CGSize(width: widthDots, height: heightDots)
@@ -78,7 +57,7 @@ enum ThermalPrinterCommands {
             let scale = min(canvas.width / source.width, canvas.height / source.height)
             let fitted = CGSize(width: source.width * scale, height: source.height * scale)
             let cg = ctx.cgContext
-            cg.translateBy(x: canvas.width / 2 + offset.width, y: canvas.height / 2 + offset.height)
+            cg.translateBy(x: canvas.width / 2, y: canvas.height / 2)
             if rotate { cg.rotate(by: .pi / 2) }
             let drawSize = rotate ? CGSize(width: fitted.height, height: fitted.width) : fitted
             image.draw(in: CGRect(x: -drawSize.width / 2, y: -drawSize.height / 2, width: drawSize.width, height: drawSize.height))
@@ -107,7 +86,7 @@ enum ThermalPrinterCommands {
     }
 
     /// TSPL BITMAP mode 0: a 0 bit prints black, so the raster is inverted.
-    static func tspl(_ bitmap: ThermalBitmap, density: Int = 8) -> Data {
+    static func tspl(_ bitmap: ThermalBitmap) -> Data {
         let widthMM = bitmap.widthDots / 8
         let heightMM = bitmap.heightDots / 8
         var data = Data("""
@@ -115,7 +94,7 @@ enum ThermalPrinterCommands {
         GAP 2 mm,0 mm\r
         DIRECTION 0,0\r
         REFERENCE 0,0\r
-        DENSITY \(density)\r
+        DENSITY 8\r
         CLS\r
         BITMAP 0,0,\(bitmap.bytesPerRow),\(bitmap.heightDots),0,
         """.utf8)

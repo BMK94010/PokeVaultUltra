@@ -107,8 +107,6 @@ struct ParcelsListView: View {
                                 }
                                 .buttonStyle(KardsQuietStyle())
                                 .tint(KardsTokens.accent())
-
-                                printMenu(parcel)
                             }
                         }
                         .kardsCard(padding: 12, radius: 16)
@@ -216,28 +214,5 @@ struct ParcelsListView: View {
         if newStatus == .delivered { parcel.deliveredAt = Date() }
         KardsPersistence.save(modelContext)
         Haptics.selection()
-    }
-}
-
-extension ParcelsListView {
-    func printMenu(_ parcel: Parcel) -> some View {
-        Menu {
-            if let url = ParcelLabelLinker.labelURL(for: parcel) {
-                Button {
-                    KardsPrintQueue.shared.reprint(fileAt: url, title: "Bordereau \(parcel.recipientName)")
-                } label: { Label("Réimprimer le bordereau 100×150", systemImage: "arrow.clockwise") }
-            }
-            Button {
-                let slip = ThermalLabelTemplates.packingSlip(recipient: parcel.recipientName, summary: parcel.saleSummary,
-                                                             carrier: parcel.carrier, tracking: parcel.trackingNumber,
-                                                             message: KardsPrintQueue.shared.thankYouMessage)
-                KardsPrintQueue.shared.printImages([slip], label: "Bon de colis")
-            } label: { Label("Imprimer le bon de colis", systemImage: "list.bullet.rectangle") }
-        } label: {
-            Label("Imprimer", systemImage: "printer.fill").kardsFont(10, weight: .semibold)
-        }
-        .buttonStyle(KardsQuietStyle())
-        .tint(KardsTokens.gain)
-        .accessibilityLabel("Imprimer pour ce colis")
     }
 }

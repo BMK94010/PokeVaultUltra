@@ -34,21 +34,6 @@ struct LabelPrinterView: View {
                 .buttonStyle(KardsProminentStyle())
                 .tint(KardsTokens.accent())
                 .padding(.horizontal)
-
-                Button {
-                    KardsPrintQueue.shared.printImages(items.map { ThermalLabelTemplates.productLabel(for: $0) },
-                                                       label: "\(items.count) étiquette\(items.count > 1 ? "s" : "") produit")
-                } label: {
-                    Label("Imprimante Bluetooth 100×150 (\(items.count))", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(KardsProminentStyle())
-                .tint(KardsTokens.gain)
-                .disabled(items.isEmpty)
-                .accessibilityLabel("Imprimer les étiquettes produit sur l'imprimante Bluetooth")
-                .padding(.horizontal)
                 .padding(.bottom)
             }
             .background(KardsTokens.canvas)

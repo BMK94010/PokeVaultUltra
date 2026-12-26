@@ -12,7 +12,6 @@ struct PokeVaultUltraApp: App {
 
     init() {
         KardsAppearance.install()
-        if KardsPrintQueue.shared.printWhenNearby { KardsBluetoothPrinter.shared.activateIfPaired() }
         // Devin is the only AI: drop the legacy Gemini/OpenAI key if it is still in the Keychain.
         Task { await KeychainManager.shared.delete(for: .aiVisionAPIKey) }
         if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {

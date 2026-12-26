@@ -32,21 +32,6 @@ struct OpenThermalCropperIntent: AppIntent {
     }
 }
 
-struct PrintLabelQueueIntent: AppIntent {
-    static var title: LocalizedStringResource = "Imprimer les étiquettes en attente"
-    static var description = IntentDescription("Connecte l'imprimante Bluetooth et imprime la file d'étiquettes KARDS 100×150 mm.")
-    static var openAppWhenRun: Bool = false
-
-    @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        let count = await KardsPrintQueue.shared.printPendingWhenReady()
-        if count == 0 {
-            return .result(dialog: "Rien imprimé : aucune étiquette en attente ou imprimante introuvable.")
-        }
-        return .result(dialog: "\(count) étiquette\(count > 1 ? "s" : "") envoyée\(count > 1 ? "s" : "") à l'imprimante.")
-    }
-}
-
 struct ImportSaleFromEmailIntent: AppIntent {
     static var title: LocalizedStringResource = "Importer une vente depuis un e-mail"
     static var description = IntentDescription("Analyse un e-mail Vinted ou Cardmarket et retourne le résumé de la vente.")
@@ -119,12 +104,6 @@ struct PokeVaultShortcutsProvider: AppShortcutsProvider {
             phrases: ["Imprimer un bordereau thermique avec \(.applicationName)"],
             shortTitle: "Bordereau 100×150",
             systemImageName: "printer.fill"
-        )
-        AppShortcut(
-            intent: PrintLabelQueueIntent(),
-            phrases: ["Imprimer mes étiquettes avec \(.applicationName)"],
-            shortTitle: "Imprimer la file",
-            systemImageName: "printer.dotmatrix"
         )
     }
 }
