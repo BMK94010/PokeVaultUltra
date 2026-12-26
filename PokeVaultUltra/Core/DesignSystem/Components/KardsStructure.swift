@@ -23,8 +23,12 @@ struct KardsCardModifier: ViewModifier {
             .padding(padding)
             .background(
                 ZStack {
-                    shape.fill(fill)
-                    if !k.isLight && !reduceTransparency {
+                    if k.isGlass && !reduceTransparency && contrast != .increased {
+                        KardsGlassFill(shape: shape, raised: style != .plain)
+                    } else {
+                        shape.fill(fill)
+                    }
+                    if !k.isLight && !reduceTransparency && !k.isGlass {
                         shape.fill(
                             LinearGradient(
                                 colors: [Color.white.opacity(style == .hero ? 0.06 : 0.035), .clear],
@@ -47,7 +51,7 @@ struct KardsCardModifier: ViewModifier {
             .overlay {
                 if contrast == .increased {
                     shape.strokeBorder(tint ?? k.lineStrong, lineWidth: 1.5)
-                } else {
+                } else if !k.isGlass || reduceTransparency || tint != nil {
                     shape.strokeBorder(
                         LinearGradient(colors: [topBorder, bottomBorder], startPoint: .top, endPoint: .bottom),
                         lineWidth: 1

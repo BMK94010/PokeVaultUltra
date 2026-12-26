@@ -236,7 +236,7 @@ struct RootNavigationView: View {
         .padding(.horizontal, 10)
         .frame(height: 62)
         .background(.ultraThinMaterial, in: Capsule())
-        .background(k.surfaceFloating.opacity(0.84), in: Capsule())
+        .background(k.surfaceFloating.opacity(k.isGlass ? (k.isLight ? 0.6 : 0.22) : 0.84), in: Capsule())
         .overlay(
             Capsule().strokeBorder(
                 LinearGradient(

@@ -32,6 +32,10 @@ struct KardsPalette: Equatable {
     let accentPerso: Color
     let onAccentPerso: Color
     let isLight: Bool
+    /// Liquid-glass surface: cards are translucent and the background carries soft lights.
+    var isGlass: Bool = false
+    /// Blurred lights behind the glass, back to front.
+    var lights: [Color] = []
 
     /// Accent of a universe. One value serves as text on a surface and as a fill: on dark surfaces it is a
     /// light tone, so what sits on top of it (`onAccent`) is dark.
@@ -109,6 +113,8 @@ extension KardsSurfaceTheme {
                 accentPerso: Color(kardsHex: 0xF0C36B), onAccentPerso: Color(kardsHex: 0x14161A),
                 isLight: false
             )
+        case .aurore, .givre, .onyx:
+            return glassPalette
         }
     }
 
@@ -120,6 +126,9 @@ extension KardsSurfaceTheme {
         case .titaneBrut: return "Titane"
         case .papierMineral: return "Papier"
         case .holoMidnight: return "Minuit"
+        case .aurore: return "Aurore"
+        case .givre: return "Givre"
+        case .onyx: return "Onyx"
         }
     }
 }
@@ -373,6 +382,7 @@ struct KardsAmbientBackground: View {
     var body: some View {
         ZStack {
             k.canvas
+            if k.isGlass { KardsGlassLights() }
             if KardsTokens.theme == .prisme {
                 GeometryReader { geo in
                     ZStack {

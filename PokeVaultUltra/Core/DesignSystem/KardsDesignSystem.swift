@@ -10,10 +10,16 @@ enum KardsSurfaceTheme: String, CaseIterable, Identifiable {
     case titaneBrut = "Titane Brut"
     case papierMineral = "Papier Minéral"
     case holoMidnight = "Holo Midnight"
+    case aurore = "Aurore"
+    case givre = "Givre"
+    case onyx = "Onyx"
 
     var id: String { rawValue }
 
-    var isLight: Bool { self == .papierMineral }
+    var isLight: Bool { self == .papierMineral || self == .givre }
+
+    /// Liquid-glass surfaces: translucent cards over a lit background.
+    var isGlass: Bool { self == .aurore || self == .givre || self == .onyx }
 
     var canvas: Color { palette.canvas }
     var surface: Color { palette.surface }
@@ -35,6 +41,9 @@ enum KardsSurfaceTheme: String, CaseIterable, Identifiable {
         case .titaneBrut:    return "cube.fill"
         case .papierMineral: return "sun.max.fill"
         case .holoMidnight:  return "sparkles"
+        case .aurore:        return "moon.haze.fill"
+        case .givre:         return "snowflake"
+        case .onyx:          return "circle.lefthalf.filled"
         }
     }
 

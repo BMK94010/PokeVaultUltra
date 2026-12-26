@@ -119,11 +119,17 @@ final class AppContainer {
         let savedURSSAF = UserDefaults.standard.double(forKey: "pv.urssafRate")
         self.urssafRatePercent = savedURSSAF > 0 ? savedURSSAF : MicroEnterpriseCalculator.defaultURSSAFRatePercent
         self.preferredColorSchemeRaw = UserDefaults.standard.string(forKey: "pv.colorScheme") ?? "dark"
-        if !UserDefaults.standard.bool(forKey: "pv.theme.prismeMigrated.v1") {
-            UserDefaults.standard.set(KardsSurfaceTheme.prisme.rawValue, forKey: "kards.surfaceTheme")
-            UserDefaults.standard.set(true, forKey: "pv.theme.prismeMigrated.v1")
+        let store = UserDefaults.standard
+        if !store.bool(forKey: "pv.theme.prismeMigrated.v1") {
+            store.set(KardsSurfaceTheme.prisme.rawValue, forKey: "kards.surfaceTheme")
+            store.set(true, forKey: "pv.theme.prismeMigrated.v1")
         }
-        let savedTheme = UserDefaults.standard.string(forKey: "kards.surfaceTheme") ?? KardsSurfaceTheme.prisme.rawValue
+        // One-time switch to the liquid-glass look; any other surface can still be picked afterwards.
+        if !store.bool(forKey: "pv.theme.glassMigrated.v1") {
+            store.set(KardsSurfaceTheme.aurore.rawValue, forKey: "kards.surfaceTheme")
+            store.set(true, forKey: "pv.theme.glassMigrated.v1")
+        }
+        let savedTheme = store.string(forKey: "kards.surfaceTheme") ?? KardsSurfaceTheme.prisme.rawValue
         let resolvedTheme = KardsSurfaceTheme(rawValue: savedTheme) ?? .prisme
         KardsTokens.apply(resolvedTheme)
         self.surfaceTheme = resolvedTheme
