@@ -5,6 +5,7 @@ import PDFKit
 
 struct ThermalLabelCropperView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     var initialPDFURL: URL? = nil
 
     @State private var showFileImporter = false
@@ -17,6 +18,7 @@ struct ThermalLabelCropperView: View {
     @State private var errorMessage: String?
     @State private var showBluetoothPrinter = false
     private let printer = KardsBluetoothPrinter.shared
+    private let queue = KardsPrintQueue.shared
 
     var body: some View {
         NavigationStack {
@@ -139,6 +141,9 @@ struct ThermalLabelCropperView: View {
                         }
                         .buttonStyle(KardsPressStyle())
                         .accessibilityLabel("Imprimer le bordereau sur l'imprimante Bluetooth")
+                        if let message = queue.lastMessage {
+                            Text(message).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)
+                        }
 
                         // Print / Share to Thermal Printer App
                         HStack(spacing: 10) {
@@ -211,6 +216,7 @@ struct ThermalLabelCropperView: View {
                         sourcePDFData = data
                         sourceFilename = url.lastPathComponent
                         errorMessage = nil
+                        if let detected = ThermalLabelCropperService.detectCarrier(from: data) { selectedPreset = detected }
                         refreshPreview()
                         Haptics.notification(.success)
                     } else {
@@ -236,6 +242,7 @@ struct ThermalLabelCropperView: View {
                             selectedPreset = detected
                         }
                         refreshPreview()
+                        if queue.printOnOpen { printViaBluetooth() }
                     }
                 }
             }
@@ -271,19 +278,18 @@ struct ThermalLabelCropperView: View {
     }
 
     private func printViaBluetooth() {
-        guard let sourcePDFData, let document = PDFDocument(data: sourcePDFData) else { return }
+        guard let sourcePDFData else { return }
+        let title = sourceFilename.isEmpty ? "Bordereau \(selectedPreset.rawValue)" : sourceFilename
+        guard queue.enqueueBordereau(sourcePDF: sourcePDFData, preset: selectedPreset, adjustments: adjustments,
+                                     title: title, context: modelContext) != nil else {
+            errorMessage = queue.lastMessage ?? "Impossible de préparer l'étiquette pour l'imprimante."
+            return
+        }
         guard printer.savedPrinterName != nil else {
             showBluetoothPrinter = true
             return
         }
-        let pages = (0..<max(1, document.pageCount)).compactMap {
-            ThermalLabelCropperService.previewImage(sourceData: sourcePDFData, pageIndex: $0, preset: selectedPreset, adjustments: adjustments)
-        }
-        guard let job = ThermalPrinterCommands.job(for: pages, language: printer.language) else {
-            errorMessage = "Impossible de préparer l'étiquette pour l'imprimante."
-            return
-        }
-        printer.send(job)
+        queue.printPending()
         Haptics.notification(.success)
     }
 

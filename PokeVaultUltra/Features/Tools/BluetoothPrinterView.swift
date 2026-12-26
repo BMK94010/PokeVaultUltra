@@ -14,6 +14,9 @@ struct BluetoothPrinterView: View {
                     languagePicker
                     scanSection
                     if printer.savedPrinterName != nil { savedActions }
+                    PrintQueueSection()
+                    PrinterAutomationSection()
+                    PrinterOptionsSection()
                 }
                 .padding(KardsMetrics.s5)
             }
@@ -107,7 +110,7 @@ struct BluetoothPrinterView: View {
             Button {
                 Haptics.selection()
                 let page = ThermalPrinterCommands.testPage(printerName: printer.savedPrinterName ?? "")
-                if let job = ThermalPrinterCommands.job(for: [page], language: printer.language) { printer.send(job) }
+                KardsPrintQueue.shared.printImages([page], label: "Page test")
             } label: {
                 Label("Imprimer une page test", systemImage: "printer.fill")
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -131,7 +134,7 @@ struct BluetoothPrinterView: View {
         case .bluetoothOff: return "Active le Bluetooth"
         case .unauthorized: return "Autorise le Bluetooth dans Réglages > KARDS"
         case .scanning: return "Recherche…"
-        case .connecting(let name): return "Connexion à \(name)…"
+        case .connecting(let name): return "En attente de \(name)…"
         case .connected(let name): return "Connectée à \(name)"
         case .printing(let progress): return "Impression… \(Int(progress * 100)) %"
         case .failed(let message): return message
