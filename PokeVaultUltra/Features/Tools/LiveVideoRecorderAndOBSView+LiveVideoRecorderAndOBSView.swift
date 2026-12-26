@@ -90,21 +90,21 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
                                 .accessibilityLabel("Réglages")
+                            }
 
-                                Button {
-                                    showOBSConfigSheet = true
-                                } label: {
-                                    let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
-                                    Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
-                                        .kardsFont(11, weight: .bold)
-                                        .lineLimit(1)
-                                        .fixedSize()
-                                        .foregroundStyle(obsActive ? KardsTokens.onAccentColor(for: .pro) : .white)
-                                        .padding(.horizontal, 11)
-                                        .frame(height: 36)
-                                        .background(obsActive ? KardsTokens.gain : Color.black.opacity(0.45), in: Capsule())
-                                        .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
-                                }
+                            Button {
+                                showOBSConfigSheet = true
+                            } label: {
+                                let obsActive = obsServer.isCloudRelayEnabled || obsServer.isRunning
+                                Label(obsServer.isCloudRelayEnabled ? "OBS 4G/5G" : (obsServer.isRunning ? "OBS Wi-Fi" : "OBS"), systemImage: "dot.radiowaves.left.and.right")
+                                    .kardsFont(11, weight: .bold)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .foregroundStyle(obsActive ? KardsTokens.onAccentColor(for: .pro) : .white)
+                                    .padding(.horizontal, 11)
+                                    .frame(height: 36)
+                                    .background(obsActive ? KardsTokens.gain : Color.black.opacity(0.45), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                             }
 
                             if camera.isRecording {

@@ -41,7 +41,7 @@ extension LiveVideoRecorderAndOBSView {
                     .kardsFont(10, weight: .medium)
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer()
-                Text(String(format: "%.2f €", st.totalCostEUR))
+                Text(st.totalCostEUR.formattedEUR())
                     .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
             }
@@ -51,7 +51,7 @@ extension LiveVideoRecorderAndOBSView {
                     .kardsFont(10, weight: .medium)
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer()
-                Text(String(format: "%.2f €", st.totalQuotesEUR))
+                Text(st.totalQuotesEUR.formattedEUR())
                     .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
             }
@@ -339,13 +339,13 @@ extension LiveVideoRecorderAndOBSView {
         }
         if quote >= 50 {
             Haptics.hitJackpot()
-            showToast("MAXI HIT +50€ : \(name) (+\(String(format: "%.2f €", quote)))")
+            showToast("MAXI HIT +50€ : \(name) (+\(quote.formattedEUR()))")
         } else if quote >= 20 {
             Haptics.hitJackpot()
-            showToast("GROS HIT : \(name) (+\(String(format: "%.2f €", quote)))")
+            showToast("GROS HIT : \(name) (+\(quote.formattedEUR()))")
         } else {
             Haptics.notification(.success)
-            showToast("Cote auto : \(name) (+\(String(format: "%.2f €", quote)))")
+            showToast("Cote auto : \(name) (+\(quote.formattedEUR()))")
         }
     }
 
