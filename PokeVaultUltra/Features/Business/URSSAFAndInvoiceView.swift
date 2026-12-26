@@ -26,15 +26,11 @@ struct URSSAFAndInvoiceView: View {
     ]
 
     private var proSalesThisMonth: [SaleRecord] {
-        let cal = Calendar.current
-        let now = Date()
-        return allSales.filter { !$0.isPersonal && cal.isDate($0.date, equalTo: now, toGranularity: .month) }
+        MicroEnterpriseCalculator.proSales(allSales, inSame: .month)
     }
 
     private var proSalesThisYear: [SaleRecord] {
-        let cal = Calendar.current
-        let now = Date()
-        return allSales.filter { !$0.isPersonal && cal.isDate($0.date, equalTo: now, toGranularity: .year) }
+        MicroEnterpriseCalculator.proSales(allSales, inSame: .year)
     }
 
     var body: some View {
@@ -42,9 +38,9 @@ struct URSSAFAndInvoiceView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Picker("Module", selection: $tab) {
-                        Text("URSSAF Pro").tag(0)
-                        Text("Facture PDF").tag(1)
-                        Text("Anti-Faux").tag(2)
+                        Text("URSSAF").tag(0)
+                        Text("Facture").tag(1)
+                        Text("Authenticité").tag(2)
                     }
                     .pickerStyle(.segmented)
 

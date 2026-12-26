@@ -49,4 +49,10 @@ enum MicroEnterpriseCalculator {
             ceilingUsageRatio: min(1.0, annualRev / standardSalesCeilingEUR)
         )
     }
+
+    /// Pro sales of the period containing `now`: the amount to declare is the sum of their gross amounts.
+    static func proSales(_ sales: [SaleRecord], inSame component: Calendar.Component,
+                         as now: Date = Date(), calendar: Calendar = .current) -> [SaleRecord] {
+        sales.filter { !$0.isPersonal && calendar.isDate($0.date, equalTo: now, toGranularity: component) }
+    }
 }

@@ -32,6 +32,24 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertTrue(result.isWorthGrading)
     }
 
+    func testDeclarableAmountIsSumOfProSalesOfThePeriod() {
+        func sale(_ amount: Double, personal: Bool, daysAgo: Int) -> SaleRecord {
+            let record = SaleRecord(receiptNumber: "R", date: Calendar.current.date(byAdding: .day, value: -daysAgo, to: now)!,
+                                    itemName: "A", quantitySold: 1, grossAmountEUR: amount, platformFeesEUR: 0,
+                                    shippingCostEUR: 0, supplyCostEUR: 0, unitPurchaseCostEUR: 0, channel: .vinted)
+            record.isPersonal = personal
+            return record
+        }
+        let sales = [sale(100, personal: false, daysAgo: 0), sale(40, personal: true, daysAgo: 0),
+                     sale(25, personal: false, daysAgo: 400)]
+
+        let declarable = MicroEnterpriseCalculator.proSales(sales, inSame: .month, as: now)
+
+        XCTAssertEqual(declarable.reduce(0) { $0 + $1.grossAmountEUR }, 100, accuracy: 0.001)
+    }
+
+    private var now: Date { Date() }
+
     func testMicroEnterpriseURSSAFSummary() {
         let sale = SaleRecord(
             receiptNumber: "REC-2026-0001",
