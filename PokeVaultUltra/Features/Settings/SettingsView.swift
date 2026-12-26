@@ -18,6 +18,7 @@ struct SettingsView: View {
     @State private var backupShareURL: URL?
     @State private var showBackupImporter = false
     @State private var showReplaceWarning = false
+    @State private var showDemoWarning = false
     @State private var showReplaceFinalWarning = false
     @State private var importMode: BackupImportMode = .merge
     @State private var statusBanner: String?
@@ -38,17 +39,17 @@ struct SettingsView: View {
 
         Form {
             Group {
-            Section("Connexion IA Devin & Bridge") {
+            Section("Devin") {
                 NavigationLink {
                     DevinConnectionView()
                 } label: {
-                    Label("Connexion Devin (API Key & Mini-Deck)", systemImage: "bolt.horizontal.circle.fill")
+                    Label("Connexion à Devin", systemImage: "bolt.horizontal.circle.fill")
                 }
             }
 
-            Section("Sécurité & Discrétion") {
+            Section("Sécurité") {
                 Toggle("Verrouillage Face ID / Touch ID", isOn: $bindableAuth.isFaceIDEnabled)
-                Toggle("Mode Discrétion (flouter les prix)", isOn: $bindablePrivacy.isBlurred)
+                Toggle("Flouter les prix", isOn: $bindablePrivacy.isBlurred)
                 Toggle("Secouer l'iPhone pour flouter", isOn: $bindablePrivacy.shakeToToggleEnabled)
             }
 
@@ -81,7 +82,7 @@ struct SettingsView: View {
                 Text("La comparaison se fait à chaque mise à jour des cotes, donc quand tu ouvres l'app. Pas d'alerte si l'app reste fermée.")
             }
 
-            Section("Fiscalité Micro-Entreprise") {
+            Section("Fiscalité") {
                 HStack {
                     Text("Taux URSSAF (%)")
                     Spacer()
@@ -93,11 +94,11 @@ struct SettingsView: View {
             }
 
             Section("Confort") {
-                Toggle("Auto-prix cible au scan (+5 % arrondi .90 €)", isOn: $autoTargetPrice)
+                Toggle("Prix cible automatique au scan (+5 %, arrondi à ,90 €)", isOn: $autoTargetPrice)
                     .onChange(of: autoTargetPrice) { _, v in QoLPreferences.autoTargetPriceEnabled = v }
-                Toggle("Recadrage auto 63×88 dans Studio Photo", isOn: $autoCrop63x88)
+                Toggle("Recadrage automatique 63×88 des photos", isOn: $autoCrop63x88)
                     .onChange(of: autoCrop63x88) { _, v in QoLPreferences.autoCrop63x88Enabled = v }
-                Toggle("Watermark discret sur photos Vinted", isOn: $watermarkEnabled)
+                Toggle("Filigrane discret sur les photos Vinted", isOn: $watermarkEnabled)
                     .onChange(of: watermarkEnabled) { _, v in QoLPreferences.watermarkEnabled = v }
                 if watermarkEnabled {
                     TextField("@TonPseudoVinted", text: $watermarkHandle)
@@ -111,7 +112,7 @@ struct SettingsView: View {
                         .onChange(of: lastStorageLoc) { _, v in QoLPreferences.lastStorageLocation = v }
                 }
                 if QoLPreferences.needsWeeklyBackupReminder {
-                    Label("Rappel : aucune sauvegarde depuis > 7 jours.", systemImage: "exclamationmark.shield.fill")
+                    Label("Aucune sauvegarde depuis plus de 7 jours.", systemImage: "exclamationmark.shield.fill")
                         .font(KardsFont.caption)
                         .foregroundStyle(KardsTokens.warning)
                 }
@@ -141,10 +142,10 @@ struct SettingsView: View {
             }
             .task { catalogManifest = await KardsCatalogEngine.shared.installedManifest }
 
-            Section("Synchronisation & Sauvegardes (0 €)") {
+            Section("Sauvegardes") {
                 Button("Synchroniser depuis PokéPoka") { showPokepokaSheet = true }
 
-                Button("Exporter sauvegarde complète JSON") {
+                Button("Exporter une sauvegarde complète") {
                     do {
                         let data = try JSONBackupManager.exportBackupData(context: modelContext)
                         let url = FileManager.default.temporaryDirectory.appendingPathComponent("PokeVault_Backup.json")
@@ -188,9 +189,9 @@ struct SettingsView: View {
                     .frame(minHeight: 44)
             }
 
-            Section("Stockage & Cache") {
+            Section("Stockage") {
                 LabeledContent("Mes photos (gardées)", value: String(format: "%.1f Mo", photosSizeMB))
-                LabeledContent("Cache images disque", value: String(format: "%.1f Mo", cacheSizeMB))
+                LabeledContent("Cache d'images", value: String(format: "%.1f Mo", cacheSizeMB))
                 Button("Vider le cache images", role: .destructive) {
                     Task {
                         await ImageCacheManager.shared.clearCache()
@@ -198,11 +199,7 @@ struct SettingsView: View {
                         Haptics.notification(.success)
                     }
                 }
-                Button("Charger jeu de données démo FR") {
-                    MockData.seedDemoData(into: modelContext)
-                    statusBanner = "Données démo FR ajoutées."
-                    Haptics.notification(.success)
-                }
+                Button("Ajouter des données de démonstration…") { showDemoWarning = true }
             }
 
             if let statusBanner {
@@ -217,6 +214,16 @@ struct SettingsView: View {
         }
         .kardsListStyle()
         .navigationTitle("Réglages")
+        .confirmationDialog("Ajouter des données de démonstration ?", isPresented: $showDemoWarning, titleVisibility: .visible) {
+            Button("Ajouter les exemples") {
+                MockData.seedDemoData(into: modelContext)
+                statusBanner = "Données de démonstration ajoutées."
+                Haptics.notification(.success)
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("De fausses cartes, ventes et colis seront mélangés à ta vraie collection. Rien n'est supprimé.")
+        }
         .task {
             cacheSizeMB = await ImageCacheManager.shared.cacheSizeMB()
             photosSizeMB = await ImageCacheManager.shared.localPhotosSizeMB()

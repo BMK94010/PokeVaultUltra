@@ -8,11 +8,11 @@ struct KardsOnboardingView: View {
 
     private let steps: [(icon: String, title: String, text: String)] = [
         ("key.fill", "1. Connecte Devin",
-         "Réglages → Connexion Devin : colle ta clé apk_user_… Devin est la seule IA de KARDS et ne fait que la recherche (nom, série, numéro, cote)."),
+         "Studio → Réglages → Connexion à Devin : colle ta clé. Devin reconnaît tes cartes (nom, série, numéro, cote) à partir des photos."),
         ("viewfinder", "2. Scanne ta première carte",
-         "Onglet Scan : tiens la carte dans le cadre. Elle s'ajoute seule au stock. Le bouton « File Devin » envoie les photos une par une."),
+         "Bouton central Caméra : place la carte dans le cadre, vérifie l'état et la quantité, puis touche Ajouter."),
         ("eurosign.circle.fill", "3. Vends",
-         "Onglet Vendre : KARDS prépare l'annonce Vinted et les photos. Tu gardes toujours le clic final « Publier »."),
+         "Onglet Ordres : KARDS prépare l'annonce, les photos, le colis et le bordereau 100×150. Tu gardes toujours le clic final « Publier »."),
     ]
 
     var body: some View {
@@ -103,10 +103,10 @@ enum KardsLaunchScreens {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     static let highlights = [
-        "Devin : point d'état, file /queue qui survit à la fermeture, hors-ligne, 50 dernières réponses.",
-        "Scanner : bouton Rescanner, torche auto, zoom mémorisé, vibration forte pour les cartes chères.",
-        "Collection : export / import CSV, lot conseillé, mode présentation, badge photo manquante.",
-        "Fiscalité : PDF annuel, alerte DAC7, objectif du mois et rappel URSSAF.",
+        "Tes données : une sauvegarde est écrite avant tout remplacement ou vidage, et les imports fusionnent par défaut.",
+        "Étiquettes : jusqu'à 20 PDF Vinted d'un coup, découpés en 100×150 et imprimés en série.",
+        "Stock : vente rapide en un écran, fusion de doublons sans perte de photo, filtre Tout / Pro / Perso toujours visible.",
+        "Caméra : quantité, état et langue mémorisés, recherche hors ligne si la caméra est indisponible.",
     ]
 
     static var needsOnboarding: Bool { !QoLPreferences.defaults.bool(forKey: onboardingKey) }
