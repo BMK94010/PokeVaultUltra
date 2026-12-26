@@ -61,7 +61,7 @@ extension KardsPrintQueue {
         return result
     }
 
-    private func summary(for result: BordereauBatchResult) -> String {
+    func summary(for result: BordereauBatchResult) -> String {
         var segments: [String] = []
         if result.queued > 0 {
             segments.append("\(result.queued) bordereau\(result.queued == 1 ? "" : "x") ajouté\(result.queued == 1 ? "" : "s") à la file")

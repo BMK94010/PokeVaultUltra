@@ -17,6 +17,9 @@ struct ThermalLabelCropperView: View {
     @State private var exportedURL: URL?
     @State private var errorMessage: String?
     @State private var showBluetoothPrinter = false
+    @AppStorage(DevinLabelCropPlan.enabledKey) private var devinCropEnabled = false
+    @State private var isDevinCropping = false
+    @ObservedObject private var devin = DevinCardExpertService.shared
     private let printer = KardsBluetoothPrinter.shared
     private let queue = KardsPrintQueue.shared
 
@@ -48,6 +51,8 @@ struct ThermalLabelCropperView: View {
                         .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                     }
                     .buttonStyle(KardsPressStyle())
+
+                    devinCropToggle
 
                     if let progress = queue.batchProgress {
                         ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
@@ -212,6 +217,10 @@ struct ThermalLabelCropperView: View {
                 switch result {
                 case .success(let urls):
                     guard !urls.isEmpty else { return }
+                    if devinCropEnabled {
+                        cropWithDevin(urls)
+                        return
+                    }
                     if urls.count == 1, let url = urls.first {
                         let accessed = url.startAccessingSecurityScopedResource()
                         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
@@ -259,6 +268,51 @@ struct ThermalLabelCropperView: View {
                         if queue.printOnOpen { printViaBluetooth() }
                     }
                 }
+            }
+        }
+    }
+
+    private var devinCropToggle: some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            Toggle("Faire découper par Devin", isOn: $devinCropEnabled)
+                .font(.subheadline.bold())
+                .frame(minHeight: 44)
+            Text(isDevinCropping
+                 ? devin.progressLabel
+                 : "Les bons de livraison sont envoyés à ta session Devin « Bordereaux », qui repère l'étiquette. KARDS la découpe en 100×150 et l'ajoute à la file. Utilise des crédits Devin ; l'adresse de l'acheteur est envoyée à Devin.")
+                .font(KardsFont.micro)
+                .foregroundStyle(KardsTokens.textSecondary)
+            if isDevinCropping { ProgressView().tint(KardsTokens.accent()) }
+        }
+        .padding(14)
+        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
+    }
+
+    private func cropWithDevin(_ urls: [URL]) {
+        var files: [(data: Data, filename: String)] = []
+        var unreadable = 0
+        for url in urls.prefix(KardsPrintQueue.maxBordereauxPerImport) {
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            do {
+                files.append((data: try Data(contentsOf: url), filename: url.lastPathComponent))
+            } catch {
+                unreadable += 1
+            }
+        }
+        errorMessage = unreadable > 0 ? "\(unreadable) fichier(s) impossible(s) à lire." : nil
+        guard !files.isEmpty, !isDevinCropping else { return }
+        isDevinCropping = true
+        Task {
+            let result = await queue.enqueueBordereauxWithDevin(files: files, fallbackPreset: selectedPreset,
+                                                                adjustments: adjustments, context: modelContext)
+            isDevinCropping = false
+            guard result.queued > 0 else { return }
+            Haptics.notification(.success)
+            if printer.savedPrinterName != nil {
+                queue.printPending()
+            } else {
+                showBluetoothPrinter = true
             }
         }
     }

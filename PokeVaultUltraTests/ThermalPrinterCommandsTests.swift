@@ -1,3 +1,4 @@
+import PDFKit
 import XCTest
 import UIKit
 @testable import PokeVaultUltra
@@ -105,4 +106,66 @@ final class ThermalPrinterCommandsTests: XCTestCase {
         XCTAssertEqual(ThermalLabelTemplates.thankYou(message: "Merci", shopName: "KARDS").size, CGSize(width: 800, height: 1200))
     }
 
+
+    // MARK: - Devin label cropping
+
+    func testDevinLabelAnswerIsParsedAndInvalidBoxesRejected() throws {
+        let text = "Voici : {\"labels\":[{\"x\":0.05,\"y\":0.04,\"w\":0.45,\"h\":\"0,46\",\"rotate\":90},null,{\"x\":0.9,\"y\":0.9,\"w\":0.5,\"h\":0.5}]}"
+        let boxes = try XCTUnwrap(DevinLabelCropPlan.parse(text, expected: 3))
+        XCTAssertEqual(boxes[0]?.rotation, 90)
+        XCTAssertEqual(try XCTUnwrap(boxes[0]).rect.height, 0.46, accuracy: 0.001)
+        XCTAssertNil(boxes[1])
+        XCTAssertNil(boxes[2], "a box mostly outside the page is refused")
+        XCTAssertNil(DevinLabelCropPlan.parse(text, expected: 2), "one entry per page is required")
+        XCTAssertNil(DevinLabelCropPlan.parse("OK", expected: 1))
+    }
+
+    private func a4PDF(pages: Int = 1) -> Data {
+        let bounds = CGRect(x: 0, y: 0, width: 595, height: 842)
+        return UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            for _ in 0..<pages {
+                context.beginPage()
+                UIColor.black.setFill()
+                context.fill(CGRect(x: 30, y: 30, width: 400, height: 250))
+            }
+        }
+    }
+
+    func testDevinBoxGivesPortrait100x150Page() throws {
+        let box = try XCTUnwrap(DevinLabelBox(x: 0.05, y: 0.03, w: 0.68, h: 0.30))
+        let thermal = try XCTUnwrap(ThermalLabelCropperService.cropPDFToThermal(
+            sourceData: a4PDF(), boxes: [box], fallbackPreset: .mondialRelay, adjustments: ThermalCropAdjustments()))
+        let page = try XCTUnwrap(PDFDocument(data: thermal)?.page(at: 0)).bounds(for: .mediaBox)
+        XCTAssertLessThan(page.width, page.height)
+        let label = try XCTUnwrap(ThermalLabelCropperService.crop(
+            page: try XCTUnwrap(PDFDocument(data: a4PDF())?.page(at: 0)), box: box))
+        XCTAssertLessThan(label.size.width, label.size.height, "a landscape label is turned to portrait")
+    }
+
+    @MainActor
+    func testDevinFailureFallsBackToLocalCropWithoutDuplicates() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "kards.tests.\(UUID().uuidString)"))
+        let queue = KardsPrintQueue(directory: directory, defaults: defaults, printer: KardsBluetoothPrinter(defaults: defaults))
+        let files = [(data: a4PDF(pages: 2), filename: "a.pdf")]
+        struct Offline: Error {}
+
+        var sentPages = 0
+        let failed = await queue.enqueueBordereauxWithDevin(files: files, fallbackPreset: .mondialRelay,
+                                                            adjustments: ThermalCropAdjustments(), context: nil) { pages in
+            sentPages = pages.count
+            throw Offline()
+        }
+        XCTAssertEqual(sentPages, 2)
+        XCTAssertEqual(failed.queued, 1)
+        XCTAssertTrue(queue.lastMessage?.contains("Devin indisponible") ?? false)
+
+        let again = await queue.enqueueBordereauxWithDevin(files: files, fallbackPreset: .mondialRelay,
+                                                           adjustments: ThermalCropAdjustments(), context: nil) { pages in
+            pages.map { _ in DevinLabelBox(x: 0.05, y: 0.03, w: 0.68, h: 0.30) }
+        }
+        XCTAssertEqual(again.queued, 0)
+        XCTAssertEqual(again.duplicates, 1)
+        XCTAssertEqual(queue.pending.count, 1)
+    }
 }

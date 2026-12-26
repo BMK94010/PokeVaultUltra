@@ -140,6 +140,12 @@ final class KardsPrintQueue {
             lastMessage = "Ce PDF ne contient aucun bordereau lisible."
             return nil
         }
+        return enqueueBordereau(sourcePDF: sourcePDF, thermal: thermal, title: title, context: context)
+    }
+
+    /// Queues an already cropped 100 × 150 PDF and links it to the parcel found in the source PDF.
+    @discardableResult
+    func enqueueBordereau(sourcePDF: Data, thermal: Data, title: String, context: ModelContext?) -> KardsPrintJob? {
         var parcelID: UUID?
         if linkParcels, let context, let text = PDFDocument(data: sourcePDF)?.string {
             parcelID = ParcelLabelLinker.attach(thermalPDF: thermal, sourceText: text, context: context)

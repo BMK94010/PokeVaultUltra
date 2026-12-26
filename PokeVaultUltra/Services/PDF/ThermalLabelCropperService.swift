@@ -205,7 +205,7 @@ enum ThermalLabelCropperService {
         return cgImage.cropping(to: tightRect)
     }
 
-    private static func rotateImage90(_ image: UIImage) -> UIImage {
+    static func rotateImage90(_ image: UIImage) -> UIImage {
         let newSize = CGSize(width: image.size.height, height: image.size.width)
         let renderer = UIGraphicsImageRenderer(size: newSize)
         return renderer.image { ctx in
@@ -215,7 +215,7 @@ enum ThermalLabelCropperService {
         }
     }
 
-    private static func aspectFitRect(for imageSize: CGSize, inside container: CGRect) -> CGRect {
+    static func aspectFitRect(for imageSize: CGSize, inside container: CGRect) -> CGRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return container }
         let scale = min(container.width / imageSize.width, container.height / imageSize.height)
         let w = imageSize.width * scale

@@ -269,7 +269,7 @@ final class DevinCardExpertService: ObservableObject {
         try await Task.sleep(nanoseconds: fast ? 1_000_000_000 : 2_500_000_000)
     }
 
-    private func sessionBaseline(sessionID: String, apiKey: String) async -> (String?, Int) {
+    func sessionBaseline(sessionID: String, apiKey: String) async -> (String?, Int) {
         guard let snapshot = (try? await fetchSession(sessionID: sessionID, apiKey: apiKey)) ?? nil else { return (nil, 0) }
         return (Self.structuredSignature(snapshot), Self.messageCount(snapshot))
     }
@@ -296,7 +296,7 @@ final class DevinCardExpertService: ObservableObject {
 
     // MARK: - Devin REST API v1 Calls
 
-    private func uploadAttachment(jpegData: Data, apiKey: String) async throws -> String {
+    func uploadAttachment(jpegData: Data, apiKey: String, filename: String = "card.jpg") async throws -> String {
         let boundary = "PVBoundary-\(UUID().uuidString)"
         var req = URLRequest(url: URL(string: "https://api.devin.ai/v1/attachments")!)
         req.httpMethod = "POST"
@@ -305,7 +305,7 @@ final class DevinCardExpertService: ObservableObject {
 
         var body = Data()
         body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"card.jpg\"\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
         body.append("Content-Type: image/jpeg\r\n\r\n".data(using: .utf8)!)
         body.append(jpegData)
         body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
@@ -323,7 +323,7 @@ final class DevinCardExpertService: ObservableObject {
         return raw
     }
 
-    private func sendMessage(sessionID: String, message: String, apiKey: String) async throws {
+    func sendMessage(sessionID: String, message: String, apiKey: String) async throws {
         guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)/message") else { return }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
@@ -335,7 +335,7 @@ final class DevinCardExpertService: ObservableObject {
         try validateHTTP(resp, data: data)
     }
 
-    private func fetchSession(sessionID: String, apiKey: String) async throws -> [String: Any]? {
+    func fetchSession(sessionID: String, apiKey: String) async throws -> [String: Any]? {
         guard let url = URL(string: "https://api.devin.ai/v1/sessions/\(sessionID)") else { return nil }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -535,7 +535,7 @@ final class DevinCardExpertService: ObservableObject {
         return lines
     }
 
-    private func validateHTTP(_ response: URLResponse, data: Data) throws {
+    func validateHTTP(_ response: URLResponse, data: Data) throws {
         guard let http = response as? HTTPURLResponse else { return }
         guard (200...299).contains(http.statusCode) else {
             let txt = String(data: data.prefix(240), encoding: .utf8) ?? ""
