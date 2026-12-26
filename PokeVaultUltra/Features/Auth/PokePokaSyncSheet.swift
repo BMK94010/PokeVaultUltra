@@ -9,7 +9,8 @@ struct PokePokaSyncSheet: View {
     @Environment(AppContainer.self) private var container
 
     @State private var webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-    @State private var selectedMode: PokePokaImportMode = .merge
+    @State private var showReplaceWarning = false
+    @State private var showReplaceFinalWarning = false
     @State private var previewPayload: PokePokaSyncPayloadDTO?
     @State private var showFileImporter = false
     @State private var statusMessage: String?
@@ -91,15 +92,6 @@ struct PokePokaSyncSheet: View {
                 LabeledContent("Clients", value: "\(payload.clients.count)")
             }
 
-            Section("Stratégie d'import") {
-                Picker("Mode", selection: $selectedMode) {
-                    ForEach(PokePokaImportMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
-
             if let statusMessage {
                 Section {
                     Text(statusMessage)
@@ -109,23 +101,45 @@ struct PokePokaSyncSheet: View {
 
             Section {
                 Button {
-                    applyImport(payload)
+                    applyImport(payload, mode: .merge)
                 } label: {
-                    Text("Confirmer l'import (\(selectedMode.rawValue))")
+                    Text("Importer (fusion)")
                         .frame(maxWidth: .infinity)
                         .fontWeight(.semibold)
                 }
                 .buttonStyle(KardsProminentStyle())
                 .tint(KardsTokens.accent())
+                .accessibilityHint("Ajoute les données détectées sans rien supprimer")
 
                 Button("Retour au navigateur", role: .cancel) {
                     previewPayload = nil
+                }
+            } footer: {
+                Text("La fusion ajoute sans rien supprimer.")
+            }
+
+            Section {
+                DisclosureGroup("Options avancées") {
+                    Button("Remplacer tout…", role: .destructive) { showReplaceWarning = true }
+                        .frame(minHeight: 44)
                 }
             }
         }
             .listRowBackground(KardsTokens.surface)
         }
         .kardsListStyle()
+        .confirmationDialog("Remplacer toute ta collection ?", isPresented: $showReplaceWarning, titleVisibility: .visible) {
+            Button("Continuer", role: .destructive) { showReplaceFinalWarning = true }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Tout ce qui est dans KARDS sera remplacé par les données PokéPoka détectées.")
+        }
+        .alert("Dernière confirmation", isPresented: $showReplaceFinalWarning) {
+            Button("Annuler", role: .cancel) {}
+            Button("Remplacer", role: .destructive) { applyImport(payload, mode: .replace) }
+        } message: {
+            Text("Une sauvegarde de sécurité de ta collection actuelle sera créée juste avant dans Fichiers > KARDS > KardsBackups.")
+        }
     }
 
     private func extractFromWebView() {
@@ -170,14 +184,12 @@ struct PokePokaSyncSheet: View {
         }
     }
 
-    private func applyImport(_ payload: PokePokaSyncPayloadDTO) {
+    private func applyImport(_ payload: PokePokaSyncPayloadDTO, mode: PokePokaImportMode) {
         do {
-            let count = try container.pokepokaSyncService.applyPayload(
-                payload,
-                mode: selectedMode,
-                context: modelContext
-            )
-            statusMessage = "\(count) éléments importés avec succès."
+            let outcome = try container.pokepokaSyncService.applyPayload(payload, mode: mode, context: modelContext)
+            container.toastMessage = outcome.safetyBackupURL.map {
+                "\(outcome.importedCount) éléments importés. Sauvegarde de sécurité : \($0.lastPathComponent)"
+            } ?? "\(outcome.importedCount) éléments importés, rien n'a été supprimé."
             Task {
                 await container.authManager.markPokepokaConnected(email: "pokepoka-sync", sessionToken: nil)
             }

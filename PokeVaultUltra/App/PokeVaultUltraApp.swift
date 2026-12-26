@@ -9,6 +9,7 @@ struct PokeVaultUltraApp: App {
     private let modelContainer: ModelContainer
     /// Set when the on-disk store cannot be opened: the app shows an error instead of an empty collection.
     private let databaseError: String?
+    private let storeURL: URL
 
     init() {
         KardsAppearance.install()
@@ -31,6 +32,7 @@ struct PokeVaultUltraApp: App {
             PriceSnapshot.self
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        self.storeURL = config.url
         do {
             self.modelContainer = try ModelContainer(for: schema, configurations: [config])
             self.databaseError = nil
@@ -50,7 +52,7 @@ struct PokeVaultUltraApp: App {
         WindowGroup {
             Group {
                 if let databaseError {
-                    KardsDatabaseErrorView(detail: databaseError)
+                    KardsDatabaseErrorView(detail: databaseError, storeURL: storeURL)
                 } else if container.authManager.mode == .unauthenticated {
                     AuthGateView()
                 } else if container.authManager.isFaceIDEnabled && !container.authManager.isUnlocked {
@@ -129,7 +131,15 @@ struct PokeVaultUltraApp: App {
 
 private struct KardsDatabaseErrorView: View {
     let detail: String
+    let storeURL: URL
     @State private var copied = false
+
+    /// Read-only: the store and its SQLite side files, shared as they are.
+    private var storeFiles: [URL] {
+        ["", "-wal", "-shm"]
+            .map { URL(fileURLWithPath: storeURL.path + $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
 
     var body: some View {
         ZStack {
@@ -162,6 +172,14 @@ private struct KardsDatabaseErrorView: View {
                     .buttonStyle(KardsProminentStyle())
                     .frame(minHeight: 44)
                     .accessibilityLabel("Copier le détail de l'erreur de base de données")
+                    if !storeFiles.isEmpty {
+                        ShareLink(items: storeFiles) {
+                            Label("Exporter les fichiers de la base", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(KardsQuietStyle())
+                        .accessibilityLabel("Exporter les fichiers de la base pour les mettre en lieu sûr")
+                    }
                 }
                 .padding(24)
             }

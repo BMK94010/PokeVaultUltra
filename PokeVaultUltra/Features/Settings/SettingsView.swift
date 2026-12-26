@@ -17,6 +17,8 @@ struct SettingsView: View {
     @State private var showPokepokaSheet = false
     @State private var backupShareURL: URL?
     @State private var showBackupImporter = false
+    @State private var showReplaceWarning = false
+    @State private var showReplaceFinalWarning = false
     @State private var importMode: BackupImportMode = .merge
     @State private var statusBanner: String?
     @State private var sqliteCounts: [CatalogLanguage: Int] = [:]
@@ -155,12 +157,19 @@ struct SettingsView: View {
                     }
                 }
 
-                Picker("Mode d'import JSON", selection: $importMode) {
-                    ForEach(BackupImportMode.allCases) { m in Text(m.rawValue).tag(m) }
-                }
-                .pickerStyle(.segmented)
+                LabeledContent("Dernière sauvegarde auto",
+                               value: KardsAutoBackup.lastBackupDate?.formatted(date: .abbreviated, time: .shortened) ?? "Jamais")
 
-                Button("Importer une sauvegarde JSON") { showBackupImporter = true }
+                Button("Restaurer une sauvegarde (fusion)") {
+                    importMode = .merge
+                    showBackupImporter = true
+                }
+                .accessibilityHint("Ajoute le contenu du fichier sans rien supprimer")
+
+                DisclosureGroup("Options avancées") {
+                    Button("Remplacer toute la collection…", role: .destructive) { showReplaceWarning = true }
+                        .frame(minHeight: 44)
+                }
             }
 
             Section("Agenda iPhone") {
@@ -216,14 +225,33 @@ struct SettingsView: View {
             get: { backupShareURL.map { ShareableURL(url: $0) } },
             set: { if $0 == nil { backupShareURL = nil } }
         )) { ShareSheet(activityItems: [$0.url]) }
+        .confirmationDialog("Remplacer toute ta collection ?", isPresented: $showReplaceWarning, titleVisibility: .visible) {
+            Button("Continuer", role: .destructive) { showReplaceFinalWarning = true }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Tout ce qui est dans KARDS sera remplacé par le contenu du fichier.")
+        }
+        .alert("Dernière confirmation", isPresented: $showReplaceFinalWarning) {
+            Button("Annuler", role: .cancel) {}
+            Button("Remplacer", role: .destructive) {
+                importMode = .replace
+                showBackupImporter = true
+            }
+        } message: {
+            Text("Une sauvegarde de sécurité de ta collection actuelle sera créée juste avant dans Fichiers > KARDS > KardsBackups.")
+        }
         .fileImporter(isPresented: $showBackupImporter, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result {
                 let accessed = url.startAccessingSecurityScopedResource()
                 defer { if accessed { url.stopAccessingSecurityScopedResource() } }
                 do {
                     let data = try Data(contentsOf: url)
-                    let count = try JSONBackupManager.importBackupData(data, mode: importMode, context: modelContext)
-                    statusBanner = "\(count) éléments restaurés (\(importMode.rawValue))."
+                    let outcome = try JSONBackupManager.importBackupData(data, mode: importMode, context: modelContext)
+                    if let safety = outcome.safetyBackupURL {
+                        statusBanner = "\(outcome.importedCount) éléments restaurés. Sauvegarde de sécurité : \(safety.lastPathComponent)."
+                    } else {
+                        statusBanner = "\(outcome.importedCount) éléments ajoutés, rien n'a été supprimé."
+                    }
                     Haptics.notification(.success)
                 } catch {
                     statusBanner = error.localizedDescription
