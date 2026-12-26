@@ -78,6 +78,7 @@ struct PokeVaultUltraApp: App {
                 VintedDailyArchive.shared.openDay()
                 await container.authManager.restoreSession()
                 await container.currencyService.refreshIfNeeded()
+                Task { await Self.refreshGmailSales(modelContainer) }
                 if container.authManager.isFaceIDEnabled && !container.authManager.isUnlocked {
                     _ = await container.authManager.authenticateBiometrics()
                 }

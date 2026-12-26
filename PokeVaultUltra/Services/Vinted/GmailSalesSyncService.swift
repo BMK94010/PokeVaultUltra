@@ -4,7 +4,8 @@ import Observation
 import OSLog
 import SwiftData
 
-/// Asks the dedicated Devin session (read-only Gmail access) for new Vinted sales, then imports them.
+/// Asks the dedicated Devin session (read-only Gmail access) for new Vinted sales and delivery slips, then imports them.
+/// Nothing received before the first day of this sync is read (`VintedGmailLabels.startDate`).
 /// Two steps so it also works from a short background refresh: send the request, import the reply on the next run.
 @MainActor
 @Observable
@@ -98,7 +99,7 @@ final class GmailSalesSyncService {
 
     private func request(apiKey: String, context: ModelContext) async throws {
         let baseline = Self.messageCount(try await fetchSession(apiKey: apiKey))
-        let since = (lastSync ?? Date().addingTimeInterval(-365 * 24 * 3600)).addingTimeInterval(-2 * 24 * 3600)
+        let since = VintedGmailLabels.since(lastSync: lastSync, floor: VintedGmailLabels.startDate(defaults: defaults))
         let done = Set(defaults.stringArray(forKey: Self.archiveDoneKey) ?? [])
         let archive = Self.deliveredMessageIDs(
             parcels: (try? context.fetch(FetchDescriptor<Parcel>())) ?? [],
@@ -120,8 +121,12 @@ final class GmailSalesSyncService {
             if Date().timeIntervalSince(sent) > 3600 { defaults.removeObject(forKey: Self.pendingKey) }
             return false
         }
+        let floor = VintedGmailLabels.startDate(defaults: defaults)
         let existing = try context.fetch(FetchDescriptor<SaleRecord>())
-        let outcome = SalesCSVService.importRows(rows, existing: existing, context: context)
+        let outcome = SalesCSVService.importRows(rows.filter { $0.date >= floor }, existing: existing, context: context)
+        let labels = await VintedGmailLabels.importLabels(
+            VintedGmailLabels.labels(in: json, after: baseline), apiKey: apiKey, context: context, defaults: defaults
+        )
         defaults.removeObject(forKey: Self.pendingKey)
         defaults.set(Date(), forKey: Self.lastSyncKey)
         let archived = defaults.stringArray(forKey: Self.archiveSentKey) ?? []
@@ -131,7 +136,8 @@ final class GmailSalesSyncService {
             defaults.removeObject(forKey: Self.archiveSentKey)
         }
         status = "Gmail : \(outcome.added) nouvelle\(outcome.added > 1 ? "s" : "") vente\(outcome.added > 1 ? "s" : "") · \(outcome.skipped) déjà présente\(outcome.skipped > 1 ? "s" : "")"
-        if outcome.added > 0 { Haptics.notification(.success) }
+            + (labels > 0 ? " · \(labels) bon\(labels > 1 ? "s" : "") rangé\(labels > 1 ? "s" : "") dans Vinted/\(VintedDailyArchive.folderName(for: Date()))" : "")
+        if outcome.added + labels > 0 { Haptics.notification(.success) }
         return true
     }
 
@@ -175,12 +181,18 @@ final class GmailSalesSyncService {
             : "Colis livrés : archive (retire seulement INBOX, ajoute le libellé Vinted/Archives) le fil de ces messageId " +
               "et les autres mails Vinted du même article : \(archive.joined(separator: ", ")). " +
               "N'envoie et ne supprime aucun mail, ne modifie rien d'autre."
+        let day = formatter.string(from: since)
         return """
-        /queue [KARDS ventes v2] Cherche dans Gmail : from:vinted subject:"Ton article s'est vendu" after:\(formatter.string(from: since)). \
+        /queue [KARDS ventes v3] Ne lis AUCUN mail reçu avant le \(day) (heure de Paris), même s'il est non lu. \
+        1) Ventes : cherche dans Gmail from:vinted subject:"Ton article s'est vendu" after:\(day). \
         Pour chaque mail : date (YYYY-MM-DD, heure de Paris), article, montant (prix de l'article en euros, nombre), acheteur (pseudo), \
         commande = "VNT-" + messageId Gmail, pokemon = true si c'est un article Pokémon (cartes, scellé), sinon false. \
+        2) Bons de livraison : cherche from:vinted has:attachment filename:pdf after:\(day). Télécharge chaque PDF de bordereau \
+        et joins-les tous en pièces jointes d'un message, sans renommer les fichiers et sans rien y modifier. \
         \(rules) \
-        Réponds UNIQUEMENT ce JSON, sans texte : {"sales":[{"date","article","montant","acheteur","commande","pokemon"}]}. Puis attends.
+        Ensuite réponds UNIQUEMENT ce JSON, sans texte : {"sales":[{"date","article","montant","acheteur","commande","pokemon"}],\
+        "labels":[{"fichier","url"}]} où url est l'adresse Devin (https://app.devin.ai/attachments/...) de chaque PDF joint. \
+        Listes vides s'il n'y a rien. Puis attends.
         """
     }
 

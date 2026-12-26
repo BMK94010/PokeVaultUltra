@@ -279,7 +279,7 @@ struct SalesHubView: View {
                 } header: {
                     Text("Gmail via Devin")
                 } footer: {
-                    Text("Ta session Devin lit tes e-mails Vinted « Ton article s'est vendu ! » (lecture seule) et KARDS ajoute les nouvelles ventes, même app fermée quand iOS le permet. Les ventes hors Pokémon sont classées en perso. Chaque lecture consomme un peu de crédits Devin.")
+                    Text("Ta session Devin lit tes e-mails Vinted reçus depuis la première synchro (jamais les anciens) : KARDS ajoute les nouvelles ventes et range les bons de livraison PDF dans le dossier Vinted du jour, même app fermée quand iOS le permet. Les ventes hors Pokémon sont classées en perso. Chaque lecture consomme un peu de crédits Devin.")
                 }
                 Section {
                     Button {
