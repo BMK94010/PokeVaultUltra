@@ -32,7 +32,7 @@ struct ThermalPrintOptions: Codable, Equatable, Sendable {
     var offsetYMM: Double = 0
 
     static let densityRange = 1...15
-    static let copiesRange = 1...5
+    static let copiesRange = 1...50
     static let offsetRange = -5.0...5.0
 }
 

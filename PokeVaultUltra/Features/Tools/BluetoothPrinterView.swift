@@ -15,6 +15,7 @@ struct BluetoothPrinterView: View {
                     scanSection
                     if printer.savedPrinterName != nil { savedActions }
                     PrintQueueSection()
+                    SeriesPrintSection()
                     PrinterAutomationSection()
                     PrinterOptionsSection()
                 }

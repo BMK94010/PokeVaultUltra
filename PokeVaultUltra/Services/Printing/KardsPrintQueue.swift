@@ -41,6 +41,19 @@ final class KardsPrintQueue {
     private(set) var jobs: [KardsPrintJob] = []
     private(set) var lastMessage: String?
     private(set) var isPrinting = false
+    private(set) var batchProgress: BatchProgress?
+
+    struct BatchProgress: Equatable {
+        var done: Int
+        var total: Int
+    }
+
+    private struct LabelStep {
+        let render: () -> [UIImage]
+        var onPrinted: (() -> Void)?
+    }
+
+    private static let pauseBetweenLabels: UInt64 = 250_000_000
 
     var options: ThermalPrintOptions { didSet { store(options, key: Keys.options) } }
     var printOnOpen: Bool { didSet { defaults.set(printOnOpen, forKey: Keys.printOnOpen) } }
@@ -135,49 +148,61 @@ final class KardsPrintQueue {
 
     // MARK: - Printing
 
-    /// Prints every waiting label in one Bluetooth job; returns how many labels were sent.
+    /// Prints every waiting label, one Bluetooth job per bordereau; returns how many labels were sent.
     @discardableResult
     func printPending(trigger: Trigger = .manual) -> Int {
         guard !isPrinting else { return pending.count }
         let batch = pending
         guard !batch.isEmpty else { return 0 }
-        var images: [UIImage] = []
-        for job in batch {
-            images += pages(of: job)
-            if thankYouAfterLabel { images.append(ThermalLabelTemplates.thankYou(message: thankYouMessage, shopName: "KARDS")) }
+        let steps = batch.map { job in
+            LabelStep(render: { [weak self] in
+                guard let self else { return [] }
+                return pages(of: job) + (thankYouAfterLabel ? [ThermalLabelTemplates.thankYou(message: thankYouMessage, shopName: "KARDS")] : [])
+            }, onPrinted: { [weak self] in
+                guard let self, let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+                jobs[index].printedAt = Date()
+                persist()
+            })
         }
-        let ids = Set(batch.map(\.id))
-        let sent = send(images) { [weak self] in
-            guard let self else { return }
-            let now = Date()
-            for index in jobs.indices where ids.contains(jobs[index].id) { jobs[index].printedAt = now }
+        let started = run(steps) { [weak self] printed in
+            guard let self, printed > 0 else { return }
             trimHistory()
             persist()
-            lastMessage = "\(batch.count) étiquette\(batch.count > 1 ? "s" : "") imprimée\(batch.count > 1 ? "s" : "")."
             if trigger != .manual {
                 NotificationManager.scheduleLocalAlert(title: "Étiquettes imprimées",
-                                                       body: "\(batch.count) bordereau\(batch.count > 1 ? "x" : "") 100×150 imprimé\(batch.count > 1 ? "s" : "") sur \(printer.savedPrinterName ?? "ton imprimante").")
+                                                       body: "\(printed) bordereau\(printed > 1 ? "x" : "") 100×150 imprimé\(printed > 1 ? "s" : "") sur \(printer.savedPrinterName ?? "ton imprimante").")
             }
         }
-        return sent ? batch.count : 0
+        return started ? batch.count : 0
     }
 
     func reprint(_ job: KardsPrintJob) {
-        _ = send(pages(of: job)) { [weak self] in self?.lastMessage = "« \(job.title) » réimprimé." }
+        _ = run([LabelStep(render: { [weak self] in self?.pages(of: job) ?? [] })])
     }
 
     func reprint(fileAt url: URL, title: String) {
         do {
-            let images = ThermalLabelTemplates.pageImages(fromPDF: try Data(contentsOf: url))
-            _ = send(images) { [weak self] in self?.lastMessage = "« \(title) » réimprimé." }
+            let data = try Data(contentsOf: url)
+            _ = run([LabelStep(render: { ThermalLabelTemplates.pageImages(fromPDF: data) })])
         } catch {
             fail("Bordereau introuvable pour ce colis.", error)
         }
     }
 
-    /// Prints ready-made labels (packing slip, product labels) without queueing them.
+    /// Prints ready-made labels (packing slip, test page) without queueing them.
     func printImages(_ images: [UIImage], label: String) {
-        _ = send(images) { [weak self] in self?.lastMessage = "\(label) imprimé." }
+        _ = run(images.map { image in LabelStep(render: { [image] }) })
+    }
+
+    /// Prints a series (e.g. 40 product or thank-you labels): each label is rendered and sent one after the other.
+    func printLabels(_ renders: [() -> UIImage], label: String) {
+        _ = run(renders.map { render in LabelStep(render: { [render()] }) })
+    }
+
+    func printThankYouSeries(count: Int) {
+        let message = thankYouMessage
+        printLabels(Array(repeating: { ThermalLabelTemplates.thankYou(message: message, shopName: "KARDS") }, count: max(1, count)),
+                    label: "Étiquettes Merci")
     }
 
     /// Called by the printer once connected: empties the queue automatically unless it is quiet time.
@@ -199,17 +224,54 @@ final class KardsPrintQueue {
         return printer.isReady ? printPending(trigger: .shortcut) : 0
     }
 
-    private func send(_ images: [UIImage], onSuccess: @escaping () -> Void) -> Bool {
-        guard let job = ThermalPrinterCommands.job(for: images, language: printer.language, options: options) else {
+    /// Sends labels one Bluetooth job at a time so long series never overflow the printer buffer.
+    private func run(_ steps: [LabelStep], onFinish: ((Int) -> Void)? = nil) -> Bool {
+        guard !isPrinting else {
+            lastMessage = "Une impression est déjà en cours."
+            return false
+        }
+        guard !steps.isEmpty else {
             lastMessage = "Rien à imprimer."
             return false
         }
         isPrinting = true
-        printer.send(job) { [weak self] success in
-            self?.isPrinting = false
-            if success { onSuccess() } else { self?.lastMessage = "Impression interrompue : la file est conservée." }
-        }
+        batchProgress = BatchProgress(done: 0, total: steps.count)
+        sendStep(steps, index: 0, onFinish: onFinish)
         return true
+    }
+
+    private func sendStep(_ steps: [LabelStep], index: Int, onFinish: ((Int) -> Void)?) {
+        guard index < steps.count else {
+            endBatch()
+            lastMessage = "\(steps.count) étiquette\(steps.count > 1 ? "s" : "") imprimée\(steps.count > 1 ? "s" : "")."
+            onFinish?(steps.count)
+            return
+        }
+        guard let data = ThermalPrinterCommands.job(for: steps[index].render(), language: printer.language, options: options) else {
+            batchProgress?.done = index + 1
+            sendStep(steps, index: index + 1, onFinish: onFinish)
+            return
+        }
+        printer.send(data) { [weak self] success in
+            guard let self else { return }
+            guard success else {
+                endBatch()
+                lastMessage = "Impression interrompue à \(index)/\(steps.count) : le reste est conservé."
+                onFinish?(index)
+                return
+            }
+            steps[index].onPrinted?()
+            batchProgress?.done = index + 1
+            Task { @MainActor [weak self] in
+                do { try await Task.sleep(nanoseconds: Self.pauseBetweenLabels) } catch { return }
+                self?.sendStep(steps, index: index + 1, onFinish: onFinish)
+            }
+        }
+    }
+
+    private func endBatch() {
+        isPrinting = false
+        batchProgress = nil
     }
 
     private func pages(of job: KardsPrintJob) -> [UIImage] {

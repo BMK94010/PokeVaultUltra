@@ -54,6 +54,35 @@ struct PrinterAutomationSection: View {
     }
 }
 
+/// Prints a whole series of labels in one go (e.g. 40 « Merci » labels for the week's parcels).
+struct SeriesPrintSection: View {
+    @State private var count = 40
+    private let queue = KardsPrintQueue.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            Text("Impression en série").font(.subheadline.bold()).foregroundStyle(KardsTokens.text)
+            Stepper("Étiquettes « Merci » : \(count)", value: $count, in: 1...100)
+                .font(KardsFont.caption)
+            Button {
+                Haptics.selection()
+                queue.printThankYouSeries(count: count)
+            } label: {
+                Label("Imprimer \(count) étiquettes d'un coup", systemImage: "square.stack.3d.down.right")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(KardsProminentStyle())
+            .tint(KardsTokens.gain)
+            .disabled(queue.isPrinting)
+            .accessibilityLabel("Imprimer \(count) étiquettes Merci d'un coup")
+            Text("Les étiquettes partent une par une (compteur ci-dessous). Pour 40 étiquettes produit, sélectionne tes objets puis « Étiquettes QR » > Imprimante Bluetooth.")
+                .font(KardsFont.micro)
+                .foregroundStyle(KardsTokens.textSecondary)
+        }
+        .kardsCard()
+    }
+}
+
 /// Waiting labels and the last printed ones (one tap to reprint).
 struct PrintQueueSection: View {
     private let queue = KardsPrintQueue.shared
@@ -90,6 +119,12 @@ struct PrintQueueSection: View {
                             .accessibilityLabel("Réimprimer \(job.title)")
                     }
                 }
+            }
+            if let progress = queue.batchProgress {
+                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
+                    Text("Impression \(progress.done)/\(progress.total)…").font(KardsFont.caption)
+                }
+                .tint(KardsTokens.gain)
             }
             if let message = queue.lastMessage {
                 Text(message).font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary)

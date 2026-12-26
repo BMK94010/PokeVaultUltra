@@ -36,7 +36,7 @@ struct LabelPrinterView: View {
                 .padding(.horizontal)
 
                 Button {
-                    KardsPrintQueue.shared.printImages(items.map { ThermalLabelTemplates.productLabel(for: $0) },
+                    KardsPrintQueue.shared.printLabels(items.map { item in { ThermalLabelTemplates.productLabel(for: item) } },
                                                        label: "\(items.count) étiquette\(items.count > 1 ? "s" : "") produit")
                 } label: {
                     Label("Imprimante Bluetooth 100×150 (\(items.count))", systemImage: "dot.radiowaves.left.and.right")
