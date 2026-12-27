@@ -2,6 +2,14 @@ import SwiftUI
 import SwiftData
 
 struct ReceiptsBookView: View {
+    @Environment(AppContainer.self) private var container
+
+    var body: some View {
+        ReceiptsBookContent(scope: container.activeWorkspace)
+    }
+}
+
+private struct ReceiptsBookContent: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
     @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
@@ -10,14 +18,32 @@ struct ReceiptsBookView: View {
     @State private var selectedChannel: SaleChannel? = nil
     @State private var exportURL: URL?
 
-    private var filtered: [SaleRecord] {
-        sales.filter {
-            container.activeWorkspace.matches(isPersonal: $0.isPersonal)
-            && (selectedChannel == nil || $0.channel == selectedChannel)
+    init(scope: WorkspaceScope) {
+        let filter: Predicate<SaleRecord>?
+        switch scope {
+        case .all: filter = nil
+        case .pro: filter = #Predicate<SaleRecord> { $0.isPersonal == false }
+        case .perso: filter = #Predicate<SaleRecord> { $0.isPersonal == true }
         }
+        _sales = Query(filter: filter, sort: \SaleRecord.date, order: .reverse)
+    }
+
+    private func matchesChannel(_ sale: SaleRecord) -> Bool {
+        selectedChannel == nil || sale.channel == selectedChannel
+    }
+
+    private func visibleRows() -> (rows: [SaleRecord], hasMatches: Bool) {
+        var rows: [SaleRecord] = []
+        var hasMatches = false
+        for sale in sales where matchesChannel(sale) {
+            hasMatches = true
+            if !hiddenIDs.contains(sale.id) { rows.append(sale) }
+        }
+        return (rows, hasMatches)
     }
 
     var body: some View {
+        let visible = visibleRows()
         VStack(spacing: 8) {
             HStack {
                 Menu {
@@ -31,7 +57,7 @@ struct ReceiptsBookView: View {
                 }
                 Spacer()
                 Button {
-                    let csv = CSVExportManager.exportReceiptsBookCSV(sales: filtered, urssafRatePercent: container.effectiveTaxRatePercent)
+                    let csv = CSVExportManager.exportReceiptsBookCSV(sales: sales.filter(matchesChannel), urssafRatePercent: container.effectiveTaxRatePercent)
                     exportURL = try? CSVExportManager.writeTemporaryFile(content: csv, filename: "Livre_Recettes_PokeVault.csv")
                 } label: {
                     Label("Export CSV", systemImage: "square.and.arrow.up")
@@ -40,7 +66,7 @@ struct ReceiptsBookView: View {
             }
             .padding(.horizontal)
 
-            if filtered.isEmpty {
+            if !visible.hasMatches {
                 EmptyStateView(
                     title: "Aucune vente",
                     message: "Enregistre une vente avec le bouton +, ou importe-la depuis un e-mail Vinted.",
@@ -49,7 +75,7 @@ struct ReceiptsBookView: View {
             } else {
                 List {
                     Group {
-                    ForEach(filtered.filter { !hiddenIDs.contains($0.id) }) { sale in
+                    ForEach(visible.rows) { sale in
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
