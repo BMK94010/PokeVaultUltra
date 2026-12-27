@@ -14,7 +14,7 @@ struct NexusPortfolioView: View {
     @State private var showMore = false
 
     private var held: [StockItem] {
-        items.filter { $0.quantity > 0 && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+        items.filter { container.activeWorkspace.holds($0) }
     }
 
     var body: some View {

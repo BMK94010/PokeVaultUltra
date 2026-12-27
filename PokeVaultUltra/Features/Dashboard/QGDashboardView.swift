@@ -26,7 +26,7 @@ struct QGDashboardView: View {
     @State var showTerminalWall = false
 
     var scopedItems: [StockItem] {
-        items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+        items.filter { container.activeWorkspace.holds($0) }
     }
 
     var body: some View {

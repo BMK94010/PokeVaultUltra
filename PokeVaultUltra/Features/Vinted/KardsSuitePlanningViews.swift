@@ -164,7 +164,7 @@ struct CrosslistBoardView: View {
     }
 
     private var stockItems: [StockItem] {
-        items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+        items.filter { container.activeWorkspace.holds($0) }
             .sorted { $0.effectiveValuationUnit > $1.effectiveValuationUnit }
     }
 

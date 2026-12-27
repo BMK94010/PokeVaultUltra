@@ -23,7 +23,7 @@ enum NexusFeedEngine {
     static func tasks(items: [StockItem], parcels: [Parcel], sales: [SaleRecord], failedPhotos: Int,
                       lastGmailSync: Date?, workspace: WorkspaceScope, now: Date = Date()) -> [NexusTask] {
         var tasks: [NexusTask] = []
-        let held = items.filter { $0.quantity > 0 && workspace.matches(isPersonal: $0.isPersonal) }
+        let held = items.filter { workspace.holds($0) }
 
         let toShip = parcels.filter { $0.status == .toPrepare || $0.status == .packed }
         if !toShip.isEmpty {
