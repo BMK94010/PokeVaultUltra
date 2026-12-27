@@ -58,7 +58,8 @@ struct KardsButton: View {
             .padding(.horizontal, compact ? KardsMetrics.s4 : KardsMetrics.s5)
             .frame(maxWidth: compact ? nil : .infinity, minHeight: height)
             .background(background, in: Capsule())
-            .contentShape(Capsule())
+            .frame(minHeight: KardsMetrics.minTapTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(KardsPressStyle())
         .opacity(isEnabled ? 1 : 0.4)
@@ -158,7 +159,11 @@ struct KardsChip: View {
             Button {
                 Haptics.selection()
                 action()
-            } label: { label }
+            } label: {
+                label
+                    .frame(minHeight: KardsMetrics.minTapTarget)
+                    .contentShape(Rectangle())
+            }
             .buttonStyle(KardsPressStyle())
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } else {
@@ -272,18 +277,27 @@ struct KardsWorkspaceSwitch: View {
                         .font(.footnote.weight(isSelected ? .semibold : .regular))
                         .foregroundStyle(isSelected ? KardsTokens.onAccentColor(for: scope) : k.textMuted)
                         .padding(.horizontal, KardsMetrics.s3)
-                        .frame(minHeight: 32)
+                        .frame(minHeight: Self.segmentHeight)
                         .background(isSelected ? k.accent(scope) : Color.clear, in: Capsule())
-                        .contentShape(Capsule())
+                        .padding(.vertical, Self.hitOutset)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Univers \(scope.shortLabel)")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(k.surfaceRaised, in: Capsule())
+        .padding(.horizontal, Self.inset)
+        .background {
+            Capsule()
+                .fill(k.surfaceRaised)
+                .padding(.vertical, Self.hitOutset - Self.inset)
+        }
     }
+
+    private static let segmentHeight: CGFloat = 32
+    private static let inset: CGFloat = 3
+    private static let hitOutset = (KardsMetrics.minTapTarget - segmentHeight) / 2
 }
 
 // MARK: - Inputs
@@ -322,9 +336,11 @@ struct KardsField: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(k.textFaint)
-                        .frame(width: 32, height: 32)
+                        .frame(width: KardsMetrics.minTapTarget, height: KardsMetrics.minTapTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.trailing, -(KardsMetrics.minTapTarget - 32) / 2)
                 .accessibilityLabel("Effacer")
             }
         }

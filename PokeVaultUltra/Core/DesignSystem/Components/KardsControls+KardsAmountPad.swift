@@ -15,15 +15,19 @@ struct KardsAmountPad: View {
         VStack(spacing: KardsMetrics.s2) {
             HStack(spacing: KardsMetrics.s2) {
                 ForEach(quickAdds, id: \.self) { delta in
-                    Button("+\(Int(delta)) €") {
+                    Button {
                         let current = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
                         amountText = String(format: "%.2f", current + delta).replacingOccurrences(of: ".", with: ",")
                         Haptics.selection()
+                    } label: {
+                        Text("+\(Int(delta)) €")
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(k.text)
+                            .frame(maxWidth: .infinity, minHeight: KardsMetrics.buttonCompact)
+                            .background(k.surfaceRaised, in: Capsule())
+                            .frame(minHeight: KardsMetrics.minTapTarget)
+                            .contentShape(Rectangle())
                     }
-                    .font(.footnote.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(k.text)
-                    .frame(maxWidth: .infinity, minHeight: KardsMetrics.buttonCompact)
-                    .background(k.surfaceRaised, in: Capsule())
                     .accessibilityLabel("Ajouter \(Int(delta)) euros")
                 }
             }
