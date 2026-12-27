@@ -14,20 +14,19 @@ struct VintedFavoritesStudioView: View {
     @State private var buyerFirstName = ""
     @State private var selectedItemId: UUID? = nil
 
-    private var eligibleItems: [StockItem] {
-        items.filter { $0.quantity > 0 }.sorted { $0.effectiveVintedPriceEUR > $1.effectiveVintedPriceEUR }
-    }
-
     var body: some View {
+        let eligible = VintedDressingStats.saleCandidates(items: items)
+        let selectedItem = eligible.first(where: { $0.id == selectedItemId }) ?? eligible.first
+
         NavigationStack {
             KardsScreen("Relance Favoris A/B", spacing: KardsMetrics.s4) {
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                     KardsSection("Contexte acheteur")
                     TextField("Prénom de l'acheteur (optionnel)", text: $buyerFirstName)
                         .textFieldStyle(.roundedBorder)
-                    if let first = eligibleItems.first {
+                    if let first = eligible.first {
                         Picker("Article", selection: Binding(get: { selectedItemId ?? first.id }, set: { selectedItemId = $0 })) {
-                            ForEach(eligibleItems.prefix(25)) { it in
+                            ForEach(eligible.prefix(25)) { it in
                                 Text("\(it.name) (\(it.effectiveVintedPriceEUR.formattedEUR()))").tag(it.id)
                             }
                         }.pickerStyle(.menu)
@@ -36,7 +35,7 @@ struct VintedFavoritesStudioView: View {
                 .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
 
                 ForEach(store.state.favoriteSequences.indices, id: \.self) { idx in
-                    sequenceCard(index: idx)
+                    sequenceCard(index: idx, item: selectedItem)
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
@@ -44,9 +43,8 @@ struct VintedFavoritesStudioView: View {
     }
 
     @ViewBuilder
-    private func sequenceCard(index: Int) -> some View {
+    private func sequenceCard(index: Int, item: StockItem?) -> some View {
         let seq = store.state.favoriteSequences[index]
-        let item = eligibleItems.first(where: { $0.id == selectedItemId }) ?? eligibleItems.first
         let rawDiscounted = (item?.effectiveVintedPriceEUR ?? 10) * (1 - seq.discountPercent / 100)
         let offerPrice = VintedScriptProvider.psychologicalPrice(from: max(1, rawDiscounted))
 
@@ -130,7 +128,7 @@ struct VintedNegotiationView: View {
     private let replyLanguages = ["FR", "EN", "ES", "IT", "DE", "NL"]
 
     var body: some View {
-        let candidates = items.filter { $0.quantity > 0 }.sorted { $0.effectiveVintedPriceEUR > $1.effectiveVintedPriceEUR }
+        let candidates = VintedDressingStats.saleCandidates(items: items)
         let active = candidates.first(where: { $0.id == selectedItemId }) ?? candidates.first
         let offer = Double(offerText.replacingOccurrences(of: ",", with: ".")) ?? 0
 
@@ -242,7 +240,7 @@ struct VintedBulkRepriceView: View {
     @State private var respectFloor = true
     @State private var languageFilter: String = "Tous"
 
-    private var filtered: [StockItem] {
+    private func filteredItems() -> [StockItem] {
         items.filter { item in
             guard container.activeWorkspace.matches(isPersonal: item.isPersonal),
                   item.quantity > 0,
@@ -268,6 +266,9 @@ struct VintedBulkRepriceView: View {
     }
 
     var body: some View {
+        let filtered = filteredItems()
+        let previews = filtered.prefix(30).map { RepricePreview(item: $0, nextPriceEUR: previewPrice(for: $0)) }
+
         NavigationStack {
             KardsScreen("Repricing en masse v2", spacing: KardsMetrics.s4) {
                 VStack(alignment: .leading, spacing: KardsMetrics.s3) {
@@ -305,8 +306,9 @@ struct VintedBulkRepriceView: View {
 
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                     KardsSection("Aperçu avant → après (\(filtered.count))")
-                    ForEach(filtered.prefix(30)) { item in
-                        let next = previewPrice(for: item)
+                    ForEach(previews) { preview in
+                        let item = preview.item
+                        let next = preview.nextPriceEUR
                         HStack {
                             Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
                             Spacer()
@@ -321,4 +323,10 @@ struct VintedBulkRepriceView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
         }
     }
+}
+
+private struct RepricePreview: Identifiable {
+    let item: StockItem
+    let nextPriceEUR: Double
+    var id: UUID { item.id }
 }
