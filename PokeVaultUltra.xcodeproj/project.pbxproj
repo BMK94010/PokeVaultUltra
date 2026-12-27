@@ -288,6 +288,7 @@
 		B9B599040621A4478BAA9AB9 /* StocksContainerView+Lists.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB432877DDB0E2709A709741 /* StocksContainerView+Lists.swift */; };
 		BB36A218DD79F7D129214E7B /* ImageCacheManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C31646CB6B9C50CAB765340F /* ImageCacheManager.swift */; };
 		BD8F46AA05FD2AD6D47D35E5 /* KardsRowActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E368AB5C285231FD9975608 /* KardsRowActionsTests.swift */; };
+		BE1B56A61E993B2B06972E78 /* KardsHowToView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCEC9B401E439E162A140910 /* KardsHowToView.swift */; };
 		C0CBAAC4047445AFBEB7E429 /* KardsSuiteShippingCenterViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5CF9BA89006E9C05308552 /* KardsSuiteShippingCenterViews.swift */; };
 		C0F5E761567D2F2350E7AB4F /* PredictiveChipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4AEAC2C5E615FD93FF0AF45 /* PredictiveChipEngine.swift */; };
 		C18D24552DF6042CBD0EC77A /* PortfolioHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E988DC250796064ADE5B6E /* PortfolioHeaderCard.swift */; };
@@ -746,6 +747,7 @@
 		D9F6333D09407FD788649818 /* QuickSaleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSaleSheet.swift; sourceTree = "<group>"; };
 		DB0E6EE39FE6C8989120B086 /* KardsBackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsBackupService.swift; sourceTree = "<group>"; };
 		DB1A8F3F13446A4A4F304101 /* SocialCreatorCopilotSuiteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialCreatorCopilotSuiteView.swift; sourceTree = "<group>"; };
+		DCEC9B401E439E162A140910 /* KardsHowToView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsHowToView.swift; sourceTree = "<group>"; };
 		DE37CA4E66797DE8E6209A9B /* String+Normalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+Normalization.swift"; sourceTree = "<group>"; };
 		DE503722F0F47D4288BDEB12 /* BrocanteHunterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrocanteHunterView.swift; sourceTree = "<group>"; };
 		DF84706E8145B602BFE93EC3 /* MasterSetRadarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterSetRadarView.swift; sourceTree = "<group>"; };
@@ -909,6 +911,14 @@
 				C1DFEA89FBFFA8314AE09254 /* UniversalPortalMenuView.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		1FE573BD5DA6B0E3B4432E33 /* Help */ = {
+			isa = PBXGroup;
+			children = (
+				DCEC9B401E439E162A140910 /* KardsHowToView.swift */,
+			);
+			path = Help;
 			sourceTree = "<group>";
 		};
 		213317C995A9027357D65820 /* Accessibility */ = {
@@ -1202,6 +1212,7 @@
 				EE16CF88BD370940E391D4BD /* Business */,
 				2C04B6B44A2DF187502CC89F /* Catalog */,
 				13CE114377B0A99AE40E9C6B /* Dashboard */,
+				1FE573BD5DA6B0E3B4432E33 /* Help */,
 				D06DDCDC38FCEB4AF367BC7E /* More */,
 				0F35A7157530DC84B90442BD /* NextStep */,
 				54A0BABF55B1B30246EC1D19 /* Nexus */,
@@ -1919,6 +1930,7 @@
 				A87FA00FC4EA5E95A68D51A3 /* KardsFoundations+KardsFont.swift in Sources */,
 				01AA226D133E325C80EF0C9B /* KardsFoundations.swift in Sources */,
 				6275D7FA0850EF439ED28CDC /* KardsGlass.swift in Sources */,
+				BE1B56A61E993B2B06972E78 /* KardsHowToView.swift in Sources */,
 				F81F2392E577BED539628932 /* KardsInventoryClearing.swift in Sources */,
 				50F091025CF2E85E92DA8C2E /* KardsMetricKitObserver.swift in Sources */,
 				C480940D856C7C4043922AAF /* KardsNextStep.swift in Sources */,

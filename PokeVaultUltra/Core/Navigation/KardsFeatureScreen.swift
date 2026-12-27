@@ -62,6 +62,7 @@ struct KardsFeatureScreen: View {
         case .settings: closable { SettingsView() }
         case .analytics: closable { AnalyticsPilotageView() }
         case .digitalTwin: DigitalTwinAndMigrationView()
+        case .howTo: KardsHowToView()
         case .lotSplit: LotSplitView()
         case .offerSimulator: OfferSimulatorView()
         case .vintedPhotos: StudioPhotoView()

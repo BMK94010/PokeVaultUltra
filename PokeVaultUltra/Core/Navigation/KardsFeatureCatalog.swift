@@ -57,6 +57,7 @@ enum KardsFeatureCatalog {
 
         // Système & Apparence
         .init(destination: .systemControl, title: "Apparence", subtitle: "Surfaces, mode gaucher, sons", icon: "paintpalette.fill", universe: .system),
+        .init(destination: .howTo, title: "Comment faire", subtitle: "Vendre, expédier, filmer : les étapes", icon: "questionmark.circle.fill", universe: .system),
         .init(destination: .settings, title: "Réglages", subtitle: "Sauvegarde, sécurité, synchronisation", icon: "gearshape.fill", universe: .system),
         .init(destination: .analytics, title: "Pilotage", subtitle: "Indicateurs du stock et des ventes", icon: "chart.pie.fill", universe: .system),
         .init(destination: .digitalTwin, title: "Export et migration", subtitle: "Sauvegarde locale complète", icon: "externaldrive.fill", universe: .system),
@@ -124,6 +125,7 @@ enum KardsFeatureCatalog {
         .systemControl: ["thème", "couleurs", "apparence", "gaucher", "sons"],
         .settings: ["réglages", "paramètres", "préférences", "options"],
         .analytics: ["statistiques", "stats", "marges", "performances", "pilotage"],
+        .howTo: ["aide", "comment", "mode d'emploi", "tutoriel", "guide", "help"],
         .digitalTwin: ["export", "migration", "sauvegarde", "transfert"],
         .bluetoothPrinter: ["imprimante", "bluetooth", "y41bt", "imprimer", "connecter"],
         .qrLabels: ["qr", "étiquette", "étiquettes", "imprimer"],

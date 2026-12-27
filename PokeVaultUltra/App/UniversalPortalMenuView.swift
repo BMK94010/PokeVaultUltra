@@ -60,6 +60,7 @@ enum KardsPortalDestination: String, Identifiable {
     case settings = "settings"
     case analytics = "analytics"
     case digitalTwin = "digital_twin"
+    case howTo = "how_to"
 
     // 7. Outils du hub Plus
     case lotSplit = "lot_split"
