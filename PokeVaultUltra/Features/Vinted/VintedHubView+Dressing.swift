@@ -168,6 +168,8 @@ extension VintedHubView {
                     .foregroundStyle(k.gain)
                     .frame(width: 34, height: 34)
                     .background(k.gain.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Marquer \(item.name) vendu sur Vinted")
         }
