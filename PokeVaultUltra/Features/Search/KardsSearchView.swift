@@ -15,10 +15,14 @@ struct KardsSearchView: View {
     @State var activeTool: KardsPortalDestination?
     @State var settingsFocus: KardsSettingsSection?
     @State var selectedItem: StockItem?
-    @State private var itemIndex: [KardsDataSearch.Entry] = []
-    @State private var parcelIndex: [KardsDataSearch.Entry] = []
-    @State private var saleIndex: [KardsDataSearch.Entry] = []
-    @State private var clientIndex: [KardsDataSearch.Entry] = []
+    @State private var itemIndex = KardsLiveSearchIndex<StockItem>()
+    @State private var parcelIndex = KardsLiveSearchIndex<Parcel>()
+    @State private var saleIndex = KardsLiveSearchIndex<SaleRecord>()
+    @State private var clientIndex = KardsLiveSearchIndex<ClientContact>()
+    @State private var itemRevision = KardsSearchRevision()
+    @State private var parcelRevision = KardsSearchRevision()
+    @State private var saleRevision = KardsSearchRevision()
+    @State private var clientRevision = KardsSearchRevision()
     @AppStorage("pv.search.recent.v1") var recentSearchesRaw = ""
     @FocusState private var searchFocused: Bool
 
@@ -51,21 +55,23 @@ struct KardsSearchView: View {
                 }
             }
             .task { searchFocused = true }
-            .task(id: items.count) {
-                itemIndex = items.map {
-                    KardsDataSearch.entry($0.id, [$0.name, $0.setName, $0.cardNumber, $0.storageLocation])
-                }
+            .task(id: KardsLiveSearchIndexKey(models: items, revision: itemRevision.value)) {
+                itemIndex = KardsLiveSearchIndex(items, fields: {
+                    [$0.name, $0.setName, $0.cardNumber, $0.storageLocation]
+                }, revision: itemRevision)
             }
-            .task(id: parcels.count) {
-                parcelIndex = parcels.map {
-                    KardsDataSearch.entry($0.id, [$0.trackingNumber, $0.recipientName, $0.carrier, $0.saleSummary])
-                }
+            .task(id: KardsLiveSearchIndexKey(models: parcels, revision: parcelRevision.value)) {
+                parcelIndex = KardsLiveSearchIndex(parcels, fields: {
+                    [$0.trackingNumber, $0.recipientName, $0.carrier, $0.saleSummary]
+                }, revision: parcelRevision)
             }
-            .task(id: sales.count) {
-                saleIndex = sales.map { KardsDataSearch.entry($0.id, [$0.itemName, $0.buyerName, $0.receiptNumber]) }
+            .task(id: KardsLiveSearchIndexKey(models: sales, revision: saleRevision.value)) {
+                saleIndex = KardsLiveSearchIndex(sales, fields: {
+                    [$0.itemName, $0.buyerName, $0.receiptNumber]
+                }, revision: saleRevision)
             }
-            .task(id: clients.count) {
-                clientIndex = clients.map { KardsDataSearch.entry($0.id, [$0.name, $0.handle]) }
+            .task(id: KardsLiveSearchIndexKey(models: clients, revision: clientRevision.value)) {
+                clientIndex = KardsLiveSearchIndex(clients, fields: { [$0.name, $0.handle] }, revision: clientRevision)
             }
         }
     }
@@ -77,10 +83,10 @@ struct KardsSearchView: View {
         let actions = Array(KardsFeatureCatalog.searchActions(query).prefix(4))
         let tools = Array(KardsFeatureCatalog.search(query).prefix(Self.maxPerGroup))
         let settings = Array(KardsFeatureCatalog.searchSettings(query).prefix(4))
-        let cardHits = hits(items, itemIndex)
-        let parcelHits = hits(parcels, parcelIndex)
-        let saleHits = hits(sales, saleIndex)
-        let clientHits = hits(clients, clientIndex)
+        let cardHits = itemIndex.hits(query, limit: Self.maxPerGroup)
+        let parcelHits = parcelIndex.hits(query, limit: Self.maxPerGroup)
+        let saleHits = saleIndex.hits(query, limit: Self.maxPerGroup)
+        let clientHits = clientIndex.hits(query, limit: Self.maxPerGroup)
 
         if actions.isEmpty && tools.isEmpty && settings.isEmpty && cardHits.isEmpty
             && parcelHits.isEmpty && saleHits.isEmpty && clientHits.isEmpty {
@@ -118,13 +124,6 @@ struct KardsSearchView: View {
         group("Réglages", settings) { section in
             row(section.title, section.subtitle, icon: section.icon) { remember(); settingsFocus = section }
         }
-    }
-
-    private func hits<T: PersistentModel>(_ models: [T], _ index: [KardsDataSearch.Entry]) -> [T] where T: Identifiable, T.ID == UUID {
-        let ids = KardsDataSearch.ids(in: index, query: query, limit: Self.maxPerGroup)
-        guard !ids.isEmpty else { return [] }
-        let byId = Dictionary(models.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return ids.compactMap { byId[$0] }
     }
 
     private func cardSubtitle(_ item: StockItem) -> String {
