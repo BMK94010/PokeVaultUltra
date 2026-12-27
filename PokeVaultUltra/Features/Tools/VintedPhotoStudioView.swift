@@ -8,6 +8,8 @@ struct VintedPhotoStudioView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
     @Environment(\.kards) private var k
+    /// Set when the studio is opened for one card (after a scan): the pair is saved to it without the card list.
+    var preselectedItem: StockItem?
     @StateObject private var camera = VintedPhotoCamera()
     @ObservedObject private var gallery = VaultPhotoGalleryStore.shared
 
@@ -70,7 +72,8 @@ struct VintedPhotoStudioView: View {
                 .foregroundStyle(.white)
                 .frame(minHeight: 44)
             Spacer()
-            Text("Studio photo")
+            Text(preselectedItem?.name ?? "Studio photo")
+                .lineLimit(1)
                 .font(KardsFont.cardTitle)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
@@ -251,7 +254,12 @@ struct VintedPhotoStudioView: View {
         status = nil
         flow.add(image.kardsUpright(maxDimension: ImageCacheManager.photoMaxDimension))
         Haptics.notification(.success)
-        if flow.isComplete { showLinker = true }
+        guard flow.isComplete else { return }
+        if let preselectedItem, let front = flow.front, let back = flow.back {
+            save(front: front, back: back, to: preselectedItem)
+        } else {
+            showLinker = true
+        }
     }
 
     private func save(front: UIImage, back: UIImage, to item: StockItem?) {
@@ -269,6 +277,7 @@ struct VintedPhotoStudioView: View {
             if let item { container.proposeNextStep(after: .photosLinked(itemID: item.id)) }
             status = item.map { "2 photos associées à « \($0.name) »" } ?? "2 photos gardées dans la galerie"
             Haptics.notification(.success)
+            if preselectedItem != nil { dismiss() }
         }
     }
 }

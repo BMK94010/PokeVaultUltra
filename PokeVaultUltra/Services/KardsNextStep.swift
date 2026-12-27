@@ -62,7 +62,7 @@ enum KardsNextStep {
     static func suggestion(after event: KardsNextStepEvent) -> KardsNextStepSuggestion? {
         switch event {
         case .cardScanned(let id):
-            return .init(done: "Carte ajoutée", title: "Prendre la photo Vinted", icon: "camera.fill", action: .takePhoto(itemID: id))
+            return .init(done: "Carte ajoutée", title: "Photo devant puis dos", icon: "camera.fill", action: .takePhoto(itemID: id))
         case .photosLinked(let id):
             return .init(done: "Photos associées", title: "Préparer l'annonce", icon: "doc.text", action: .prepareListing(itemID: id))
         case .saleRecorded(let saleID, let parcelID):

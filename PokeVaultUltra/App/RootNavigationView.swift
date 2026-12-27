@@ -334,7 +334,7 @@ extension RootNavigationView {
         switch action {
         case .takePhoto(let id):
             guard let item = allItems.first(where: { $0.id == id }) else { return }
-            present(LiveCardPhotoStudioView(preselectedItem: item))
+            present(VintedPhotoStudioView(preselectedItem: item))
         case .prepareListing(let id):
             guard let item = allItems.first(where: { $0.id == id }) else { return }
             present(VintedListingGeneratorSheet(item: item))
