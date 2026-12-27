@@ -7,6 +7,7 @@ struct StudioPhotoView: View {
 
     @State private var pickerItem: PhotosPickerItem?
     @State private var sourceImage: UIImage?
+    @State private var sourceData: Data?
     @State private var aspect: PhotoStudioAspect = .portrait45
     @State private var watermark: String = "PokéVault"
     @State private var mode: StudioMode = .standard
@@ -107,12 +108,22 @@ struct StudioPhotoView: View {
                             .buttonStyle(KardsQuietStyle())
 
                             Button {
-                                guard let sourceImage else { return }
-                                let processed = renderCurrent(sourceImage)
+                                guard let sourceData else { return }
+                                let exportMode = mode
+                                let exportAspect = aspect
+                                let exportWatermark = watermark
                                 Task {
                                     do {
+                                        let processed = try await Task.detached(priority: .userInitiated) {
+                                            try Self.renderExport(
+                                                from: sourceData,
+                                                mode: exportMode,
+                                                aspect: exportAspect,
+                                                watermark: exportWatermark
+                                            )
+                                        }.value
                                         try await PhotoStudioService.saveToVintedAlbum(processed)
-                                        statusMessage = mode == .fourCorners
+                                        statusMessage = exportMode == .fourCorners
                                             ? "Mosaïque 4 coins enregistrée dans Photos."
                                             : "Photo enregistrée dans l'album Photos."
                                         Haptics.notification(.success)
@@ -168,6 +179,7 @@ struct StudioPhotoView: View {
                 return
             }
             sourceImage = prepared.image
+            sourceData = data
             whiteningReport = prepared.report
         } catch {
             statusMessage = error.localizedDescription
@@ -175,15 +187,35 @@ struct StudioPhotoView: View {
     }
 
     private nonisolated static func preparePhoto(from data: Data) -> PreparedPhoto? {
-        // Exports are ≤ 1200 px and the 4-corner mosaic upscales 34 % crops into 588 px cells,
-        // so 2400 px keeps every output sharp without holding a 48 MP bitmap in memory.
+        // Preview and analysis only; exports re-decode the original data at full resolution.
         guard let image = PhotoStudioService.downsampledImage(from: data, maxPixelSize: 2400) else {
             return nil
         }
         return PreparedPhoto(image: image, report: analyzeBackWhitening(image))
     }
 
+    private nonisolated static func renderExport(
+        from data: Data,
+        mode: StudioMode,
+        aspect: PhotoStudioAspect,
+        watermark: String
+    ) throws -> UIImage {
+        guard let fullImage = PhotoStudioService.downsampledImage(from: data, maxPixelSize: nil) else {
+            throw AppError.exportFailed("Photo illisible.")
+        }
+        return render(fullImage, mode: mode, aspect: aspect, watermark: watermark)
+    }
+
     private func renderCurrent(_ img: UIImage) -> UIImage {
+        Self.render(img, mode: mode, aspect: aspect, watermark: watermark)
+    }
+
+    private nonisolated static func render(
+        _ img: UIImage,
+        mode: StudioMode,
+        aspect: PhotoStudioAspect,
+        watermark: String
+    ) -> UIImage {
         switch mode {
         case .standard, .whitening:
             return PhotoStudioService.process(
@@ -197,7 +229,7 @@ struct StudioPhotoView: View {
     }
 
     /// Generates a crisp 1200×1200 2×2 zoomed mosaic of the 4 corners for Vinted buyers.
-    private func buildFourCornersMosaic(from image: UIImage) -> UIImage {
+    private nonisolated static func buildFourCornersMosaic(from image: UIImage) -> UIImage {
         guard let cg = image.cgImage else { return image }
         let w = CGFloat(cg.width)
         let h = CGFloat(cg.height)
