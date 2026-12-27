@@ -210,7 +210,7 @@ struct KardsCatalogCardRow: View {
     var body: some View {
         HStack(spacing: 12) {
             AsyncCachedImage(urlString: card.imageURL.isEmpty ? nil : card.imageURL.replacingOccurrences(of: "/high.webp", with: "/low.webp"),
-                             localFilename: nil, fallbackText: card.name, contentMode: .fit)
+                             localFilename: nil, fallbackText: card.name, contentMode: .fit, maxPointSize: 78)
                 .frame(width: 56, height: 78)
                 .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {

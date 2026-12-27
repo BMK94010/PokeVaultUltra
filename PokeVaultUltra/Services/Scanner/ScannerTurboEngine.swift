@@ -157,7 +157,10 @@ struct ExpressNumpadOverlayView: View {
                 Button(action: onClose) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.white.opacity(0.75))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Fermer le pavé")
             }
 
             if !quickMatches.isEmpty {
@@ -211,6 +214,7 @@ struct ExpressNumpadOverlayView: View {
                                     .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .foregroundStyle(.white)
                             }
+                            .accessibilityLabel(key == "⌫" ? "Effacer" : key)
                         }
                     }
                 }

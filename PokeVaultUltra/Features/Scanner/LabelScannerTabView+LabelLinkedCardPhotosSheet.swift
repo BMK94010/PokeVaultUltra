@@ -16,8 +16,8 @@ struct LabelLinkedCardPhotosSheet: View {
     @StateObject private var galleryStore = VaultPhotoGalleryStore.shared
     @StateObject private var labelStore = CardLabelLinkStore.shared
 
-    @State private var loadedImages: [(filename: String, image: UIImage)] = []
-    @State private var selectedPhotoIndex: Int = 0
+    @State private var loadedImages: [LinkedPhoto] = []
+    @State private var selectedFilename: String?
     @State private var showCameraCapture = false
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var showShareSheet = false
@@ -110,14 +110,14 @@ struct LabelLinkedCardPhotosSheet: View {
                             .padding(.vertical, 28)
                             .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                         } else {
-                            TabView(selection: $selectedPhotoIndex) {
-                                ForEach(Array(loadedImages.enumerated()), id: \.offset) { idx, entry in
+                            TabView(selection: $selectedFilename) {
+                                ForEach(loadedImages) { entry in
                                     Image(uiImage: entry.image)
                                         .resizable()
                                         .scaledToFit()
                                         .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                                         .padding(.horizontal, 4)
-                                        .tag(idx)
+                                        .tag(Optional(entry.filename))
                                 }
                             }
                             .tabViewStyle(.page(indexDisplayMode: .automatic))
@@ -277,14 +277,23 @@ struct LabelLinkedCardPhotosSheet: View {
 
     @MainActor
     private func reloadPhotos() async {
-        var result: [(String, UIImage)] = []
+        var result: [LinkedPhoto] = []
         for fname in allPhotoFilenames {
             if let img = await ImageCacheManager.shared.loadLocalImage(filename: fname) {
-                result.append((fname, img))
+                result.append(LinkedPhoto(filename: fname, image: img))
             }
         }
         loadedImages = result
+        if !result.contains(where: { $0.filename == selectedFilename }) {
+            selectedFilename = result.first?.filename
+        }
     }
+}
+
+private struct LinkedPhoto: Identifiable {
+    let filename: String
+    let image: UIImage
+    var id: String { filename }
 }
 
 // MARK: - Printable QR Sticker Sheet

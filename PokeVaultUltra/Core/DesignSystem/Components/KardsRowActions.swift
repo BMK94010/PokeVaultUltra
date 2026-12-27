@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// One action of a list row: offered by swipe, in the long-press menu and to VoiceOver.
+/// Titles are unique within a row, so the title is a stable identity across renders.
 struct KardsRowAction: Identifiable {
-    let id = UUID()
+    var id: String { title }
     let title: String
     let icon: String
     var tint: Color = KardsTokens.accent()

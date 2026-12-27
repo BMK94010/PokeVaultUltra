@@ -27,6 +27,8 @@ struct ItemDetailView: View {
     @State var gradingCompany: GradingCompany = .psa
     @State var estimatedGradedPrice: Double = 0
     @State var ambient: Color? = nil
+    @State var stageHasSale = false
+    @State var stageIsShipped = false
     @Environment(\.kards) var k
 
     var body: some View {
@@ -52,6 +54,8 @@ struct ItemDetailView: View {
         .task(id: item.id) {
             ambient = await KardsAmbient.tint(urlString: item.imageURLString, localFilename: item.localImageFilename)
         }
+        .task(id: item.quantity) { refreshSaleStage() }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in refreshSaleStage() }
         .sheet(isPresented: $showFlipCompare) { KardsCardFlipAndCompareView(item: item) }
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)

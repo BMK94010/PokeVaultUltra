@@ -44,7 +44,8 @@ struct RepricingSuggestion: Identifiable {
 }
 
 struct AutoLotSuggestion: Identifiable {
-    let id = UUID()
+    /// Stable grouping key (`languageRaw|setName`) so ForEach keeps row identity across renders.
+    let id: String
     let title: String
     let language: CardLanguage
     let items: [StockItem]
@@ -116,7 +117,7 @@ enum SmartRepricingEngine {
             return (item, price)
         }
         let groups = Dictionary(grouping: eligible) { "\($0.item.languageRaw)|\($0.item.setName)" }
-        return groups.values.compactMap { group -> AutoLotSuggestion? in
+        return groups.compactMap { key, group -> AutoLotSuggestion? in
             guard group.count >= 4, let first = group.first?.item else { return nil }
             let chunk = Array(group.prefix(10))
             let sum = chunk.reduce(0) { $0 + $1.price }
@@ -125,6 +126,7 @@ enum SmartRepricingEngine {
             guard price > cost else { return nil }
             let languageLabel = first.language == .jp ? "Japonais (JP)" : "Français (FR)"
             return AutoLotSuggestion(
+                id: key,
                 title: "Lot \(chunk.count) cartes \(first.setName) · \(languageLabel)",
                 language: first.language,
                 items: chunk.map(\.item),
@@ -133,7 +135,7 @@ enum SmartRepricingEngine {
                 expectedNetEUR: price - cost
             )
         }
-        .sorted { $0.expectedNetEUR > $1.expectedNetEUR }
+        .sorted { $0.expectedNetEUR != $1.expectedNetEUR ? $0.expectedNetEUR > $1.expectedNetEUR : $0.id < $1.id }
     }
 }
 
