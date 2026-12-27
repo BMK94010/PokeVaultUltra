@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import ImageIO
 import UIKit
 
 actor ImageCacheManager {
@@ -105,6 +106,20 @@ actor ImageCacheManager {
               (try? out.write(to: url, options: .atomic)) != nil else { return false }
         memoryCache.setObject(turned, forKey: ("local:" + filename) as NSString, cost: out.count)
         return true
+    }
+
+    /// Decodes straight to an upright bitmap capped at `maxDimension` px (ImageIO), never the full-resolution one.
+    nonisolated static func downsampledImage(from data: Data, maxDimension: CGFloat) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(maxDimension)
+        ] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions) else { return nil }
+        return UIImage(cgImage: cg, scale: 1, orientation: .up)
     }
 
     /// Photos > 2 Mo are re-encoded at 2048 px max so the library stays light.

@@ -84,8 +84,11 @@ struct ItemDetailView: View {
             Task { @MainActor in
                 var added = 0
                 for pickerItem in newItems {
-                    if let data = try? await pickerItem.loadTransferable(type: Data.self),
-                       let uiImage = UIImage(data: data) {
+                    guard let data = try? await pickerItem.loadTransferable(type: Data.self) else { continue }
+                    let decoded = await Task.detached(priority: .userInitiated) {
+                        ImageCacheManager.downsampledImage(from: data, maxDimension: ImageCacheManager.photoMaxDimension)
+                    }.value
+                    if let uiImage = decoded {
                         await attachCapturedPhoto(uiImage)
                         added += 1
                     }
