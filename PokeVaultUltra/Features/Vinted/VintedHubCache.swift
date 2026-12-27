@@ -11,6 +11,7 @@ struct VintedHubCacheKey: Equatable {
     var saleCount: Int
     var parcelCount: Int
     var revision: Int
+    var latestItemUpdate: Date? = nil
 }
 
 /// Bumps `revision` when a model property read while building a cache changes

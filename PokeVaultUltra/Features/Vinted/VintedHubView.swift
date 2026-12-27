@@ -80,7 +80,8 @@ struct VintedHubView: View {
             itemCount: allItems.count,
             saleCount: allSales.count,
             parcelCount: allParcels.count,
-            revision: cacheInvalidator.revision
+            revision: cacheInvalidator.revision,
+            latestItemUpdate: allItems.first?.updatedAt
         )
     }
 
