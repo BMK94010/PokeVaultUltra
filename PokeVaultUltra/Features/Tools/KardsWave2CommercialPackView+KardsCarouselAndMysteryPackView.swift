@@ -73,7 +73,8 @@ struct KardsCarouselAndMysteryPackView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(isRenderingCarousel)
-                                    .accessibilityLabel("Générer le carrousel de \(card.name)")
+                                    .accessibilityLabel("\(card.name), \(card.setName), \(String(format: "%.0f €", card.marketQuoteUnit))")
+                                    .accessibilityHint("Génère le carrousel TikTok de 5 images")
                                 }
 
                                 if !generatedSlideURLs.isEmpty {
