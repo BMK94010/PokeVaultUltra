@@ -28,9 +28,9 @@ actor ImageCacheManager {
     }
 
     nonisolated func cachedImageSync(urlString: String?, localFilename: String?) -> UIImage? {
-        if let localFilename,
-           let cached = memoryCache.object(forKey: ("local:" + localFilename) as NSString) {
-            return cached
+        if let localFilename, !localFilename.isEmpty {
+            // The user's own photo always wins over the catalogue image.
+            return memoryCache.object(forKey: ("local:" + localFilename) as NSString)
         }
         if let urlString, !urlString.isEmpty,
            let cached = memoryCache.object(forKey: urlString as NSString) {
@@ -68,15 +68,13 @@ actor ImageCacheManager {
 
     func saveLocalImage(_ image: UIImage, filename: String? = nil) throws -> String {
         let targetName = filename ?? "\(UUID().uuidString).jpg"
-        guard var data = image.jpegData(compressionQuality: 0.85) else {
+        let upright = image.kardsUpright(maxDimension: Self.photoMaxDimension)
+        guard let data = upright.jpegData(compressionQuality: Self.photoJPEGQuality) else {
             throw AppError.exportFailed("Impossible d'encoder l'image en JPEG.")
-        }
-        if data.count > 2_000_000, let smaller = Self.downscaledJPEG(image, maxDimension: 2048, quality: 0.72) {
-            data = smaller
         }
         let targetURL = localPhotosDirectory.appendingPathComponent(targetName)
         try data.write(to: targetURL, options: .atomic)
-        let prepared = image.preparingForDisplay() ?? image
+        let prepared = upright.preparingForDisplay() ?? upright
         memoryCache.setObject(prepared, forKey: ("local:" + targetName) as NSString, cost: data.count)
         return targetName
     }
@@ -92,6 +90,21 @@ actor ImageCacheManager {
         }
         memoryCache.setObject(img, forKey: key, cost: data.count)
         return img
+    }
+
+    static let photoMaxDimension: CGFloat = 1600
+    static let photoJPEGQuality: CGFloat = 0.8
+
+    /// Rotates a stored photo a quarter turn clockwise and rewrites its file.
+    func rotateLocalImage(filename: String) -> Bool {
+        let url = localPhotosDirectory.appendingPathComponent(filename)
+        guard let data = try? Data(contentsOf: url), let img = UIImage(data: data),
+              let cg = img.kardsUpright(maxDimension: Self.photoMaxDimension).cgImage else { return false }
+        let turned = UIImage(cgImage: cg, scale: 1, orientation: .right).kardsUpright(maxDimension: Self.photoMaxDimension)
+        guard let out = turned.jpegData(compressionQuality: Self.photoJPEGQuality),
+              (try? out.write(to: url, options: .atomic)) != nil else { return false }
+        memoryCache.setObject(turned, forKey: ("local:" + filename) as NSString, cost: out.count)
+        return true
     }
 
     /// Photos > 2 Mo are re-encoded at 2048 px max so the library stays light.
@@ -154,5 +167,22 @@ actor ImageCacheManager {
         let digest = SHA256.hash(data: Data(urlString.utf8))
         let hex = digest.map { String(format: "%02x", $0) }.joined()
         return cacheDirectory.appendingPathComponent(hex + ".img")
+    }
+}
+
+extension UIImage {
+    /// Pixels redrawn upright (orientation `.up`), longest side capped: what the iPhone Photos app shows, but lighter.
+    func kardsUpright(maxDimension: CGFloat) -> UIImage {
+        let longest = max(size.width, size.height)
+        guard longest > 0 else { return self }
+        let ratio = min(1, maxDimension / (longest * scale))
+        if imageOrientation == .up, ratio >= 1, scale == 1 { return self }
+        let target = CGSize(width: (size.width * scale * ratio).rounded(), height: (size.height * scale * ratio).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: target))
+        }
     }
 }

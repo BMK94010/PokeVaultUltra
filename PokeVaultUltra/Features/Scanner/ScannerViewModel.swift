@@ -150,7 +150,8 @@ final class ScannerViewModel {
         isProcessing = true
         defer { isProcessing = false }
 
-        let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+        // The sensor delivers landscape frames; the app is portrait-only.
+        let ciImage = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
         await processCGImage(cgImage, matcher: matcher, sealedService: sealedService, fastMode: true)
     }

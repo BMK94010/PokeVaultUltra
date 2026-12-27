@@ -46,7 +46,7 @@ final class VaultPhotoGalleryStore: ObservableObject {
     @MainActor
     @discardableResult
     func addPhoto(_ image: UIImage, linkedItem: StockItem? = nil, note: String = "") async -> VaultGalleryPhoto? {
-        var processed = image
+        var processed = image.kardsUpright(maxDimension: ImageCacheManager.photoMaxDimension)
         if QoLPreferences.autoCrop63x88Enabled {
             processed = QoLImageProcessor.cropToCard63x88(processed)
         }

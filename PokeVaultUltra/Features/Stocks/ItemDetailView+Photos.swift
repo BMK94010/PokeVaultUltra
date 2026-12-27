@@ -65,6 +65,7 @@ extension ItemDetailView {
                     ForEach(Array(filenames.enumerated()), id: \.element) { idx, filename in
                         ZStack(alignment: .topLeading) {
                             AsyncCachedImage(urlString: nil, localFilename: filename, fallbackText: item.name)
+                                .id("\(filename)#\(photoRotationTick)")
                                 .frame(width: 82, height: 108)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .overlay(
@@ -86,6 +87,16 @@ extension ItemDetailView {
                                 item.updatedAt = Date()
                                 KardsPersistence.save(modelContext)
                                 Haptics.success()
+                            }
+                            Button("Tourner la photo", systemImage: "rotate.right") {
+                                Task { @MainActor in
+                                    if await ImageCacheManager.shared.rotateLocalImage(filename: filename) {
+                                        item.updatedAt = Date()
+                                        KardsPersistence.save(modelContext)
+                                        photoRotationTick += 1
+                                        Haptics.selection()
+                                    }
+                                }
                             }
                             if let entry = linkedPhotos.first(where: { $0.filename == filename }) {
                                 Button("Retirer cette photo", systemImage: "trash", role: .destructive) {

@@ -50,7 +50,7 @@ struct AsyncCachedImage: View {
             }
             return
         }
-        if let localFilename,
+        if let localFilename, !localFilename.isEmpty,
            let local = await ImageCacheManager.shared.loadLocalImage(filename: localFilename) {
             loadedImage = local
             return

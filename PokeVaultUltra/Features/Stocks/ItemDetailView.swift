@@ -14,6 +14,7 @@ struct ItemDetailView: View {
     @State var showVintedBridge = false
     @State var showPhotoStudio = false
     @State var showDirectCamera = false
+    @State var photoRotationTick = 0
     @State var pickedPhotoItems: [PhotosPickerItem] = []
     @State var photoToast: String?
     @State var showFlipCompare = false

@@ -226,7 +226,8 @@ struct VintedBridgeView: View {
             var encodedFiles: [[String: String]] = []
             for (idx, filename) in filenames.prefix(10).enumerated() {
                 if let img = await ImageCacheManager.shared.loadLocalImage(filename: filename),
-                   let data = img.jpegData(compressionQuality: 0.85) {
+                   let data = img.kardsUpright(maxDimension: ImageCacheManager.photoMaxDimension)
+                    .jpegData(compressionQuality: ImageCacheManager.photoJPEGQuality) {
                     encodedFiles.append([
                         "name": "kards_\(idx + 1).jpg",
                         "b64": data.base64EncodedString()
