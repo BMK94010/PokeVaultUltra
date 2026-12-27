@@ -7,8 +7,6 @@ import AVKit
 struct ScannerHubView: View {
     @Environment(\.modelContext) var modelContext
     @Environment(AppContainer.self) var container
-    @Query var allItems: [StockItem]
-    @Query var wishlistItems: [WishlistItem]
     @State var cameraManager = CameraManager()
     @StateObject var quadTracker = LiveCardQuadTracker()
     @StateObject var devinAuto = LiveScannerDevinAutoPipeline()
@@ -47,6 +45,7 @@ struct ScannerHubView: View {
     @State var showTurboPresetsBar = true
     @State var volumeMonitor = VolumeButtonTriggerMonitor()
     @State var validationStore: ValidationQueueStore? = nil
+    @State var suggestionLookup: ScannerSuggestionLookup? = nil
     var body: some View {
         NavigationStack {
                 // Top switcher (Cartes / Étiquettes) overlaid cleanly on dark glass
@@ -148,6 +147,7 @@ struct ScannerHubView: View {
             }
             .onChange(of: validationStore?.lastAddedSerial ?? 0) { _, _ in
                 if let message = validationStore?.lastAddedMessage { showToast(message) }
+                refreshSuggestionLookup()
             }
             .onChange(of: container.scannerShutterSerial) { _, _ in sendFrameToDevinQueue() }
             .onChange(of: devinAuto.resultSerial) { _, _ in
@@ -182,11 +182,13 @@ struct ScannerHubView: View {
                 }
             }
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
-                if let uuid, let item = allItems.first(where: { $0.id == uuid }) {
+                if let uuid, let item = fetchStockItem(id: uuid) {
                     expressSaleItem = item
                     viewModel.detectedQRItemUUID = nil
                 }
             }
+            .onChange(of: viewModel.topSuggestion, initial: true) { _, _ in refreshSuggestionLookup() }
+            .onChange(of: container.activeWorkspace) { _, _ in refreshSuggestionLookup() }
             .onChange(of: viewModel.detectedParcelTracking) { _, tracking in
                 if let tracking, !tracking.isEmpty {
                     let parcel = Parcel(trackingNumber: tracking, carrier: "Scan Bordereau", status: .shipped)
