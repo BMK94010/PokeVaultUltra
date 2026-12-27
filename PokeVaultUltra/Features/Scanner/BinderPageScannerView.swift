@@ -1,12 +1,15 @@
 import SwiftUI
 import PhotosUI
 import SwiftData
+import os
 
 /// SOTA Binder Page Scanner (3×3 = 9 cards or 4×3 = 12 cards) — batch identifies an entire binder page in 1 photo
 struct BinderPageScannerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
+
+    private static let logger = Logger(subsystem: "com.pokevault.ultra", category: "binder-scan")
 
     enum GridLayout: String, CaseIterable, Identifiable {
         case grid3x3 = "3×3 (9 cartes)"
@@ -190,42 +193,42 @@ struct BinderPageScannerView: View {
         addedMessage = nil
         defer { isScanning = false }
 
-        guard let data = try? await item.loadTransferable(type: Data.self),
-              let uiImage = UIImage(data: data),
-              let cg = uiImage.cgImage else { return }
+        let data: Data
+        do {
+            guard let loaded = try await item.loadTransferable(type: Data.self) else { return }
+            data = loaded
+        } catch {
+            Self.logger.error("Chargement de la photo de classeur impossible : \(error.localizedDescription, privacy: .public)")
+            return
+        }
 
         let cols = layout.cols
         let rows = layout.rows
-        let cellW = cg.width / cols
-        let cellH = cg.height / rows
+        let cells = await Task.detached(priority: .userInitiated) {
+            BinderPageImageDecoder.cells(from: data, cols: cols, rows: rows)
+        }.value
+        guard !cells.isEmpty else { return }
         let matcher = CardMatcherService(tcgdex: container.tcgdexService)
 
         var built: [DetectedSlot] = []
-        var idx = 0
-        for r in 0..<rows {
-            for c in 0..<cols {
-                let rect = CGRect(x: c * cellW, y: r * cellH, width: cellW, height: cellH)
-                guard let cropped = cg.cropping(to: rect) else { continue }
-                let thumb = UIImage(cgImage: cropped)
-                let smart = await VisionOCRService.recognizeCardSmart(in: cropped, fastMode: false)
-                var best = await matcher.matchTop5(
-                    extraction: smart.extraction,
-                    rectifiedCard: smart.rectifiedCard ?? cropped,
-                    language: smart.extraction.detectedLanguage
-                ).first
-                if let b = best {
-                    best = await matcher.enrichWithLivePrice(b, language: smart.extraction.detectedLanguage)
-                }
-                built.append(DetectedSlot(
-                    id: idx,
-                    row: r,
-                    col: c,
-                    thumbnail: thumb,
-                    candidate: best,
-                    selected: best != nil
-                ))
-                idx += 1
+        for (idx, cell) in cells.enumerated() {
+            let smart = await VisionOCRService.recognizeCardSmart(in: cell.crop, fastMode: false)
+            var best = await matcher.matchTop5(
+                extraction: smart.extraction,
+                rectifiedCard: smart.rectifiedCard ?? cell.crop,
+                language: smart.extraction.detectedLanguage
+            ).first
+            if let b = best {
+                best = await matcher.enrichWithLivePrice(b, language: smart.extraction.detectedLanguage)
             }
+            built.append(DetectedSlot(
+                id: idx,
+                row: cell.row,
+                col: cell.col,
+                thumbnail: cell.thumbnail,
+                candidate: best,
+                selected: best != nil
+            ))
         }
         slots = built
         Haptics.notification(.success)
