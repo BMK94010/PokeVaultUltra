@@ -7,15 +7,6 @@ extension ScannerHubView {
     var scannerTopBar: some View {
         VStack(alignment: .trailing, spacing: 6) {
         HStack(spacing: 8) {
-            Button {
-                showSuperAI = true
-                Haptics.selection()
-            } label: {
-                Image(systemName: "sparkles")
-                    .scannerControlStyle(active: true)
-            }
-            .accessibilityLabel("Analyser")
-
             Button { cameraManager.toggleTorch() } label: {
                 Group {
                     if cameraManager.torchLevelStep == 1 {
@@ -146,6 +137,14 @@ extension ScannerHubView {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: KardsMetrics.s2) {
                 Button {
+                    showSuperAI = true
+                    Haptics.selection()
+                } label: {
+                    toolChip("Devin", icon: "sparkles", busy: DevinCardExpertService.shared.isRunning)
+                }
+                .accessibilityLabel("Analyser avec Devin")
+
+                Button {
                     if let cg = viewModel.lastFrameCGImage {
                         capturedPhotoToAssociate = UIImage(cgImage: cg)
                         Haptics.impact(.medium)
@@ -157,23 +156,10 @@ extension ScannerHubView {
                 }
                 .accessibilityLabel("Associer la photo à une carte du stock")
 
-                Button {
-                    showSuperAI = true
-                    Haptics.selection()
-                } label: {
-                    toolChip("Devin IA", icon: "sparkles", busy: DevinCardExpertService.shared.isRunning)
-                }
-                .accessibilityLabel("Analyser avec Devin")
-
                 Button { showSentPhotos = true } label: {
                     toolChip("Photos envoyées", icon: "photo.stack")
                 }
                 .accessibilityLabel("Voir les photos envoyées à Devin et choisir celles à renvoyer")
-
-                Button { showManualSearch = true } label: {
-                    toolChip("Base", icon: "magnifyingglass")
-                }
-                .accessibilityLabel("Chercher dans la base de cartes")
 
                 Menu {
                     Button("Auto (toutes langues)") {

@@ -6,6 +6,7 @@ struct ParcelCard<PrintMenu: View>: View {
     let onStatus: (ParcelStatus) -> Void
     let onCopy: (_ message: String, _ toast: String) -> Void
     let onDelete: () -> Void
+    var onProof: () -> Void = {}
     @ViewBuilder let printMenu: () -> PrintMenu
 
     private var nextStep: (status: ParcelStatus, title: String)? {
@@ -54,9 +55,10 @@ struct ParcelCard<PrintMenu: View>: View {
                             .disabled(status == parcel.status)
                     }
                     Divider()
+                    Button(action: onProof) { Label("Preuve d'emballage", systemImage: "checkmark.seal") }
                     Button(role: .destructive, action: onDelete) { Label("Supprimer le colis", systemImage: "trash") }
                 } label: { Self.menuLabel("Plus", icon: "ellipsis") }
-                    .accessibilityLabel("Changer le statut ou supprimer le colis")
+                    .accessibilityLabel("Statut, preuve d'emballage ou suppression du colis")
             }
         }
     }

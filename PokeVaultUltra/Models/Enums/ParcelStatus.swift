@@ -11,7 +11,7 @@ enum ParcelStatus: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .toPrepare: return "À préparer"
+        case .toPrepare: return "À emballer"
         case .packed: return "Emballé"
         case .shipped: return "Expédié"
         case .delivered: return "Livré"

@@ -65,7 +65,8 @@ struct ParcelsListView: View {
                         ParcelCard(parcel: parcel,
                                    onStatus: { advanceStatus(parcel: parcel, to: $0) },
                                    onCopy: { copy($0, toast: $1) },
-                                   onDelete: { parcelToDelete = parcel }) { printMenu(parcel) }
+                                   onDelete: { parcelToDelete = parcel },
+                                   onProof: { proofParcel = parcel }) { printMenu(parcel) }
                         .kardsCard(padding: KardsMetrics.s3)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowBackground(Color.clear)
