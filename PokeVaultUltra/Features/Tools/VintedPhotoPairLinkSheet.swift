@@ -95,7 +95,7 @@ struct VintedPhotoPairLinkSheet: View {
     private func row(_ item: StockItem) -> some View {
         let hasPhoto = !(item.localImageFilename ?? "").isEmpty
         return HStack(spacing: KardsMetrics.s3) {
-            AsyncCachedImage(urlString: item.imageURLString, localFilename: item.localImageFilename, fallbackText: item.name)
+            AsyncCachedImage(urlString: item.imageURLString, localFilename: item.localImageFilename, fallbackText: item.name, maxPointSize: 56)
                 .frame(width: 40, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {

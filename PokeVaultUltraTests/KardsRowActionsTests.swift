@@ -24,4 +24,11 @@ final class KardsRowActionsTests: XCTestCase {
     func testMissingActionsAreSkipped() {
         XCTAssertTrue(KardsRowActions.ordered(primary: nil, secondary: nil, menu: []).isEmpty)
     }
+
+    func testIdentityIsStableAcrossRenders() {
+        let first = KardsRowAction("Vendre", icon: "eurosign") {}
+        let rerendered = KardsRowAction("Vendre", icon: "eurosign") {}
+        XCTAssertEqual(first.id, rerendered.id)
+        XCTAssertNotEqual(first.id, KardsRowAction("Photo", icon: "camera") {}.id)
+    }
 }

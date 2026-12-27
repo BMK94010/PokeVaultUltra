@@ -10,6 +10,8 @@ struct RootNavigationView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var allItems: [StockItem]
     @Query private var allParcels: [Parcel]
+    @Query(filter: #Predicate<StockItem> { $0.isListedOnVinted && $0.quantity == 0 })
+    private var listedSoldOutItems: [StockItem]
 
     @State private var showSplash = true
     @State private var showOnboarding = KardsLaunchScreens.needsOnboarding
@@ -25,7 +27,7 @@ struct RootNavigationView: View {
     }
 
     private var vintedPendingCount: Int {
-        let doubleSale = VintedDressingStats.doubleSaleItems(items: allItems, workspace: container.activeWorkspace).count
+        let doubleSale = VintedDressingStats.doubleSaleItems(items: listedSoldOutItems, workspace: container.activeWorkspace).count
         let toShip = allParcels.filter { $0.status == .toPrepare }.count
         return doubleSale + toShip
     }

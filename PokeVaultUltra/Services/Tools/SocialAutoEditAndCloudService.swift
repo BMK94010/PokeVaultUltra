@@ -282,21 +282,22 @@ final class SocialVideoCloudStore: ObservableObject {
                 uploadURL = URL(string: "https://\(serverName).gofile.io/contents/uploadfile")!
             }
 
-            let fileData = try Data(contentsOf: video.localURL)
             let boundary = "Boundary-\(UUID().uuidString)"
             var req = URLRequest(url: uploadURL)
             req.httpMethod = "POST"
             req.timeoutInterval = 180
             req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
-            var body = Data()
-            body.append(Data("--\(boundary)\r\n".utf8))
-            body.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"\(video.fileName)\"\r\n".utf8))
-            body.append(Data("Content-Type: video/mp4\r\n\r\n".utf8))
-            body.append(fileData)
-            body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+            let bodyURL = try await SocialCloudMultipartBodyWriter.writeBody(
+                sourceFile: video.localURL,
+                fieldName: "file",
+                fileName: video.fileName,
+                mimeType: "video/mp4",
+                boundary: boundary
+            )
+            defer { try? FileManager.default.removeItem(at: bodyURL) }
 
-            let (respData, resp) = try await URLSession.shared.upload(for: req, from: body)
+            let (respData, resp) = try await URLSession.shared.upload(for: req, fromFile: bodyURL)
             guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 uploadStatusMessage = "Serveur Cloud temporairement indisponible — utilise « Fichiers / iCloud Drive »."
                 return
