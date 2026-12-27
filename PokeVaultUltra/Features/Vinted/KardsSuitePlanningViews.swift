@@ -30,6 +30,8 @@ struct VintedSchedulerView: View {
     }
 
     var body: some View {
+        let recs = lifecycleRecs
+        let scheduled = scheduledItems
         NavigationStack {
             KardsScreen("Planning", spacing: KardsMetrics.s4) {
                 // Schedule a draft
@@ -59,10 +61,10 @@ struct VintedSchedulerView: View {
                 }
                 .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
 
-                if !scheduledItems.isEmpty {
+                if !scheduled.isEmpty {
                     VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                        KardsSection("Calendrier (\(scheduledItems.count))")
-                        ForEach(scheduledItems) { it in
+                        KardsSection("Calendrier (\(scheduled.count))")
+                        ForEach(scheduled) { it in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(it.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
@@ -83,11 +85,11 @@ struct VintedSchedulerView: View {
 
                 // Lifecycle recommendations
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                    KardsSection("Cycle de vie (\(lifecycleRecs.count))", subtitle: "J+7 optimiser · J+14 −5 % · J+21 republier · J+45 lot")
-                    if lifecycleRecs.isEmpty {
+                    KardsSection("Cycle de vie (\(recs.count))", subtitle: "J+7 optimiser · J+14 −5 % · J+21 republier · J+45 lot")
+                    if recs.isEmpty {
                         KardsEmptyState(title: "Dressing en pleine forme", message: "Aucune annonce ne nécessite d'action cycle de vie aujourd'hui.")
                     } else {
-                        ForEach(lifecycleRecs) { rec in
+                        ForEach(recs) { rec in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(rec.itemName).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
@@ -169,12 +171,14 @@ struct CrosslistBoardView: View {
     }
 
     var body: some View {
+        let alertRows = alerts
+        let syncItems = stockItems
         NavigationStack {
             KardsScreen("Vinted ↔ Cardmarket", spacing: KardsMetrics.s4) {
-                if !alerts.isEmpty {
+                if !alertRows.isEmpty {
                     VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                        KardsSection("Alerte retrait multi-plateformes (\(alerts.count))")
-                        ForEach(alerts, id: \.item.id) { row in
+                        KardsSection("Alerte retrait multi-plateformes (\(alertRows.count))")
+                        ForEach(alertRows, id: \.item.id) { row in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.item.name).kardsText(.bodyStrong).foregroundStyle(k.loss)
@@ -196,8 +200,8 @@ struct CrosslistBoardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                    KardsSection("Synchronisation stock (\(stockItems.count))", subtitle: "Cardmarket compense automatiquement les 5 % de frais")
-                    ForEach(stockItems.prefix(40)) { item in
+                    KardsSection("Synchronisation stock (\(syncItems.count))", subtitle: "Cardmarket compense automatiquement les 5 % de frais")
+                    ForEach(syncItems.prefix(40)) { item in
                         let cmDraft = CrosslistEngine.buildDraft(for: item, platform: .cardmarket, templates: store.state.customTemplates)
                         VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                             HStack {

@@ -14,16 +14,20 @@ extension KardsSearchView {
         KardsToolShortcuts.tools(for: container.recentToolIds)
     }
 
+    /// One pass over parcels and items. The scanner chip is dropped below, so its channel is irrelevant.
     private var predictiveChips: [PredictiveChipAction] {
-        let pending = parcels.filter { $0.status == .toPrepare }.count
-        let underpriced = items.filter {
-            $0.quantity > 0 && $0.targetSalePriceUnit > 0 && $0.marketQuoteUnit >= $0.targetSalePriceUnit * 1.15
-        }.count
+        var pending = 0
+        for parcel in parcels where parcel.status == .toPrepare { pending += 1 }
+        var underpriced = 0
+        for item in items
+        where item.quantity > 0 && item.targetSalePriceUnit > 0 && item.marketQuoteUnit >= item.targetSalePriceUnit * 1.15 {
+            underpriced += 1
+        }
         return PredictiveChipEngine.topChips(
             pendingParcels: pending,
             underpricedCount: underpriced,
             latestUneditedVideoID: SocialVideoCloudStore.shared.videos.first(where: { !$0.isEditedWithAI })?.id,
-            preferJapaneseChannel: items.filter { $0.language == .jp }.count > items.filter { $0.language == .fr }.count
+            preferJapaneseChannel: false
         )
         .filter { chip in
             if case .openDevinScanner = chip { return false }
@@ -47,11 +51,12 @@ extension KardsSearchView {
             }
         }
 
-        if !predictiveChips.isEmpty {
+        let chips = predictiveChips
+        if !chips.isEmpty {
             VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                 KardsSection("À faire maintenant")
                 chipStrip {
-                    ForEach(predictiveChips) { chip in
+                    ForEach(chips) { chip in
                         KardsChip(chip.title, icon: chip.icon, tint: KardsTokens.accent()) { run(chip) }
                     }
                 }

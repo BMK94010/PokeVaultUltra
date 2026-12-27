@@ -198,9 +198,19 @@ struct KardsCardImage: View {
         }
     }
 
+    /// Longest displayed side: grids and rows get a downsampled decode, the hero keeps full resolution.
+    private var maxPointSize: CGFloat? {
+        switch size {
+        case .thumb: return 160
+        case .medium: return 240
+        case .hero: return nil
+        }
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
-        AsyncCachedImage(urlString: urlString, localFilename: localFilename, fallbackText: name, contentMode: .fit)
+        AsyncCachedImage(urlString: urlString, localFilename: localFilename, fallbackText: name, contentMode: .fit,
+                         maxPointSize: maxPointSize)
             .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
             .clipShape(shape)
             .overlay(shape.strokeBorder(k.line, lineWidth: 1))

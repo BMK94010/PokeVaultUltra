@@ -25,14 +25,6 @@ struct URSSAFAndInvoiceView: View {
         "Holographisme diagonal fluide (pas de reflet arc-en-ciel vertical plat)"
     ]
 
-    private var proSalesThisMonth: [SaleRecord] {
-        MicroEnterpriseCalculator.proSales(allSales, inSame: .month)
-    }
-
-    private var proSalesThisYear: [SaleRecord] {
-        MicroEnterpriseCalculator.proSales(allSales, inSame: .year)
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -68,9 +60,12 @@ struct URSSAFAndInvoiceView: View {
     }
 
     private var urssafSection: some View {
-        let monthCA = proSalesThisMonth.reduce(0.0) { $0 + $1.grossAmountEUR }
+        let now = Date()
+        let yearSales = MicroEnterpriseCalculator.proSales(allSales, inSame: .year, as: now)
+        let monthSales = MicroEnterpriseCalculator.proSales(yearSales, inSame: .month, as: now)
+        let monthCA = monthSales.reduce(0.0) { $0 + $1.grossAmountEUR }
         let monthTax = monthCA * (container.effectiveTaxRatePercent / 100.0)
-        let yearCA = proSalesThisYear.reduce(0.0) { $0 + $1.grossAmountEUR }
+        let yearCA = yearSales.reduce(0.0) { $0 + $1.grossAmountEUR }
         let persoCount = allSales.filter(\.isPersonal).count
 
         return VStack(alignment: .leading, spacing: 12) {
@@ -178,7 +173,7 @@ struct URSSAFAndInvoiceView: View {
 
     private func exportURSSAFCSV() {
         var rows = ["Numero;Date;Client;Article;Canal;Montant_Brut_EUR;URSSAF_EUR"]
-        for s in proSalesThisYear {
+        for s in MicroEnterpriseCalculator.proSales(allSales, inSame: .year) {
             let tax = s.grossAmountEUR * (container.effectiveTaxRatePercent / 100.0)
             rows.append("\(s.receiptNumber);\(s.date.formattedShortFR());\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
         }

@@ -17,6 +17,11 @@ struct LabelScannerTabView: View {
         case linked = "Étiquettes liées"
     }
 
+    enum LabelSheet {
+        case linkPicker
+        case matchedCardPhotos
+    }
+
     @State var activeSubTab: SubTab = .scanner
     @State var isTorchOn = false
     @State var manualCodeInput = ""
@@ -24,6 +29,7 @@ struct LabelScannerTabView: View {
     @State var matchedItem: StockItem? = nil
     @State var showLinkPickerSheet = false
     @State var showMatchedCardPhotosSheet = false
+    @State var pendingSheet: LabelSheet? = nil
     @State var showOCRCamera = false
     @State var searchLinksQuery = ""
     @State var toastMessage: String? = nil
@@ -70,21 +76,19 @@ struct LabelScannerTabView: View {
             UIApplication.shared.isIdleTimerDisabled = false
             isTorchOn = false
         }
-        .sheet(isPresented: $showMatchedCardPhotosSheet) {
+        .sheet(isPresented: $showMatchedCardPhotosSheet, onDismiss: presentPendingSheet) {
             if let item = matchedItem {
                 LabelLinkedCardPhotosSheet(
                     item: item,
                     scannedCode: scannedCode ?? labelStore.links(for: item.id).first?.code ?? "",
                     onRelinkOtherCard: {
+                        pendingSheet = .linkPicker
                         showMatchedCardPhotosSheet = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            showLinkPickerSheet = true
-                        }
                     }
                 )
             }
         }
-        .sheet(isPresented: $showLinkPickerSheet) {
+        .sheet(isPresented: $showLinkPickerSheet, onDismiss: presentPendingSheet) {
             if let code = scannedCode {
                 LabelToCardLinkPickerSheet(
                     scannedCode: code,
@@ -93,11 +97,9 @@ struct LabelScannerTabView: View {
                         labelStore.link(code: code, to: item)
                         matchedItem = item
                         Haptics.notification(.success)
+                        pendingSheet = .matchedCardPhotos
                         showLinkPickerSheet = false
                         showToast("Étiquette \(code) reliée à \(item.name)")
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            showMatchedCardPhotosSheet = true
-                        }
                     }
                 )
             }
@@ -107,6 +109,17 @@ struct LabelScannerTabView: View {
                 recognizeLabelText(from: image)
             }
             .ignoresSafeArea()
+        }
+    }
+
+    func presentPendingSheet() {
+        guard let next = pendingSheet else { return }
+        pendingSheet = nil
+        switch next {
+        case .linkPicker:
+            showLinkPickerSheet = true
+        case .matchedCardPhotos:
+            showMatchedCardPhotosSheet = true
         }
     }
 

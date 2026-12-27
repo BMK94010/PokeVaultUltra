@@ -70,7 +70,7 @@ extension ScannerHubView {
                     List(viewModel.recentScans) { card in
                         Group {
                         HStack(spacing: 10) {
-                            AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
+                            AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name, maxPointSize: 50)
                                 .frame(width: 36, height: 50)
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
                             VStack(alignment: .leading, spacing: 2) {
@@ -113,7 +113,7 @@ extension ScannerHubView {
                         viewModel.selectCandidate(cand, matcher: matcher)
                     } label: {
                         HStack(spacing: 6) {
-                            AsyncCachedImage(urlString: cand.imageURL, localFilename: nil, fallbackText: cand.name)
+                            AsyncCachedImage(urlString: cand.imageURL, localFilename: nil, fallbackText: cand.name, maxPointSize: 36)
                                 .frame(width: 26, height: 36)
                                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                             VStack(alignment: .leading, spacing: 1) {
@@ -168,7 +168,7 @@ extension ScannerHubView {
                             showManualSearch = false
                         } label: {
                             HStack(spacing: 10) {
-                                AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
+                                AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name, maxPointSize: 50)
                                     .frame(width: 36, height: 50)
                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                 VStack(alignment: .leading, spacing: 2) {

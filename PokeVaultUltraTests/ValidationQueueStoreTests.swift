@@ -143,6 +143,17 @@ final class ValidationQueueStoreTests: XCTestCase {
         XCTAssertEqual(store.currentCard?.jobId, "B")
     }
 
+    /// 5 bis. Un swipe qui se termine en retard ne valide ni ne rejette la carte suivante
+    func testStaleSwipeCommitIsIgnored() {
+        let store = ValidationQueueStore(vaultRepository: MockVaultRepository(), bridgeManager: MockBridgeClient(), persistBuffer: false)
+        store.enqueue(makeCard(id: "A", name: "Card A"))
+        store.enqueue(makeCard(id: "B", name: "Card B"))
+        store.acceptCurrentCard()
+        store.rejectCurrentCard(requeueToDevin: false, expectedJobId: "A")
+        store.acceptCurrentCard(expectedJobId: "A")
+        XCTAssertEqual(store.currentCard?.jobId, "B")
+    }
+
     /// 6. File Devin : ajout direct puis bouton « Retirer »
     func testAddDirectlyThenRemoveLastAdded() async {
         let vault = MockVaultRepository()

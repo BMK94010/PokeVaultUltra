@@ -4,7 +4,11 @@ import SwiftData
 /// SOTA Grading Submission Manager & ROI Calculator (CollectAura / PCA / PSA / CGC / BGS)
 struct GradingSubmissionManagerView: View {
     @Environment(\.dismiss) private var dismiss
-    @Query private var stockItems: [StockItem]
+    @Query(
+        filter: #Predicate<StockItem> { $0.quantity > 0 },
+        sort: \StockItem.marketQuoteUnit,
+        order: .reverse
+    ) private var stockItems: [StockItem]
 
     enum GradingProvider: String, CaseIterable, Identifiable {
         case collectAura = "CollectAura (FR)"
@@ -51,41 +55,38 @@ struct GradingSubmissionManagerView: View {
     @State private var selectedIds: Set<UUID> = []
     @State private var copiedSummary = false
 
-    private var eligibleCards: [StockItem] {
-        stockItems
-            .filter { $0.itemType == .singleCard && $0.quantity > 0 }
-            .sorted { $0.marketQuoteUnit > $1.marketQuoteUnit }
+    private struct LotSummary {
+        let eligibleCards: [StockItem]
+        let selectedCards: [StockItem]
+        let totalRawValueEUR: Double
+        let totalGradingCostEUR: Double
+        let netProfitIf9: Double
+        let netProfitIf10: Double
     }
 
-    private var selectedCards: [StockItem] {
-        eligibleCards.filter { selectedIds.contains($0.id) }
-    }
-
-    private var totalRawValueEUR: Double {
-        selectedCards.reduce(0) { $0 + max($1.marketQuoteUnit, $1.targetSalePriceUnit) }
-    }
-
-    private var totalGradingCostEUR: Double {
-        Double(selectedCards.count) * feePerCardEUR + (selectedCards.isEmpty ? 0 : shippingAndInsuranceEUR)
-    }
-
-    private var expectedValueIfAll9: Double {
-        totalRawValueEUR * provider.grade9Multiplier
-    }
-
-    private var expectedValueIfAll10: Double {
-        totalRawValueEUR * provider.grade10Multiplier
-    }
-
-    private var netProfitIf10: Double {
-        expectedValueIfAll10 - totalRawValueEUR - totalGradingCostEUR
-    }
-
-    private var netProfitIf9: Double {
-        expectedValueIfAll9 - totalRawValueEUR - totalGradingCostEUR
+    private func makeLotSummary() -> LotSummary {
+        let eligible = stockItems.filter { $0.itemType == .singleCard }
+        let selected = selectedIds.isEmpty ? [] : eligible.filter { selectedIds.contains($0.id) }
+        let rawValue = selected.reduce(0) { $0 + max($1.marketQuoteUnit, $1.targetSalePriceUnit) }
+        let gradingCost = Double(selected.count) * feePerCardEUR + (selected.isEmpty ? 0 : shippingAndInsuranceEUR)
+        return LotSummary(
+            eligibleCards: eligible,
+            selectedCards: selected,
+            totalRawValueEUR: rawValue,
+            totalGradingCostEUR: gradingCost,
+            netProfitIf9: rawValue * provider.grade9Multiplier - rawValue - gradingCost,
+            netProfitIf10: rawValue * provider.grade10Multiplier - rawValue - gradingCost
+        )
     }
 
     var body: some View {
+        let summary = makeLotSummary()
+        let eligibleCards = summary.eligibleCards
+        let selectedCards = summary.selectedCards
+        let totalRawValueEUR = summary.totalRawValueEUR
+        let totalGradingCostEUR = summary.totalGradingCostEUR
+        let netProfitIf9 = summary.netProfitIf9
+        let netProfitIf10 = summary.netProfitIf10
         NavigationStack {
             List {
                 Group {

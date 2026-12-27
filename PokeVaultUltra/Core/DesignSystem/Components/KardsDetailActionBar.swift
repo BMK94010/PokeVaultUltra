@@ -2,14 +2,16 @@ import SwiftUI
 
 /// One action of a detail screen: shown in the bottom bar or in its « Plus » sheet.
 struct KardsDetailAction: Identifiable {
-    let id = UUID()
+    /// Stable across body re-evaluations so ForEach updates rows instead of recreating them.
+    let id: String
     let title: String
     let icon: String
     var detail: String?
     var isDestructive = false
     let handler: () -> Void
 
-    init(_ title: String, icon: String, detail: String? = nil, isDestructive: Bool = false, handler: @escaping () -> Void) {
+    init(_ title: String, icon: String, detail: String? = nil, isDestructive: Bool = false, id: String? = nil, handler: @escaping () -> Void) {
+        self.id = id ?? "\(title)|\(icon)"
         self.title = title
         self.icon = icon
         self.detail = detail
@@ -19,11 +21,12 @@ struct KardsDetailAction: Identifiable {
 }
 
 struct KardsDetailActionGroup: Identifiable {
-    let id = UUID()
+    let id: String
     let title: String
     let actions: [KardsDetailAction]
 
-    init(_ title: String, _ actions: [KardsDetailAction]) {
+    init(_ title: String, _ actions: [KardsDetailAction], id: String? = nil) {
+        self.id = id ?? title
         self.title = title
         self.actions = actions
     }
