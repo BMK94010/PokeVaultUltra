@@ -172,8 +172,9 @@ struct QuickSaleSheet: View {
         do {
             existingSalesCount = try modelContext.fetchCount(FetchDescriptor<SaleRecord>())
         } catch {
-            Self.logger.error("Comptage des ventes impossible : \(error.localizedDescription, privacy: .public)")
-            existingSalesCount = 0
+            Self.logger.error("Comptage des ventes impossible, vente non enregistrée : \(error.localizedDescription, privacy: .public)")
+            Haptics.notification(.error)
+            return
         }
         let nextNum = existingSalesCount + 1
         let receiptNo = String(format: "REC-%d-%04d", year, nextNum)
