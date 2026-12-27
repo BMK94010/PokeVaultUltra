@@ -2,14 +2,17 @@ import SwiftUI
 import SwiftData
 import UIKit
 import UniformTypeIdentifiers
+import os
+
+private let carouselLogger = Logger(subsystem: "com.pokevault.ultra", category: "carousel")
 
 struct KardsCarouselAndMysteryPackView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \StockItem.marketQuoteUnit, order: .reverse) private var items: [StockItem]
 
     @State private var selectedTab: Int = 0
     @State private var selectedCardId: UUID? = nil
+    @State private var isRenderingCarousel = false
     @State private var generatedSlideURLs: [URL] = []
 
     // Mystery Pack builder
@@ -34,17 +37,20 @@ struct KardsCarouselAndMysteryPackView: View {
                         .pickerStyle(.segmented)
 
                         if selectedTab == 0 {
-                            let candidates = items.filter { $0.quantity > 0 }.prefix(12)
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("CARROUSEL TIKTOK 5 IMAGES 9:16")
                                     .kardsFont(11, weight: .bold)
                                     .foregroundStyle(accent)
 
-                                ForEach(Array(candidates)) { card in
+                                KardsCarouselCandidateList(workspace: container.activeWorkspace) { card in
                                     Button {
+                                        guard !isRenderingCarousel else { return }
                                         selectedCardId = card.id
+                                        generatedSlideURLs = []
+                                        isRenderingCarousel = true
                                         Task {
                                             generatedSlideURLs = await renderCarousel(for: card)
+                                            isRenderingCarousel = false
                                             KardsSoundHaptics.bigHitCrescendo()
                                         }
                                     } label: {
@@ -54,13 +60,21 @@ struct KardsCarouselAndMysteryPackView: View {
                                                 Text("\(card.setName) · \(String(format: "%.0f €", card.marketQuoteUnit))").font(.footnote).foregroundStyle(theme.textSecondary)
                                             }
                                             Spacer()
-                                            Image(systemName: selectedCardId == card.id ? "checkmark.circle.fill" : "photo.badge.plus")
-                                                .foregroundStyle(accent)
+                                            if isRenderingCarousel && selectedCardId == card.id {
+                                                ProgressView()
+                                            } else {
+                                                Image(systemName: selectedCardId == card.id ? "checkmark.circle.fill" : "photo.badge.plus")
+                                                    .foregroundStyle(accent)
+                                            }
                                         }
                                         .padding(10)
+                                        .frame(minHeight: 44)
                                         .background(theme.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
                                     }
                                     .buttonStyle(.plain)
+                                    .disabled(isRenderingCarousel)
+                                    .accessibilityLabel("\(card.name), \(card.setName), \(String(format: "%.0f €", card.marketQuoteUnit))")
+                                    .accessibilityHint("Génère le carrousel TikTok de 5 images")
                                 }
 
                                 if !generatedSlideURLs.isEmpty {
@@ -141,18 +155,32 @@ struct KardsCarouselAndMysteryPackView: View {
             "État : \(item.condition.code)",
             item.rarity.map { "Rareté : \($0)" }
         ].compactMap { $0 }
+        let name = item.name
+        let quote = item.marketQuoteUnit
+        return await Task.detached(priority: .userInitiated) {
+            Self.writeSlides(name: name, quote: quote, details: details, photo: photo)
+        }.value
+    }
+
+    /// Draws and PNG-encodes the slides off the main actor; 5 × 1080×1920 would otherwise freeze the UI.
+    nonisolated private static func writeSlides(name: String, quote: Double, details: [String], photo: UIImage?) -> [URL] {
         let stamp = Int(Date().timeIntervalSince1970)
         var urls: [URL] = []
         for index in 1...5 {
-            let image = Self.slide(index: index, name: item.name, quote: item.marketQuoteUnit, details: details, photo: photo)
+            let image = slide(index: index, name: name, quote: quote, details: details, photo: photo)
             guard let data = image.pngData() else { continue }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("KARDS_Carrousel_\(stamp)_\(index).png")
-            if (try? data.write(to: url)) != nil { urls.append(url) }
+            do {
+                try data.write(to: url, options: .atomic)
+                urls.append(url)
+            } catch {
+                carouselLogger.error("Écriture de la slide \(index) impossible : \(error.localizedDescription, privacy: .public)")
+            }
         }
         return urls
     }
 
-    private static func slide(index: Int, name: String, quote: Double, details: [String], photo: UIImage?) -> UIImage {
+    nonisolated private static func slide(index: Int, name: String, quote: Double, details: [String], photo: UIImage?) -> UIImage {
         let size = CGSize(width: 1080, height: 1920)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -204,5 +232,32 @@ struct KardsCarouselAndMysteryPackView: View {
                 text("Lien en bio", CGRect(x: x, y: 960, width: width, height: 90), size: 56, weight: .semibold, color: .lightGray)
             }
         }
+    }
+}
+
+/// Fetches only the 12 in-stock cards with the highest quote for the active workspace.
+private struct KardsCarouselCandidateList<Row: View>: View {
+    private var candidates: Query<StockItem, [StockItem]>
+    private let row: (StockItem) -> Row
+
+    init(workspace: WorkspaceScope, @ViewBuilder row: @escaping (StockItem) -> Row) {
+        candidates = Query(Self.descriptor(for: workspace))
+        self.row = row
+    }
+
+    var body: some View {
+        ForEach(candidates.wrappedValue) { row($0) }
+    }
+
+    static func descriptor(for workspace: WorkspaceScope) -> FetchDescriptor<StockItem> {
+        let predicate: Predicate<StockItem>
+        switch workspace {
+        case .all: predicate = #Predicate { $0.quantity > 0 }
+        case .pro: predicate = #Predicate { $0.quantity > 0 && $0.isPersonal == false }
+        case .perso: predicate = #Predicate { $0.quantity > 0 && $0.isPersonal == true }
+        }
+        var descriptor = FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\.marketQuoteUnit, order: .reverse)])
+        descriptor.fetchLimit = 12
+        return descriptor
     }
 }
