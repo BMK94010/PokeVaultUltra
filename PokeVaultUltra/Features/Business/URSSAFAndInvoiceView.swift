@@ -106,7 +106,7 @@ struct URSSAFAndInvoiceView: View {
             }
 
             Button {
-                exportURSSAFCSV(yearSales)
+                exportURSSAFCSV()
             } label: {
                 Label("Exporter le livre des recettes (CSV)", systemImage: "square.and.arrow.up")
                     .font(.subheadline.bold())
@@ -171,11 +171,11 @@ struct URSSAFAndInvoiceView: View {
         .kardsCard()
     }
 
-    private func exportURSSAFCSV(_ yearSales: [SaleRecord]) {
+    private func exportURSSAFCSV() {
         var rows = ["Numero;Date;Client;Article;Canal;Montant_Brut_EUR;URSSAF_EUR"]
         let df = DateFormatter()
         df.dateFormat = "dd/MM/yyyy"
-        for s in yearSales {
+        for s in MicroEnterpriseCalculator.proSales(allSales, inSame: .year) {
             let tax = s.grossAmountEUR * (container.effectiveTaxRatePercent / 100.0)
             rows.append("\(s.receiptNumber);\(df.string(from: s.date));\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
         }
