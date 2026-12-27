@@ -34,7 +34,7 @@ enum NexusFeedEngine {
                                    actionTitle: "Préparer"))
         }
 
-        let unlisted = held.filter { !$0.isPersonal && !$0.isListedOnVinted && !$0.isListedOnCardmarket && $0.effectiveValuationUnit >= 5 }
+        let unlisted = held.filter(\.needsListing)
         if !unlisted.isEmpty {
             let value = unlisted.reduce(0) { $0 + $1.totalMarketValue }
             tasks.append(NexusTask(kind: .list, title: "À mettre en vente", detail: "\(value.formattedEUR()) qui dorment en stock",

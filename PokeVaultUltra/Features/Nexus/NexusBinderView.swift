@@ -172,7 +172,7 @@ struct NexusBinderStockView: View {
                     } trailing: {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(item.effectiveValuationUnit.formattedEUR()).kardsText(.amountS).foregroundStyle(KardsTokens.text)
-                            if item.isListedOnVinted || item.isListedOnCardmarket {
+                            if item.isListedForSale {
                                 Text("En vente").kardsText(.micro).foregroundStyle(KardsTokens.vinted)
                             }
                         }
@@ -420,7 +420,7 @@ struct NexusBinderStockView: View {
                 Text(item.effectiveValuationUnit.formattedEUR())
                     .kardsText(.amountS)
                     .foregroundStyle(KardsTokens.text)
-                if item.isListedOnVinted || item.isListedOnCardmarket {
+                if item.isListedForSale {
                     Image(systemName: "tag.fill").font(.caption2).foregroundStyle(KardsTokens.vinted)
                 }
             }
@@ -468,8 +468,8 @@ enum NexusBinderFilter: String, CaseIterable, Identifiable {
         case .jp: return item.itemType == .singleCard && item.language == .jp
         case .sealed: return item.itemType == .sealedProduct
         case .graded: return item.itemType == .gradedCard
-        case .listed: return item.isListedOnVinted || item.isListedOnCardmarket
-        case .toList: return !item.isListedOnVinted && !item.isListedOnCardmarket
+        case .listed: return item.isListedForSale
+        case .toList: return item.needsListing
         case .noPhoto: return item.localImageFilename == nil
         case .dormant:
             guard item.isListedOnVinted, let listed = item.vintedListedAt else { return false }

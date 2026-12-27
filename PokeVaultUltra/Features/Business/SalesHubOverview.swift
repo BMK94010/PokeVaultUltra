@@ -51,8 +51,8 @@ struct SalesHubOverview: View {
     /// To list → online → to ship, interactive 1-tap funnel for the active universe.
     private var salesFunnel: some View {
         let scoped = heldItems.filter { container.activeWorkspace.holds($0) }
-        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
-        let online = scoped.count - toList
+        let toList = scoped.filter(\.needsListing).count
+        let online = scoped.filter(\.isListedForSale).count
         let toShip = parcelsToShip.count
         return HStack(spacing: KardsMetrics.s2) {
             funnelColumn("À lister", value: toList, icon: "tag.fill", tint: KardsTokens.vinted) {

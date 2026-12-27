@@ -67,12 +67,10 @@ extension QGDashboardView {
     // MARK: - Today
 
     func todayTiles(scoped: [StockItem]) -> some View {
-        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
+        let toList = scoped.filter(\.needsListing).count
         let toShip = parcelsToPrepare.count
         let risers = risingCount
-        let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
-        let workspace = container.activeWorkspace
-        let monthSales = sales.filter { $0.date >= monthStart && workspace.matches(isPersonal: $0.isPersonal) }
+        let monthSales = sales.inMonth(workspace: container.activeWorkspace)
         let monthProfit = monthSales.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
         return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             KardsSection("À faire aujourd'hui")
