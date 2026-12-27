@@ -150,6 +150,7 @@ extension ScannerHubView {
                         )
                     }
                     .buttonStyle(.plain)
+                    .kardsFlat()
                 }
             }
         }

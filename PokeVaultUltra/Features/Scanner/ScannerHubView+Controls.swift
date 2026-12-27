@@ -54,6 +54,7 @@ extension ScannerHubView {
             }
             .accessibilityLabel("Informations")
         }
+        .kardsFlat()
             HStack(spacing: 8) {
                 if KardsAutoAddLog.shared.sessionCount > 0 {
                     Label("\(KardsAutoAddLog.shared.sessionCount)", systemImage: "bolt.fill")
@@ -66,6 +67,7 @@ extension ScannerHubView {
                         .foregroundStyle(.white)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Auto-ajout : \(KardsAutoAddLog.shared.sessionCount) cartes cette session")
+                        .kardsFlat()
                 }
 
                 if let store = validationStore, !store.addedHistory.isEmpty {
@@ -85,6 +87,7 @@ extension ScannerHubView {
                     }
                     .buttonStyle(KardsPressStyle())
                     .accessibilityLabel("Retirer du stock la dernière carte ajoutée")
+                    .kardsFlat()
                 }
 
                 if viewModel.burstSessionCount > 0 {
@@ -105,9 +108,11 @@ extension ScannerHubView {
                             .clipShape(Capsule())
                     }
                     .accessibilityLabel("Réinitialiser le compteur de la rafale")
+                    .kardsFlat()
                 }
 
             }
+            .kardsFlat()
         }
         .padding(.horizontal)
         .padding(.top, 8)
@@ -198,6 +203,7 @@ extension ScannerHubView {
             }
             .padding(.horizontal, KardsMetrics.s4)
         }
+        .kardsFlat()
     }
 
     private func toolChip(_ title: String, icon: String, active: Bool = false, busy: Bool = false) -> some View {
@@ -217,5 +223,6 @@ extension ScannerHubView {
         .background(active ? AnyShapeStyle(KardsTokens.accent()) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(active ? 0 : 0.14), lineWidth: 0.75))
         .contentShape(Capsule())
+        .kardsFlat()
     }
 }

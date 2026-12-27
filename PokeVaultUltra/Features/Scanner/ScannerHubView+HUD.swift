@@ -25,6 +25,7 @@ extension ScannerHubView {
             .padding(.vertical, 6)
             .background(.ultraThinMaterial, in: Capsule())
             .padding(.horizontal, 20)
+            .kardsFlat()
         }
 
         if let undoMessage, let undoAction {
@@ -132,6 +133,7 @@ extension ScannerHubView {
                 }
                 .padding(.horizontal, 16)
             }
+            .kardsFlat()
         }
 
         // Single Unified Result Surface (NEVER stacks 2 or 3 banners!)
@@ -150,6 +152,7 @@ extension ScannerHubView {
             .padding(.vertical, 7)
             .background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.75))
+            .kardsFlat()
             .transition(.opacity)
         }
 
@@ -183,18 +186,21 @@ extension ScannerHubView {
                     .accessibilityLabel(store.isAutoAddEnabled ? "Désactiver la validation automatique" : "Activer la validation automatique")
                 }
                 .padding(.horizontal, 16)
+                .kardsFlat()
 
                 BottomValidationDock(store: store)
             }
+            .kardsFlat()
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if let suggestion = viewModel.topSuggestion {
             VStack(spacing: 6) {
-                instantSuggestionCard(suggestion)
+                instantSuggestionCard(suggestion).kardsFlat()
                 if viewModel.matchedCandidates.count > 1 {
-                    top5CarouselStrip(selectedId: suggestion.id)
+                    top5CarouselStrip(selectedId: suggestion.id).kardsFlat()
                 }
             }
             .padding(.horizontal, 14)
+            .kardsFlat()
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
 
@@ -224,6 +230,7 @@ extension ScannerHubView {
             .accessibilityLabel("Rechercher dans le catalogue")
             .accessibilityHint("Une carte ou un scellé")
             .padding(.horizontal, 16)
+            .kardsFlat()
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -246,6 +253,7 @@ extension ScannerHubView {
                             .overlay(Capsule().strokeBorder(Color.white.opacity(selected ? 0 : 0.12), lineWidth: 0.75))
                         }
                         .buttonStyle(.plain)
+                        .kardsFlat()
                     }
                     // The other ways to scan live in the same row of modes.
                     scannerModeChip("Page de 9", icon: "square.grid.3x3.fill") { showBinderPageScanner = true }
@@ -255,7 +263,9 @@ extension ScannerHubView {
                 .padding(.horizontal, 16)
             }
             .padding(.bottom, 6)
+            .kardsFlat()
         }
+        .kardsFlat()
     }
 
     func scannerTabPill(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
@@ -273,6 +283,7 @@ extension ScannerHubView {
             .background(active ? KardsTokens.accent() : Color.clear, in: Capsule())
         }
         .buttonStyle(.plain)
+        .kardsFlat()
     }
 
     func scannerModeChip(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -293,6 +304,7 @@ extension ScannerHubView {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .kardsFlat()
     }
 
     func scannerQuickPill(_ title: String, icon: String, accent: Color, darkText: Bool = true, action: @escaping () -> Void) -> some View {
@@ -311,5 +323,6 @@ extension ScannerHubView {
             .overlay(Capsule().strokeBorder(Color.white.opacity(darkText ? 0 : 0.16), lineWidth: 0.75))
         }
         .buttonStyle(.plain)
+        .kardsFlat()
     }
 }

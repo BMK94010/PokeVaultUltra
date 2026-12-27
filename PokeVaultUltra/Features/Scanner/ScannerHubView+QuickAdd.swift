@@ -165,6 +165,7 @@ extension ScannerHubView {
                         .clipShape(Capsule())
                 }
             }
+            .kardsFlat()
 
             Spacer(minLength: 4)
 
@@ -199,6 +200,7 @@ extension ScannerHubView {
                     .accessibilityLabel("Fermer")
                 }
             }
+            .kardsFlat()
         }
         .padding(10)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

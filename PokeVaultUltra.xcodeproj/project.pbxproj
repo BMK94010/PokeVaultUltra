@@ -101,6 +101,7 @@
 		41B9650BC0314A58A08FA6A5 /* SystemPulseHealthBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC6621CE774666DA45A33664 /* SystemPulseHealthBar.swift */; };
 		425D8B629C32C4C1EA9CFB81 /* LiveVideoRecorderAndOBSView+OBS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3019ABE8B2292F9CD0734A /* LiveVideoRecorderAndOBSView+OBS.swift */; };
 		425FFDA154440BF1D2A4158D /* ScannerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15FA239C5F30172924FE1D9E /* ScannerViewModel.swift */; };
+		43D0AB380F498FB32575A6F1 /* ViewTypeDepthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFF6CDBB0D073A2F9CBA854 /* ViewTypeDepthTests.swift */; };
 		441B16A3D2B753DD59F48ADA /* DevinQueueCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C70C774634ECD55BB1AADEC /* DevinQueueCard.swift */; };
 		4454728FE211D64AFE649402 /* ScanConfirmationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8BDA0ABF3845F5868C6AFF4 /* ScanConfirmationSheet.swift */; };
 		44C7D3E330C2FC78056D1EF7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C744983952D57012B05CE58 /* SettingsView.swift */; };
@@ -329,6 +330,7 @@
 		D80774C9BBE6BD8F28178998 /* KardsStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E5A9A724C74D969F843027 /* KardsStructure.swift */; };
 		D83BD67EDCEB5450CE18339D /* BinderDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B22300B829B872F312EA7E9 /* BinderDetailView.swift */; };
 		D8694FD5527C716CABB12D07 /* LabelScannerTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B17E0A03130B4B1F21D26C /* LabelScannerTabView.swift */; };
+		D98273C78DB40F909F419C62 /* KardsFlatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55BA3CB5A9FEE3AE537E2334 /* KardsFlatView.swift */; };
 		DA121A571531CE857A143984 /* KardsBluetoothPrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD88FD07515BF815948460A9 /* KardsBluetoothPrinter.swift */; };
 		DB69CA5BF91A0B627231FDCD /* UniversalPortalMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DFEA89FBFFA8314AE09254 /* UniversalPortalMenuView.swift */; };
 		DBFE2D9A92197A30FE589C81 /* KardsControls+KardsAmountPad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB7D2BC8ADE65FC57609871 /* KardsControls+KardsAmountPad.swift */; };
@@ -582,6 +584,7 @@
 		54FD6EB36791D8721AC5A7FD /* KardsAccessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsAccessibility.swift; sourceTree = "<group>"; };
 		555952F90831832A301A879C /* SalesHubSectionChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalesHubSectionChips.swift; sourceTree = "<group>"; };
 		559A44278D6D2E0B26CC5970 /* VintedGmailLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedGmailLabels.swift; sourceTree = "<group>"; };
+		55BA3CB5A9FEE3AE537E2334 /* KardsFlatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsFlatView.swift; sourceTree = "<group>"; };
 		55D15FE3C83194D0B59ADA5F /* KardsFeatureCatalog+Entries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KardsFeatureCatalog+Entries.swift"; sourceTree = "<group>"; };
 		58187E6884A57E87A51AB1B0 /* DigitalTwinAndMigrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalTwinAndMigrationView.swift; sourceTree = "<group>"; };
 		59392AC798AC74218CA5BFB9 /* HitSoundFXSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HitSoundFXSynthesizer.swift; sourceTree = "<group>"; };
@@ -606,6 +609,7 @@
 		69668AF5DD751D85EEAAEE00 /* MultiBoosterEpisodeSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiBoosterEpisodeSplitter.swift; sourceTree = "<group>"; };
 		69F1BA52E97A5CD9E1F76915 /* Parcel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Parcel.swift; sourceTree = "<group>"; };
 		6B56BA54B21C54FB4F32AB40 /* LiveOverlayAndP2PView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveOverlayAndP2PView.swift; sourceTree = "<group>"; };
+		6BFF6CDBB0D073A2F9CBA854 /* ViewTypeDepthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewTypeDepthTests.swift; sourceTree = "<group>"; };
 		6C260564E40B2CD39EC0E0FD /* KardsSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsSearchView.swift; sourceTree = "<group>"; };
 		6C48411590F34E90025C1990 /* ValidationQueueStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValidationQueueStoreTests.swift; sourceTree = "<group>"; };
 		6C8E60AE1AE5546025E5CA78 /* KardsRiseAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsRiseAlerts.swift; sourceTree = "<group>"; };
@@ -1124,6 +1128,7 @@
 				BDC77D970754067A9FA121C7 /* TodayTasksEngineTests.swift */,
 				671287D3CBD82676DC13C6DC /* V21EnginesTests.swift */,
 				6C48411590F34E90025C1990 /* ValidationQueueStoreTests.swift */,
+				6BFF6CDBB0D073A2F9CBA854 /* ViewTypeDepthTests.swift */,
 				C2D6E2C432F35674B2E5929E /* VintedDailyArchiveTests.swift */,
 				4ADEF800B975A1EF02A84B39 /* VintedGmailLabelsTests.swift */,
 				48A8C4078ABABEEEDD4296FE /* VintedManagerTests.swift */,
@@ -1699,6 +1704,7 @@
 		F21A478EDF4CDD10A90AEE61 /* Foundations */ = {
 			isa = PBXGroup;
 			children = (
+				55BA3CB5A9FEE3AE537E2334 /* KardsFlatView.swift */,
 				26CFF9ED087BD099DB210E26 /* KardsFoundations.swift */,
 				63C525631C91A13392DEA316 /* KardsFoundations+KardsFont.swift */,
 				BE70355AC308C1AA20ADADE0 /* KardsGlass.swift */,
@@ -1960,6 +1966,7 @@
 				0DD4A0DB8A9C7FD43B247E6B /* KardsFeatureCatalog.swift in Sources */,
 				CCD1FE8D0B0ED5AD85FA76AF /* KardsFeatureScreen.swift in Sources */,
 				3ABD08A2998F56B44019671F /* KardsFiscalSettings.swift in Sources */,
+				D98273C78DB40F909F419C62 /* KardsFlatView.swift in Sources */,
 				A87FA00FC4EA5E95A68D51A3 /* KardsFoundations+KardsFont.swift in Sources */,
 				01AA226D133E325C80EF0C9B /* KardsFoundations.swift in Sources */,
 				6275D7FA0850EF439ED28CDC /* KardsGlass.swift in Sources */,
@@ -2226,6 +2233,7 @@
 				7626CE1A7D6ACEBEDDC892EE /* TodayTasksEngineTests.swift in Sources */,
 				1B414661B3ABF05DC1BB9D63 /* V21EnginesTests.swift in Sources */,
 				F2CC072D30F1C0A97B33198C /* ValidationQueueStoreTests.swift in Sources */,
+				43D0AB380F498FB32575A6F1 /* ViewTypeDepthTests.swift in Sources */,
 				23C4DBA9F4BF7372DFB8F1DC /* VintedDailyArchiveTests.swift in Sources */,
 				6A5B79E4A7CBE921C604AA29 /* VintedGmailLabelsTests.swift in Sources */,
 				B1565D2F3F48A7DF4F5545CC /* VintedManagerTests.swift in Sources */,

@@ -96,10 +96,13 @@ struct ScannerHubView: View {
                                 scannerBottomHUD
                             }
                             .padding(.bottom, KardsMetrics.dockClearance)
+                            .kardsFlat()
                         }
+                        .kardsFlat()
                     }
                 }
             .navigationBarHidden(true)
+            .kardsFlat()
             .task {
                 let matcher = CardMatcherService(tcgdex: container.tcgdexService)
                 devinAuto.resumePersistedQueue(tcgdex: container.tcgdexService)
@@ -145,6 +148,7 @@ struct ScannerHubView: View {
                 volumeMonitor.stop()
                 cameraManager.stop()
             }
+            .kardsFlat()
             .onChange(of: validationStore?.lastAddedSerial ?? 0) { _, _ in
                 if let message = validationStore?.lastAddedMessage { showToast(message) }
                 refreshSuggestionLookup()
@@ -181,6 +185,7 @@ struct ScannerHubView: View {
                     store.enqueue(mapped)
                 }
             }
+            .kardsFlat()
             .onChange(of: viewModel.detectedQRItemUUID) { _, uuid in
                 if let uuid, let item = fetchStockItem(id: uuid) {
                     expressSaleItem = item
@@ -222,6 +227,7 @@ struct ScannerHubView: View {
                     showToast("\(sent) photo(s) envoyée(s) à Devin, \(LiveScannerDevinAutoPipeline.maxPhotosPerMessage) max par message")
                 }
             }
+            .kardsFlat()
             .alert("Comment marche le scanner", isPresented: $showScanGuide) {
                 Button("Compris", role: .cancel) {}
             } message: {
@@ -254,22 +260,23 @@ struct ScannerHubView: View {
                     viewModel.dismissSuggestion()
                 }
             }
+            .kardsFlat()
             .sheet(isPresented: $showSealedSearch) { SealedCatalogSearchView(initialEAN: viewModel.detectedEAN) }
             .sheet(isPresented: $showMultiCardLot) { MultiCardLotScanView() }
             .sheet(isPresented: $showPreGrading) { PreGradingOverlayView() }
             .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
-            .sheet(isPresented: $showSetLockPicker) { setLockSheet }
-            .sheet(isPresented: $showRecentScans) { recentScansSheet }
-            .sheet(isPresented: $showManualSearch) { manualCatalogSearchSheet }
+            .sheet(isPresented: $showSetLockPicker) { setLockSheet.kardsFlat() }
+            .sheet(isPresented: $showRecentScans) { recentScansSheet.kardsFlat() }
+            .sheet(isPresented: $showManualSearch) { manualCatalogSearchSheet.kardsFlat() }
             .sheet(isPresented: $showSentPhotos) { DevinSentPhotosSheet(pipeline: devinAuto, tcgdex: container.tcgdexService) }
             .sheet(isPresented: $showBinderPageScanner) { BinderPageScannerView() }
             .sheet(isPresented: $showAuthenticity) { AuthenticityInspectorView() }
             .sheet(isPresented: $showLabelScan) { KardsFeatureScreen(destination: .labelScanner) }
-            .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet }
-            .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
+            .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet.kardsFlat() }
+            .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet.kardsFlat() }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }
             .sheet(isPresented: $showLotBudgetSheet) {
-                lotBudgetConfigSheet
+                lotBudgetConfigSheet.kardsFlat()
             }
             .onChange(of: showLabelScannerTab) { _, isLabelTab in
                 if isLabelTab {
