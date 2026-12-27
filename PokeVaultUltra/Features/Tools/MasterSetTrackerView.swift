@@ -13,7 +13,7 @@ struct MasterSetTrackerView: View {
         var id: String { rawValue }
     }
 
-    @State private var selectedSetId: String = "30th"
+    @State private var selectedSetId: String = PriorityBlocksCatalog.shared.availableSets.first?.id ?? ""
     @State private var filter: FilterMode = .all
     @State private var completionCost: CompletionCost?
 
