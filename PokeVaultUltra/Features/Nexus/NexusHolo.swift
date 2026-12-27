@@ -45,7 +45,8 @@ struct NexusHoloCard: View {
             let tx = reduceMotion ? 0 : tilt.x * intensity
             let ty = reduceMotion ? 0 : tilt.y * intensity
             ZStack {
-                AsyncCachedImage(urlString: item.imageURLString, localFilename: item.localImageFilename, fallbackText: item.name)
+                AsyncCachedImage(urlString: item.imageURLString, localFilename: item.localImageFilename, fallbackText: item.name,
+                                 maxPointSize: max(geo.size.width, geo.size.height, 1))
                 if NexusHoloCard.isShiny(item) {
                     foil(tx: tx, ty: ty)
                         .blendMode(.colorDodge)

@@ -45,6 +45,12 @@ enum VintedDressingStats {
         .sorted { $0.effectiveVintedPriceEUR > $1.effectiveVintedPriceEUR }
     }
 
+    /// Articles en stock triés par prix Vinted décroissant (sélecteurs Favoris / Négociation).
+    static func saleCandidates(items: [StockItem]) -> [StockItem] {
+        items.filter { $0.quantity > 0 }
+            .sorted { $0.effectiveVintedPriceEUR > $1.effectiveVintedPriceEUR }
+    }
+
     static func staleItems(items: [StockItem], workspace: WorkspaceScope, thresholdDays: Int = 21, now: Date = Date()) -> [StockItem] {
         let cutoff = Calendar.current.date(byAdding: .day, value: -max(1, thresholdDays), to: now) ?? now
         return onlineItems(items: items, workspace: workspace)

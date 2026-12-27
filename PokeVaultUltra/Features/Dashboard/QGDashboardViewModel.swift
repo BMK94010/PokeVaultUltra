@@ -24,14 +24,6 @@ final class QGDashboardViewModel {
         return (unrealizedProfit(items: items) / cost) * 100.0
     }
 
-    func bucketValue(_ bucket: StockBucket, items: [StockItem]) -> Double {
-        items.filter { $0.stockBucket == bucket }.reduce(0) { $0 + $1.totalMarketValue }
-    }
-
-    func bucketCount(_ bucket: StockBucket, items: [StockItem]) -> Int {
-        items.filter { $0.stockBucket == bucket }.reduce(0) { $0 + $1.quantity }
-    }
-
     func filteredSnapshots(_ snapshots: [PriceSnapshot]) -> [PriceSnapshot] {
         let globals = snapshots
             .filter(\.isGlobalPortfolio)

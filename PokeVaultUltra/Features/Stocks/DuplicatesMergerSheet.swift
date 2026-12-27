@@ -20,7 +20,7 @@ struct DuplicatesMergerSheet: View {
                 } else {
                     List {
                         Group {
-                        ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                        ForEach(groups, id: \.first?.duplicateSignature) { group in
                             if let first = group.first {
                                 let totalQty = group.reduce(0) { $0 + $1.quantity }
                                 let weightedCost = group.reduce(0.0) { $0 + Double($1.quantity) * $1.purchasePriceUnit }

@@ -19,14 +19,26 @@ enum ParcelLabelLinker {
 
     /// True when `needle` (tracking number or name) is long enough to be meaningful and appears in `text`, ignoring spaces and case.
     static func text(_ text: String, mentions needle: String, minimumLength: Int) -> Bool {
+        normalizedText(normalized(text), mentions: needle, minimumLength: minimumLength)
+    }
+
+    private static func normalizedText(_ normalizedText: String, mentions needle: String, minimumLength: Int) -> Bool {
         let key = normalized(needle)
-        return key.count >= minimumLength && normalized(text).contains(key)
+        return key.count >= minimumLength && normalizedText.contains(key)
     }
 
     static func match(text: String, parcels: [Parcel]) -> Parcel? {
         let open = parcels.filter { $0.status == .toPrepare || $0.status == .packed }
-        return open.first { self.text(text, mentions: $0.trackingNumber, minimumLength: 6) }
-            ?? open.first { self.text(text, mentions: $0.recipientName, minimumLength: 6) }
+        guard !open.isEmpty else { return nil }
+        let haystack = normalized(text)
+        return open.first { normalizedText(haystack, mentions: $0.trackingNumber, minimumLength: 6) }
+            ?? open.first { normalizedText(haystack, mentions: $0.recipientName, minimumLength: 6) }
+    }
+
+    private static var openParcelsDescriptor: FetchDescriptor<Parcel> {
+        let toPrepare = ParcelStatus.toPrepare.rawValue
+        let packed = ParcelStatus.packed.rawValue
+        return FetchDescriptor<Parcel>(predicate: #Predicate { $0.statusRaw == toPrepare || $0.statusRaw == packed })
     }
 
     static func labelURL(for parcel: Parcel) -> URL? {
@@ -38,7 +50,7 @@ enum ParcelLabelLinker {
     /// Returns the linked parcel id, or nil when no open parcel matches.
     static func attach(thermalPDF: Data, sourceText: String, context: ModelContext) -> UUID? {
         do {
-            let parcels = try context.fetch(FetchDescriptor<Parcel>())
+            let parcels = try context.fetch(openParcelsDescriptor)
             guard let parcel = match(text: sourceText, parcels: parcels), let directory else { return nil }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let name = "\(parcel.id.uuidString).pdf"

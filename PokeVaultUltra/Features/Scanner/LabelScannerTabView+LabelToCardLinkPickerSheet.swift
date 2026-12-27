@@ -15,13 +15,13 @@ struct LabelToCardLinkPickerSheet: View {
     @State private var query = ""
 
     private var filteredItems: [StockItem] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return allItems }
         return allItems.filter {
-            $0.name.lowercased().contains(q) ||
-            $0.setName.lowercased().contains(q) ||
-            ($0.cardNumber?.lowercased().contains(q) ?? false) ||
-            $0.storageLocation.lowercased().contains(q)
+            $0.name.localizedStandardContains(q) ||
+            $0.setName.localizedStandardContains(q) ||
+            ($0.cardNumber?.localizedStandardContains(q) ?? false) ||
+            $0.storageLocation.localizedStandardContains(q)
         }
     }
 

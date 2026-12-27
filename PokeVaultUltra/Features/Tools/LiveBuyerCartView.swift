@@ -101,6 +101,7 @@ struct LiveBuyerCartView: View {
     @State private var cardTitle: String = ""
     @State private var priceText: String = ""
     @State private var toast: String? = nil
+    @State private var cartPendingDeletion: LiveBuyerCart?
 
     private var totalLiveRevenue: Double {
         store.carts.reduce(0) { $0 + $1.subtotalEUR }
@@ -186,8 +187,7 @@ struct LiveBuyerCartView: View {
                                 } label: {
                                     Label("Copier Récap", systemImage: "doc.on.doc")
                                         .font(.footnote.bold())
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 8)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
 
@@ -199,16 +199,16 @@ struct LiveBuyerCartView: View {
                                         .font(.footnote.bold())
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
+                                        .frame(minHeight: 44)
                                         .background(cart.isPaid ? KardsTokens.textSecondary : KardsTokens.gain, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
 
                                 Button(role: .destructive) {
-                                    store.deleteCart(id: cart.id)
+                                    cartPendingDeletion = cart
                                 } label: {
                                     Image(systemName: "trash")
                                         .font(.footnote)
-                                        .padding(8)
+                                        .frame(minWidth: 44, minHeight: 44)
                                         .background(KardsTokens.loss.opacity(0.15), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
                                 }
                                 .accessibilityLabel("Supprimer")
@@ -221,6 +221,23 @@ struct LiveBuyerCartView: View {
             }
             .background(KardsBackdrop(accent: KardsTokens.loss))
             .navigationTitle("Panier de live")
+            .confirmationDialog(
+                "Supprimer le panier de \(cartPendingDeletion?.buyerHandle ?? "") ?",
+                isPresented: Binding(
+                    get: { cartPendingDeletion != nil },
+                    set: { if !$0 { cartPendingDeletion = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: cartPendingDeletion
+            ) { cart in
+                Button("Supprimer le panier", role: .destructive) {
+                    store.deleteCart(id: cart.id)
+                    Haptics.selection()
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: { _ in
+                Text("Les articles de ce panier seront perdus.")
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

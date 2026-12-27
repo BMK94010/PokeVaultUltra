@@ -283,20 +283,25 @@ struct KardsUndoToastPill: View {
                 .foregroundStyle(theme.textPrimary)
                 .lineLimit(1)
             if let onUndo {
-                Button("Annuler") {
+                Button {
                     Haptics.impact(.light)
                     onUndo()
                     onDismiss()
+                } label: {
+                    Text("Annuler")
+                        .kardsFont(12, weight: .bold, design: .monospaced)
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(accent.opacity(0.15), in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .kardsFont(12, weight: .bold, design: .monospaced)
-                .foregroundStyle(accent)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(accent.opacity(0.15), in: Capsule())
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, onUndo == nil ? 10 : 2)
         .background(.ultraThinMaterial, in: Capsule())
         .background(theme.surface.opacity(0.85), in: Capsule())
         .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.8))

@@ -170,7 +170,8 @@ struct LiveCardPhotoStudioView: View {
                                         AsyncCachedImage(
                                             urlString: nil,
                                             localFilename: photo.filename,
-                                            fallbackText: photo.linkedCardName ?? "Photo"
+                                            fallbackText: photo.linkedCardName ?? "Photo",
+                                            maxPointSize: 180
                                         )
                                         .aspectRatio(0.75, contentMode: .fill)
                                         .clipped()
