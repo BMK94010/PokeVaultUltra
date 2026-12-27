@@ -34,14 +34,6 @@ final class QGDashboardViewModel {
         return totals
     }
 
-    func bucketValue(_ bucket: StockBucket, items: [StockItem]) -> Double {
-        items.filter { $0.stockBucket == bucket }.reduce(0) { $0 + $1.totalMarketValue }
-    }
-
-    func bucketCount(_ bucket: StockBucket, items: [StockItem]) -> Int {
-        items.filter { $0.stockBucket == bucket }.reduce(0) { $0 + $1.quantity }
-    }
-
     /// `snapshots` comes from a query already restricted to global snapshots and sorted by date.
     func filteredSnapshots(_ snapshots: [PriceSnapshot]) -> [PriceSnapshot] {
         guard let start = selectedTimeframe.startDate else { return snapshots }
