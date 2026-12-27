@@ -164,30 +164,19 @@ struct BottomValidationDock: View {
                     let width = value.translation.width
                     let predicted = value.predictedEndTranslation.width
 
+                    let commit: SwipeCommit?
                     if width > 90 || predicted > 160 {
-                        withAnimation(.easeOut(duration: 0.16)) {
-                            dragOffset = CGSize(width: 450, height: 0)
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
-                            dragOffset = .zero
-                            store.acceptCurrentCard()
-                        }
+                        commit = .accept
                     } else if width <= -160 {
-                        withAnimation(.easeOut(duration: 0.16)) {
-                            dragOffset = CGSize(width: -450, height: 0)
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
-                            dragOffset = .zero
-                            store.rejectCurrentCard(requeueToDevin: true)
-                        }
+                        commit = .reject(requeueToDevin: true)
                     } else if width < -90 || predicted < -160 {
-                        withAnimation(.easeOut(duration: 0.16)) {
-                            dragOffset = CGSize(width: -450, height: 0)
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
-                            dragOffset = .zero
-                            store.rejectCurrentCard(requeueToDevin: false)
-                        }
+                        commit = .reject(requeueToDevin: false)
+                    } else {
+                        commit = nil
+                    }
+
+                    if let commit, let jobId = store.currentCard?.jobId {
+                        commitSwipe(commit, jobId: jobId)
                     } else {
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
                             dragOffset = .zero
@@ -208,6 +197,31 @@ struct BottomValidationDock: View {
                     }
                 }
             }
+    }
+
+    private enum SwipeCommit {
+        case accept
+        case reject(requeueToDevin: Bool)
+    }
+
+    /// Commits the swipe once the exit animation has actually finished, on the card that was swiped.
+    private func commitSwipe(_ commit: SwipeCommit, jobId: String) {
+        let exitWidth: CGFloat
+        switch commit {
+        case .accept: exitWidth = 450
+        case .reject: exitWidth = -450
+        }
+        withAnimation(.easeOut(duration: 0.16)) {
+            dragOffset = CGSize(width: exitWidth, height: 0)
+        } completion: {
+            dragOffset = .zero
+            switch commit {
+            case .accept:
+                store.acceptCurrentCard(expectedJobId: jobId)
+            case .reject(let requeueToDevin):
+                store.rejectCurrentCard(requeueToDevin: requeueToDevin, expectedJobId: jobId)
+            }
+        }
     }
 
     // MARK: - Auto-Add High Confidence (2.0s)
