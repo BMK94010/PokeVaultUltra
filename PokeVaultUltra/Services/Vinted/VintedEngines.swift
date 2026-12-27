@@ -13,6 +13,12 @@ struct VintedDressingSnapshot: Equatable {
     let monthProfitEUR: Double
     let personalYearSalesCount: Int
     let personalYearRevenueEUR: Double
+
+    static let empty = VintedDressingSnapshot(
+        onlineCount: 0, onlineValueEUR: 0, toPublishCount: 0, staleCount: 0, toShipCount: 0,
+        doubleSaleCount: 0, monthRevenueEUR: 0, monthProfitEUR: 0,
+        personalYearSalesCount: 0, personalYearRevenueEUR: 0
+    )
 }
 
 enum VintedDressingStats {
@@ -52,8 +58,13 @@ enum VintedDressingStats {
     }
 
     static func staleItems(items: [StockItem], workspace: WorkspaceScope, thresholdDays: Int = 21, now: Date = Date()) -> [StockItem] {
+        staleItems(fromOnline: onlineItems(items: items, workspace: workspace), thresholdDays: thresholdDays, now: now)
+    }
+
+    /// Same result as `staleItems(items:...)`, reusing an already computed `onlineItems` list.
+    static func staleItems(fromOnline online: [StockItem], thresholdDays: Int = 21, now: Date = Date()) -> [StockItem] {
         let cutoff = Calendar.current.date(byAdding: .day, value: -max(1, thresholdDays), to: now) ?? now
-        return onlineItems(items: items, workspace: workspace)
+        return online
             .filter { $0.vintedAgeAnchorDate <= cutoff }
             .sorted { $0.vintedAgeAnchorDate < $1.vintedAgeAnchorDate }
     }
@@ -67,9 +78,29 @@ enum VintedDressingStats {
         now: Date = Date()
     ) -> VintedDressingSnapshot {
         let online = onlineItems(items: items, workspace: workspace)
-        let toPublish = toPublishItems(items: items, workspace: workspace)
-        let stale = staleItems(items: items, workspace: workspace, thresholdDays: staleThresholdDays, now: now)
-        let doubleSale = doubleSaleItems(items: items, workspace: workspace)
+        return snapshot(
+            online: online,
+            toPublish: toPublishItems(items: items, workspace: workspace),
+            stale: staleItems(fromOnline: online, thresholdDays: staleThresholdDays, now: now),
+            doubleSale: doubleSaleItems(items: items, workspace: workspace),
+            sales: sales,
+            parcels: parcels,
+            workspace: workspace,
+            now: now
+        )
+    }
+
+    /// Builds the snapshot from lists already filtered for `workspace` (no extra pass on the inventory).
+    static func snapshot(
+        online: [StockItem],
+        toPublish: [StockItem],
+        stale: [StockItem],
+        doubleSale: [StockItem],
+        sales: [SaleRecord],
+        parcels: [Parcel],
+        workspace: WorkspaceScope,
+        now: Date = Date()
+    ) -> VintedDressingSnapshot {
         let onlineValue = online.reduce(0.0) { $0 + $1.effectiveVintedPriceEUR * Double(max(1, $1.quantity)) }
 
         let monthStart = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
