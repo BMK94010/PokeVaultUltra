@@ -14,9 +14,13 @@ struct KardsTodayCard: View {
     /// Fetches only the rows the card counts: open parcels, recent sales without parcel
     /// and in-stock listed items of the active workspace.
     init(workspace: WorkspaceScope, now: Date = Date(), calendar: Calendar = .current) {
-        let toPrepare = ParcelStatus.toPrepare.rawValue
-        let shipped = ParcelStatus.shipped.rawValue
-        _parcels = Query(filter: #Predicate<Parcel> { $0.statusRaw == toPrepare || $0.statusRaw == shipped })
+        // Exclusion list, not inclusion: unknown raw values decode as `.toPrepare` and must still count.
+        let packed = ParcelStatus.packed.rawValue
+        let delivered = ParcelStatus.delivered.rawValue
+        let issue = ParcelStatus.issue.rawValue
+        _parcels = Query(filter: #Predicate<Parcel> {
+            $0.statusRaw != packed && $0.statusRaw != delivered && $0.statusRaw != issue
+        })
 
         let allScopes = workspace == .all
         let personal = workspace == .perso
