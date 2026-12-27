@@ -156,20 +156,39 @@ struct AuthenticityPhotoAnalysis: Sendable {
 }
 
 extension AuthenticityInspectorView {
-    nonisolated static func downsampledThumbnail(from data: Data, maxPixelSize: Int = 512) -> CGImage? {
+    /// Thumbnail kept in the stored pixel orientation (like `UIImage.cgImage`) so the edge detector scores the same direction as before;
+    /// the EXIF orientation is returned separately for display.
+    nonisolated static func downsampledThumbnail(from data: Data, maxPixelSize: Int = 512) -> (image: CGImage, orientation: UIImage.Orientation)? {
         let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) else { return nil }
         let thumbOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary)
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let rawOrientation = (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1
+        let exif = CGImagePropertyOrientation(rawValue: rawOrientation) ?? .up
+        return (image, uiOrientation(exif))
+    }
+
+    nonisolated static func uiOrientation(_ exif: CGImagePropertyOrientation) -> UIImage.Orientation {
+        switch exif {
+        case .up: return .up
+        case .upMirrored: return .upMirrored
+        case .down: return .down
+        case .downMirrored: return .downMirrored
+        case .left: return .left
+        case .leftMirrored: return .leftMirrored
+        case .right: return .right
+        case .rightMirrored: return .rightMirrored
+        }
     }
 
     nonisolated static func analyzePhotoData(_ data: Data) -> AuthenticityPhotoAnalysis? {
-        guard let cg = downsampledThumbnail(from: data) else { return nil }
+        guard let thumb = downsampledThumbnail(from: data) else { return nil }
+        let cg = thumb.image
 
         // Fast CoreGraphics RGB distribution & sharpness check
         let w = 128
@@ -223,7 +242,7 @@ extension AuthenticityInspectorView {
         }
 
         return AuthenticityPhotoAnalysis(
-            thumbnail: UIImage(cgImage: cg),
+            thumbnail: UIImage(cgImage: cg, scale: 1, orientation: thumb.orientation),
             score: max(25, min(99, score)),
             notes: notes
         )
