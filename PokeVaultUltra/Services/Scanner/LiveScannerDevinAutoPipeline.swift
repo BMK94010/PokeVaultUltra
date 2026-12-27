@@ -25,7 +25,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     @Published var lastResultWasSealed: Bool = false
 
     private struct QueuedPhoto {
-        let image: UIImage
+        /// Downscaled JPEG encoded once off the main actor; reused for the queue file, history and preview.
+        let jpeg: Data
         let ocrHint: String
         let isSealed: Bool
         let tcgdex: TCGdexService
@@ -35,13 +36,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         var queuedAt = Date()
     }
     /// On-disk copy of the queue so photos survive an app close (Application Support/KardsDevinQueue).
-    private struct StoredPhoto: Codable {
-        let file: String
-        let ocrHint: String
-        let isSealed: Bool
-        var historyID: UUID?
-        var bypassCache: Bool?
-    }
+    private typealias StoredPhoto = DevinCaptureEncoder.StoredPhoto
     @Published private(set) var sentPhotos: [DevinSentPhoto] = DevinSentPhoto.load()
     private var photoQueue: [QueuedPhoto] = []
     /// The queue leaves for Devin once it holds this many photos, or this many seconds after its oldest photo.
@@ -49,6 +44,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     static let maxPhotosPerMessage = 6
     private var sendTimer: Task<Void, Never>?
     private var activeQueuedPhotos: [QueuedPhoto] = []
+    /// Serialises photo preparation so photos keep their order and the queue index is never overwritten mid-resume.
+    private var preparationChain: Task<Void, Never>?
     /// Offline: queued photos wait for the network, then leave for Devin automatically.
     @Published private(set) var isOnline = true
     private let pathMonitor = NWPathMonitor()
@@ -107,10 +104,9 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         guard consecutiveLockedFrames >= 3,
               Date().timeIntervalSince(lastTriggerTime) >= cooldownSeconds else { return }
 
-        guard let image = makeUprightImage(from: pixelBuffer) else { return }
         consecutiveLockedFrames = 0
         lastTriggerTime = Date()
-        triggerDevinAnalysis(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
+        captureAndAnalyze(pixelBuffer, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
     }
 
     func triggerManualCapture(
@@ -119,27 +115,62 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         isSealed: Bool,
         tcgdex: TCGdexService
     ) {
-        guard let pixelBuffer, let image = makeUprightImage(from: pixelBuffer) else { return }
+        guard let pixelBuffer, !isProcessing else { return }
         lastTriggerTime = Date()
-        triggerDevinAnalysis(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
+        captureAndAnalyze(pixelBuffer, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
+    }
+
+    private func captureAndAnalyze(_ pixelBuffer: CVPixelBuffer, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService) {
+        isProcessing = true
+        let context = ciContext
+        Task { [weak self] in
+            let jpeg = await DevinCaptureEncoder.uprightJPEG(from: pixelBuffer, context: context)
+            guard let self else { return }
+            guard let jpeg else {
+                self.isProcessing = false
+                return
+            }
+            self.triggerDevinAnalysis(jpeg: jpeg, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
+        }
     }
 
     /// Sends the photo to the Devin session with /queue; each result is added to the stock in order.
     func enqueueToDevin(image: UIImage, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService, historyID: UUID? = nil, bypassCache: Bool = false) {
-        let historyID = historyID ?? recordSent(image, isSealed: isSealed, ocrHint: ocrHint)
+        enqueue(.image(image), ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex, historyID: historyID, bypassCache: bypassCache)
+    }
+
+    /// Downscales, encodes and writes the photo off the main actor, then appends it to the queue in call order.
+    private func enqueue(_ source: DevinCaptureEncoder.Source, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService, historyID: UUID?, bypassCache: Bool) {
         let file = "\(UUID().uuidString).jpg"
-        do {
-            try FileManager.default.createDirectory(at: Self.queueDirectory, withIntermediateDirectories: true)
-            if let jpeg = image.jpegData(compressionQuality: 0.8) {
-                try jpeg.write(to: Self.queueDirectory.appendingPathComponent(file), options: .atomic)
+        let queueFileURL = Self.queueDirectory.appendingPathComponent(file)
+        enqueueStep { [weak self] in
+            let prepared = await DevinCaptureEncoder.prepare(source, queueFileURL: queueFileURL, recordHistory: historyID == nil, isSealed: isSealed, ocrHint: ocrHint)
+            guard let self else { return }
+            guard let prepared else {
+                self.lastError = historyID == nil ? "Photo illisible : non ajoutée à la File Devin." : "Photo introuvable : renvoi impossible."
+                if let historyID { self.markSent(historyID, status: .failed) }
+                return
             }
-        } catch {
-            lastError = "Photo non sauvegardée pour la file : \(error.localizedDescription)"
+            if let message = prepared.queueSaveError {
+                self.lastError = "Photo non sauvegardée pour la file : \(message)"
+            }
+            if let message = prepared.historySaveError {
+                self.lastError = "Photo non gardée pour un renvoi : \(message)"
+            }
+            let recordedID = prepared.history.flatMap { self.recordSent($0) }
+            self.photoQueue.append(QueuedPhoto(jpeg: prepared.jpeg, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex, file: file, historyID: historyID ?? recordedID, bypassCache: bypassCache))
+            self.queuedCount += 1
+            self.saveQueueIndex()
+            self.scheduleQueueFlush()
         }
-        photoQueue.append(QueuedPhoto(image: image, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex, file: file, historyID: historyID, bypassCache: bypassCache))
-        queuedCount += 1
-        saveQueueIndex()
-        scheduleQueueFlush()
+    }
+
+    private func enqueueStep(_ step: @escaping @MainActor () async -> Void) {
+        let previous = preparationChain
+        preparationChain = Task {
+            await previous?.value
+            await step()
+        }
     }
 
     private var isQueueReady: Bool {
@@ -172,24 +203,25 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
 
     /// Restarts photos left in the queue when the app was closed.
     func resumePersistedQueue(tcgdex: TCGdexService) {
-        guard photoQueue.isEmpty, activeQueuedPhotos.isEmpty,
-              FileManager.default.fileExists(atPath: Self.queueIndexURL.path) else { return }
-        let stored: [StoredPhoto]
-        do {
-            stored = try JSONDecoder().decode([StoredPhoto].self, from: Data(contentsOf: Self.queueIndexURL))
-        } catch {
-            lastError = "File Devin illisible : \(error.localizedDescription)"
-            return
+        enqueueStep { [weak self] in
+            guard let self, self.photoQueue.isEmpty, self.activeQueuedPhotos.isEmpty else { return }
+            guard let loaded = await DevinCaptureEncoder.loadQueue(indexURL: Self.queueIndexURL, directory: Self.queueDirectory) else { return }
+            guard self.photoQueue.isEmpty, self.activeQueuedPhotos.isEmpty else { return }
+            switch loaded {
+            case .failure(let error):
+                self.lastError = "File Devin illisible : \(error.localizedDescription)"
+                return
+            case .success(let photos):
+                self.photoQueue = photos.map { item, jpeg in
+                    QueuedPhoto(jpeg: jpeg, ocrHint: item.ocrHint, isSealed: item.isSealed, tcgdex: tcgdex, file: item.file, historyID: item.historyID, bypassCache: item.bypassCache ?? false)
+                }
+            }
+            self.queuedCount = self.photoQueue.count
+            if !self.photoQueue.isEmpty {
+                self.statusText = "Reprise de la file Devin (\(self.photoQueue.count))…"
+            }
+            self.processNextQueuedPhoto()
         }
-        for item in stored {
-            guard let image = UIImage(contentsOfFile: Self.queueDirectory.appendingPathComponent(item.file).path) else { continue }
-            photoQueue.append(QueuedPhoto(image: image, ocrHint: item.ocrHint, isSealed: item.isSealed, tcgdex: tcgdex, file: item.file, historyID: item.historyID, bypassCache: item.bypassCache ?? false))
-        }
-        queuedCount = photoQueue.count
-        if !photoQueue.isEmpty {
-            statusText = "Reprise de la file Devin (\(photoQueue.count))…"
-        }
-        processNextQueuedPhoto()
     }
 
     private func processNextQueuedPhoto() {
@@ -213,7 +245,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         if batch.count > 1 {
             triggerDevinBatch(batch)
         } else {
-            triggerDevinAnalysis(image: next.image, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)
+            triggerDevinAnalysis(jpeg: next.jpeg, ocrHint: next.ocrHint, isSealed: next.isSealed, tcgdex: next.tcgdex, queued: true)
         }
     }
 
@@ -229,7 +261,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     }
 
     private func triggerDevinAnalysis(
-        image: UIImage,
+        jpeg: Data,
         ocrHint: String,
         isSealed: Bool,
         tcgdex: TCGdexService,
@@ -237,7 +269,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     ) {
         isProcessing = true
         lastError = nil
-        latestCapturedJPEG = image.jpegData(compressionQuality: 0.78)
+        latestCapturedJPEG = jpeg
         let channel = DevinAutoRouter.inferChannel(ocrText: ocrHint, isSealedProduct: isSealed)
         let historyID = queued ? activeQueuedPhotos.first?.historyID : nil
         let bypassCache = queued && (activeQueuedPhotos.first?.bypassCache ?? false)
@@ -247,6 +279,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
 
         Task {
             do {
+                guard let image = UIImage(data: jpeg) else { throw DevinCardAPIError.imageCompressionFailed }
                 let res = try await DevinCardExpertService.shared.analyzeWithDevin(
                     image: image,
                     channel: channel,
@@ -297,7 +330,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         statusText = "File Devin : \(batch.count) photos en un seul envoi vers \(channel.rawValue)…"
         Task {
             do {
-                let results = try await DevinCardExpertService.shared.analyzeBatchWithDevin(images: batch.map(\.image), channel: channel, bypassCache: batch[0].bypassCache)
+                let results = try await DevinCardExpertService.shared.analyzeBatchWithDevin(images: batch.map { UIImage(data: $0.jpeg) ?? UIImage() }, channel: channel, bypassCache: batch[0].bypassCache)
                 for (photo, result) in zip(batch, results) {
                     guard let res = result else {
                         markSent(photo.historyID, status: .failed)
@@ -308,7 +341,7 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                     if !photo.isSealed, scanURL?.isEmpty ?? true, let hit = try? await photo.tcgdex.searchCards(query: res.cardName).first {
                         scanURL = hit.highImageURL
                     }
-                    latestCapturedJPEG = photo.image.jpegData(compressionQuality: 0.78)
+                    latestCapturedJPEG = photo.jpeg
                     latestResult = res
                     latestOfficialScanURL = scanURL
                     lastResultWasQueued = true
@@ -333,18 +366,13 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
     /// Sends the selected photos again, oldest first, skipping the cache so Devin really looks again.
     func resend(_ ids: Set<UUID>, tcgdex: TCGdexService) {
         for record in sentPhotos.reversed() where ids.contains(record.id) {
-            guard let image = record.loadImage() else {
-                lastError = "Photo introuvable : renvoi impossible."
-                continue
-            }
             markSent(record.id, status: .pending)
-            enqueueToDevin(image: image, ocrHint: record.ocrHint, isSealed: record.isSealed, tcgdex: tcgdex, historyID: record.id, bypassCache: true)
+            enqueue(.file(record.imageURL), ocrHint: record.ocrHint, isSealed: record.isSealed, tcgdex: tcgdex, historyID: record.id, bypassCache: true)
         }
     }
 
-    private func recordSent(_ image: UIImage, isSealed: Bool, ocrHint: String) -> UUID? {
+    private func recordSent(_ record: DevinSentPhoto) -> UUID? {
         do {
-            let record = try DevinSentPhoto.store(image, isSealed: isSealed, ocrHint: ocrHint)
             sentPhotos.insert(record, at: 0)
             for old in sentPhotos.dropFirst(DevinSentPhoto.maxCount) {
                 try? FileManager.default.removeItem(at: old.imageURL)
@@ -413,11 +441,5 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         Haptics.success()
         latestResult = nil
         return item
-    }
-
-    private func makeUprightImage(from pixelBuffer: CVPixelBuffer) -> UIImage? {
-        let ciImage = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
-        guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return nil }
-        return UIImage(cgImage: cgImage)
     }
 }

@@ -1,8 +1,8 @@
 import UIKit
 
 /// Copy of every photo sent with « File Devin », kept so it can be sent again (40 most recent).
-struct DevinSentPhoto: Codable, Identifiable, Equatable {
-    enum Status: String, Codable { case pending, done, failed }
+struct DevinSentPhoto: Codable, Identifiable, Equatable, Sendable {
+    enum Status: String, Codable, Sendable { case pending, done, failed }
 
     let id: UUID
     let file: String
@@ -33,15 +33,13 @@ struct DevinSentPhoto: Codable, Identifiable, Equatable {
 
     func loadImage() -> UIImage? { UIImage(contentsOfFile: imageURL.path) }
 
-    static func store(_ image: UIImage, isSealed: Bool, ocrHint: String) throws -> DevinSentPhoto {
+    /// Writes an already encoded JPEG; safe to call off the main actor.
+    static func store(jpeg: Data, isSealed: Bool, ocrHint: String) throws -> DevinSentPhoto {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let record = DevinSentPhoto(
             id: UUID(), file: "\(UUID().uuidString).jpg", sentAt: Date(),
             isSealed: isSealed, ocrHint: ocrHint, status: .pending, cardName: nil
         )
-        guard let jpeg = DevinCardExpertService.compressForLowACU(image: image, maxDimension: 1024, quality: 0.75) else {
-            throw CocoaError(.fileWriteUnknown)
-        }
         try jpeg.write(to: record.imageURL, options: .atomic)
         return record
     }
