@@ -6,8 +6,9 @@ struct NexusBinderView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
-    @State private var filter: NexusBinderFilter = .all
-    @State private var sort: NexusBinderSort = .value
+    /// The last filter and sort are kept between launches: the stock reopens on the same view.
+    @AppStorage("kards.stock.filter") private var filterRaw = NexusBinderFilter.all.rawValue
+    @AppStorage("kards.stock.sort") private var sortRaw = NexusBinderSort.value.rawValue
     @State private var query = ""
     @State private var selected: StockItem?
     @State private var isSelecting = false
@@ -21,6 +22,12 @@ struct NexusBinderView: View {
     /// Cards drawn so far: the stock loads by pages of 60 instead of all at once.
     @State private var shown = NexusStockLayout.pageSize
     @State private var binderPage = 0
+
+    private var filter: NexusBinderFilter {
+        get { NexusBinderFilter(rawValue: filterRaw) ?? .all }
+        nonmutating set { filterRaw = newValue.rawValue }
+    }
+    private var sort: NexusBinderSort { NexusBinderSort(rawValue: sortRaw) ?? .value }
 
     private var layout: NexusStockLayout { NexusStockLayout(rawValue: layoutRaw) ?? .grid }
 
@@ -66,7 +73,7 @@ struct NexusBinderView: View {
                 }
             }
         }
-        .onChange(of: filter) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
+        .onChange(of: filterRaw) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
         .onChange(of: query) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
         .sheet(item: $sellingItem) { QuickSaleSheet(item: $0) }
@@ -274,8 +281,8 @@ struct NexusBinderView: View {
                 }
                 Divider().frame(height: 24)
                 Menu {
-                    Picker("Trier", selection: $sort) {
-                        ForEach(NexusBinderSort.allCases) { Text($0.label).tag($0) }
+                    Picker("Trier", selection: $sortRaw) {
+                        ForEach(NexusBinderSort.allCases) { Text($0.label).tag($0.rawValue) }
                     }
                 } label: {
                     Label(sort.label, systemImage: "arrow.up.arrow.down")
@@ -332,7 +339,8 @@ enum NexusStockLayout: String, CaseIterable, Identifiable {
 }
 
 enum NexusBinderFilter: String, CaseIterable, Identifiable {
-    case all, fr, jp, sealed, graded, listed
+    case all, toList, noPhoto, listed, dormant, fr, jp, sealed, graded
+    static let dormantDays = 21
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -342,6 +350,9 @@ enum NexusBinderFilter: String, CaseIterable, Identifiable {
         case .sealed: return "Scellé"
         case .graded: return "Gradé"
         case .listed: return "En vente"
+        case .toList: return "À mettre en vente"
+        case .noPhoto: return "Sans photo"
+        case .dormant: return "En vente depuis \(Self.dormantDays) j"
         }
     }
     func includes(_ item: StockItem) -> Bool {
@@ -352,6 +363,11 @@ enum NexusBinderFilter: String, CaseIterable, Identifiable {
         case .sealed: return item.itemType == .sealedProduct
         case .graded: return item.itemType == .gradedCard
         case .listed: return item.isListedOnVinted || item.isListedOnCardmarket
+        case .toList: return !item.isListedOnVinted && !item.isListedOnCardmarket
+        case .noPhoto: return item.localImageFilename == nil
+        case .dormant:
+            guard item.isListedOnVinted, let listed = item.vintedListedAt else { return false }
+            return listed.daysSince() >= Self.dormantDays
         }
     }
 }
