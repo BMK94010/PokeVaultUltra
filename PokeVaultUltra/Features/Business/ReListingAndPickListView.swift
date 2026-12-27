@@ -84,7 +84,8 @@ struct ReListingAndPickListView: View {
             AsyncCachedImage(
                 urlString: item.imageURLString,
                 localFilename: item.localImageFilename,
-                fallbackText: item.name
+                fallbackText: item.name,
+                maxPointSize: 56
             )
             .frame(width: 40, height: 56)
             .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS))
