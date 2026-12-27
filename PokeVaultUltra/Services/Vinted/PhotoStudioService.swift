@@ -1,4 +1,5 @@
 import UIKit
+import ImageIO
 import Photos
 
 enum PhotoStudioAspect: String, CaseIterable, Identifiable {
@@ -48,6 +49,21 @@ enum PhotoStudioService {
                 )
             }
         }
+    }
+
+    /// Decodes `data` directly at ≤ `maxPixelSize` px (EXIF orientation applied) without
+    /// materialising the full-resolution bitmap. Safe to call off the main thread.
+    static func downsampledImage(from data: Data, maxPixelSize: Int) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ] as CFDictionary
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions) else { return nil }
+        return UIImage(cgImage: cgImage)
     }
 
     static func saveToVintedAlbum(_ image: UIImage) async throws {

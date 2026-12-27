@@ -20,10 +20,26 @@ struct StudioPhotoView: View {
         var id: String { rawValue }
     }
 
-    struct WhiteningAnalysis {
+    struct WhiteningAnalysis: Sendable {
+        enum Level: Sendable { case unavailable, clean, light, marked }
+
         let edgeWhitePercent: Double
         let verdict: String
-        let tint: Color
+        let level: Level
+
+        var tint: Color {
+            switch level {
+            case .unavailable: return KardsTokens.textSecondary
+            case .clean: return KardsTokens.gain
+            case .light: return KardsTokens.warning
+            case .marked: return KardsTokens.loss
+            }
+        }
+    }
+
+    private struct PreparedPhoto: Sendable {
+        let image: UIImage
+        let report: WhiteningAnalysis
     }
 
     var body: some View {
@@ -130,15 +146,41 @@ struct StudioPhotoView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
             .onChange(of: pickerItem) { _, item in
-                Task {
-                    if let data = try? await item?.loadTransferable(type: Data.self),
-                       let img = UIImage(data: data) {
-                        sourceImage = img
-                        whiteningReport = analyzeBackWhitening(img)
-                    }
-                }
+                Task { await loadPickedPhoto(item) }
             }
         }
+    }
+
+    @MainActor
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) async {
+        guard let item else { return }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                statusMessage = "Photo illisible."
+                return
+            }
+            let prepared = await Task.detached(priority: .userInitiated) {
+                Self.preparePhoto(from: data)
+            }.value
+            guard pickerItem == item else { return }
+            guard let prepared else {
+                statusMessage = "Photo illisible."
+                return
+            }
+            sourceImage = prepared.image
+            whiteningReport = prepared.report
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    private nonisolated static func preparePhoto(from data: Data) -> PreparedPhoto? {
+        // Exports are ≤ 1200 px and the 4-corner mosaic upscales 34 % crops into 588 px cells,
+        // so 2400 px keeps every output sharp without holding a 48 MP bitmap in memory.
+        guard let image = PhotoStudioService.downsampledImage(from: data, maxPixelSize: 2400) else {
+            return nil
+        }
+        return PreparedPhoto(image: image, report: analyzeBackWhitening(image))
     }
 
     private func renderCurrent(_ img: UIImage) -> UIImage {
@@ -202,9 +244,9 @@ struct StudioPhotoView: View {
     }
 
     /// Scans the outer 6% edge ring of a card back photo for bright white spots (whitening).
-    private func analyzeBackWhitening(_ image: UIImage) -> WhiteningAnalysis {
+    private nonisolated static func analyzeBackWhitening(_ image: UIImage) -> WhiteningAnalysis {
         guard let cg = image.cgImage else {
-            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: KardsTokens.textSecondary)
+            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", level: .unavailable)
         }
         let targetW = 240
         let targetH = max(1, Int(Double(cg.height) / Double(max(1, cg.width)) * Double(targetW)))
@@ -219,7 +261,7 @@ struct StudioPhotoView: View {
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: KardsTokens.textSecondary)
+            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", level: .unavailable)
         }
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: targetW, height: targetH))
 
@@ -246,11 +288,11 @@ struct StudioPhotoView: View {
 
         let pct = edgeTotal > 0 ? (Double(edgeWhite) / Double(edgeTotal)) * 100.0 : 0
         if pct < 2.5 {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Bords très propres · Potentiel NM / PSA 9-10", tint: KardsTokens.gain)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Bords très propres · Potentiel NM / PSA 9-10", level: .clean)
         } else if pct < 7.0 {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Léger whitening détecté · État NM- / EX", tint: KardsTokens.warning)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Léger whitening détecté · État NM- / EX", level: .light)
         } else {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Whitening marqué sur les bords · État GD / LP", tint: KardsTokens.loss)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Whitening marqué sur les bords · État GD / LP", level: .marked)
         }
     }
 }
