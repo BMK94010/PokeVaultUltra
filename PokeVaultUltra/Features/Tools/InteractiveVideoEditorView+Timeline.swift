@@ -24,7 +24,7 @@ extension InteractiveVideoEditorView {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Liste des hits, \(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : ""), total \(formatEUR(vm.currentSnapshot.totalValueEUR))")
+                    .accessibilityLabel("Liste des hits, \(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : ""), total \(vm.currentSnapshot.totalValueEUR.formattedEUR())")
                     .accessibilityActions {
                         ForEach(vm.project.events) { ev in
                             Button("Modifier \(hitAccessibilityLabel(ev))") { editHit(ev) }
