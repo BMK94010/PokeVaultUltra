@@ -127,18 +127,32 @@ extension ItemDetailView {
 extension ItemDetailView {
     /// Where this card stands in the chain scan → photo → annonce → vente → colis.
     var itemStage: KardsItemStage {
+        KardsNextStep.stage(hasPhoto: item.localImageFilename != nil,
+                            isListed: !item.activeListedPlatforms.isEmpty,
+                            isSold: item.quantity == 0 && stageHasSale,
+                            isShipped: item.quantity == 0 && stageIsShipped)
+    }
+
+    /// Sale/parcel lookups for `itemStage`, run off the body path (on appear and when quantity changes).
+    func refreshSaleStage() {
         let itemID: UUID? = item.id
-        let sales = (try? modelContext.fetch(FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.itemId == itemID }))) ?? []
-        let parcelIDs = Set(sales.compactMap(\.parcelId))
-        var isShipped = false
-        if item.quantity == 0, !parcelIDs.isEmpty {
-            let shipped = [ParcelStatus.shipped.rawValue, ParcelStatus.delivered.rawValue]
-            let parcels = (try? modelContext.fetch(FetchDescriptor<Parcel>(predicate: #Predicate { shipped.contains($0.statusRaw) }))) ?? []
-            isShipped = parcels.contains { parcelIDs.contains($0.id) }
+        let sales: [SaleRecord]
+        do {
+            sales = try modelContext.fetch(FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.itemId == itemID }))
+        } catch {
+            stageHasSale = false
+            stageIsShipped = false
+            return
         }
-        return KardsNextStep.stage(hasPhoto: item.localImageFilename != nil,
-                                   isListed: !item.activeListedPlatforms.isEmpty,
-                                   isSold: item.quantity == 0 && !sales.isEmpty,
-                                   isShipped: isShipped)
+        stageHasSale = !sales.isEmpty
+        let parcelIDs = Array(Set(sales.compactMap(\.parcelId)))
+        guard item.quantity == 0, !parcelIDs.isEmpty else {
+            stageIsShipped = false
+            return
+        }
+        let shipped = [ParcelStatus.shipped.rawValue, ParcelStatus.delivered.rawValue]
+        var descriptor = FetchDescriptor<Parcel>(predicate: #Predicate { parcelIDs.contains($0.id) && shipped.contains($0.statusRaw) })
+        descriptor.fetchLimit = 1
+        stageIsShipped = ((try? modelContext.fetchCount(descriptor)) ?? 0) > 0
     }
 }
