@@ -39,6 +39,7 @@ extension InteractiveVideoEditorView {
                 GeometryReader { geo in
                     let w = max(geo.size.width, 1)
                     let progress = vm.duration > 0 ? min(max(vm.currentTime / vm.duration, 0), 1) : 0
+                    let markerXs = vm.project.events.map { markerX($0, width: w) }.sorted()
 
                     ZStack(alignment: .leading) {
                         Capsule()
@@ -57,7 +58,8 @@ extension InteractiveVideoEditorView {
 
                         // Colored markers for each placed hit
                         ForEach(vm.project.events) { ev in
-                            let xRatio = vm.duration > 0 ? min(max(ev.timestamp / vm.duration, 0), 1) : 0
+                            let x = markerX(ev, width: w)
+                            let reach = markerHitReach(at: x, among: markerXs)
                             let markerColor: Color = ev.tier == .maxiHit ? KardsTokens.loss : (ev.tier == .bigHit ? KardsTokens.accent(.perso) : KardsTokens.gain)
                             Button { editHit(ev) } label: {
                                 Circle()
@@ -65,11 +67,12 @@ extension InteractiveVideoEditorView {
                                     .frame(width: 12, height: 12)
                                     .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
                                     .shadow(color: markerColor.opacity(0.6), radius: 4)
-                                    .frame(width: 44, height: 44)
+                                    .offset(x: (reach.left - reach.right) / 2)
+                                    .frame(width: reach.left + reach.right, height: 44)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .position(x: w * CGFloat(xRatio), y: 22)
+                            .position(x: x + (reach.right - reach.left) / 2, y: 22)
                             .accessibilityLabel(hitAccessibilityLabel(ev))
                             .accessibilityHint("Place la lecture sur ce hit et ouvre son édition")
                         }
@@ -265,6 +268,20 @@ extension InteractiveVideoEditorView {
         vm.seek(to: ev.timestamp)
         vm.editingEvent = ev
         Haptics.selection()
+    }
+
+    func markerX(_ ev: TimedHitEvent, width: CGFloat) -> CGFloat {
+        let ratio = vm.duration > 0 ? min(max(ev.timestamp / vm.duration, 0), 1) : 0
+        return width * CGFloat(ratio)
+    }
+
+    /// Tap zone of a marker: 22 pt on each side, shrunk to the midpoint with a closer neighbour
+    /// so a tap always opens the nearest hit instead of a later one drawn on top.
+    func markerHitReach(at x: CGFloat, among sortedXs: [CGFloat]) -> (left: CGFloat, right: CGFloat) {
+        let half: CGFloat = 22
+        let left = sortedXs.last(where: { $0 < x }).map { min(half, (x - $0) / 2) } ?? half
+        let right = sortedXs.first(where: { $0 > x }).map { min(half, ($0 - x) / 2) } ?? half
+        return (left, right)
     }
 
     func hitAccessibilityLabel(_ ev: TimedHitEvent) -> String {
