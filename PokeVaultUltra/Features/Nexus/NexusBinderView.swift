@@ -188,8 +188,17 @@ struct NexusBinderView: View {
                     if chosen.count == 1 { sellingItem = chosen[0] } else { showLotComposer = true }
                 }
                 .accessibilityLabel("Enregistrer la vente de la sélection")
-                KardsIconButton("qrcode", label: "Imprimer les étiquettes de la sélection") { showLabelPrinter = true }
-                KardsIconButton("trash", label: "Supprimer la sélection") { confirmDelete = true }
+                Menu {
+                    Button { showLabelPrinter = true } label: { Label("Imprimer les étiquettes", systemImage: "qrcode") }
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Supprimer", systemImage: "trash") }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .kardsFont(17, weight: .semibold)
+                        .foregroundStyle(KardsTokens.text)
+                        .frame(width: 48, height: 48)
+                        .background(KardsTokens.surfaceRaised, in: Circle())
+                }
+                .accessibilityLabel("Étiquettes ou suppression de la sélection")
             }
             .disabled(picked.isEmpty)
             .opacity(picked.isEmpty ? 0.45 : 1)
