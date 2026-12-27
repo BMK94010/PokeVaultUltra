@@ -14,7 +14,7 @@ struct MasterSetTrackerView: View {
         var id: String { rawValue }
     }
 
-    @State private var selectedSetId: String = PriorityBlocksCatalog.shared.availableSets.first?.id ?? "30th"
+    @State private var selectedSetId: String = PriorityBlocksCatalog.shared.availableSets.first?.id ?? ""
     @State private var filter: FilterMode = .all
     @State private var completionCost: CompletionCost?
 
@@ -69,6 +69,12 @@ struct MasterSetTrackerView: View {
         return NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    if !PriorityBlocksCatalog.shared.isReady {
+                        ProgressView("Chargement du catalogue…")
+                            .tint(KardsTokens.accent())
+                            .frame(maxWidth: .infinity)
+                            .kardsCard()
+                    }
                     // Set Picker & Progress Header
                     VStack(alignment: .leading, spacing: 10) {
                         Picker("Extension", selection: $selectedSetId) {
@@ -166,6 +172,12 @@ struct MasterSetTrackerView: View {
                 .padding(14)
             }
             .background(KardsBackdrop())
+            .task {
+                await PriorityBlocksCatalog.shared.load()
+                if let first = sets.first, !sets.contains(where: { $0.id == selectedSetId }) {
+                    selectedSetId = first.id
+                }
+            }
             .task(id: "\(selectedSetId)|\(ownedCount)") { await loadCompletionCost() }
             .navigationTitle("Master set")
             .navigationBarTitleDisplayMode(.inline)

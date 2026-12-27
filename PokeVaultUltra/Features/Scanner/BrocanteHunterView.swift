@@ -180,7 +180,12 @@ struct BrocanteHunterView: View {
                         .kardsCard()
                     }
 
-                    if !catalogMatches.isEmpty {
+                    if !PriorityBlocksCatalog.shared.isReady && !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        ProgressView("Chargement du catalogue hors ligne…")
+                            .tint(KardsTokens.accent())
+                            .frame(maxWidth: .infinity)
+                            .kardsCard()
+                    } else if !catalogMatches.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Catalogue hors ligne")
                                 .font(KardsFont.caption)
@@ -213,6 +218,7 @@ struct BrocanteHunterView: View {
             }
             .background(KardsBackdrop())
             .searchable(text: $query, prompt: "Chercher une carte")
+            .task { await PriorityBlocksCatalog.shared.load() }
             .autocorrectionDisabled()
             .navigationTitle("Chasse en brocante")
             .navigationBarTitleDisplayMode(.inline)
