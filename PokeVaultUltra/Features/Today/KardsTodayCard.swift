@@ -14,7 +14,7 @@ struct KardsTodayCard: View {
     private var tasks: [TodayTask] {
         let workspace = container.activeWorkspace
         let listed = items.filter {
-            $0.quantity > 0 && workspace.matches(isPersonal: $0.isPersonal) && !$0.activeListedPlatforms.isEmpty
+            $0.quantity > 0 && workspace.matches(isPersonal: $0.isPersonal) && $0.isListedForSale
         }
         return TodayTasksEngine.tasks(
             parcels: parcels.map { .init(status: $0.status, shippedAt: $0.shippedAt) },

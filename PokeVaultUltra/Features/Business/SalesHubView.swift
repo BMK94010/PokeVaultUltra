@@ -142,8 +142,7 @@ struct SalesHubView: View {
     }
 
     private var soldThisMonth: [SaleRecord] {
-        let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
-        return sales.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.date >= monthStart }
+        sales.inMonth(workspace: container.activeWorkspace)
     }
 
     /// Dominant figure of the screen: revenue of the current month.
@@ -211,8 +210,8 @@ struct SalesHubView: View {
     /// To list → online → to ship, interactive 1-tap funnel for the active universe.
     private var salesFunnel: some View {
         let scoped = stockItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
-        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
-        let online = scoped.count - toList
+        let toList = scoped.filter(\.needsListing).count
+        let online = scoped.filter(\.isListedForSale).count
         let toShip = parcels.filter { $0.status == .toPrepare }.count
         return HStack(spacing: KardsMetrics.s2) {
             funnelColumn("À lister", value: toList, icon: "tag.fill", tint: KardsTokens.vinted) {
