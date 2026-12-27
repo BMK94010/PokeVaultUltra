@@ -133,7 +133,7 @@ extension ItemDetailView {
                             isShipped: item.quantity == 0 && stageIsShipped)
     }
 
-    /// Sale/parcel lookups for `itemStage`, run off the body path (on appear and when quantity changes).
+    /// Sale/parcel lookups for `itemStage`, run off the body path (on appear, quantity change and SwiftData saves).
     func refreshSaleStage() {
         let itemID: UUID? = item.id
         let sales: [SaleRecord]

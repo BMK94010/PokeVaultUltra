@@ -55,6 +55,7 @@ struct ItemDetailView: View {
             ambient = await KardsAmbient.tint(urlString: item.imageURLString, localFilename: item.localImageFilename)
         }
         .task(id: item.quantity) { refreshSaleStage() }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in refreshSaleStage() }
         .sheet(isPresented: $showFlipCompare) { KardsCardFlipAndCompareView(item: item) }
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
