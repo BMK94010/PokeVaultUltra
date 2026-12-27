@@ -18,7 +18,7 @@ Lis d'abord `.agents/skills/refonte-app/SKILL.md` : ses règles (stack, interdit
 
 | # | Écran | Fichiers principaux |
 |---|---|---|
-| 1 | Ordres > Ventes & colis | `Business/SalesHubView`, `ParcelsListView`, `ReceiptsBookView`, `ReListingAndPickListView`, `PurchasesListView`, `SuppliesListView`, `ClientsListView` |
+| 1 | Ordres > Ventes & colis | `Business/SalesHubView`, `ParcelsListView`, `ReceiptsBookView`, `PurchasesListView`, `SuppliesListView`, `ClientsListView` |
 | 2 | Caméra / scanner + confirmation | `Scanner/ScannerHubView*`, `ScanConfirmationSheet`, `DevinQueueCard` |
 | 3 | Stock complet et fiche objet | `Stocks/StocksContainerView*`, `ItemDetailView`, `EditItemSheet`, `QuickSaleSheet`, `StockFilterSheet` |
 | 4 | Ordres > Annonces (Vinted) | `Vinted/VintedHubView*`, `VintedListingGeneratorSheet`, `KardsSuiteViews*` |
