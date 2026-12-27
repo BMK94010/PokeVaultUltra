@@ -123,7 +123,16 @@ extension VintedHubView {
 
     @ViewBuilder
     var statsSection: some View {
-        let analytics = VintedSalesAnalytics.compute(items: allItems, sales: allSales, workspace: container.activeWorkspace)
+        if let stats = statsCache {
+            statsContent(stats)
+        } else {
+            ProgressView().frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private func statsContent(_ stats: VintedHubStatsCache) -> some View {
+        let analytics = stats.analytics
         let s = snapshot
 
         VStack(alignment: .leading, spacing: KardsMetrics.s5) {
@@ -202,7 +211,7 @@ extension VintedHubView {
             }
 
             // Export CSV
-            let csv = VintedSalesAnalytics.dressingCSV(items: allItems, workspace: container.activeWorkspace)
+            let csv = stats.dressingCSV
             ShareLink(item: csv, preview: SharePreview("Dressing Vinted KARDS.csv")) {
                 Label("Exporter le dressing en CSV", systemImage: "square.and.arrow.up")
                     .frame(maxWidth: .infinity)

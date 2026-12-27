@@ -272,8 +272,10 @@ final class ValidationQueueStore {
     }
 
     /// Swipe Left (short = discard, deep <= -160pt = requeue to Devin /queue).
-    func rejectCurrentCard(requeueToDevin: Bool = false) {
+    /// `expectedJobId` prevents a swipe that completes late from rejecting the next card.
+    func rejectCurrentCard(requeueToDevin: Bool = false, expectedJobId: String? = nil) {
         guard let card = readyCards.first else { return }
+        if let expectedJobId, card.jobId != expectedJobId { return }
         withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
             readyCards.removeFirst()
         }

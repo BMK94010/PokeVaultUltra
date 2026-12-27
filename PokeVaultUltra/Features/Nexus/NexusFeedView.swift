@@ -72,36 +72,22 @@ struct NexusFeedView: View {
     }
 }
 
-/// The Fil inside Accueil: what « À faire aujourd'hui » does not cover (cotes, Gmail, photos Devin), then the activity.
+/// The Fil inside Accueil: what « À faire aujourd'hui » does not cover (cotes, Gmail, photos Devin).
+/// Tasks are computed once by `NexusPortfolioSummary`; this view only applies snoozes and runs actions.
 struct NexusFeedSection: View {
+    let tasks: [NexusTask]
     @Environment(AppContainer.self) private var container
     @Environment(\.modelContext) private var context
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
-    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
     @AppStorage(NexusFeedEngine.snoozeKey) private var snoozedRaw = "{}"
     @State private var busy: NexusTask.Kind?
-    @State private var failedPhotos = 0
-    /// Tasks sit right under « À faire aujourd'hui », the activity at the bottom of Accueil.
-    var showsTasks = true
-    var showsActivity = true
 
     var body: some View {
         let snoozed = NexusFeedEngine.snoozed(snoozedRaw)
-        let tasks = !showsTasks ? [] : NexusFeedEngine.tasks(items: items, parcels: [], sales: sales, failedPhotos: failedPhotos,
-                                          lastGmailSync: GmailSalesSyncService.shared.lastSync,
-                                          workspace: container.activeWorkspace)
-            .filter { !snoozed.contains($0.id) && [.requote, .gmail, .devinRetry].contains($0.kind) }
-        Group {
-            ForEach(tasks) { task in
-                NexusTaskCard(task: task, isBusy: busy == task.kind,
-                              onAction: { run(task) },
-                              onSnooze: { KardsMotion.animate(KardsMotion.snappy) { snoozedRaw = NexusFeedEngine.snooze(task.id, in: snoozedRaw) } })
-            }
-            if showsActivity {
-                NexusActivityList(items: items, sales: sales, workspace: container.activeWorkspace)
-            }
+        ForEach(tasks.filter { !snoozed.contains($0.id) }) { task in
+            NexusTaskCard(task: task, isBusy: busy == task.kind,
+                          onAction: { run(task) },
+                          onSnooze: { KardsMotion.animate(KardsMotion.snappy) { snoozedRaw = NexusFeedEngine.snooze(task.id, in: snoozedRaw) } })
         }
-        .task { failedPhotos = DevinSentPhoto.load().filter { $0.status == .failed }.count }
     }
 
     private func run(_ task: NexusTask) {
@@ -109,6 +95,13 @@ struct NexusFeedSection: View {
         switch task.kind {
         case .devinRetry: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
         case .requote:
+            let items: [StockItem]
+            do {
+                items = try context.fetch(FetchDescriptor<StockItem>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))
+            } catch {
+                container.toastMessage = "Impossible de lire le stock : \(error.localizedDescription)"
+                return
+            }
             busy = .requote
             Task {
                 let result = await container.pricingService.refreshAllQuotes(items: items, context: context)
