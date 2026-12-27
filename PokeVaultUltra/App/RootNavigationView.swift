@@ -15,6 +15,7 @@ struct RootNavigationView: View {
     @State private var showOnboarding = KardsLaunchScreens.needsOnboarding
     @State private var showWhatsNew = KardsLaunchScreens.needsWhatsNew
     @State private var showQuickRecorder = false
+    @State private var showQuickPhotos = false
 
     private var overdueParcelsCount: Int {
         let cutoff = Date().addingTimeInterval(-86400)
@@ -118,6 +119,15 @@ struct RootNavigationView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .kardsLabelPrinted)) { note in
             container.proposeNextStep(after: .labelPrinted(parcelID: note.object as? UUID))
+        }
+        .fullScreenCover(isPresented: $showQuickPhotos) { VintedPhotoStudioView() }
+        .onChange(of: container.pendingShortcut, initial: true) { _, shortcut in
+            switch shortcut {
+            case "photos": showQuickPhotos = true
+            case "videos": showQuickRecorder = true
+            default: return
+            }
+            container.pendingShortcut = nil
         }
         .fullScreenCover(isPresented: $showQuickRecorder) {
             LiveVideoRecorderAndOBSView()

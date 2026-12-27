@@ -87,33 +87,33 @@
 			<key>UIApplicationShortcutItemIconSymbolName</key>
 			<string>camera.viewfinder</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>Scanner KARDS</string>
+			<string>Scanner une carte</string>
 			<key>UIApplicationShortcutItemType</key>
 			<string>com.pokevault.shortcut.scanner</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>camera.badge.ellipsis</string>
+			<string>camera.fill</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>Photo → Carte</string>
+			<string>Photos devant et dos</string>
 			<key>UIApplicationShortcutItemType</key>
-			<string>com.pokevault.shortcut.photo</string>
+			<string>com.pokevault.shortcut.photos</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>tag.fill</string>
+			<string>shippingbox.fill</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>Mode Brocante</string>
+			<string>Colis et bordereaux</string>
 			<key>UIApplicationShortcutItemType</key>
-			<string>com.pokevault.shortcut.brocante</string>
+			<string>com.pokevault.shortcut.colis</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
 			<string>video.fill</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>Filmer 9:16</string>
+			<string>Filmer une vidéo</string>
 			<key>UIApplicationShortcutItemType</key>
-			<string>com.pokevault.shortcut.studio</string>
+			<string>com.pokevault.shortcut.videos</string>
 		</dict>
 	</array>
 	<key>UIBackgroundModes</key>

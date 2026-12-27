@@ -3,6 +3,7 @@ import SwiftData
 
 @main
 struct PokeVaultUltraApp: App {
+    @UIApplicationDelegateAdaptor(KardsAppDelegate.self) private var appDelegate
     @State private var container = AppContainer()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -48,6 +49,12 @@ struct PokeVaultUltraApp: App {
         }
     }
 
+    private func openQuickAction() {
+        guard let url = KardsQuickActions.pending else { return }
+        KardsQuickActions.pending = nil
+        container.handleDeepLink(url)
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -69,6 +76,8 @@ struct PokeVaultUltraApp: App {
             .onOpenURL { url in
                 container.handleDeepLink(url)
             }
+            .onReceive(NotificationCenter.default.publisher(for: KardsQuickActions.opened)) { _ in openQuickAction() }
+            .onAppear { openQuickAction() }
             .onShake {
                 if container.privacyManager.shakeToToggleEnabled {
                     container.privacyManager.toggleBlur()

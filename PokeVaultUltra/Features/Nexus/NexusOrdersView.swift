@@ -19,6 +19,15 @@ struct NexusOrdersView: View {
     }
 
     var body: some View {
+        content
+            .onChange(of: container.pendingShortcut, initial: true) { _, shortcut in
+                guard shortcut == "colis" else { return }
+                section = .parcels
+                container.pendingShortcut = nil
+            }
+    }
+
+    @ViewBuilder private var content: some View {
         let ws = container.activeWorkspace
         let listed = items.filter { $0.quantity > 0 && ws.matches(isPersonal: $0.isPersonal) && ($0.isListedOnVinted || $0.isListedOnCardmarket) }
         let month = sales.filter { ws.matches(isPersonal: $0.isPersonal) && Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }

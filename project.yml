@@ -80,16 +80,16 @@ targets:
         UIFileSharingEnabled: true
         UIApplicationShortcutItems:
           - UIApplicationShortcutItemType: "com.pokevault.shortcut.scanner"
-            UIApplicationShortcutItemTitle: "Scanner KARDS"
+            UIApplicationShortcutItemTitle: "Scanner une carte"
             UIApplicationShortcutItemIconSymbolName: "camera.viewfinder"
-          - UIApplicationShortcutItemType: "com.pokevault.shortcut.photo"
-            UIApplicationShortcutItemTitle: "Photo → Carte"
-            UIApplicationShortcutItemIconSymbolName: "camera.badge.ellipsis"
-          - UIApplicationShortcutItemType: "com.pokevault.shortcut.brocante"
-            UIApplicationShortcutItemTitle: "Mode Brocante"
-            UIApplicationShortcutItemIconSymbolName: "tag.fill"
-          - UIApplicationShortcutItemType: "com.pokevault.shortcut.studio"
-            UIApplicationShortcutItemTitle: "Filmer 9:16"
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.photos"
+            UIApplicationShortcutItemTitle: "Photos devant et dos"
+            UIApplicationShortcutItemIconSymbolName: "camera.fill"
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.colis"
+            UIApplicationShortcutItemTitle: "Colis et bordereaux"
+            UIApplicationShortcutItemIconSymbolName: "shippingbox.fill"
+          - UIApplicationShortcutItemType: "com.pokevault.shortcut.videos"
+            UIApplicationShortcutItemTitle: "Filmer une vidéo"
             UIApplicationShortcutItemIconSymbolName: "video.fill"
     settings:
       base:

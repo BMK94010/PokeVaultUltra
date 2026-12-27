@@ -58,6 +58,8 @@ final class AppContainer {
 
     var selectedTab: MainTab = .dashboard
     var showQuickCommand: Bool = false
+    /// Set by a home-screen shortcut or a `pokevault://` link: "photos", "videos" or "colis".
+    var pendingShortcut: String?
     var showUniversalPortal: Bool = false
     /// Bumped by the dock centre button while the Scanner is open: sends the current frame to the « File Devin » queue.
     var scannerShutterSerial = 0
@@ -186,6 +188,11 @@ final class AppContainer {
         guard url.scheme?.lowercased() == "pokevault" else { return }
         if url.host == "scanner" {
             selectedTab = .scanner
+        } else if url.host == "photos" || url.host == "videos" {
+            pendingShortcut = url.host
+        } else if url.host == "colis" {
+            selectedTab = .vinted
+            pendingShortcut = "colis"
         } else if url.host == "vinted" || url.host == "bridge" {
             selectedTab = .vinted
             if let last = url.pathComponents.last, let uuid = UUID(uuidString: last) {

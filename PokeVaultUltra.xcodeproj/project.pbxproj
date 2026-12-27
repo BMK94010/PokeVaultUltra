@@ -27,6 +27,7 @@
 		0B7DE88F37EA6C8895AD3ED1 /* SQLiteCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4826B2E46999C815A9833065 /* SQLiteCatalogService.swift */; };
 		0BBBB1F9A67AD2DF1CB192AE /* kards_overlay.js in Resources */ = {isa = PBXBuildFile; fileRef = F5A8B4C64182720156839679 /* kards_overlay.js */; };
 		0BF805514BEA5E511AEDF057 /* KardsWave2CommercialPackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF1E283C5CCDC24EAD94E3A /* KardsWave2CommercialPackView.swift */; };
+		0C64013DD32DB2C333B91EA1 /* KardsQuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D18BCBE51E681B85D6C4113 /* KardsQuickActions.swift */; };
 		0D2FDF3550948F7A949B8D2D /* KardsWave2ProSuitesView+KardsSystemStudioControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B84511F27C0B01D92BF26B /* KardsWave2ProSuitesView+KardsSystemStudioControlView.swift */; };
 		0DD4A0DB8A9C7FD43B247E6B /* KardsFeatureCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DFA9135C9A60473CF574567 /* KardsFeatureCatalog.swift */; };
 		126722FAFD37E893F503C74F /* LotComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53377FDFD780F11E08E899F2 /* LotComposerView.swift */; };
@@ -593,6 +594,7 @@
 		6C260564E40B2CD39EC0E0FD /* KardsSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsSearchView.swift; sourceTree = "<group>"; };
 		6C48411590F34E90025C1990 /* ValidationQueueStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValidationQueueStoreTests.swift; sourceTree = "<group>"; };
 		6C8E60AE1AE5546025E5CA78 /* KardsRiseAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsRiseAlerts.swift; sourceTree = "<group>"; };
+		6D18BCBE51E681B85D6C4113 /* KardsQuickActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsQuickActions.swift; sourceTree = "<group>"; };
 		6E23489C794CFEBEA4B6A134 /* LiveScannerDevinAutoPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveScannerDevinAutoPipeline.swift; sourceTree = "<group>"; };
 		6F85C1C07EA05B76073EDDBC /* VintedSuiteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedSuiteTests.swift; sourceTree = "<group>"; };
 		7141DC2474CD47F4707B6CC1 /* KardsVaultExperiencesView+KardsStockTriageSwipeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KardsVaultExperiencesView+KardsStockTriageSwipeView.swift"; sourceTree = "<group>"; };
@@ -898,6 +900,7 @@
 			children = (
 				AE8FACCB0F083349A4908A84 /* AppContainer.swift */,
 				0E293B33B0901CDD1BDD58FF /* KardsOnboardingView.swift */,
+				6D18BCBE51E681B85D6C4113 /* KardsQuickActions.swift */,
 				38F964C4E9B423627034F164 /* KardsSellHubView.swift */,
 				4014263B25873FAAE08E5CF8 /* KardsStudioDockButton.swift */,
 				00F01C6CBE3A71191F72616C /* PokeVaultUltraApp.swift */,
@@ -1925,6 +1928,7 @@
 				AC203EE4E32421D50C7AFE38 /* KardsPrintQueue+Batch.swift in Sources */,
 				C8C1692230FF1D034EFA622E /* KardsPrintQueue+Devin.swift in Sources */,
 				B0C8687A4AC3EEA041778F9C /* KardsPrintQueue.swift in Sources */,
+				0C64013DD32DB2C333B91EA1 /* KardsQuickActions.swift in Sources */,
 				4C06E47B9EEE5ADDCDB8B2BB /* KardsReminders.swift in Sources */,
 				E5E0BDAFD50DF722723A87D8 /* KardsRiseAlerts.swift in Sources */,
 				7FCE175437F9CFA2FFEC9E7C /* KardsRowActions.swift in Sources */,
