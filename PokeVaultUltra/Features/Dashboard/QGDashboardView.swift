@@ -35,7 +35,7 @@ struct QGDashboardView: View {
 
     var scopedItems: [StockItem] {
         let workspace = container.activeWorkspace
-        return items.filter { workspace.matches(isPersonal: $0.isPersonal) }
+        return items.filter { workspace.holds($0) }
     }
 
     var body: some View {
