@@ -8,31 +8,16 @@ struct ScannerPhotoAssociateSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var allItems: [StockItem]
 
     let capturedImage: UIImage
     let suggestedCardName: String?
     var onAssociated: (StockItem) -> Void
 
     @State private var searchText: String = ""
+    @State private var debouncedQuery: String = ""
     @State private var onlyWithoutPhoto: Bool = false
     @State private var isSaving: Bool = false
     @State private var photoNote: String = "Photo Scanner"
-
-    private var filteredItems: [StockItem] {
-        let scoped = allItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
-        let photoFiltered = onlyWithoutPhoto
-            ? scoped.filter { ($0.localImageFilename ?? "").isEmpty }
-            : scoped
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return Array(photoFiltered.prefix(40)) }
-        return photoFiltered.filter {
-            $0.name.lowercased().contains(q)
-            || $0.setName.lowercased().contains(q)
-            || ($0.cardNumber ?? "").lowercased().contains(q)
-            || $0.storageLocation.lowercased().contains(q)
-        }
-    }
 
     var body: some View {
         NavigationStack {
@@ -81,57 +66,13 @@ struct ScannerPhotoAssociateSheet: View {
                 .padding(.horizontal, 16)
 
                 // Matching Stock Cards List
-                ScrollView {
-                    LazyVStack(spacing: 8) {
-                        if filteredItems.isEmpty {
-                            Text("Aucune carte correspondante dans cet espace.")
-                                .font(.footnote)
-                                .foregroundStyle(KardsTokens.textSecondary)
-                                .padding(.top, 28)
-                        } else {
-                            ForEach(filteredItems) { item in
-                                Button {
-                                    attachPhoto(to: item)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        AsyncCachedImage(
-                                            urlString: item.imageURLString,
-                                            localFilename: item.localImageFilename,
-                                            fallbackText: item.name,
-                                            maxPointSize: 56
-                                        )
-                                        .frame(width: 40, height: 56)
-                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
-
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(item.name)
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(KardsTokens.text)
-                                                .lineLimit(1)
-                                            Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code) · \(item.isPersonal ? "Perso" : "Pro")")
-                                                .font(.caption)
-                                                .foregroundStyle(KardsTokens.textSecondary)
-                                                .lineLimit(1)
-                                        }
-                                        Spacer()
-                                        if isSaving {
-                                            ProgressView().tint(.white).scaleEffect(0.8)
-                                        } else {
-                                            Image(systemName: "camera.badge.ellipsis")
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(KardsTokens.accent(.pro))
-                                        }
-                                    }
-                                    .kardsCard(padding: 10, radius: 14)
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(isSaving)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 20)
-                }
+                ScannerPhotoAssociateResults(
+                    workspace: container.activeWorkspace,
+                    onlyWithoutPhoto: onlyWithoutPhoto,
+                    query: debouncedQuery,
+                    isSaving: isSaving,
+                    onSelect: attachPhoto(to:)
+                )
             }
             .padding(.top, 8)
             .background(KardsTokens.canvas.ignoresSafeArea())
@@ -145,7 +86,15 @@ struct ScannerPhotoAssociateSheet: View {
             .onAppear {
                 if let hint = suggestedCardName, !hint.isEmpty {
                     searchText = hint
+                    debouncedQuery = hint.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
+            }
+            .task(id: searchText) {
+                let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard trimmed != debouncedQuery else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                debouncedQuery = trimmed
             }
         }
     }
@@ -172,5 +121,118 @@ struct ScannerPhotoAssociateSheet: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Results (workspace + photo filters pushed into the SwiftData predicate)
+
+private struct ScannerPhotoAssociateResults: View {
+    // Workspace + photo predicate is injected in init.
+    @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
+
+    let query: String
+    let isSaving: Bool
+    let onSelect: (StockItem) -> Void
+
+    private static let unfilteredLimit = 40
+
+    init(workspace: WorkspaceScope, onlyWithoutPhoto: Bool, query: String, isSaving: Bool, onSelect: @escaping (StockItem) -> Void) {
+        _items = Query(
+            filter: Self.predicate(workspace: workspace, onlyWithoutPhoto: onlyWithoutPhoto),
+            sort: \StockItem.updatedAt,
+            order: .reverse
+        )
+        self.query = query
+        self.isSaving = isSaving
+        self.onSelect = onSelect
+    }
+
+    private static func predicate(workspace: WorkspaceScope, onlyWithoutPhoto: Bool) -> Predicate<StockItem>? {
+        let noFilename: String? = nil
+        let emptyFilename: String? = ""
+        switch (workspace, onlyWithoutPhoto) {
+        case (.all, false):
+            return nil
+        case (.all, true):
+            return #Predicate<StockItem> { $0.localImageFilename == noFilename || $0.localImageFilename == emptyFilename }
+        case (.pro, false), (.perso, false):
+            let personal = workspace == .perso
+            return #Predicate<StockItem> { $0.isPersonal == personal }
+        case (.pro, true), (.perso, true):
+            let personal = workspace == .perso
+            return #Predicate<StockItem> {
+                $0.isPersonal == personal
+                    && ($0.localImageFilename == noFilename || $0.localImageFilename == emptyFilename)
+            }
+        }
+    }
+
+    private var visibleItems: [StockItem] {
+        guard !query.isEmpty else { return Array(items.prefix(Self.unfilteredLimit)) }
+        return items.filter { item in
+            item.name.localizedStandardContains(query)
+                || item.setName.localizedStandardContains(query)
+                || (item.cardNumber ?? "").localizedStandardContains(query)
+                || item.storageLocation.localizedStandardContains(query)
+        }
+    }
+
+    var body: some View {
+        let results = visibleItems
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                if results.isEmpty {
+                    Text("Aucune carte correspondante dans cet espace.")
+                        .font(.footnote)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .padding(.top, 28)
+                } else {
+                    ForEach(results) { item in
+                        row(for: item)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 20)
+        }
+    }
+
+    private func row(for item: StockItem) -> some View {
+        Button {
+            onSelect(item)
+        } label: {
+            HStack(spacing: 12) {
+                AsyncCachedImage(
+                    urlString: item.imageURLString,
+                    localFilename: item.localImageFilename,
+                    fallbackText: item.name,
+                    maxPointSize: 56
+                )
+                .frame(width: 40, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(KardsTokens.text)
+                        .lineLimit(1)
+                    Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code) · \(item.isPersonal ? "Perso" : "Pro")")
+                        .font(.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                if isSaving {
+                    ProgressView().tint(.white).scaleEffect(0.8)
+                } else {
+                    Image(systemName: "camera.badge.ellipsis")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(KardsTokens.accent(.pro))
+                }
+            }
+            .kardsCard(padding: 10, radius: 14)
+        }
+        .buttonStyle(.plain)
+        .disabled(isSaving)
     }
 }
