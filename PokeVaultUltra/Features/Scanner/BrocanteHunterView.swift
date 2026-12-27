@@ -216,11 +216,9 @@ struct BrocanteHunterView: View {
     private func refreshMatches() async {
         let raw = query
         let q = raw.normalizedForSearch
-        guard !q.isEmpty else {
-            localMatches = []
-            catalogMatches = []
-            return
-        }
+        localMatches = []
+        catalogMatches = []
+        guard !q.isEmpty else { return }
         do {
             try await Task.sleep(for: .milliseconds(180))
         } catch {
