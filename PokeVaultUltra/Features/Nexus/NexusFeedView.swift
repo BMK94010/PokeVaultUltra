@@ -20,12 +20,16 @@ struct NexusFeedView: View {
                                           workspace: container.activeWorkspace)
             .filter { !snoozed.contains($0.id) }
         KardsScreen(spacing: KardsMetrics.s4) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Fil").kardsText(.display).foregroundStyle(KardsTokens.text)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Text(tasks.isEmpty ? "Tout est à jour" : "\(tasks.count) chose\(tasks.count > 1 ? "s" : "") à régler")
-                    .kardsText(.callout)
-                    .foregroundStyle(KardsTokens.textSecondary)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Fil").kardsText(.display).foregroundStyle(KardsTokens.text)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(tasks.isEmpty ? "Tout est à jour" : "\(tasks.count) chose\(tasks.count > 1 ? "s" : "") à régler")
+                        .kardsText(.callout)
+                        .foregroundStyle(KardsTokens.textSecondary)
+                }
+                Spacer()
+                KardsSearchButton()
             }
             KardsWorkspaceSwitch()
             if tasks.isEmpty {

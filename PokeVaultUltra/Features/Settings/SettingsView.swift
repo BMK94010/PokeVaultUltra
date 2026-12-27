@@ -7,6 +7,9 @@ struct SettingsView: View {
     @Environment(AppContainer.self) private var container
     @Environment(PrivacyManager.self) private var privacyManager
 
+    /// Section to scroll to when the screen is opened from the search.
+    var focus: KardsSettingsSection? = nil
+
     @State private var cacheSizeMB: Double = 0
     @State private var photosSizeMB: Double = 0
     @AppStorage("qol.haptics.v1") private var hapticsEnabled = true
@@ -37,9 +40,10 @@ struct SettingsView: View {
         @Bindable var bindablePrivacy = privacyManager
         @Bindable var bindableAuth = container.authManager
 
+        ScrollViewReader { proxy in
         Form {
             Group {
-            Section("Devin") {
+            Section(header: Text("Devin").id(KardsSettingsSection.devin)) {
                 NavigationLink {
                     DevinConnectionView()
                 } label: {
@@ -47,13 +51,13 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Sécurité") {
+            Section(header: Text("Sécurité").id(KardsSettingsSection.security)) {
                 Toggle("Verrouillage Face ID / Touch ID", isOn: $bindableAuth.isFaceIDEnabled)
                 Toggle("Flouter les prix", isOn: $bindablePrivacy.isBlurred)
                 Toggle("Secouer l'iPhone pour flouter", isOn: $bindablePrivacy.shakeToToggleEnabled)
             }
 
-            Section("Apparence") {
+            Section(header: Text("Apparence").id(KardsSettingsSection.appearance)) {
                 KardsSurfacePicker()
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                 Toggle("Mode gaucher (barre du bas en miroir)", isOn: $bindableContainer.leftHandedMode)
@@ -82,7 +86,7 @@ struct SettingsView: View {
                 Text("La comparaison se fait à chaque mise à jour des cotes, donc quand tu ouvres l'app. Pas d'alerte si l'app reste fermée.")
             }
 
-            Section("Fiscalité") {
+            Section(header: Text("Fiscalité").id(KardsSettingsSection.fiscal)) {
                 HStack {
                     Text("Taux URSSAF (%)")
                     Spacer()
@@ -93,7 +97,7 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Confort") {
+            Section(header: Text("Confort").id(KardsSettingsSection.comfort)) {
                 Toggle("Prix cible automatique au scan (+5 %, arrondi à ,90 €)", isOn: $autoTargetPrice)
                     .onChange(of: autoTargetPrice) { _, v in QoLPreferences.autoTargetPriceEnabled = v }
                 Toggle("Recadrage automatique 63×88 des photos", isOn: $autoCrop63x88)
@@ -118,7 +122,7 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Base cartes, scellés et cotes") {
+            Section(header: Text("Base cartes, scellés et cotes").id(KardsSettingsSection.catalog)) {
                 if let manifest = catalogManifest {
                     LabeledContent("Cartes FR", value: manifest.cardsFR.formatted())
                     LabeledContent("Dernière base", value: String(manifest.generatedAt.prefix(10)))
@@ -142,7 +146,7 @@ struct SettingsView: View {
             }
             .task { catalogManifest = await KardsCatalogEngine.shared.installedManifest }
 
-            Section("Sauvegardes") {
+            Section(header: Text("Sauvegardes").id(KardsSettingsSection.backups)) {
                 Button("Synchroniser depuis PokéPoka") { showPokepokaSheet = true }
 
                 Button("Exporter une sauvegarde complète") {
@@ -175,7 +179,7 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Agenda iPhone") {
+            Section(header: Text("Agenda iPhone").id(KardsSettingsSection.calendar)) {
                 NavigationLink {
                     KardsCalendarView()
                 } label: {
@@ -184,12 +188,12 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Retours") {
+            Section(header: Text("Retours").id(KardsSettingsSection.feedback)) {
                 Toggle("Vibrations", isOn: $hapticsEnabled)
                     .frame(minHeight: 44)
             }
 
-            Section("Stockage") {
+            Section(header: Text("Stockage").id(KardsSettingsSection.storage)) {
                 LabeledContent("Mes photos (gardées)", value: String(format: "%.1f Mo", photosSizeMB))
                 LabeledContent("Cache d'images", value: String(format: "%.1f Mo", cacheSizeMB))
                 Button("Vider le cache images", role: .destructive) {
@@ -213,6 +217,12 @@ struct SettingsView: View {
             .listRowBackground(KardsTokens.surface)
         }
         .kardsListStyle()
+        .task(id: focus) {
+            guard let focus else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            proxy.scrollTo(focus, anchor: .top)
+        }
+        }
         .navigationTitle("Réglages")
         .confirmationDialog("Ajouter des données de démonstration ?", isPresented: $showDemoWarning, titleVisibility: .visible) {
             Button("Ajouter les exemples") {

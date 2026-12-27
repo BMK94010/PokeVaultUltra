@@ -76,6 +76,7 @@ struct NexusBinderView: View {
                     .blur(radius: privacy.isBlurred ? 6 : 0)
             }
             Spacer()
+            KardsSearchButton()
             KardsIconButton(columns == 3 ? "square.grid.2x2" : "square.grid.3x3", label: "Changer la taille des cartes") {
                 KardsMotion.animate(KardsMotion.snappy) { columns = columns == 3 ? 2 : 3 }
             }

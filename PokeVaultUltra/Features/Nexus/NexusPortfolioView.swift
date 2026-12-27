@@ -45,12 +45,16 @@ struct NexusPortfolioView: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
-                KardsIconButton(privacy.isBlurred ? "eye.slash" : "eye",
-                                label: privacy.isBlurred ? "Afficher les montants" : "Masquer les montants") { privacy.toggleBlur() }
+                KardsSearchButton()
                 KardsIconButton("chart.bar.doc.horizontal", label: "Ouvrir le QG détaillé") { showQG = true }
                 KardsIconButton("square.grid.2x2", label: "Plus d'outils et réglages") { showMore = true }
             }
-            KardsWorkspaceSwitch()
+            HStack(spacing: KardsMetrics.s2) {
+                KardsWorkspaceSwitch()
+                Spacer(minLength: 0)
+                KardsIconButton(privacy.isBlurred ? "eye.slash" : "eye",
+                                label: privacy.isBlurred ? "Afficher les montants" : "Masquer les montants") { privacy.toggleBlur() }
+            }
         }
     }
 

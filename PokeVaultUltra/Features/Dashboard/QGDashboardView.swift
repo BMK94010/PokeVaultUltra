@@ -24,7 +24,6 @@ struct QGDashboardView: View {
     @State var showSettingsSheet = false
     @State var showBinder = false
     @State var showTerminalWall = false
-    @State var showGlobalSearch = false
 
     var scopedItems: [StockItem] {
         items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
@@ -39,8 +38,8 @@ struct QGDashboardView: View {
         NavigationStack {
             KardsScreen(ambient: ambient) {
                 greeting
-                Button { showGlobalSearch = true } label: {
-                    Label("Rechercher cartes, ventes, clients", systemImage: "magnifyingglass")
+                Button { container.showQuickCommand = true } label: {
+                    Label("Rechercher cartes, outils, colis, réglages", systemImage: "magnifyingglass")
                         .font(.subheadline)
                         .foregroundStyle(KardsTokens.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -85,7 +84,6 @@ struct QGDashboardView: View {
         }
         .sheet(isPresented: $showBinder) { Kards3DBinderView() }
         .sheet(isPresented: $showTerminalWall) { KardsTerminalWallView() }
-        .sheet(isPresented: $showGlobalSearch) { GlobalSearchView() }
     }
 
     // MARK: - Top bar
@@ -98,7 +96,6 @@ struct QGDashboardView: View {
                             label: privacyManager.isBlurred ? "Afficher les montants" : "Masquer les montants") {
                 KardsMotion.animate(KardsMotion.quick) { privacyManager.toggleBlur() }
             }
-            KardsIconButton("magnifyingglass", label: "Rechercher") { container.showQuickCommand = true }
             KardsIconButton("gearshape", label: "Réglages") { showSettingsSheet = true }
         }
     }

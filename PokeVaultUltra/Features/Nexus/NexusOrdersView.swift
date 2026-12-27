@@ -31,6 +31,7 @@ struct NexusOrdersView: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     KardsWorkspaceSwitch()
+                    KardsSearchButton()
                 }
                 if section == .sales {
                     NexusParcelPipeline(parcels: parcels)

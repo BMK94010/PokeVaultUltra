@@ -42,6 +42,15 @@ extension ScannerHubView {
 
             Spacer()
 
+            Button {
+                container.showQuickCommand = true
+                Haptics.selection()
+            } label: {
+                Image(systemName: "magnifyingglass")
+                    .scannerControlStyle(active: false)
+            }
+            .accessibilityLabel("Rechercher partout")
+
             Button { showRecentScans = true } label: {
                 Image(systemName: "clock.arrow.circlepath")
                     .scannerControlStyle(active: !viewModel.recentScans.isEmpty)

@@ -87,6 +87,14 @@ struct SocialStudioHubView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
+                        container.showQuickCommand = true
+                        Haptics.selection()
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .font(.subheadline.bold())
+                    }
+                    .accessibilityLabel("Rechercher partout")
+                    Button {
                         showSocialAPIHub = true
                         Haptics.selection()
                     } label: {

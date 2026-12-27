@@ -1,249 +1,111 @@
 import SwiftUI
-import SwiftData
 
+/// Tools hub: every entry comes from `KardsFeatureCatalog`, grouped by universe.
 struct MoreHubView: View {
     @Environment(AppContainer.self) private var container
-    @Query private var items: [StockItem]
+    @Environment(\.kards) private var k
+    @State private var activeTool: KardsPortalDestination?
+    @AppStorage("kards.portal.recentTools") private var recentToolIdsRaw = ""
 
-    @State private var showTrade = false
-    @State private var showFiscal = false
-    @State private var showLotSplit = false
-    @State private var showOffer = false
-    @State private var showPhotoStudio = false
-    @State private var showLabels = false
-    @State private var showThermalCropper = false
-    @State private var showBluetoothPrinter = false
-    @State private var showBrocante = false
-    @State private var showLotBuyout = false
-    @State private var showLiveSelling = false
-    @State private var showURSSAF = false
-    @State private var showAuthenticity = false
-    @State private var showMasterSet3x3 = false
-    @State private var showEVSimulator = false
-    @State private var showParcelProof = false
-    @State private var showRepricing = false
-    @State private var showMisprints = false
-    @State private var showGradingManager = false
-    @State private var showArbitrageCycles = false
-    @State private var showDigitalTwin = false
-    @State private var showLiveOverlayP2P = false
-    @State private var showLivePhotoGallery = false
-    @State private var showLabelScannerSheet = false
-    @State private var showLiveVideoOBSRecorder = false
-    @State private var insurancePDFURL: URL?
+    private static let quickCards: [(KardsPortalDestination, String, String, String)] = [
+        (.socialHub, "Studio Réseaux", "TikTok et Shorts 9:16", "play.rectangle.fill"),
+        (.fiscal, "Fiscalité", "DAC7 et micro-entreprise", "building.columns.fill"),
+        (.liveRecorderOBS, "Studio 9:16", "Caméra et OBS", "video.badge.waveform.fill"),
+        (.photoStudio, "Studio photo", "Galerie et cartes", "camera.on.rectangle.fill"),
+        (.masterSet, "Master sets", "Grille 3×3", "square.grid.3x3.topleft.filled"),
+        (.brocanteHunter, "Brocante", "Hors ligne et lots", "tag.fill")
+    ]
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    NavigationLink { KardsV21HubView() } label: { v21Banner }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 12))
-                        .listRowBackground(Color.clear)
-                }
+            KardsScreen("Outils", spacing: KardsMetrics.s5) {
+                searchButton
 
-                Section {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        Button {
-                            Haptics.selection()
-                            KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social }
-                        } label: {
-                            quickHubCard(title: "Studio Réseaux", subtitle: "TikTok & Shorts 9:16", icon: "play.rectangle.fill", tint: KardsTokens.studio)
+                Button { open(.whatsNewHub) } label: { v21Banner }
+                    .buttonStyle(KardsPressStyle(scale: 0.99))
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(Self.quickCards, id: \.0) { card in
+                        Button { open(card.0) } label: {
+                            quickHubCard(title: card.1, subtitle: card.2, icon: card.3, tint: tint(for: card.0))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Studio Réseaux, TikTok et Shorts")
-
-                        Button { showFiscal = true; Haptics.selection() } label: {
-                            quickHubCard(title: "Fiscalité", subtitle: "DAC7 & micro-entreprise", icon: "building.columns.fill", tint: KardsTokens.info)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Fiscalité et trésorerie")
-
-                        Button { showLiveVideoOBSRecorder = true; Haptics.impact(.medium) } label: {
-                            quickHubCard(title: "Studio 9:16", subtitle: "Caméra Pro & OBS", icon: "video.badge.waveform.fill", tint: KardsTokens.loss)
-                        }
-                        .buttonStyle(.plain)
-
-                        Button { showLivePhotoGallery = true; Haptics.selection() } label: {
-                            quickHubCard(title: "Studio Photo", subtitle: "Galerie & Cartes", icon: "camera.on.rectangle.fill", tint: KardsTokens.accent())
-                        }
-                        .buttonStyle(.plain)
-
-                        Button { showMasterSet3x3 = true; Haptics.selection() } label: {
-                            quickHubCard(title: "Master Sets", subtitle: "Grille 3×3 réelle", icon: "square.grid.3x3.topleft.filled", tint: KardsTokens.gain)
-                        }
-                        .buttonStyle(.plain)
-
-                        Button { showBrocante = true; Haptics.selection() } label: {
-                            quickHubCard(title: "Brocante", subtitle: "Hors-ligne & Lots", icon: "tag.fill", tint: KardsTokens.warning)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                    .listRowBackground(Color.clear)
-                }
-
-                Group {
-
-                Section("Photo et vidéo") {
-                    Button { showLivePhotoGallery = true; Haptics.selection() } label: {
-                        toolRow(title: "Studio photo", subtitle: "Prendre des photos et les associer aux cartes", icon: "camera.on.rectangle.fill", tint: KardsTokens.accent())
-                    }
-                    Button { showLabelScannerSheet = true; Haptics.selection() } label: {
-                        toolRow(title: "Scanner une étiquette", subtitle: "Retrouver la carte et ses photos par QR ou code-barres", icon: "qrcode.viewfinder", tint: KardsTokens.info)
-                    }
-                    Button { showLiveVideoOBSRecorder = true; Haptics.selection() } label: {
-                        toolRow(title: "Vidéo d'ouverture", subtitle: "Vidéo verticale avec cotes en direct et lien OBS", icon: "video.badge.waveform.fill", tint: KardsTokens.loss)
+                        .accessibilityLabel("\(card.1), \(card.2)")
                     }
                 }
 
-                Section("Collection") {
-                    Button { showMasterSet3x3 = true; Haptics.selection() } label: {
-                        toolRow(title: "Master sets", subtitle: "30ᵉ anniversaire et 5 blocs, progression réelle", icon: "square.grid.3x3.topleft.filled", tint: KardsTokens.gain)
-                    }
-                    NavigationLink { BinderListView() } label: {
-                        toolRow(title: "Classeurs", subtitle: "Suivi visuel de complétion", icon: "books.vertical.fill", tint: KardsTokens.accent())
-                    }
-                    NavigationLink { WishlistView() } label: {
-                        toolRow(title: "Liste d'envies", subtitle: "Seuils d'achat surveillés", icon: "star.fill", tint: KardsTokens.warning)
-                    }
-                    NavigationLink { OpeningTrackerView() } label: {
-                        toolRow(title: "Journal d'ouvertures", subtitle: "Rentabilité des boosters et coffrets", icon: "sparkles", tint: KardsTokens.info)
-                    }
-                }
-
-                Section("Vente et terrain") {
-                    Button { showOffer = true; Haptics.selection() } label: {
-                        toolRow(title: "Simulateur d'offres", subtitle: "Lots de cartes et marge nette", icon: "function", tint: KardsTokens.gain)
-                    }
-                    Button { showTrade = true; Haptics.selection() } label: {
-                        toolRow(title: "Calculateur d'échange", subtitle: "Équilibrer un échange en direct", icon: "arrow.left.arrow.right", tint: KardsTokens.info)
-                    }
-                    Button { showLotSplit = true; Haptics.selection() } label: {
-                        toolRow(title: "Dégroupage de lot", subtitle: "Prix de revient au prorata", icon: "square.split.2x2", tint: KardsTokens.info)
-                    }
-                    Button { showBrocante = true; Haptics.selection() } label: {
-                        toolRow(title: "Mode brocante", subtitle: "Estimation rapide sans réseau", icon: "tag.fill", tint: KardsTokens.warning)
-                    }
-                    Button { showLotBuyout = true; Haptics.selection() } label: {
-                        toolRow(title: "Rachat de lot", subtitle: "Cote totale et offre max à 60, 65 ou 70 %", icon: "shippingbox.and.arrow.backward.fill", tint: KardsTokens.gain)
-                    }
-                    Button { showLiveSelling = true; Haptics.selection() } label: {
-                        toolRow(title: "Vente en live", subtitle: "Whatnot et TikTok, acheteurs et colis regroupés", icon: "video.fill", tint: KardsTokens.info)
-                    }
-                    Button { showURSSAF = true; Haptics.selection() } label: {
-                        toolRow(title: "Comptabilité", subtitle: "URSSAF, facture PDF et contrôle d'authenticité", icon: "building.columns.fill", tint: KardsTokens.warning)
-                    }
-                    Button { showAuthenticity = true; Haptics.selection() } label: {
-                        toolRow(title: "Détection de faux", subtitle: "Analyse photo des cartes et des scellés", icon: "checkmark.shield.fill", tint: KardsTokens.loss)
-                    }
-                    Button { showEVSimulator = true; Haptics.selection() } label: {
-                        toolRow(title: "Ouvrir ou garder scellé", subtitle: "Gain espéré à l'ouverture contre valeur du scellé", icon: "chart.line.uptrend.xyaxis", tint: KardsTokens.info)
-                    }
-                    Button { showRepricing = true; Haptics.selection() } label: {
-                        toolRow(title: "Révision des prix", subtitle: "Stock dormant depuis 21 jours, réalignement sur la cote", icon: "arrow.triangle.2.circlepath.circle.fill", tint: KardsTokens.warning)
-                    }
-                    Button { showParcelProof = true; Haptics.selection() } label: {
-                        toolRow(title: "Preuve de colis", subtitle: "Photo ou vidéo horodatée en cas de litige", icon: "lock.doc.fill", tint: KardsTokens.info)
-                    }
-                    Button { showMisprints = true; Haptics.selection() } label: {
-                        toolRow(title: "Erreurs d'impression", subtitle: "Repérer les cartes mal coupées ou mal imprimées", icon: "wand.and.stars", tint: KardsTokens.info)
-                    }
-                    Button { showGradingManager = true; Haptics.selection() } label: {
-                        toolRow(title: "Envois en gradation", subtitle: "Rentabilité note 9 ou 10 et bordereau d'envoi", icon: "rosette", tint: KardsTokens.gain)
-                    }
-                    Button { showArbitrageCycles = true; Haptics.selection() } label: {
-                        toolRow(title: "Risque de réimpression", subtitle: "Réimpressions et plus-values par bloc", icon: "waveform.path.ecg", tint: KardsTokens.accent())
-                    }
-                    Button { showLiveOverlayP2P = true; Haptics.selection() } label: {
-                        toolRow(title: "Habillage de live", subtitle: "Compteur de hits et synchro iPhone ↔ iPad", icon: "dot.radiowaves.left.and.right", tint: KardsTokens.info)
-                    }
-                    Button { showDigitalTwin = true; Haptics.selection() } label: {
-                        toolRow(title: "QR, CSV et coffre chiffré", subtitle: "Carte QR, export Cardmarket et sauvegarde chiffrée", icon: "qrcode.viewfinder", tint: KardsTokens.info)
-                    }
-                    Button { showPhotoStudio = true; Haptics.selection() } label: {
-                        toolRow(title: "Photos Vinted", subtitle: "Recadrage 1:1 et 4:5", icon: "photo.artframe", tint: KardsTokens.info)
-                    }
-                }
-
-                Section("Impression et suivi") {
-                    Button { showThermalCropper = true; Haptics.selection() } label: {
-                        toolRow(title: "Bordereaux 100×150", subtitle: "Découpe automatique des PDF Vinted", icon: "printer.dotmatrix.filled.and.paper", tint: KardsTokens.gain)
-                    }
-                    Button { showBluetoothPrinter = true; Haptics.selection() } label: {
-                        toolRow(title: "Imprimante Bluetooth", subtitle: "Connecter ton imprimante d'étiquettes", icon: "printer.fill", tint: KardsTokens.gain)
-                    }
-                    .accessibilityLabel("Imprimante Bluetooth")
-                    Button { showLabels = true; Haptics.selection() } label: {
-                        toolRow(title: "Étiquettes QR", subtitle: "Impression rapide pour les classeurs", icon: "qrcode", tint: KardsTokens.info)
-                    }
-                    Button {
-                        Haptics.selection()
-                        let data = InsuranceReportGenerator.generatePDF(items: items)
-                        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Dossier_Assurance_PokeVault.pdf")
-                        try? data.write(to: url, options: .atomic)
-                        insurancePDFURL = url
-                    } label: {
-                        toolRow(title: "Dossier d'assurance", subtitle: "Inventaire valorisé en PDF", icon: "doc.richtext.fill", tint: KardsTokens.info)
-                    }
-                    NavigationLink { AnalyticsPilotageView() } label: {
-                        toolRow(title: "Statistiques", subtitle: "Marges, canaux et performances", icon: "chart.bar.xaxis", tint: KardsTokens.accent())
-                    }
-                }
-
-                Section("Application") {
-                    NavigationLink { SettingsView() } label: {
-                        toolRow(title: "Réglages", subtitle: "Face ID, sauvegardes et URSSAF", icon: "gearshape.fill", tint: KardsTokens.textSecondary)
-                    }
-                }
-            }
-                .listRowBackground(KardsTokens.surface)
-            }
-            .kardsListStyle()
-            .listStyle(.insetGrouped)
-            .scrollIndicators(.hidden)
-            .navigationTitle("Réglages")
-            .sheet(isPresented: $showTrade) { TradeCalculatorView() }
-            .sheet(isPresented: $showLotSplit) { LotSplitView() }
-            .sheet(isPresented: $showOffer) { OfferSimulatorView() }
-            .sheet(isPresented: $showPhotoStudio) { StudioPhotoView() }
-            .sheet(isPresented: $showFiscal) { NavigationStack { FiscalDashboardView() } }
-            .sheet(isPresented: $showLabels) { LabelPrinterView(items: items.filter { $0.quantity > 0 }) }
-            .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
-            .sheet(isPresented: $showBluetoothPrinter) { BluetoothPrinterView() }
-            .sheet(isPresented: $showBrocante) { BrocanteHunterView() }
-            .sheet(isPresented: $showLotBuyout) { LotBuyoutEstimatorView() }
-            .sheet(isPresented: $showLiveSelling) { LiveSellingSessionView() }
-            .sheet(isPresented: $showURSSAF) { URSSAFAndInvoiceView() }
-            .sheet(isPresented: $showAuthenticity) { AuthenticityInspectorView() }
-            .sheet(isPresented: $showMasterSet3x3) { MasterSetTrackerView() }
-            .sheet(isPresented: $showEVSimulator) { SealedEVSimulatorView() }
-            .sheet(isPresented: $showParcelProof) { ParcelProofHashView() }
-            .sheet(isPresented: $showRepricing) { RepricingEngineView() }
-            .sheet(isPresented: $showMisprints) { MisprintDetectorView() }
-            .sheet(isPresented: $showGradingManager) { GradingSubmissionManagerView() }
-            .sheet(isPresented: $showArbitrageCycles) { MarketArbitrageAndCycleView() }
-            .sheet(isPresented: $showDigitalTwin) { DigitalTwinAndMigrationView() }
-            .sheet(isPresented: $showLiveOverlayP2P) { LiveOverlayAndP2PView() }
-            .sheet(isPresented: $showLivePhotoGallery) { LiveCardPhotoStudioView() }
-            .sheet(isPresented: $showLabelScannerSheet) {
-                NavigationStack {
-                    LabelScannerTabView()
-                        .navigationTitle("Scan d'étiquette")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Fermer") { showLabelScannerSheet = false }
+                ForEach(KardsPortalUniverse.allCases) { universe in
+                    let tools = KardsFeatureCatalog.tools.filter { $0.universe == universe }
+                    if !tools.isEmpty {
+                        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                            KardsSection(universe.rawValue)
+                            VStack(spacing: 0) {
+                                ForEach(Array(tools.enumerated()), id: \.element.id) { index, tool in
+                                    Button { open(tool.destination) } label: {
+                                        KardsRow(tool.title, subtitle: tool.subtitle, showsChevron: true) {
+                                            KardsIconBadge(icon: tool.icon, tint: tint(for: tool.destination))
+                                        }
+                                        .frame(minHeight: 44)
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(KardsPressStyle(scale: 0.99))
+                                    if index < tools.count - 1 {
+                                        Rectangle().fill(k.line).frame(height: 1).padding(.leading, 52)
+                                    }
+                                }
                             }
+                            .kardsCard(padding: KardsMetrics.s3)
                         }
+                    }
                 }
             }
-            .fullScreenCover(isPresented: $showLiveVideoOBSRecorder) {
-                LiveVideoRecorderAndOBSView()
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $activeTool) { KardsFeatureScreen(destination: $0) }
+        }
+    }
+
+    /// Looks like a search field and opens the universal search.
+    private var searchButton: some View {
+        Button {
+            Haptics.selection()
+            container.showQuickCommand = true
+        } label: {
+            HStack(spacing: KardsMetrics.s3) {
+                Image(systemName: "magnifyingglass").foregroundStyle(k.textMuted)
+                Text("Rechercher un outil, une carte, un réglage…")
+                    .kardsText(.body)
+                    .foregroundStyle(k.textMuted)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .sheet(item: Binding(
-                get: { insurancePDFURL.map { ShareableURL(url: $0) } },
-                set: { if $0 == nil { insurancePDFURL = nil } }
-            )) { ShareSheet(activityItems: [$0.url]) }
+            .frame(minHeight: 44)
+            .kardsCard(padding: KardsMetrics.s3)
+        }
+        .buttonStyle(KardsPressStyle(scale: 0.99))
+        .accessibilityLabel("Rechercher partout dans KARDS")
+    }
+
+    private func tint(for destination: KardsPortalDestination) -> Color {
+        switch KardsFeatureCatalog.tool(destination)?.universe {
+        case .business: return KardsTokens.warning
+        case .studio: return KardsTokens.studio
+        case .printing: return KardsTokens.gain
+        case .sourcing: return KardsTokens.info
+        case .system: return KardsTokens.textSecondary
+        default: return KardsTokens.accent()
+        }
+    }
+
+    private func open(_ destination: KardsPortalDestination) {
+        Haptics.selection()
+        var recents = recentToolIdsRaw.split(separator: ",").map(String.init).filter { $0 != destination.rawValue }
+        recents.insert(destination.rawValue, at: 0)
+        recentToolIdsRaw = recents.prefix(5).joined(separator: ",")
+        switch destination {
+        case .scannerTab: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
+        case .salesTab: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .sales }
+        case .socialHub: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social }
+        default: activeTool = destination
         }
     }
 
@@ -251,7 +113,7 @@ struct MoreHubView: View {
         HStack(spacing: KardsMetrics.s3) {
             KardsIconBadge(icon: "sparkles", tint: KardsTokens.studio)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Nouveautés v21")
+                Text("Nouveautés")
                     .font(.headline)
                     .foregroundStyle(KardsTokens.text)
                 Text("Ouvertures · Révision des prix · Master sets · Photo IA · Fiscalité")
@@ -297,11 +159,5 @@ struct MoreHubView: View {
         .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.35))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-    }
-
-    private func toolRow(title: String, subtitle: String, icon: String, tint: Color) -> some View {
-        KardsRow(title, subtitle: subtitle) {
-            KardsIconBadge(icon: icon, tint: tint)
-        }
     }
 }

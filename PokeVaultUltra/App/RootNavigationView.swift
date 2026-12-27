@@ -99,7 +99,7 @@ struct RootNavigationView: View {
             UniversalPortalMenuView()
         }
         .sheet(isPresented: $bindableContainer.showQuickCommand) {
-            DynamicCommandBarSheet()
+            KardsSearchView()
         }
         .fullScreenCover(isPresented: $showOnboarding, onDismiss: {
             QoLPreferences.defaults.set(KardsLaunchScreens.currentVersion, forKey: KardsLaunchScreens.whatsNewKey)
