@@ -4,10 +4,6 @@ import PhotosUI
 import Photos
 
 extension InteractiveVideoEditorView {
-    func formatSignedEUR(_ val: Double) -> String {
-        String(format: "%+.2f €", val).replacingOccurrences(of: ".", with: ",")
-    }
-
     func formatTimestamp(_ sec: Double) -> String {
         let s = max(0, sec)
         let mins = Int(s) / 60

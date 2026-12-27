@@ -124,17 +124,6 @@ extension QGDashboardView {
         let percent = first.valueEUR > 0 ? delta / first.valueEUR * 100 : 0
         let from = first.date.formatted(date: .abbreviated, time: .omitted)
         let to = last.date.formatted(date: .abbreviated, time: .omitted)
-        return "\(from) → \(to) : \(formatSignedEUR(delta)) (\(String(format: "%+.1f", percent)) %)"
-    }
-
-    func formatCleanEUR(_ v: Double) -> String {
-        if abs(v) >= 1000 {
-            return String(format: "%.0f €", v)
-        }
-        return String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
-    }
-
-    func formatSignedEUR(_ v: Double) -> String {
-        String(format: "%+.0f €", v)
+        return "\(from) → \(to) : \(delta.formattedSignedEUR(fractionDigits: 0)) (\(String(format: "%+.1f", percent)) %)"
     }
 }

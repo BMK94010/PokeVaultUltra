@@ -39,12 +39,12 @@ struct BrocanteStealthCounterView: View {
                             .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.textSecondary)
                         KardsNumericText(
-                            value: formatEUR(cashOfferEUR),
+                            value: cashOfferEUR.formattedEUR(),
                             font: .system(.largeTitle, weight: .black),
                             color: KardsTokens.accent(.pro)
                         )
                         if revealSecretMargin {
-                            Text("Profit net estimé (après URSSAF) : \(formatSignedEUR(projectedNetProfitEUR)) · Cote \(formatEUR(totalMarketEUR))")
+                            Text("Profit net estimé (après URSSAF) : \(projectedNetProfitEUR.formattedSignedEUR()) · Cote \(totalMarketEUR.formattedEUR())")
                                 .font(.footnote.bold().monospacedDigit())
                                 .foregroundStyle(projectedNetProfitEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                         } else {
@@ -113,7 +113,7 @@ struct BrocanteStealthCounterView: View {
                                 HStack {
                                     Text(entry.label).font(.footnote.bold())
                                     Spacer()
-                                    Text("Cote \(formatEUR(entry.marketEUR))")
+                                    Text("Cote \(entry.marketEUR.formattedEUR())")
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
@@ -133,13 +133,5 @@ struct BrocanteStealthCounterView: View {
                 }
             }
         }
-    }
-
-    private func formatEUR(_ v: Double) -> String {
-        String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
-    }
-
-    private func formatSignedEUR(_ v: Double) -> String {
-        String(format: "%+.2f €", v).replacingOccurrences(of: ".", with: ",")
     }
 }
