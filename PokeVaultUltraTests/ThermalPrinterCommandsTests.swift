@@ -99,6 +99,16 @@ final class ThermalPrinterCommandsTests: XCTestCase {
         XCTAssertFalse(ParcelLabelLinker.text(pdfText, mentions: "87654321", minimumLength: 6))
     }
 
+    func testParcelMatchPrefersTrackingAndSkipsClosedParcels() {
+        let pdfText = "Mondial Relay — Colis n° 1234 5678 · Destinataire : Léa Martin"
+        let shipped = Parcel(trackingNumber: "12345678", status: .shipped, recipientName: "Léa Martin")
+        let byName = Parcel(trackingNumber: "99999999", status: .toPrepare, recipientName: "lea martin")
+        let byTracking = Parcel(trackingNumber: "1234-5678", status: .packed, recipientName: "Autre")
+        XCTAssertTrue(ParcelLabelLinker.match(text: pdfText, parcels: [shipped, byName, byTracking]) === byTracking)
+        XCTAssertTrue(ParcelLabelLinker.match(text: pdfText, parcels: [shipped, byName]) === byName)
+        XCTAssertNil(ParcelLabelLinker.match(text: pdfText, parcels: [shipped]))
+    }
+
     func testTemplatesArePortrait100x150() {
         let slip = ThermalLabelTemplates.packingSlip(recipient: "Léa", summary: "Dracaufeu ex", carrier: "Mondial Relay",
                                                      tracking: "12345678", message: "Merci !")
