@@ -49,6 +49,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
         let entry: PriorityCatalogEntry
         let normalizedName: String
         let normalizedLocal: String
+        let normalizedSetName: String
     }
 
     fileprivate struct Index: Sendable {
@@ -127,7 +128,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
         for entry in raw where isAllowedSetId(entry.s) {
             let normName = entry.n.normalizedForSearch
             let normLocal = stripLeadingZeros(entry.l)
-            let item = IndexedEntry(entry: entry, normalizedName: normName, normalizedLocal: normLocal)
+            let item = IndexedEntry(entry: entry, normalizedName: normName, normalizedLocal: normLocal, normalizedSetName: entry.sn.normalizedForSearch)
             list.append(item)
             idMap[entry.id] = entry
             setNames[entry.s] = entry.sn
@@ -174,7 +175,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
                 if item.normalizedName == q { score += 1.0 }
                 else if item.normalizedName.hasPrefix(q) { score += 0.82 }
                 else if item.normalizedName.contains(q) { score += 0.65 }
-                else if item.entry.sn.normalizedForSearch.contains(q) || item.entry.s.lowercased().contains(q) { score += 0.45 }
+                else if item.normalizedSetName.contains(q) || item.entry.s.lowercased().contains(q) { score += 0.45 }
             }
             if score > 0 {
                 results.append((item.entry, score))
@@ -367,7 +368,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
             if item.normalizedName == q { score = 1.0 }
             else if item.normalizedName.hasPrefix(q) { score = 0.9 }
             else if item.normalizedName.contains(q) { score = 0.78 }
-            else if item.entry.sn.normalizedForSearch.contains(q) { score = 0.65 }
+            else if item.normalizedSetName.contains(q) { score = 0.65 }
             else if !qNoZero.isEmpty && item.normalizedLocal == qNoZero { score = 0.72 }
             else {
                 let lev = ScannerIntelligenceEngine.levenshteinSimilarity(item.normalizedName, q)
