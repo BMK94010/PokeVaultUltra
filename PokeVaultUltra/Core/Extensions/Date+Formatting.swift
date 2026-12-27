@@ -28,28 +28,40 @@ extension Date {
     }
 
     func formattedShortFR() -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "dd/MM/yyyy"
-        return formatter.string(from: self)
-    }
-
-    func formattedMediumFR() -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        return formatter.string(from: self)
+        FrenchDateFormatters.string(self, with: FrenchDateFormatters.short)
     }
 
     func formattedTimestampFR() -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "dd/MM/yyyy 'à' HH:mm"
-        return formatter.string(from: self)
+        FrenchDateFormatters.string(self, with: FrenchDateFormatters.timestamp)
+    }
+
+    func formattedWeekdayDayMonthFR() -> String {
+        FrenchDateFormatters.string(self, with: FrenchDateFormatters.weekdayDayMonth)
     }
 
     func daysSince(reference: Date = Date()) -> Int {
         Calendar.current.dateComponents([.day], from: self, to: reference).day ?? 0
+    }
+}
+
+private enum FrenchDateFormatters {
+    static let short = make("dd/MM/yyyy")
+    static let timestamp = make("dd/MM/yyyy 'à' HH:mm")
+    static let weekdayDayMonth = make("EEE d MMM")
+
+    /// Les formateurs mis en cache gardent le fuseau de leur création : on le resynchronise s'il a changé.
+    static func string(_ date: Date, with formatter: DateFormatter) -> String {
+        let current = TimeZone.current
+        if formatter.timeZone != current {
+            formatter.timeZone = current
+        }
+        return formatter.string(from: date)
+    }
+
+    private static func make(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.dateFormat = format
+        return formatter
     }
 }
