@@ -34,7 +34,6 @@ struct ItemDetailView: View {
             }
             heroImage
             identity
-            quickActionsStrip
             vintedPhotosSection
             if item.itemType != .sealedProduct {
                 KardsItemQuotePanel(item: item)
@@ -44,12 +43,8 @@ struct ItemDetailView: View {
             if item.itemType == .singleCard {
                 KardsDisclosure("Rentabilité du grading", isOpen: false) { gradingSimulator }
             }
-            KardsDisclosure("Vendre sur Vinted") { vintedActions }
-            KardsDisclosure("Étiquette QR et partage") { mediaActions }
         } actionBar: {
-            if item.quantity > 0 {
-                KardsActionBar(primary: .init("Vendre", icon: "eurosign") { showQuickSale = true })
-            }
+            detailActionBar
         }
         .task(id: item.id) {
             ambient = await KardsAmbient.tint(urlString: item.imageURLString, localFilename: item.localImageFilename)
@@ -59,7 +54,8 @@ struct ItemDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Modifier") { showEdit = true }
+                Button { exportShowcaseImage() } label: { Image(systemName: "square.and.arrow.up") }
+                    .accessibilityLabel("Partager la fiche en image")
             }
         }
         .onAppear {
@@ -171,48 +167,5 @@ struct ItemDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    var quickActionsStrip: some View {
-        let vintedTeal = KardsTokens.vinted
-        return HStack(spacing: 10) {
-            quickActionButton(icon: "camera.fill", title: "Photo", tint: KardsTokens.accent()) {
-                showDirectCamera = true
-            }
-            quickActionButton(icon: "tag.fill", title: "Publier Vinted", tint: vintedTeal) {
-                showVintedBridge = true
-            }
-            quickActionButton(icon: "eurosign", title: "Vendre", tint: k.gain) {
-                showQuickSale = true
-            }
-            quickActionButton(icon: "plus", title: "Qté +1", tint: k.info) {
-                item.quantity += 1
-                item.updatedAt = Date()
-                KardsPersistence.save(modelContext)
-                Haptics.selection()
-            }
-        }
-    }
-
-    func quickActionButton(icon: String, title: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .kardsFont(15, weight: .bold)
-                    .foregroundStyle(tint)
-                    .frame(width: 34, height: 34)
-                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Text(title)
-                    .kardsFont(11, weight: .semibold)
-                    .foregroundStyle(k.text)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-            .kardsCard(padding: 10, radius: 16, tint: tint.opacity(0.35))
-        }
-        .buttonStyle(KardsPressStyle())
     }
 }

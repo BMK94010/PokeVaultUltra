@@ -250,6 +250,7 @@
 		AAABC94AEBB8ADA1B83BD19D /* LiveCardPhotoStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0431105F28C4A1F82905AA95 /* LiveCardPhotoStudioView.swift */; };
 		AAB0204303348449B6FDE128 /* MicroEnterpriseCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90318E7C7520BFAD45BEA29 /* MicroEnterpriseCalculator.swift */; };
 		AADE6526BE72443E488224BB /* PrintQueueBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 096CC1FA0A3595AB8E3CEC48 /* PrintQueueBatchTests.swift */; };
+		AB7874912F00BBDDE3674D13 /* KardsDetailActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D64ACACFD4D41752847605FE /* KardsDetailActionBar.swift */; };
 		ABF1F66E625300F93C0A192F /* VintedPhotoCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD072719E01361B507C6C811 /* VintedPhotoCamera.swift */; };
 		AC203EE4E32421D50C7AFE38 /* KardsPrintQueue+Batch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75A3E63C85721AB5693F3B94 /* KardsPrintQueue+Batch.swift */; };
 		AC519A7ADED37B95C828037A /* SocialCreatorCopilotSuiteView+Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 041A779B1A160E1BE6D5A9AC /* SocialCreatorCopilotSuiteView+Tools.swift */; };
@@ -721,6 +722,7 @@
 		D551C79F0D39941B9EC6ECAA /* VintedHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedHubView.swift; sourceTree = "<group>"; };
 		D5C092E3D3149FCD1E90318D /* SalesHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalesHubView.swift; sourceTree = "<group>"; };
 		D61404481447C7E28BEA5069 /* ScannerHubView+HUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScannerHubView+HUD.swift"; sourceTree = "<group>"; };
+		D64ACACFD4D41752847605FE /* KardsDetailActionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsDetailActionBar.swift; sourceTree = "<group>"; };
 		D664CAC2DB702865723533DD /* NexusCardSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusCardSheet.swift; sourceTree = "<group>"; };
 		D7B55876FA76B6DD950BE85F /* KardsAutoAddSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsAutoAddSettingsSection.swift; sourceTree = "<group>"; };
 		D7E47DF91A6131633572D5DD /* KeychainManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
@@ -1531,6 +1533,7 @@
 				3CB7D2BC8ADE65FC57609871 /* KardsControls+KardsAmountPad.swift */,
 				8DF4AF35C82F5881F27D4A6D /* KardsData.swift */,
 				BADE440A5C921A741F285227 /* KardsData+KardsEmptyState.swift */,
+				D64ACACFD4D41752847605FE /* KardsDetailActionBar.swift */,
 				03E5A9A724C74D969F843027 /* KardsStructure.swift */,
 				0E67875A11DE3724E1BE3E7F /* MetricCard.swift */,
 				82C068B78754C81A9C44D855 /* ProgressBanner.swift */,
@@ -1876,6 +1879,7 @@
 				28DBD12A35A7D9624BC239DD /* KardsData+KardsEmptyState.swift in Sources */,
 				02ECC2592D6910CA55FF45D3 /* KardsData.swift in Sources */,
 				4CBBD63C2865CDE43A94A0DE /* KardsDesignSystem.swift in Sources */,
+				AB7874912F00BBDDE3674D13 /* KardsDetailActionBar.swift in Sources */,
 				9E3A9403FE1BAF9B95D34071 /* KardsFeatureCatalog+Entries.swift in Sources */,
 				0DD4A0DB8A9C7FD43B247E6B /* KardsFeatureCatalog.swift in Sources */,
 				CCD1FE8D0B0ED5AD85FA76AF /* KardsFeatureScreen.swift in Sources */,

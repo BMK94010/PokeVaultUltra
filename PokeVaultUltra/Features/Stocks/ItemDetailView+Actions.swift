@@ -5,29 +5,49 @@ import PhotosUI
 import UIKit
 
 extension ItemDetailView {
-    var vintedActions: some View {
-        VStack(spacing: KardsMetrics.s2) {
-            KardsButton("Ouvrir dans Vinted", icon: "arrow.up.forward.app", kind: .secondary) {
-                QoLClipboardHelper.launchDirectInVintedApp(item: item)
-            }
-            KardsButton("Générer l'annonce", icon: "doc.text", kind: .secondary) { showVintedListing = true }
-            KardsButton("Assistant Vinted", icon: "safari", kind: .secondary) { showVintedBridge = true }
-        }
+    /// Bottom bar: the main action follows the stock state, everything else is one tap away in « Plus ».
+    var detailActionBar: some View {
+        KardsDetailActionBar(
+            primary: item.quantity > 0
+                ? .init("Vendre", icon: "eurosign") { showQuickSale = true }
+                : .init("Remettre en stock", icon: "plus") { addOneToStock() },
+            shortcuts: [
+                .init("Photo", icon: "camera.fill") { showDirectCamera = true },
+                .init("Étiquette", icon: "qrcode") { openLabel() }
+            ],
+            more: [
+                .init("Vendre", [
+                    .init("Publier sur Vinted", icon: "tag.fill", detail: "Assistant de publication") { showVintedBridge = true },
+                    .init("Ouvrir dans Vinted", icon: "arrow.up.forward.app") {
+                        QoLClipboardHelper.launchDirectInVintedApp(item: item)
+                    },
+                    .init("Générer l'annonce", icon: "doc.text", detail: "Titre, description et prix") { showVintedListing = true }
+                ]),
+                .init("Photos", [
+                    .init("Studio photo", icon: "camera.aperture", detail: "Galerie et photos de cette carte") { showPhotoStudio = true },
+                    .init("Retourner et comparer", icon: "rectangle.on.rectangle.angled") { showFlipCompare = true }
+                ]),
+                .init("Fiche", [
+                    .init("Modifier la fiche", icon: "pencil") { showEdit = true },
+                    .init("Ajouter 1 au stock", icon: "plus.circle", detail: "Quantité actuelle : \(item.quantity)") { addOneToStock() },
+                    .init("Partager la fiche en image", icon: "square.and.arrow.up") { exportShowcaseImage() }
+                ])
+            ]
+        )
     }
 
-    var mediaActions: some View {
-        let linkedLabels = labelStore.links(for: item.id)
-        return VStack(spacing: KardsMetrics.s2) {
-            KardsButton("Prendre une photo", icon: "camera", kind: .secondary) { showPhotoStudio = true }
-            KardsButton(linkedLabels.isEmpty ? "Créer une étiquette QR" : "Étiquette \(linkedLabels.first?.code ?? "")",
-                        icon: "qrcode.viewfinder", kind: .secondary) {
-                if linkedLabels.isEmpty {
-                    labelStore.link(code: "PV-\(item.id.uuidString.prefix(6).uppercased())", to: item)
-                }
-                showLabelPhotosSheet = true
-            }
-            KardsButton("Exporter la fiche en image", icon: "square.and.arrow.up", kind: .secondary) { exportShowcaseImage() }
+    func addOneToStock() {
+        item.quantity += 1
+        item.updatedAt = Date()
+        KardsPersistence.save(modelContext)
+        Haptics.selection()
+    }
+
+    func openLabel() {
+        if labelStore.links(for: item.id).isEmpty {
+            labelStore.link(code: "PV-\(item.id.uuidString.prefix(6).uppercased())", to: item)
         }
+        showLabelPhotosSheet = true
     }
 
     @MainActor
