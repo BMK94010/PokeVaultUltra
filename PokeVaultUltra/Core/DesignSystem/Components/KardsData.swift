@@ -326,46 +326,4 @@ struct KardsActionSquare: View {
     }
 }
 
-/// Dated events along a vertical line.
-struct KardsTimeline: View {
-    struct Event: Identifiable {
-        let id = UUID()
-        let title: String
-        let detail: String
-        var value: String? = nil
-        var isCurrent = false
-    }
-
-    let events: [Event]
-    @Environment(\.kards) private var k
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                HStack(alignment: .top, spacing: KardsMetrics.s3) {
-                    VStack(spacing: 0) {
-                        Circle()
-                            .fill(event.isCurrent ? KardsTokens.accent() : k.textFaint)
-                            .frame(width: 10, height: 10)
-                            .padding(.top, 5)
-                        if index < events.count - 1 {
-                            Rectangle().fill(k.line).frame(width: 1).frame(maxHeight: .infinity)
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(event.title).kardsText(.callout).fontWeight(.semibold).foregroundStyle(k.text)
-                        Text(event.detail).kardsText(.caption).foregroundStyle(k.textMuted)
-                    }
-                    Spacer(minLength: KardsMetrics.s2)
-                    if let value = event.value {
-                        Text(value).kardsText(.amountS).foregroundStyle(k.text)
-                    }
-                }
-                .padding(.bottom, KardsMetrics.s4)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
 // MARK: - Feedback
