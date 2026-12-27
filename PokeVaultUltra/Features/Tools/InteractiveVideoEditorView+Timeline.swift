@@ -21,6 +21,14 @@ extension InteractiveVideoEditorView {
                             text: "\(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : "") · \(formatEUR(vm.currentSnapshot.totalValueEUR))",
                             tint: vm.currentSnapshot.isProfitable ? KardsTokens.gain : KardsTokens.accent()
                         )
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Liste des hits, \(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : ""), total \(formatEUR(vm.currentSnapshot.totalValueEUR))")
+                    .accessibilityActions {
+                        ForEach(vm.project.events) { ev in
+                            Button("Modifier \(hitAccessibilityLabel(ev))") { editHit(ev) }
+                        }
                     }
                     Spacer()
                     Text(formatTimestamp(vm.duration))
@@ -51,17 +59,19 @@ extension InteractiveVideoEditorView {
                         ForEach(vm.project.events) { ev in
                             let xRatio = vm.duration > 0 ? min(max(ev.timestamp / vm.duration, 0), 1) : 0
                             let markerColor: Color = ev.tier == .maxiHit ? KardsTokens.loss : (ev.tier == .bigHit ? KardsTokens.accent(.perso) : KardsTokens.gain)
-                            Circle()
-                                .fill(markerColor)
-                                .frame(width: 12, height: 12)
-                                .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
-                                .shadow(color: markerColor.opacity(0.6), radius: 4)
-                                .position(x: w * CGFloat(xRatio), y: 12)
-                                .onTapGesture {
-                                    vm.seek(to: ev.timestamp)
-                                    vm.editingEvent = ev
-                                    Haptics.selection()
-                                }
+                            Button { editHit(ev) } label: {
+                                Circle()
+                                    .fill(markerColor)
+                                    .frame(width: 12, height: 12)
+                                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                                    .shadow(color: markerColor.opacity(0.6), radius: 4)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .position(x: w * CGFloat(xRatio), y: 22)
+                            .accessibilityLabel(hitAccessibilityLabel(ev))
+                            .accessibilityHint("Place la lecture sur ce hit et ouvre son édition")
                         }
 
                         // Playhead
@@ -69,9 +79,10 @@ extension InteractiveVideoEditorView {
                             .fill(Color.white)
                             .frame(width: 4, height: 22)
                             .shadow(color: KardsTokens.accent(.pro).opacity(0.8), radius: 5)
-                            .position(x: w * CGFloat(progress), y: 12)
+                            .position(x: w * CGFloat(progress), y: 22)
+                            .allowsHitTesting(false)
                     }
-                    .frame(height: 24)
+                    .frame(height: 44)
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0)
@@ -81,23 +92,24 @@ extension InteractiveVideoEditorView {
                             }
                     )
                 }
-                .frame(height: 24)
+                .frame(height: 44)
             }
 
             // Transport Bar (-1s, Play/Pause, +1s, Speed, Trim, Undo)
-            HStack(spacing: 7) {
+            HStack(spacing: 6) {
                 Button { vm.seekRelative(by: -1.0); Haptics.light() } label: {
                     Text("-1s")
                         .font(.caption.bold())
-                        .frame(width: 40, height: 34)
+                        .frame(width: 44, height: 44)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                .accessibilityLabel("Reculer d'une seconde")
 
                 Button { vm.togglePlayPause(); Haptics.light() } label: {
                     Image(systemName: vm.isPlaying ? "pause.fill" : "play.fill")
                         .kardsFont(15, weight: .bold)
                         .foregroundStyle(KardsTokens.onAccent)
-                        .frame(width: 50, height: 34)
+                        .frame(width: 50, height: 44)
                         .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
                 .accessibilityLabel(vm.isPlaying ? "Pause" : "Lire")
@@ -105,9 +117,10 @@ extension InteractiveVideoEditorView {
                 Button { vm.seekRelative(by: 1.0); Haptics.light() } label: {
                     Text("+1s")
                         .font(.caption.bold())
-                        .frame(width: 40, height: 34)
+                        .frame(width: 44, height: 44)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                .accessibilityLabel("Avancer d'une seconde")
 
                 // Speed cycle 1× -> 1.25× -> 1.5× -> 2×
                 Button {
@@ -121,10 +134,12 @@ extension InteractiveVideoEditorView {
                     Text(String(format: "×%.2g", vm.project.playbackSpeed))
                         .font(.caption.bold().monospacedDigit())
                         .foregroundStyle(vm.project.playbackSpeed > 1.0 ? KardsTokens.warning : KardsTokens.text)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 34)
+                        .frame(minWidth: 44, maxWidth: .infinity)
+                        .frame(height: 44)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+                .accessibilityLabel("Vitesse de lecture")
+                .accessibilityValue(String(format: "×%.2g", vm.project.playbackSpeed))
 
                 // 1-Tap "Fin Booster" marker for ~1 min Multi-Booster Episode Splitting
                 Button {
@@ -138,7 +153,7 @@ extension InteractiveVideoEditorView {
                     Image(systemName: "flag.checkered")
                         .font(.caption.bold())
                         .foregroundStyle(.black)
-                        .frame(width: 38, height: 34)
+                        .frame(width: 44, height: 44)
                         .background(KardsTokens.accent(.pro), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .accessibilityLabel("Marquer la fin du booster")
@@ -188,7 +203,7 @@ extension InteractiveVideoEditorView {
                     Image(systemName: "scissors")
                         .font(.caption.bold())
                         .foregroundStyle((vm.project.trimStartSeconds > 0 || vm.project.trimEndSeconds != nil) ? KardsTokens.gain : KardsTokens.text)
-                        .frame(width: 38, height: 34)
+                        .frame(width: 44, height: 44)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                     .accessibilityLabel("Découper")
@@ -197,7 +212,7 @@ extension InteractiveVideoEditorView {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.caption.bold())
                         .foregroundStyle(vm.project.events.isEmpty ? KardsTokens.textTertiary : KardsTokens.loss)
-                        .frame(width: 38, height: 34)
+                        .frame(width: 44, height: 44)
                         .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .accessibilityLabel("Annuler le dernier hit")
@@ -244,6 +259,17 @@ extension InteractiveVideoEditorView {
         .overlay(alignment: .top) {
             Rectangle().fill(KardsTokens.hairline).frame(height: 1)
         }
+    }
+
+    func editHit(_ ev: TimedHitEvent) {
+        vm.seek(to: ev.timestamp)
+        vm.editingEvent = ev
+        Haptics.selection()
+    }
+
+    func hitAccessibilityLabel(_ ev: TimedHitEvent) -> String {
+        let name = ev.cardName.isEmpty ? "" : ", \(ev.cardName)"
+        return "Hit \(ev.formattedDelta)\(name) à \(formatTimestamp(ev.timestamp))"
     }
 
     func quickHitButton(_ amount: Double, label: String, tier: HitAnimationTier) -> some View {
