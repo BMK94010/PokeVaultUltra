@@ -24,6 +24,7 @@ struct NexusPortfolioView: View {
         let curve = NexusPortfolioMath.curve(snapshots, range: range)
         KardsScreen(spacing: KardsMetrics.s5) {
             header
+            KardsTodayCard()
             hero(value: value, cost: cost, curve: curve)
             chart(curve)
             KardsSegmented(items: NexusRange.allCases, selection: $range) { $0.label }
