@@ -47,7 +47,7 @@ enum KardsFeatureCatalog {
         .init(destination: .liveRecorderOBS, title: "Caméra et OBS", subtitle: "Filmer en 9:16 avec incrustations", icon: "video.fill", universe: .studio),
         .init(destination: .socialConnections, title: "Comptes YouTube et TikTok", subtitle: "Publier directement", icon: "antenna.radiowaves.left.and.right", universe: .studio),
         .init(destination: .liveBuyerCart, title: "Panier de live", subtitle: "Suivre les achats pendant un live", icon: "cart.fill", universe: .studio),
-        .init(destination: .photoStudio, title: "Studio photo", subtitle: "Photos propres pour les annonces", icon: "camera.aperture", universe: .studio),
+        .init(destination: .photoStudio, title: "Studio photo", subtitle: "Devant, dos, puis association à la fiche", icon: "camera.aperture", universe: .studio),
         .init(destination: .thermalCropper, title: "Bordereaux 100×150", subtitle: "Découpe et impression des PDF Vinted", icon: "printer.dotmatrix.filled.and.paper", universe: .printing),
 
         // Brocante & Ouvertures
@@ -116,7 +116,7 @@ enum KardsFeatureCatalog {
         .liveRecorderOBS: ["filmer", "obs", "caméra", "enregistrer"],
         .socialConnections: ["youtube", "tiktok", "compte", "publier"],
         .liveBuyerCart: ["live", "panier", "achats", "direct"],
-        .photoStudio: ["photo", "studio", "détourage", "annonce"],
+        .photoStudio: ["photo", "studio", "vinted", "annonce", "devant", "dos", "recto", "verso", "associer", "galerie"],
         .thermalCropper: ["bordereau", "bordereaux", "étiquette", "vinted", "pdf", "10x15", "colis", "découpe"],
         .brocanteStealth: ["brocante", "marge", "discret", "vide-grenier"],
         .brocanteHunter: ["brocante", "chasse", "terrain", "vide-grenier"],

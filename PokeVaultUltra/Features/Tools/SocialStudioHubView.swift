@@ -50,12 +50,24 @@ struct SocialStudioHubView: View {
     @State var shareURL: ShareableURL? = nil
     @State var activeCopilotTool: SocialCopilotTool? = nil
     @State var toastMessage: String? = nil
+    @State private var showVintedPhotoStudio = false
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     // 1. Cinema-Grade Hero Creator Studio Card
                     heroCreatorCard
+
+                    Button {
+                        showVintedPhotoStudio = true
+                        Haptics.selection()
+                    } label: {
+                        KardsRow("Studio photo Vinted", subtitle: "Devant, dos, puis association à la fiche", showsChevron: true, leading: {
+                            KardsIconBadge(icon: "camera.aperture")
+                        })
+                        .kardsCard(padding: KardsMetrics.s3)
+                    }
+                    .buttonStyle(.plain)
 
                     // 2. Clean 120 Hz Pro Segmented Switcher
                     KardsSegmented(
@@ -133,6 +145,7 @@ struct SocialStudioHubView: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .fullScreenCover(isPresented: $showVintedPhotoStudio) { VintedPhotoStudioView() }
             .fullScreenCover(isPresented: $showLiveCamera) {
                 LiveVideoRecorderAndOBSView()
             }

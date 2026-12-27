@@ -12,6 +12,9 @@ enum ProCameraPreset: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
+    /// Presets offered in the video recorder. Photos live in the separate Vinted photo studio.
+    static let recorderPresets: [ProCameraPreset] = [.tiktok1Booster, .liveOBSUSB]
+
     var icon: String {
         switch self {
         case .tiktok1Booster: return "music.note.tv.fill"
@@ -84,6 +87,11 @@ struct ProCameraSettings: Codable, Equatable {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let decoded = try? JSONDecoder().decode(ProCameraSettings.self, from: data) else {
             return ProCameraSettings()
+        }
+        guard ProCameraPreset.recorderPresets.contains(decoded.preset) else {
+            var migrated = decoded
+            migrated.applyPreset(.tiktok1Booster)
+            return migrated
         }
         return decoded
     }

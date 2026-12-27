@@ -81,6 +81,18 @@ final class VaultPhotoGalleryStore: ObservableObject {
         persist()
     }
 
+    /// Saves a front and a back photo. With an item, both are attached and the front becomes its main photo.
+    @MainActor
+    @discardableResult
+    func addPair(front: UIImage, back: UIImage, to item: StockItem?, context: ModelContext) async -> Bool {
+        guard let savedFront = await addPhoto(front, linkedItem: item, note: "Devant") else { return false }
+        let savedBack = await addPhoto(back, linkedItem: item, note: "Dos")
+        if let item {
+            link(photoId: savedFront.id, to: item, context: context)
+        }
+        return savedBack != nil
+    }
+
     func unlink(photoId: UUID) {
         guard let idx = photos.firstIndex(where: { $0.id == photoId }) else { return }
         photos[idx].linkedStockItemId = nil

@@ -42,7 +42,7 @@ struct KardsFeatureScreen: View {
         case .liveRecorderOBS: LiveVideoRecorderAndOBSView()
         case .socialConnections: SocialAPIConnectionsAndAnalyticsView()
         case .liveBuyerCart: LiveBuyerCartView()
-        case .photoStudio: LiveCardPhotoStudioView()
+        case .photoStudio: VintedPhotoStudioView()
         case .thermalCropper: ThermalLabelCropperView()
         case .brocanteStealth: BrocanteStealthCounterView()
         case .brocanteHunter: BrocanteHunterView()

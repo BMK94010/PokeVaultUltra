@@ -187,7 +187,7 @@ struct VintedHubView: View {
                 }
             }
             .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
-            .sheet(isPresented: $showPhotoStudio) { StudioPhotoView() }
+            .fullScreenCover(isPresented: $showPhotoStudio) { VintedPhotoStudioView() }
             .sheet(isPresented: $showEmailImport) { emailImportSheet }
             .sheet(isPresented: $showQuickVintedSale) { quickVintedSaleSheet }
             .sheet(item: $editingReply) { reply in replyEditorSheet(reply: reply, isNew: false) }

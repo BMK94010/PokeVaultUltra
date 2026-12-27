@@ -221,7 +221,7 @@ struct ProCameraSettingsSheet: View {
                 Group {
                 Section("Préréglages 1-Tap") {
                     HStack(spacing: 8) {
-                        ForEach(ProCameraPreset.allCases) { preset in
+                        ForEach(ProCameraPreset.recorderPresets) { preset in
                             Button {
                                 var copy = settings
                                 copy.applyPreset(preset)

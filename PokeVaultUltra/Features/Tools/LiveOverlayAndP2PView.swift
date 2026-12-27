@@ -99,7 +99,6 @@ struct LiveOverlayAndP2PView: View {
     @State private var newHitName: String = ""
     @State private var newHitValue: Double = 25
     @State private var chromaKeyGreen: Bool = false
-    @State private var showPhotoStudio: Bool = false
     @State private var sessionTitle: String = "Display 30ᵉ Anniversaire"
     @ObservedObject private var liveHistory = LiveSessionHistoryStore.shared
 
@@ -138,9 +137,6 @@ struct LiveOverlayAndP2PView: View {
             }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-            .sheet(isPresented: $showPhotoStudio) {
-                LiveCardPhotoStudioView()
-            }
         }
     }
 
@@ -277,18 +273,6 @@ struct LiveOverlayAndP2PView: View {
 
                     Toggle("Fond Vert ChromaKey (OBS / TikTok Studio)", isOn: $chromaKeyGreen)
                         .tint(KardsTokens.gain)
-
-                    Button {
-                        showPhotoStudio = true
-                        Haptics.impact(.medium)
-                    } label: {
-                        Label("Prendre une Photo Live & Galerie", systemImage: "camera.on.rectangle.fill")
-                            .font(KardsFont.cardTitle)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 11)
-                            .background(KardsTokens.surfaceElevated, in: RoundedRectangle(cornerRadius: 12))
-                            .foregroundStyle(KardsTokens.accent())
-                    }
                 }
                 .padding(14)
                 .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
