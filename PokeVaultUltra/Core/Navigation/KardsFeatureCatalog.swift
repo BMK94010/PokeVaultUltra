@@ -163,7 +163,18 @@ enum KardsFeatureCatalog {
         "etiquette": ["etiquettes", "bordereau"]
     ]
 
-    static let tools: [KardsPortalToolItem] = baseTools.map { tool in
+    /// Tools taken out of the app when it was refocused on Vinted sales and TikTok videos.
+    /// Their screens and data stay in the project; re-listing one is a one-line change here.
+    static let retired: Set<KardsPortalDestination> = [
+        .marketTreemap, .terminalWall, .arbitrageCycles, .intelligenceSuite, .analytics, .businessProHub,
+        .masterSet, .collectorHub, .bindersClassic, .swipeTinder, .openings, .gradingManager, .preGrading, .misprint,
+        .consignment, .tradeCalc, .brocanteStealth, .brocanteHunter, .insuranceReport,
+        .liveSelling, .liveBuyerCart, .liveOverlay,
+        // Duplicate hub: its tools (révision des prix, fiscalité, studio photo) are listed on their own.
+        .whatsNewHub
+    ]
+
+    static let tools: [KardsPortalToolItem] = baseTools.filter { !retired.contains($0.destination) }.map { tool in
         var copy = tool
         copy.keywords = keywords[tool.destination] ?? []
         return copy

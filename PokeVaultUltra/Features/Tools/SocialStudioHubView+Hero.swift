@@ -135,15 +135,6 @@ extension SocialStudioHubView {
                 ) {
                     showSocialAPIHub = true
                 }
-
-                studioQuickTile(
-                    icon: "cart.fill",
-                    title: "Live",
-                    subtitle: "Panier",
-                    tint: KardsTokens.gain
-                ) {
-                    showLiveBuyerCart = true
-                }
             }
         }
     }

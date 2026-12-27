@@ -216,9 +216,6 @@ extension ScannerHubView {
                 scannerQuickPill("Scellés", icon: "shippingbox.fill", accent: .white.opacity(0.18), darkText: false) {
                     showSealedSearch = true
                 }
-                scannerQuickPill("Brocante", icon: "tag.fill", accent: KardsTokens.warning.opacity(0.28), darkText: false) {
-                    showBrocante = true
-                }
             }
             .padding(.horizontal, 16)
 

@@ -53,7 +53,6 @@ enum PredictiveChipEngine {
         if underpricedCount > 0 { result.append(.raiseUnderpricedCards(count: underpricedCount)) }
         if let vid = latestUneditedVideoID { result.append(.editLatestVideo(videoID: vid)) }
         result.append(.openDevinScanner(channel: preferJapaneseChannel ? .jp : .fr))
-        result.append(.openBrocanteStealth)
         return Array(result.prefix(3))
     }
 }

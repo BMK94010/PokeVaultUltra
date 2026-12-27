@@ -115,14 +115,6 @@ struct SocialStudioHubView: View {
                     }
                     .accessibilityLabel("Statistiques")
                     Button {
-                        showLiveBuyerCart = true
-                        Haptics.selection()
-                    } label: {
-                        Image(systemName: "cart.fill")
-                            .font(.subheadline.bold())
-                    }
-                    .accessibilityLabel("Panier de live")
-                    Button {
                         showProCameraSheet = true
                         Haptics.selection()
                     } label: {
