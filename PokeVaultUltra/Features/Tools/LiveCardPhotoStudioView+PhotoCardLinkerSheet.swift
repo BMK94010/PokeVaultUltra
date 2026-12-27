@@ -53,7 +53,8 @@ struct PhotoCardLinkerSheet: View {
                                     AsyncCachedImage(
                                         urlString: item.imageURLString,
                                         localFilename: item.localImageFilename,
-                                        fallbackText: item.name
+                                        fallbackText: item.name,
+                                        maxPointSize: 48
                                     )
                                     .frame(width: 34, height: 48)
                                     .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS))
