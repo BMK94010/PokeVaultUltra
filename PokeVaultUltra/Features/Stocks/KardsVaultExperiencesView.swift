@@ -4,36 +4,37 @@ import SwiftData
 struct Kards3DBinderView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var allItems: [StockItem]
+    @Query(
+        filter: #Predicate<StockItem> { $0.quantity > 0 },
+        sort: \StockItem.updatedAt,
+        order: .reverse
+    ) private var inStockItems: [StockItem]
 
     @State private var currentPage: Int = 0
-    @State private var dragOffset: CGFloat = 0
     @State private var museumMode: Bool = false
     @State private var selectedItem: StockItem? = nil
 
-    private var scopedCards: [StockItem] {
-        allItems.filter {
-            container.activeWorkspace.matches(isPersonal: $0.isPersonal)
-            && $0.quantity > 0
-            && $0.itemType == .singleCard
+    private static let slotsPerPage = 9
+
+    private func scopedCards() -> [StockItem] {
+        let workspace = container.activeWorkspace
+        return inStockItems.filter {
+            workspace.matches(isPersonal: $0.isPersonal) && $0.itemType == .singleCard
         }
     }
 
-    private var totalPages: Int {
-        max(1, Int(ceil(Double(scopedCards.count) / 9.0)))
-    }
-
-    private var pageItems: [StockItem?] {
-        let start = currentPage * 9
-        return (0..<9).map { idx in
-            let i = start + idx
-            return i < scopedCards.count ? scopedCards[i] : nil
-        }
+    private static func pageSlots(_ cards: [StockItem], page: Int) -> [StockItem?] {
+        let slice: [StockItem?] = Array(cards.dropFirst(page * slotsPerPage).prefix(slotsPerPage))
+        return slice + Array(repeating: nil, count: slotsPerPage - slice.count)
     }
 
     var body: some View {
         let theme = container.surfaceTheme
         let accent = theme.accent(for: container.activeWorkspace)
+        let cards = scopedCards()
+        let cardCount = cards.count
+        let totalPages = max(1, (cardCount + Self.slotsPerPage - 1) / Self.slotsPerPage)
+        let pageItems = Self.pageSlots(cards, page: currentPage)
 
         NavigationStack {
             ZStack {
@@ -47,7 +48,7 @@ struct Kards3DBinderView: View {
                                     .kardsFont(11, weight: .bold)
                                     .tracking(1.6)
                                     .foregroundStyle(accent)
-                                Text("Page \(currentPage + 1) / \(totalPages) · \(scopedCards.count) cartes")
+                                Text("Page \(currentPage + 1) / \(totalPages) · \(cardCount) cartes")
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(theme.textSecondary)
                             }
@@ -68,91 +69,70 @@ struct Kards3DBinderView: View {
                     }
 
                     // 3D Page Binder Sheet
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
-                        spacing: 10
-                    ) {
-                        ForEach(0..<9, id: \.self) { slot in
-                            if let item = pageItems[slot] {
-                                Button {
-                                    selectedItem = item
-                                    Haptics.selection()
-                                } label: {
-                                    ZStack(alignment: .bottomLeading) {
-                                        AsyncCachedImage(
-                                            urlString: item.imageURLString,
-                                            localFilename: item.localImageFilename,
-                                            fallbackText: item.name
-                                        )
-                                        .aspectRatio(0.715, contentMode: .fill)
-                                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
-                                                .strokeBorder(.white.opacity(0.18), lineWidth: 0.7)
-                                        )
+                    KardsBinderPageTurner(currentPage: $currentPage, totalPages: totalPages) {
+                        LazyVGrid(
+                            columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
+                            spacing: 10
+                        ) {
+                            ForEach(0..<9, id: \.self) { slot in
+                                if let item = pageItems[slot] {
+                                    Button {
+                                        selectedItem = item
+                                        Haptics.selection()
+                                    } label: {
+                                        ZStack(alignment: .bottomLeading) {
+                                            AsyncCachedImage(
+                                                urlString: item.imageURLString,
+                                                localFilename: item.localImageFilename,
+                                                fallbackText: item.name
+                                            )
+                                            .aspectRatio(0.715, contentMode: .fill)
+                                            .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+                                                    .strokeBorder(.white.opacity(0.18), lineWidth: 0.7)
+                                            )
 
-                                        if !museumMode {
-                                            Text(String(format: "%.0f €", item.marketQuoteUnit))
-                                                .lineLimit(1)
-                                                .minimumScaleFactor(0.75)
-                                                .kardsFont(9.5, weight: .bold)
-                                                .foregroundStyle(.white)
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 3)
-                                                .background(Color.black.opacity(0.72), in: Capsule())
-                                                .padding(5)
+                                            if !museumMode {
+                                                Text(String(format: "%.0f €", item.marketQuoteUnit))
+                                                    .lineLimit(1)
+                                                    .minimumScaleFactor(0.75)
+                                                    .kardsFont(9.5, weight: .bold)
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 6)
+                                                    .padding(.vertical, 3)
+                                                    .background(Color.black.opacity(0.72), in: Capsule())
+                                                    .padding(5)
+                                            }
                                         }
                                     }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+                                        .fill((museumMode ? Color.white : theme.textPrimary).opacity(0.04))
+                                        .aspectRatio(0.715, contentMode: .fit)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+                                                .strokeBorder((museumMode ? Color.white : theme.textPrimary).opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                                        )
+                                        .overlay(
+                                            Text("#\(currentPage * 9 + slot + 1)")
+                                                .kardsFont(10, weight: .medium)
+                                                .foregroundStyle(theme.textSecondary.opacity(0.45))
+                                        )
                                 }
-                                .buttonStyle(.plain)
-                            } else {
-                                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
-                                    .fill((museumMode ? Color.white : theme.textPrimary).opacity(0.04))
-                                    .aspectRatio(0.715, contentMode: .fit)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
-                                            .strokeBorder((museumMode ? Color.white : theme.textPrimary).opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                                    )
-                                    .overlay(
-                                        Text("#\(currentPage * 9 + slot + 1)")
-                                            .kardsFont(10, weight: .medium)
-                                            .foregroundStyle(theme.textSecondary.opacity(0.45))
-                                    )
                             }
                         }
+                        .padding(14)
+                        .background(
+                            RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
+                                .fill(museumMode ? Color(white: 0.06) : theme.surface)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
+                                .strokeBorder(theme.zenithalHighlight, lineWidth: 0.8)
+                        )
                     }
-                    .padding(14)
-                    .background(
-                        RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
-                            .fill(museumMode ? Color(white: 0.06) : theme.surface)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
-                            .strokeBorder(theme.zenithalHighlight, lineWidth: 0.8)
-                    )
-                    .rotation3DEffect(
-                        .degrees(Double(dragOffset / 18)),
-                        axis: (x: 0, y: 1, z: 0),
-                        perspective: 0.55
-                    )
-                    .offset(x: dragOffset * 0.25)
-                    .padding(.horizontal, 16)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { val in dragOffset = val.translation.width }
-                            .onEnded { val in
-                                KardsMotion.animate(KardsMotion.spatial) {
-                                    if val.translation.width < -65 && currentPage < totalPages - 1 {
-                                        currentPage += 1
-                                        KardsSoundHaptics.curveTick()
-                                    } else if val.translation.width > 65 && currentPage > 0 {
-                                        currentPage -= 1
-                                        KardsSoundHaptics.curveTick()
-                                    }
-                                    dragOffset = 0
-                                }
-                            }
-                    )
 
                     // Page stepper
                     HStack(spacing: 18) {
@@ -211,6 +191,43 @@ struct Kards3DBinderView: View {
                 KardsCardFlipAndCompareView(item: item)
             }
         }
+    }
+}
+
+/// Owns the per-frame drag state so a page-turn gesture only re-renders the 3D effect,
+/// not the parent binder (and its inventory filtering).
+private struct KardsBinderPageTurner<Content: View>: View {
+    @Binding var currentPage: Int
+    let totalPages: Int
+    @ViewBuilder let content: Content
+
+    @State private var dragOffset: CGFloat = 0
+
+    var body: some View {
+        content
+            .rotation3DEffect(
+                .degrees(Double(dragOffset / 18)),
+                axis: (x: 0, y: 1, z: 0),
+                perspective: 0.55
+            )
+            .offset(x: dragOffset * 0.25)
+            .padding(.horizontal, 16)
+            .gesture(
+                DragGesture()
+                    .onChanged { val in dragOffset = val.translation.width }
+                    .onEnded { val in
+                        KardsMotion.animate(KardsMotion.spatial) {
+                            if val.translation.width < -65 && currentPage < totalPages - 1 {
+                                currentPage += 1
+                                KardsSoundHaptics.curveTick()
+                            } else if val.translation.width > 65 && currentPage > 0 {
+                                currentPage -= 1
+                                KardsSoundHaptics.curveTick()
+                            }
+                            dragOffset = 0
+                        }
+                    }
+            )
     }
 }
 
