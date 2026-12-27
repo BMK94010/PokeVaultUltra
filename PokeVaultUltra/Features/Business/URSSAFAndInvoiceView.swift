@@ -148,6 +148,7 @@ struct URSSAFAndInvoiceView: View {
                 Text("\(passed)/\(checks.count)")
                     .font(.footnote.bold())
                     .foregroundStyle(passed == checks.count ? KardsTokens.gain : KardsTokens.warning)
+                    .accessibilityLabel("\(passed) critères vérifiés sur \(checks.count)")
             }
 
             ForEach(checks.indices, id: \.self) { i in
@@ -158,6 +159,7 @@ struct URSSAFAndInvoiceView: View {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: checks[i] ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(checks[i] ? KardsTokens.gain : KardsTokens.textSecondary)
+                            .accessibilityHidden(true)
                         Text(fakeCheckItems[i])
                             .font(.footnote)
                             .foregroundStyle(KardsTokens.text)
@@ -166,6 +168,10 @@ struct URSSAFAndInvoiceView: View {
                     }
                     .padding(.vertical, 3)
                 }
+                .accessibilityLabel(fakeCheckItems[i])
+                .accessibilityValue(checks[i] ? "Vérifié" : "Non vérifié")
+                .accessibilityHint("Touchez deux fois pour changer l'état")
+                .accessibilityAddTraits(checks[i] ? .isSelected : [])
             }
         }
         .kardsCard()
