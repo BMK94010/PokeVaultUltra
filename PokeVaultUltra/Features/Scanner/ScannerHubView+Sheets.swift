@@ -24,6 +24,10 @@ extension ScannerHubView {
                     }
                 }
 
+                if !PriorityBlocksCatalog.shared.isReady {
+                    ProgressView("Chargement des séries…")
+                }
+
                 ForEach(PriorityBlocksCatalog.shared.availableSets) { setOpt in
                     Button {
                         viewModel.lockSet(setOpt)
@@ -161,6 +165,9 @@ extension ScannerHubView {
             List {
                 Group {
                 Section("\(results.count) cartes (Ultra Rares + 100 % 30ᵉ Anniversaire)") {
+                    if !PriorityBlocksCatalog.shared.isReady {
+                        ProgressView("Chargement du catalogue…")
+                    }
                     ForEach(results) { card in
                         Button {
                             let matcher = CardMatcherService(tcgdex: container.tcgdexService)

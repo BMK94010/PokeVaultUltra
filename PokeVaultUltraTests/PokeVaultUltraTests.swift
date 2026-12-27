@@ -127,6 +127,14 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertFalse(off.isPSA10CenteringEligible)
     }
 
+    func testPriorityCatalogLoadsOffMainThreadThenServesMainThread() async {
+        await PriorityBlocksCatalog.shared.load()
+        let ready = await PriorityBlocksCatalog.shared.isReady
+        XCTAssertTrue(ready)
+        let sets = await MainActor.run { PriorityBlocksCatalog.shared.availableSets }
+        XCTAssertFalse(sets.isEmpty)
+    }
+
     func testPriorityBlocksFilteringAndVintedPsychoPricing() {
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("me06"))
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sv03.5"))
