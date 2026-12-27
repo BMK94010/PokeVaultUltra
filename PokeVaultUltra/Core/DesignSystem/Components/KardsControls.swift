@@ -161,7 +161,7 @@ struct KardsChip: View {
                 action()
             } label: {
                 label
-                    .frame(minHeight: KardsMetrics.minTapTarget)
+                    .frame(minWidth: KardsMetrics.minTapTarget, minHeight: KardsMetrics.minTapTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KardsPressStyle())
@@ -280,6 +280,7 @@ struct KardsWorkspaceSwitch: View {
                         .frame(minHeight: Self.segmentHeight)
                         .background(isSelected ? k.accent(scope) : Color.clear, in: Capsule())
                         .padding(.vertical, Self.hitOutset)
+                        .frame(minWidth: KardsMetrics.minTapTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
