@@ -5,19 +5,20 @@ struct KardsStockTriageSwipeView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var allItems: [StockItem]
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }, sort: \StockItem.updatedAt, order: .reverse)
+    private var inStockItems: [StockItem]
 
     @State private var index: Int = 0
-    @State private var offset: CGSize = .zero
     @State private var lastActionSummary: String? = nil
 
     private var queue: [StockItem] {
-        allItems.filter { $0.quantity > 0 && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+        inStockItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
     }
 
     var body: some View {
         let theme = container.surfaceTheme
         let accent = theme.accent(for: container.activeWorkspace)
+        let queue = self.queue
 
         NavigationStack {
             ZStack {
@@ -37,62 +38,10 @@ struct KardsStockTriageSwipeView: View {
 
                     if index < queue.count {
                         let item = queue[index]
-                        ZStack(alignment: .top) {
-                            VStack(spacing: 14) {
-                                AsyncCachedImage(
-                                    urlString: item.imageURLString,
-                                    localFilename: item.localImageFilename,
-                                    fallbackText: item.name
-                                )
-                                .frame(height: 310)
-                                .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
-
-                                VStack(spacing: 4) {
-                                    Text(item.name)
-                                        .font(.title3.bold())
-                                        .foregroundStyle(theme.textPrimary)
-                                        .lineLimit(1)
-                                    Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code)")
-                                        .font(.footnote)
-                                        .foregroundStyle(theme.textSecondary)
-                                    Text(String(format: "Cote %.2f €  ·  PRU %.2f €", item.marketQuoteUnit, item.purchasePriceUnit))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.75)
-                                        .kardsFont(13, weight: .bold)
-                                        .foregroundStyle(accent)
-                                        .padding(.top, 2)
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                            .kardsCard(theme: theme, radius: 24, padding: 18)
-
-                            // Decision stamp
-                            if offset.width > 45 {
-                                decisionStamp("VINTED / PRO", color: KardsTokens.gain)
-                            } else if offset.width < -45 {
-                                decisionStamp("GARDER PERSO", color: KardsTokens.info)
-                            } else if offset.height < -45 {
-                                decisionStamp("À GRADER", color: KardsTokens.warning)
-                            }
+                        TriageSwipeCard(item: item, theme: theme, accent: accent) { mode in
+                            applyTriage(item: item, mode: mode)
                         }
-                        .padding(.horizontal, 22)
-                        .offset(offset)
-                        .rotationEffect(.degrees(Double(offset.width / 22)))
-                        .gesture(
-                            DragGesture()
-                                .onChanged { val in offset = val.translation }
-                                .onEnded { val in
-                                    if val.translation.width > 100 {
-                                        applyTriage(item: item, mode: .vinted)
-                                    } else if val.translation.width < -100 {
-                                        applyTriage(item: item, mode: .perso)
-                                    } else if val.translation.height < -95 {
-                                        applyTriage(item: item, mode: .grading)
-                                    } else {
-                                        KardsMotion.animate(KardsMotion.snappy) { offset = .zero }
-                                    }
-                                }
-                        )
+                        .id(item.persistentModelID)
 
                         // Accessible 1-tap buttons below card
                         HStack(spacing: 14) {
@@ -144,7 +93,7 @@ struct KardsStockTriageSwipeView: View {
         }
     }
 
-    private enum TriageChoice { case vinted, perso, grading }
+    fileprivate enum TriageChoice { case vinted, perso, grading }
 
     private func applyTriage(item: StockItem, mode: TriageChoice) {
         switch mode {
@@ -165,20 +114,8 @@ struct KardsStockTriageSwipeView: View {
         KardsPersistence.save(modelContext)
         KardsSoundHaptics.curveTick()
         KardsMotion.animate(KardsMotion.snappy) {
-            offset = .zero
             index += 1
         }
-    }
-
-    private func decisionStamp(_ text: String, color: Color) -> some View {
-        Text(text)
-            .kardsFont(13, weight: .black)
-            .foregroundStyle(color)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: KardsMetrics.rXS))
-            .overlay(RoundedRectangle(cornerRadius: KardsMetrics.rXS).strokeBorder(color, lineWidth: 1.5))
-            .padding(.top, 26)
     }
 
     private func triageBtn(title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
@@ -198,12 +135,99 @@ struct KardsStockTriageSwipeView: View {
     }
 }
 
+private extension KardsStockTriageSwipeView {
+    /// Porte l'état du geste : les frames du drag ne ré-évaluent que la carte, pas la file du parent.
+    struct TriageSwipeCard: View {
+        let item: StockItem
+        let theme: KardsSurfaceTheme
+        let accent: Color
+        let onDecision: (TriageChoice) -> Void
+
+        @State private var offset: CGSize = .zero
+
+        var body: some View {
+            ZStack(alignment: .top) {
+                VStack(spacing: 14) {
+                    AsyncCachedImage(
+                        urlString: item.imageURLString,
+                        localFilename: item.localImageFilename,
+                        fallbackText: item.name
+                    )
+                    .frame(height: 310)
+                    .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
+
+                    VStack(spacing: 4) {
+                        Text(item.name)
+                            .font(.title3.bold())
+                            .foregroundStyle(theme.textPrimary)
+                            .lineLimit(1)
+                        Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code)")
+                            .font(.footnote)
+                            .foregroundStyle(theme.textSecondary)
+                        Text(String(format: "Cote %.2f €  ·  PRU %.2f €", item.marketQuoteUnit, item.purchasePriceUnit))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .kardsFont(13, weight: .bold)
+                            .foregroundStyle(accent)
+                            .padding(.top, 2)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .kardsCard(theme: theme, radius: 24, padding: 18)
+
+                // Decision stamp
+                if offset.width > 45 {
+                    decisionStamp("VINTED / PRO", color: KardsTokens.gain)
+                } else if offset.width < -45 {
+                    decisionStamp("GARDER PERSO", color: KardsTokens.info)
+                } else if offset.height < -45 {
+                    decisionStamp("À GRADER", color: KardsTokens.warning)
+                }
+            }
+            .padding(.horizontal, 22)
+            .offset(offset)
+            .rotationEffect(.degrees(Double(offset.width / 22)))
+            .gesture(
+                DragGesture()
+                    .onChanged { val in offset = val.translation }
+                    .onEnded { val in
+                        if val.translation.width > 100 {
+                            settle(.vinted)
+                        } else if val.translation.width < -100 {
+                            settle(.perso)
+                        } else if val.translation.height < -95 {
+                            settle(.grading)
+                        } else {
+                            KardsMotion.animate(KardsMotion.snappy) { offset = .zero }
+                        }
+                    }
+            )
+        }
+
+        private func settle(_ mode: TriageChoice) {
+            onDecision(mode)
+            KardsMotion.animate(KardsMotion.snappy) { offset = .zero }
+        }
+
+        private func decisionStamp(_ text: String, color: Color) -> some View {
+            Text(text)
+                .kardsFont(13, weight: .black)
+                .foregroundStyle(color)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: KardsMetrics.rXS))
+                .overlay(RoundedRectangle(cornerRadius: KardsMetrics.rXS).strokeBorder(color, lineWidth: 1.5))
+                .padding(.top, 26)
+        }
+    }
+}
+
 // MARK: - 3. Mur de Cotes Terminal Boursier
 
 struct KardsTerminalWallView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
-    @Query private var allItems: [StockItem]
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }) private var inStockItems: [StockItem]
 
     enum SortCol: String, CaseIterable, Identifiable {
         case quote = "Cote"
@@ -217,9 +241,8 @@ struct KardsTerminalWallView: View {
     @State private var search: String = ""
 
     private var rows: [StockItem] {
-        let base = allItems.filter {
-            $0.quantity > 0
-            && container.activeWorkspace.matches(isPersonal: $0.isPersonal)
+        let base = inStockItems.filter {
+            container.activeWorkspace.matches(isPersonal: $0.isPersonal)
             && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.setName.localizedCaseInsensitiveContains(search))
         }
         return base.sorted { a, b in
@@ -235,6 +258,7 @@ struct KardsTerminalWallView: View {
     var body: some View {
         let theme = container.surfaceTheme
         let accent = theme.accent(for: container.activeWorkspace)
+        let rows = self.rows
 
         NavigationStack {
             ZStack {
