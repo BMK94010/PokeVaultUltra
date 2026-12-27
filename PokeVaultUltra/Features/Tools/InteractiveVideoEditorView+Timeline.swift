@@ -18,7 +18,7 @@ extension InteractiveVideoEditorView {
                         Haptics.selection()
                     } label: {
                         KardsPill(
-                            text: "\(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : "") · \(formatEUR(vm.currentSnapshot.totalValueEUR))",
+                            text: "\(vm.project.events.count) hit\(vm.project.events.count > 1 ? "s" : "") · \(vm.currentSnapshot.totalValueEUR.formattedEUR())",
                             tint: vm.currentSnapshot.isProfitable ? KardsTokens.gain : KardsTokens.accent()
                         )
                     }
@@ -332,7 +332,7 @@ extension InteractiveVideoEditorView {
                                             .font(.subheadline.bold())
                                             .foregroundStyle(KardsTokens.text)
                                             .lineLimit(1)
-                                        Text("Cotes \(formatEUR(vid.totalQuotesEUR)) · Net \(formatSignedEUR(vid.netProfitEUR))")
+                                        Text("Cotes \(vid.totalQuotesEUR.formattedEUR()) · Net \(vid.netProfitEUR.formattedSignedEUR())")
                                             .font(.caption)
                                             .foregroundStyle(KardsTokens.textSecondary)
                                     }

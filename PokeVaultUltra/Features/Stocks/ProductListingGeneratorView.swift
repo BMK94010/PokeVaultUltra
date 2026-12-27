@@ -75,8 +75,8 @@ struct ProductListingGeneratorView: View {
 
                         let pricing = computeRecommendedPricing(for: item)
                         HStack(spacing: 10) {
-                            KardsStatTile(label: "Prix Conseillé", value: formatEUR(pricing.recommendedEUR), tint: KardsTokens.warning)
-                            KardsStatTile(label: "Prix Plancher", value: formatEUR(pricing.floorEUR), delta: "Marge nette \(formatSignedEUR(pricing.netMarginEUR))", tint: pricing.netMarginEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
+                            KardsStatTile(label: "Prix Conseillé", value: pricing.recommendedEUR.formattedEUR(), tint: KardsTokens.warning)
+                            KardsStatTile(label: "Prix Plancher", value: pricing.floorEUR.formattedEUR(), delta: "Marge nette \(pricing.netMarginEUR.formattedSignedEUR())", tint: pricing.netMarginEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                         }
 
                         let seoTitle = buildSEOTitle(for: item)
@@ -170,7 +170,7 @@ struct ProductListingGeneratorView: View {
         • Langue : \(item.language.label) (\(item.language.shortCode))
         • État constaté : \(item.condition.label)
         • Protection : expédiée sous sleeve + toploader rigide + enveloppe bulles sécurisée.
-        • Prix conseillé : \(formatEUR(priceEUR))
+        • Prix conseillé : \(priceEUR.formattedEUR())
         \(scopeTag)
         \(platform == .vinted ? "Envoi rapide sous 24h · Lots possibles avec réduction." : "Livraison Shop2Shop offerte dès 100 € sur pokepoka.com.")
         """
@@ -182,13 +182,5 @@ struct ProductListingGeneratorView: View {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             await MainActor.run { if toast == msg { toast = nil } }
         }
-    }
-
-    private func formatEUR(_ v: Double) -> String {
-        String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
-    }
-
-    private func formatSignedEUR(_ v: Double) -> String {
-        String(format: "%+.2f €", v).replacingOccurrences(of: ".", with: ",")
     }
 }

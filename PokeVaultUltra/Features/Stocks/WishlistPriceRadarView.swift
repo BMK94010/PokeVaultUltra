@@ -83,7 +83,7 @@ struct WishlistPriceRadarView: View {
                                         KardsPill(text: "ACHETER", tint: KardsTokens.gain, showDot: false)
                                     }
                                 }
-                                Text("\(item.setName) · Cible ≤ \(formatEUR(item.targetPriceEUR)) · Cote \(formatEUR(item.currentMarketPriceEUR))")
+                                Text("\(item.setName) · Cible ≤ \(item.targetPriceEUR.formattedEUR()) · Cote \(item.currentMarketPriceEUR.formattedEUR())")
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
@@ -133,7 +133,7 @@ struct WishlistPriceRadarView: View {
             guard granted else { return }
             let content = UNMutableNotificationContent()
             content.title = "Alerte Prix PokéVault : \(name)"
-            content.body = "Cote \(formatEUR(price)) sous ton seuil cible de \(formatEUR(target)) !"
+            content.body = "Cote \(price.formattedEUR()) sous ton seuil cible de \(target.formattedEUR()) !"
             content.sound = .default
             let req = UNNotificationRequest(identifier: "pv_radar_\(UUID().uuidString)", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false))
             center.add(req)
@@ -146,9 +146,5 @@ struct WishlistPriceRadarView: View {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             await MainActor.run { if toast == msg { toast = nil } }
         }
-    }
-
-    private func formatEUR(_ v: Double) -> String {
-        String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
     }
 }

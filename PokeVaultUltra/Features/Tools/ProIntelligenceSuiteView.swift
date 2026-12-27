@@ -155,10 +155,10 @@ struct ProIntelligenceSuiteView: View {
             VStack(alignment: .leading, spacing: 12) {
                 KardsSection("1. Vendre Scellé vs Ouvrir en TikTok", subtitle: "Compare le gain immédiat scellé vs ouverture + trafic PokéPoka")
                 HStack(spacing: 10) {
-                    KardsStatTile(label: "Gain Scellé Net", value: formatSignedEUR(sealedNet), tint: KardsTokens.accent())
-                    KardsStatTile(label: "Gain Ouvrir+TikTok", value: formatSignedEUR(openNet), tint: recommendOpen ? KardsTokens.gain : KardsTokens.warning)
+                    KardsStatTile(label: "Gain Scellé Net", value: sealedNet.formattedSignedEUR(), tint: KardsTokens.accent())
+                    KardsStatTile(label: "Gain Ouvrir+TikTok", value: openNet.formattedSignedEUR(), tint: recommendOpen ? KardsTokens.gain : KardsTokens.warning)
                 }
-                Text(recommendOpen ? "VERDICT : OUVRIR POUR TIKTOK / SHORTS (+\(formatEUR(openNet - sealedNet)) d'avantage estimé)" : "VERDICT : GARDER / VENDRE SCELLÉ (+\(formatEUR(sealedNet - openNet)) d'avantage)")
+                Text(recommendOpen ? "VERDICT : OUVRIR POUR TIKTOK / SHORTS (+\((openNet - sealedNet).formattedEUR()) d'avantage estimé)" : "VERDICT : GARDER / VENDRE SCELLÉ (+\((sealedNet - openNet).formattedEUR()) d'avantage)")
                     .font(.footnote.bold())
                     .foregroundStyle(recommendOpen ? KardsTokens.gain : KardsTokens.warning)
                 numberRow("Coût d'achat (€)", value: $sealedBuyCost)
@@ -180,11 +180,11 @@ struct ProIntelligenceSuiteView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(it.name).font(.subheadline.bold())
-                                Text("Affiché : \(formatEUR(it.targetSalePriceUnit)) → Cote : \(formatEUR(it.marketQuoteUnit))")
+                                Text("Affiché : \(it.targetSalePriceUnit.formattedEUR()) → Cote : \(it.marketQuoteUnit.formattedEUR())")
                                     .font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                             }
                             Spacer()
-                            KardsPill(text: "+\(formatEUR(it.marketQuoteUnit - it.targetSalePriceUnit))", tint: KardsTokens.gain, showDot: false)
+                            KardsPill(text: "+\((it.marketQuoteUnit - it.targetSalePriceUnit).formattedEUR())", tint: KardsTokens.gain, showDot: false)
                         }
                     }
                 }
@@ -201,7 +201,7 @@ struct ProIntelligenceSuiteView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(pair.0.name) [\(pair.0.language.shortCode)]").font(.footnote.bold())
-                            Text("État \(pair.0.condition.code) · \(formatEUR(pair.0.marketQuoteUnit))")
+                            Text("État \(pair.0.condition.code) · \(pair.0.marketQuoteUnit.formattedEUR())")
                                 .font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
@@ -219,10 +219,10 @@ struct ProIntelligenceSuiteView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(it.name) (\(it.isPersonal ? "Perso" : "Pro"))").font(.footnote.bold())
-                            Text("PRU : \(formatEUR(it.purchasePriceUnit))").font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
+                            Text("PRU : \(it.purchasePriceUnit.formattedEUR())").font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
-                        KardsPill(text: "Min \(formatEUR(floor))", tint: KardsTokens.warning, showDot: false)
+                        KardsPill(text: "Min \(floor.formattedEUR())", tint: KardsTokens.warning, showDot: false)
                     }
                 }
             }
@@ -238,9 +238,9 @@ struct ProIntelligenceSuiteView: View {
                     .textFieldStyle(.roundedBorder)
                 ForEach(Array(zip(vals, allocated).enumerated()), id: \.offset) { idx, pair in
                     HStack {
-                        Text("Hit #\(idx + 1) (Cote \(formatEUR(pair.0)))").font(.footnote.bold())
+                        Text("Hit #\(idx + 1) (Cote \(pair.0.formattedEUR()))").font(.footnote.bold())
                         Spacer()
-                        Text("PRU : \(formatEUR(pair.1))").font(.footnote.bold().monospacedDigit()).foregroundStyle(KardsTokens.accent())
+                        Text("PRU : \(pair.1.formattedEUR())").font(.footnote.bold().monospacedDigit()).foregroundStyle(KardsTokens.accent())
                     }
                 }
             }
@@ -251,12 +251,12 @@ struct ProIntelligenceSuiteView: View {
             let dormantVal = dormant.reduce(0.0) { $0 + $1.totalMarketValue }
             VStack(alignment: .leading, spacing: 10) {
                 KardsSection("6. Radar Capital Dormant (> 30 j)", subtitle: "Libère du cash réinvestissable en lots -10 % / -15 %")
-                KardsStatTile(label: "Capital Bloqué", value: formatEUR(dormantVal), delta: "\(dormant.count) articles > 30j", tint: dormant.isEmpty ? KardsTokens.gain : KardsTokens.warning)
+                KardsStatTile(label: "Capital Bloqué", value: dormantVal.formattedEUR(), delta: "\(dormant.count) articles > 30j", tint: dormant.isEmpty ? KardsTokens.gain : KardsTokens.warning)
                 ForEach(dormant.prefix(15)) { it in
                     HStack {
                         Text(it.name).font(.footnote.bold())
                         Spacer()
-                        Text("Lot -15 % : \(formatEUR(it.marketQuoteUnit * 0.85))")
+                        Text("Lot -15 % : \((it.marketQuoteUnit * 0.85).formattedEUR())")
                             .font(.caption.bold().monospacedDigit()).foregroundStyle(KardsTokens.warning)
                     }
                 }
@@ -281,8 +281,8 @@ struct ProIntelligenceSuiteView: View {
             VStack(alignment: .leading, spacing: 12) {
                 KardsSection("8. Simulateur Rachat Cash Brocante", subtitle: "Calcule ton offre cash max instantanée sur le terrain")
                 HStack(spacing: 10) {
-                    KardsStatTile(label: "Offre Cash Max", value: formatEUR(maxOffer), tint: KardsTokens.warning)
-                    KardsStatTile(label: "Profit Net Estimé", value: formatSignedEUR(estNetProfit), tint: estNetProfit >= 0 ? KardsTokens.gain : KardsTokens.loss)
+                    KardsStatTile(label: "Offre Cash Max", value: maxOffer.formattedEUR(), tint: KardsTokens.warning)
+                    KardsStatTile(label: "Profit Net Estimé", value: estNetProfit.formattedSignedEUR(), tint: estNetProfit >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
                 numberRow("Cote totale du lot (€)", value: $lotMarketTotalEUR)
                 VStack(alignment: .leading) {
@@ -304,7 +304,7 @@ struct ProIntelligenceSuiteView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(lang.label) (\(sub.count) cartes)").font(.subheadline.bold())
-                            Text("Investi \(formatEUR(cost)) → Valeur \(formatEUR(val))").font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
+                            Text("Investi \(cost.formattedEUR()) → Valeur \(val.formattedEUR())").font(.caption.monospacedDigit()).foregroundStyle(KardsTokens.textSecondary)
                         }
                         Spacer()
                         KardsPill(text: String(format: "%+.0f%%", roi), tint: roi >= 0 ? KardsTokens.gain : KardsTokens.loss, showDot: false)
@@ -342,13 +342,5 @@ struct ProIntelligenceSuiteView: View {
                 .frame(width: 96)
                 .multilineTextAlignment(.trailing)
         }
-    }
-
-    private func formatEUR(_ v: Double) -> String {
-        String(format: "%.2f €", v).replacingOccurrences(of: ".", with: ",")
-    }
-
-    private func formatSignedEUR(_ v: Double) -> String {
-        String(format: "%+.2f €", v).replacingOccurrences(of: ".", with: ",")
     }
 }

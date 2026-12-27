@@ -27,7 +27,7 @@ extension InteractiveVideoEditorView {
                                             .font(.caption.bold())
                                             .foregroundStyle(.primary)
                                             .lineLimit(1)
-                                        Text(formatEUR(preset.defaultPriceEUR))
+                                        Text(preset.defaultPriceEUR.formattedEUR())
                                             .font(.caption2.monospacedDigit())
                                             .foregroundStyle(.secondary)
                                     }
@@ -63,7 +63,7 @@ extension InteractiveVideoEditorView {
                         Text("Coût total seuil jauge")
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text(formatEUR(vm.project.totalBoosterCostEUR))
+                        Text(vm.project.totalBoosterCostEUR.formattedEUR())
                             .font(.headline.monospacedDigit())
                             .foregroundStyle(KardsTokens.warning)
                     }
@@ -237,10 +237,10 @@ extension InteractiveVideoEditorView {
 
                 VStack(spacing: 8) {
                     HStack {
-                        KardsStatTile(label: "Total Cotes", value: formatEUR(finalSnap.totalValueEUR), tint: KardsTokens.accent())
+                        KardsStatTile(label: "Total Cotes", value: finalSnap.totalValueEUR.formattedEUR(), tint: KardsTokens.accent())
                         KardsStatTile(
                             label: "Bilan Net",
-                            value: formatSignedEUR(finalSnap.netResultEUR),
+                            value: finalSnap.netResultEUR.formattedSignedEUR(),
                             tint: finalSnap.isProfitable ? KardsTokens.gain : KardsTokens.loss
                         )
                     }
@@ -366,9 +366,5 @@ extension InteractiveVideoEditorView {
                 vm.showToast("Erreur import vidéo")
             }
         }
-    }
-
-    func formatEUR(_ val: Double) -> String {
-        String(format: "%.2f €", val).replacingOccurrences(of: ".", with: ",")
     }
 }

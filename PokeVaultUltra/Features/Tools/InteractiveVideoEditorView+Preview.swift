@@ -66,7 +66,7 @@ extension InteractiveVideoEditorView {
                          : vm.project.boosterTitle)
                         .kardsFont(12, weight: .bold)
                         .lineLimit(1)
-                    Text("· \(formatEUR(vm.project.totalBoosterCostEUR))")
+                    Text("· \(vm.project.totalBoosterCostEUR.formattedEUR())")
                         .kardsFont(11.5, weight: .bold, design: .rounded)
                         .monospacedDigit()
                         .foregroundStyle(KardsTokens.accent(.perso))
@@ -254,12 +254,12 @@ extension InteractiveVideoEditorView {
                 .foregroundStyle(theme == .goldVIP ? KardsTokens.warning : (theme == .cyberNeon ? KardsTokens.info : KardsTokens.textSecondary))
                 .lineLimit(1)
 
-            Text(formatEUR(snapshot.totalValueEUR))
+            Text(snapshot.totalValueEUR.formattedEUR())
                 .kardsFont(16, weight: .heavy, design: .rounded)
                 .monospacedDigit()
                 .foregroundStyle(snapshot.isProfitable ? KardsTokens.gain : .white)
 
-            Text((snapshot.isProfitable ? "RENTABLE " : "Net ") + formatSignedEUR(snapshot.netResultEUR))
+            Text((snapshot.isProfitable ? "RENTABLE " : "Net ") + snapshot.netResultEUR.formattedSignedEUR())
                 .kardsFont(8.5, weight: .bold)
                 .monospacedDigit()
                 .foregroundStyle(snapshot.isProfitable ? KardsTokens.gain : KardsTokens.loss)

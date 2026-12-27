@@ -36,7 +36,7 @@ extension QGDashboardView {
                                     .foregroundStyle(k.text)
                                     .lineLimit(1)
                                 HStack {
-                                    Text(privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue))
+                                    Text(privacyManager.isBlurred ? "•••" : item.totalMarketValue.formattedCleanEUR())
                                         .font(.system(.callout, design: .rounded, weight: .bold).monospacedDigit())
                                         .foregroundStyle(k.text)
                                     Spacer(minLength: 4)
@@ -86,7 +86,7 @@ extension QGDashboardView {
                     showTerminalWall = true
                 }
                 todayTile("Vendu ce mois", value: monthSales.count,
-                          detail: privacyManager.isBlurred ? "bénéfice masqué" : "\(formatSignedEUR(monthProfit)) net",
+                          detail: privacyManager.isBlurred ? "bénéfice masqué" : "\(monthProfit.formattedSignedEUR(fractionDigits: 0)) net",
                           icon: "eurosign.circle.fill", tint: k.gain, alert: false) {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales }
                 }

@@ -44,8 +44,8 @@ extension QGDashboardView {
             chartBlock(snapshots: snapshots, accent: accent)
             if !privacyManager.isBlurred {
                 HStack(spacing: KardsMetrics.s4) {
-                    heroStat("Achat", formatCleanEUR(cost), color: k.text)
-                    heroStat("Plus-value", formatSignedEUR(profit), color: profit >= 0 ? k.gain : k.loss)
+                    heroStat("Achat", cost.formattedCleanEUR(), color: k.text)
+                    heroStat("Plus-value", profit.formattedSignedEUR(fractionDigits: 0), color: profit >= 0 ? k.gain : k.loss)
                     heroStat("Marge", String(format: "%+.0f %%", margin), color: margin >= 0 ? k.gain : k.loss)
                 }
             }
@@ -99,14 +99,14 @@ extension QGDashboardView {
 
         let deltaText: String = {
             if abs(percent) < 0.05 && abs(profit) > 0.01 {
-                return formatSignedEUR(profit)
+                return profit.formattedSignedEUR(fractionDigits: 0)
             }
-            return "\(formatSignedEUR(profit)) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%"
+            return "\(profit.formattedSignedEUR(fractionDigits: 0)) · \(String(format: "%+.1f", percent).replacingOccurrences(of: ".", with: ","))\u{00A0}%"
         }()
 
         return KardsHeroNumber(
             label: label,
-            value: privacyManager.isBlurred ? "••••\u{00A0}€" : formatCleanEUR(scrubbed?.valueEUR ?? total),
+            value: privacyManager.isBlurred ? "••••\u{00A0}€" : (scrubbed?.valueEUR ?? total).formattedCleanEUR(),
             caption: "\(count) article\(count > 1 ? "s" : "")"
         ) {
             if !privacyManager.isBlurred {
