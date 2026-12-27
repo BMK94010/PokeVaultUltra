@@ -6,7 +6,7 @@ enum KardsTokens {
 
     /// Active surface and universe, cached so color lookups stay cheap. `AppContainer` keeps them in sync.
     private(set) static var theme: KardsSurfaceTheme =
-        UserDefaults.standard.string(forKey: defaultsKey).flatMap(KardsSurfaceTheme.init(rawValue:)) ?? .prisme
+        UserDefaults.standard.string(forKey: defaultsKey).flatMap(KardsSurfaceTheme.init(rawValue:))?.offeredEquivalent ?? .aurore
     private(set) static var workspace: WorkspaceScope =
         UserDefaults.standard.string(forKey: "pv.workspaceScope").flatMap(WorkspaceScope.init(rawValue:)) ?? .all
 
@@ -105,7 +105,7 @@ struct KardsSurfacePicker: View {
         let selected = candidate ?? container.surfaceTheme
         VStack(alignment: .leading, spacing: 12) {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                ForEach(KardsSurfaceTheme.allCases) { theme in
+                ForEach(KardsSurfaceTheme.offered) { theme in
                     Button {
                         candidate = theme
                         Haptics.selection()

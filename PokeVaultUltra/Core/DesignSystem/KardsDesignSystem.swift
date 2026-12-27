@@ -16,6 +16,15 @@ enum KardsSurfaceTheme: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The only themes the app offers; the older ones stay decodable so a saved choice never breaks.
+    static let offered: [KardsSurfaceTheme] = [.aurore, .givre, .onyx]
+
+    /// The offered theme closest to this one.
+    var offeredEquivalent: KardsSurfaceTheme {
+        if isGlass { return self }
+        return isLight ? .givre : .aurore
+    }
+
     var isLight: Bool { self == .papierMineral || self == .givre }
 
     /// Liquid-glass surfaces: translucent cards over a lit background.

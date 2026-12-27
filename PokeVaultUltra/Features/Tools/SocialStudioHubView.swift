@@ -8,10 +8,8 @@ struct SocialStudioHubView: View {
     @StateObject var store = SocialVideoCloudStore.shared
     @StateObject var obsServer = OBSLocalHTTPServer.shared
     enum StudioSection: String, CaseIterable, Identifiable {
-        case studio = "Studio & IA"
-        case planner = "Planning"
-        case cloud = "Cloud"
-        case toolbox = "Croissance"
+        case studio = "Créer"
+        case planner = "Planifier"
 
         var id: String { rawValue }
     }
@@ -81,12 +79,10 @@ struct SocialStudioHubView: View {
                     switch selectedSection {
                     case .studio:
                         studioAndAISection
+                        growthToolboxSection
                     case .planner:
                         plannerSection
-                    case .cloud:
                         cloudLibrarySection
-                    case .toolbox:
-                        growthToolboxSection
                     }
                 }
                 .padding(.horizontal, KardsMetrics.s5)

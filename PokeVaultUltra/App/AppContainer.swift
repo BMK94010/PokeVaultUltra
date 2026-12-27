@@ -162,7 +162,7 @@ final class AppContainer {
             store.set(true, forKey: "pv.theme.glassMigrated.v1")
         }
         let savedTheme = store.string(forKey: "kards.surfaceTheme") ?? KardsSurfaceTheme.prisme.rawValue
-        let resolvedTheme = KardsSurfaceTheme(rawValue: savedTheme) ?? .prisme
+        let resolvedTheme = (KardsSurfaceTheme(rawValue: savedTheme) ?? .aurore).offeredEquivalent
         KardsTokens.apply(resolvedTheme)
         self.surfaceTheme = resolvedTheme
         self.leftHandedMode = store.bool(forKey: "kards.leftHanded")

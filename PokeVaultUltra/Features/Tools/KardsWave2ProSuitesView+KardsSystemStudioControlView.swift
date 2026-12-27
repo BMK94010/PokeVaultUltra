@@ -27,7 +27,7 @@ struct KardsSystemStudioControlView: View {
                                 .foregroundStyle(accent)
 
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                                ForEach(KardsSurfaceTheme.allCases) { s in
+                                ForEach(KardsSurfaceTheme.offered) { s in
                                     let selected = container.surfaceTheme == s
                                     Button {
                                         KardsMotion.animate(KardsMotion.spatial) {
