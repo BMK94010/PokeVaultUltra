@@ -315,8 +315,9 @@ extension VintedHubView {
             HStack {
                 Text("Seuil : \(staleDaysThreshold) jours").kardsText(.callout).foregroundStyle(k.textMuted)
                 Spacer()
-                Stepper("", value: $staleDaysThreshold, in: 7...60, step: 7)
+                Stepper("Seuil de relance en jours", value: $staleDaysThreshold, in: 7...60, step: 7)
                     .labelsHidden()
+                    .accessibilityValue("\(staleDaysThreshold) jours")
             }
             .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
 
