@@ -28,15 +28,15 @@ extension Date {
     }
 
     func formattedShortFR() -> String {
-        FrenchDateFormatters.short.string(from: self)
+        FrenchDateFormatters.string(self, with: FrenchDateFormatters.short)
     }
 
     func formattedTimestampFR() -> String {
-        FrenchDateFormatters.timestamp.string(from: self)
+        FrenchDateFormatters.string(self, with: FrenchDateFormatters.timestamp)
     }
 
     func formattedWeekdayDayMonthFR() -> String {
-        FrenchDateFormatters.weekdayDayMonth.string(from: self)
+        FrenchDateFormatters.string(self, with: FrenchDateFormatters.weekdayDayMonth)
     }
 
     func daysSince(reference: Date = Date()) -> Int {
@@ -48,6 +48,15 @@ private enum FrenchDateFormatters {
     static let short = make("dd/MM/yyyy")
     static let timestamp = make("dd/MM/yyyy 'à' HH:mm")
     static let weekdayDayMonth = make("EEE d MMM")
+
+    /// Les formateurs mis en cache gardent le fuseau de leur création : on le resynchronise s'il a changé.
+    static func string(_ date: Date, with formatter: DateFormatter) -> String {
+        let current = TimeZone.current
+        if formatter.timeZone != current {
+            formatter.timeZone = current
+        }
+        return formatter.string(from: date)
+    }
 
     private static func make(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()
