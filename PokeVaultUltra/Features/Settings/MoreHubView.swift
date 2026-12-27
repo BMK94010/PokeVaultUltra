@@ -5,63 +5,116 @@ struct MoreHubView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.kards) private var k
     @State private var activeTool: KardsPortalDestination?
-    @AppStorage("kards.portal.recentTools") private var recentToolIdsRaw = ""
-
-    private static let quickCards: [(KardsPortalDestination, String, String, String)] = [
-        (.socialHub, "Studio Réseaux", "TikTok et Shorts 9:16", "play.rectangle.fill"),
-        (.fiscal, "Fiscalité", "DAC7 et micro-entreprise", "building.columns.fill"),
-        (.liveRecorderOBS, "Studio 9:16", "Caméra et OBS", "video.badge.waveform.fill"),
-        (.photoStudio, "Studio photo", "Galerie et cartes", "camera.on.rectangle.fill"),
-        (.masterSet, "Master sets", "Grille 3×3", "square.grid.3x3.topleft.filled"),
-        (.brocanteHunter, "Brocante", "Hors ligne et lots", "tag.fill")
-    ]
+    @State private var isEditingFavorites = false
 
     var body: some View {
         NavigationStack {
             KardsScreen("Outils", spacing: KardsMetrics.s5) {
                 searchButton
+                favoritesSection
+                recentsSection
 
                 Button { open(.whatsNewHub) } label: { v21Banner }
                     .buttonStyle(KardsPressStyle(scale: 0.99))
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(Self.quickCards, id: \.0) { card in
-                        Button { open(card.0) } label: {
-                            quickHubCard(title: card.1, subtitle: card.2, icon: card.3, tint: tint(for: card.0))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(card.1), \(card.2)")
-                    }
-                }
-
                 ForEach(KardsPortalUniverse.allCases) { universe in
                     let tools = KardsFeatureCatalog.tools.filter { $0.universe == universe }
-                    if !tools.isEmpty {
-                        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                            KardsSection(universe.rawValue)
-                            VStack(spacing: 0) {
-                                ForEach(Array(tools.enumerated()), id: \.element.id) { index, tool in
-                                    Button { open(tool.destination) } label: {
-                                        KardsRow(tool.title, subtitle: tool.subtitle, showsChevron: true) {
-                                            KardsIconBadge(icon: tool.icon, tint: tint(for: tool.destination))
-                                        }
-                                        .frame(minHeight: 44)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(KardsPressStyle(scale: 0.99))
-                                    if index < tools.count - 1 {
-                                        Rectangle().fill(k.line).frame(height: 1).padding(.leading, 52)
-                                    }
-                                }
-                            }
-                            .kardsCard(padding: KardsMetrics.s3)
-                        }
-                    }
+                    if !tools.isEmpty { universeSection(universe, tools: tools) }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $activeTool) { KardsFeatureScreen(destination: $0) }
+            .sheet(isPresented: $isEditingFavorites) { MoreHubFavoritesEditor() }
         }
+    }
+
+    @ViewBuilder
+    private var favoritesSection: some View {
+        let favorites = KardsToolShortcuts.tools(for: container.pinnedPortalToolIds)
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            KardsSection("Tes outils", subtitle: favorites.isEmpty ? nil : "Appui long sur un outil pour l'ajouter ou le retirer") {
+                KardsSectionLink(title: "Modifier") { isEditingFavorites = true }
+            }
+            if favorites.isEmpty {
+                Text("Aucun favori. Fais un appui long sur un outil, puis « Ajouter aux favoris ».")
+                    .kardsText(.caption)
+                    .foregroundStyle(k.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .kardsCard(padding: KardsMetrics.s3)
+            } else {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(favorites) { tool in
+                        Button { open(tool.destination) } label: {
+                            quickHubCard(title: tool.title, subtitle: tool.subtitle, icon: tool.icon, tint: tint(for: tool.destination))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(tool.title), \(tool.subtitle)")
+                        .favoriteMenu(tool, container: container)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var recentsSection: some View {
+        let favoriteIds = Set(container.pinnedPortalToolIds)
+        let recents = KardsToolShortcuts.tools(for: container.recentToolIds).filter { !favoriteIds.contains($0.id) }
+        if !recents.isEmpty {
+            VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                KardsSection("Récents")
+                toolRows(recents)
+            }
+        }
+    }
+
+    private func universeSection(_ universe: KardsPortalUniverse, tools: [KardsPortalToolItem]) -> some View {
+        let isCollapsed = container.collapsedHubSections.contains(universe.rawValue)
+        return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            Button {
+                Haptics.selection()
+                KardsMotion.animate(KardsMotion.snappy) {
+                    if isCollapsed {
+                        container.collapsedHubSections.removeAll { $0 == universe.rawValue }
+                    } else {
+                        container.collapsedHubSections.append(universe.rawValue)
+                    }
+                }
+            } label: {
+                HStack(spacing: KardsMetrics.s2) {
+                    KardsSection(universe.rawValue, subtitle: isCollapsed ? "\(tools.count) outils" : nil)
+                    Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
+                        .foregroundStyle(k.textMuted)
+                        .frame(width: 44, height: 44)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(universe.rawValue), \(tools.count) outils")
+            .accessibilityValue(isCollapsed ? "Replié" : "Déplié")
+            .accessibilityHint(isCollapsed ? "Déplie la section" : "Replie la section")
+            if !isCollapsed { toolRows(tools) }
+        }
+    }
+
+    private func toolRows(_ tools: [KardsPortalToolItem]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(tools.enumerated()), id: \.element.id) { index, tool in
+                Button { open(tool.destination) } label: {
+                    KardsRow(tool.title, subtitle: tool.subtitle, showsChevron: true) {
+                        KardsIconBadge(icon: tool.icon, tint: tint(for: tool.destination))
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(KardsPressStyle(scale: 0.99))
+                .favoriteMenu(tool, container: container)
+                if index < tools.count - 1 {
+                    Rectangle().fill(k.line).frame(height: 1).padding(.leading, 52)
+                }
+            }
+        }
+        .kardsCard(padding: KardsMetrics.s3)
     }
 
     /// Looks like a search field and opens the universal search.
@@ -98,9 +151,7 @@ struct MoreHubView: View {
 
     private func open(_ destination: KardsPortalDestination) {
         Haptics.selection()
-        var recents = recentToolIdsRaw.split(separator: ",").map(String.init).filter { $0 != destination.rawValue }
-        recents.insert(destination.rawValue, at: 0)
-        recentToolIdsRaw = recents.prefix(5).joined(separator: ",")
+        container.recordToolUse(destination)
         switch destination {
         case .scannerTab: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
         case .salesTab: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .sales }
@@ -148,14 +199,16 @@ struct MoreHubView: View {
                 Text(title)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(KardsTokens.text)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                 Text(subtitle)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(KardsTokens.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
         .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.35))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

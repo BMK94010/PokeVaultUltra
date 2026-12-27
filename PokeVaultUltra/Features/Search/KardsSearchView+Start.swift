@@ -11,7 +11,7 @@ extension KardsSearchView {
     }
 
     private var recentTools: [KardsPortalToolItem] {
-        recentToolIdsRaw.split(separator: ",").compactMap { KardsFeatureCatalog.tool(id: String($0)) }
+        KardsToolShortcuts.tools(for: container.recentToolIds)
     }
 
     private var predictiveChips: [PredictiveChipAction] {
@@ -106,9 +106,7 @@ extension KardsSearchView {
     func open(_ destination: KardsPortalDestination) {
         remember()
         Haptics.selection()
-        var recents = recentToolIdsRaw.split(separator: ",").map(String.init).filter { $0 != destination.rawValue }
-        recents.insert(destination.rawValue, at: 0)
-        recentToolIdsRaw = recents.prefix(5).joined(separator: ",")
+        container.recordToolUse(destination)
         switch destination {
         case .scannerTab: switchTab(.scanner)
         case .salesTab: switchTab(.sales)

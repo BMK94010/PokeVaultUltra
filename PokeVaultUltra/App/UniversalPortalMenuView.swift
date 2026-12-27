@@ -120,7 +120,6 @@ struct UniversalPortalMenuView: View {
 
     @State private var searchText: String = ""
     @State private var selectedUniverse: KardsPortalUniverse? = nil
-    @AppStorage("kards.portal.recentTools") private var recentToolIdsRaw: String = ""
     @Environment(\.kards) private var k
     @State private var activeSheet: KardsPortalDestination? = nil
 
@@ -132,7 +131,7 @@ struct UniversalPortalMenuView: View {
     }
 
     private var pinnedTools: [KardsPortalToolItem] {
-        container.pinnedPortalToolIds.compactMap { id in catalog.first { $0.id == id } }
+        KardsToolShortcuts.tools(for: container.pinnedPortalToolIds)
     }
 
     var body: some View {
@@ -158,7 +157,7 @@ struct UniversalPortalMenuView: View {
                 .padding(.horizontal, -KardsMetrics.s5)
 
                 if !searching && selectedUniverse == nil && !pinnedTools.isEmpty {
-                    shortcutStrip("Épinglés", tools: pinnedTools)
+                    shortcutStrip("Tes outils", tools: pinnedTools)
                 }
                 if !searching && selectedUniverse == nil && !recentTools.isEmpty {
                     shortcutStrip("Récents", tools: recentTools)
@@ -208,17 +207,17 @@ struct UniversalPortalMenuView: View {
                     Image(systemName: "pin.fill")
                         .font(.footnote)
                         .foregroundStyle(k.textFaint)
-                        .accessibilityLabel("Épinglé")
+                        .accessibilityLabel("Favori")
                 }
             }
         }
         .buttonStyle(KardsPressStyle(scale: 0.99))
         .contextMenu {
-            Button(isPinned ? "Retirer des épinglés" : "Épingler", systemImage: isPinned ? "pin.slash" : "pin") {
+            Button(isPinned ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: isPinned ? "star.slash" : "star") {
                 togglePin(tool.id)
             }
         }
-        .accessibilityAction(named: isPinned ? "Retirer des épinglés" : "Épingler") { togglePin(tool.id) }
+        .accessibilityAction(named: isPinned ? "Retirer des favoris" : "Ajouter aux favoris") { togglePin(tool.id) }
     }
 
     private func shortcutStrip(_ title: String, tools: [KardsPortalToolItem]) -> some View {
@@ -237,25 +236,16 @@ struct UniversalPortalMenuView: View {
     }
 
     private func togglePin(_ id: String) {
-        if let idx = container.pinnedPortalToolIds.firstIndex(of: id) {
-            container.pinnedPortalToolIds.remove(at: idx)
-        } else {
-            container.pinnedPortalToolIds.insert(id, at: 0)
-            if container.pinnedPortalToolIds.count > 6 {
-                container.pinnedPortalToolIds = Array(container.pinnedPortalToolIds.prefix(6))
-            }
-        }
+        container.toggleFavoriteTool(id)
         Haptics.selection()
     }
 
     private var recentTools: [KardsPortalToolItem] {
-        recentToolIdsRaw.split(separator: ",").compactMap { id in catalog.first { $0.id == String(id) } }
+        KardsToolShortcuts.tools(for: container.recentToolIds)
     }
 
     private func open(_ dest: KardsPortalDestination) {
-        var recents = recentToolIdsRaw.split(separator: ",").map(String.init).filter { $0 != dest.rawValue }
-        recents.insert(dest.rawValue, at: 0)
-        recentToolIdsRaw = recents.prefix(5).joined(separator: ",")
+        container.recordToolUse(dest)
         Haptics.selection()
         switch dest {
         case .scannerTab:

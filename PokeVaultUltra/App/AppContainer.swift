@@ -77,6 +77,20 @@ final class AppContainer {
     var pinnedPortalToolIds: [String] {
         didSet { UserDefaults.standard.set(pinnedPortalToolIds, forKey: "kards.pinnedPortalTools") }
     }
+    var recentToolIds: [String] {
+        didSet { UserDefaults.standard.set(recentToolIds.joined(separator: ","), forKey: "kards.portal.recentTools") }
+    }
+    var collapsedHubSections: [String] {
+        didSet { UserDefaults.standard.set(collapsedHubSections, forKey: "kards.hub.collapsedSections") }
+    }
+
+    func recordToolUse(_ destination: KardsPortalDestination) {
+        recentToolIds = KardsToolShortcuts.recorded(destination.rawValue, in: recentToolIds)
+    }
+
+    func toggleFavoriteTool(_ id: String) {
+        pinnedPortalToolIds = KardsToolShortcuts.toggledFavorite(id, in: pinnedPortalToolIds)
+    }
     var activeTaskPillText: String? = nil
     var toastMessage: String? = nil
     var toastUndoAction: (() -> Void)? = nil
@@ -133,9 +147,12 @@ final class AppContainer {
         let resolvedTheme = KardsSurfaceTheme(rawValue: savedTheme) ?? .prisme
         KardsTokens.apply(resolvedTheme)
         self.surfaceTheme = resolvedTheme
-        self.leftHandedMode = UserDefaults.standard.bool(forKey: "kards.leftHanded")
-        self.pinnedPortalToolIds = UserDefaults.standard.stringArray(forKey: "kards.pinnedPortalTools")
-            ?? ["devin_ai", "binder_3d", "swipe_tinder", "video_editor"]
+        self.leftHandedMode = store.bool(forKey: "kards.leftHanded")
+        self.pinnedPortalToolIds = store.stringArray(forKey: "kards.pinnedPortalTools")
+            ?? KardsToolShortcuts.defaultFavorites
+        self.recentToolIds = (store.string(forKey: "kards.portal.recentTools") ?? "")
+            .split(separator: ",").map(String.init)
+        self.collapsedHubSections = store.stringArray(forKey: "kards.hub.collapsedSections") ?? []
         self.pricingService = PricingService(
             tcgdex: tcgdexService,
             pokemonTCG: pokemonTCGService,

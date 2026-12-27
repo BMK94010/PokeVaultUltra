@@ -68,3 +68,28 @@ final class KardsFeatureCatalogTests: XCTestCase {
         XCTAssertEqual(hits.count, 8)
     }
 }
+
+final class KardsToolShortcutsTests: XCTestCase {
+    func testDefaultFavoritesAreKnownTools() {
+        let tools = KardsToolShortcuts.tools(for: KardsToolShortcuts.defaultFavorites)
+        XCTAssertEqual(tools.map(\.destination), [.thermalCropper, .bluetoothPrinter, .photoStudio, .repricing])
+    }
+
+    func testUnknownAndDuplicateIdentifiersAreSkipped() {
+        let tools = KardsToolShortcuts.tools(for: ["outil_supprime", "fiscal", "fiscal"])
+        XCTAssertEqual(tools.map(\.destination), [.fiscal])
+    }
+
+    func testToggleAddsAtTheEndRemovesAndCapsAtEight() {
+        XCTAssertEqual(KardsToolShortcuts.toggledFavorite("b", in: ["a"]), ["a", "b"])
+        XCTAssertEqual(KardsToolShortcuts.toggledFavorite("a", in: ["a", "b"]), ["b"])
+        let full = (1...8).map(String.init)
+        XCTAssertEqual(KardsToolShortcuts.toggledFavorite("9", in: full), (2...9).map(String.init))
+    }
+
+    func testRecentsKeepTheFourLatestWithoutDuplicates() {
+        var recents: [String] = []
+        for id in ["a", "b", "c", "a", "d", "e"] { recents = KardsToolShortcuts.recorded(id, in: recents) }
+        XCTAssertEqual(recents, ["e", "d", "a", "c"])
+    }
+}

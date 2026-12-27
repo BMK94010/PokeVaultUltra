@@ -20,7 +20,6 @@ struct KardsSearchView: View {
     @State private var saleIndex: [KardsDataSearch.Entry] = []
     @State private var clientIndex: [KardsDataSearch.Entry] = []
     @AppStorage("pv.search.recent.v1") var recentSearchesRaw = ""
-    @AppStorage("kards.portal.recentTools") var recentToolIdsRaw = ""
     @FocusState private var searchFocused: Bool
 
     static let maxPerGroup = 8
