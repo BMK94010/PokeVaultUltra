@@ -13,6 +13,7 @@ private enum KardsCurrencyFormatters {
         let formatter = makeFormatter(code: "EUR")
         formatter.minimumFractionDigits = fractionDigits
         formatter.maximumFractionDigits = fractionDigits
+        formatter.roundingMode = .halfUp
         eurByFractionDigits[fractionDigits] = formatter
         return formatter
     }
