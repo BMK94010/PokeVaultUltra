@@ -178,7 +178,10 @@ extension LabelScannerTabView {
     // MARK: - Linked Labels List
 
     var linkedLabelsListContent: some View {
-        VStack(spacing: 10) {
+        let links = filteredLinks
+        let itemsById = Dictionary(allItems.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let galleryFilenamesByItem = galleryFilenamesByItemId()
+        return VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(KardsTokens.textSecondary)
@@ -190,7 +193,7 @@ extension LabelScannerTabView {
             .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
             .padding(.horizontal, 16)
 
-            if filteredLinks.isEmpty {
+            if links.isEmpty {
                 ContentUnavailableView(
                     "Aucune étiquette liée",
                     systemImage: "tag.slash",
@@ -199,9 +202,9 @@ extension LabelScannerTabView {
             } else {
                 List {
                     Group {
-                    ForEach(filteredLinks) { link in
-                        let item = allItems.first(where: { $0.id == link.stockItemId })
-                        let count = item.map { photosForItem($0).count } ?? 0
+                    ForEach(links) { link in
+                        let item = itemsById[link.stockItemId]
+                        let count = item.map { photoCount(for: $0, galleryFilenames: galleryFilenamesByItem[$0.id] ?? []) } ?? 0
                         Button {
                             scannedCode = link.code
                             if let item {
@@ -318,6 +321,20 @@ extension LabelScannerTabView {
             }
         }
         return filenames
+    }
+
+    func galleryFilenamesByItemId() -> [UUID: Set<String>] {
+        var result: [UUID: Set<String>] = [:]
+        for p in galleryStore.photos {
+            guard let id = p.linkedStockItemId else { continue }
+            result[id, default: []].insert(p.filename)
+        }
+        return result
+    }
+
+    func photoCount(for item: StockItem, galleryFilenames: Set<String>) -> Int {
+        guard let local = item.localImageFilename, !local.isEmpty else { return galleryFilenames.count }
+        return galleryFilenames.contains(local) ? galleryFilenames.count : galleryFilenames.count + 1
     }
 
     func showToast(_ msg: String) {
