@@ -9,11 +9,19 @@ struct MasterSetRadarView: View {
     @State private var catalogSets: [KardsCatalogSet] = []
     @State private var queuedIDs: Set<UUID> = []
     @State private var errorMessage: String?
+    @State private var rows: [MasterSetProgressRow] = []
+    @State private var duplicates: [DuplicateCandidate] = []
+    @State private var duplicatesValue: Double = 0
+    @State private var hasComputed = false
+    @State private var refreshToken = 0
+
+    private struct ComputeKey: Equatable {
+        let itemCount: Int
+        let catalogSetCount: Int
+        let refreshToken: Int
+    }
 
     var body: some View {
-        let rows = MasterSetEngine.progress(items: items, catalogSets: catalogSets)
-        let duplicates = MasterSetEngine.duplicates(items: items)
-        let duplicatesValue = duplicates.reduce(0) { $0 + $1.sellableValueEUR }
         let wishlistBudget = wishlist.reduce(0) { $0 + $1.targetPriceEUR }
         KardsScreen("Master Sets & doublons") {
             HStack(spacing: KardsMetrics.s3) {
@@ -30,7 +38,7 @@ struct MasterSetRadarView: View {
             }
 
             KardsSection("Progression par série", subtitle: "Cartes distinctes possédées, FR et JP")
-            if rows.isEmpty {
+            if hasComputed && rows.isEmpty {
                 Text("Ajoute des cartes au stock pour suivre tes séries.")
                     .kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)
@@ -58,7 +66,7 @@ struct MasterSetRadarView: View {
             }
 
             KardsSection("Radar doublons", subtitle: "1 exemplaire reste toujours dans ta collection")
-            if duplicates.isEmpty {
+            if hasComputed && duplicates.isEmpty {
                 Text("Aucun doublon de plus de 1 €.")
                     .kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)
@@ -70,6 +78,20 @@ struct MasterSetRadarView: View {
         .task {
             catalogSets = await KardsCatalogEngine.shared.sets(language: .fr) + KardsCatalogEngine.shared.sets(language: .jp)
         }
+        .task(id: ComputeKey(itemCount: items.count, catalogSetCount: catalogSets.count, refreshToken: refreshToken)) {
+            recompute()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)) { _ in
+            refreshToken += 1
+        }
+    }
+
+    @MainActor
+    private func recompute() {
+        rows = MasterSetEngine.progress(items: items, catalogSets: catalogSets)
+        duplicates = MasterSetEngine.duplicates(items: items)
+        duplicatesValue = duplicates.reduce(0) { $0 + $1.sellableValueEUR }
+        hasComputed = true
     }
 
     private func duplicateRow(_ duplicate: DuplicateCandidate) -> some View {

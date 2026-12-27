@@ -110,19 +110,18 @@ enum SmartRepricingEngine {
 
     /// Lots of 4 to 10 cheap dormant cards, same language (FR or JP) and same set.
     static func dormantLots(items: [StockItem], rule: RepricingRule, now: Date = Date()) -> [AutoLotSuggestion] {
-        let eligible = items.filter { item in
-            item.quantity > 0
-                && (item.language == .fr || item.language == .jp)
-                && currentPrice(of: item) > 0
-                && currentPrice(of: item) < 8
-                && daysOnline(item, now: now) >= 21
+        let eligible = items.compactMap { item -> (item: StockItem, price: Double)? in
+            guard item.quantity > 0, item.language == .fr || item.language == .jp else { return nil }
+            let price = currentPrice(of: item)
+            guard price > 0, price < 8, daysOnline(item, now: now) >= 21 else { return nil }
+            return (item, price)
         }
-        let groups = Dictionary(grouping: eligible) { "\($0.languageRaw)|\($0.setName)" }
+        let groups = Dictionary(grouping: eligible) { "\($0.item.languageRaw)|\($0.item.setName)" }
         return groups.compactMap { key, group -> AutoLotSuggestion? in
-            guard group.count >= 4, let first = group.first else { return nil }
+            guard group.count >= 4, let first = group.first?.item else { return nil }
             let chunk = Array(group.prefix(10))
-            let sum = chunk.reduce(0) { $0 + currentPrice(of: $1) }
-            let cost = chunk.reduce(0) { $0 + $1.purchasePriceUnit } + rule.packagingCostEUR
+            let sum = chunk.reduce(0) { $0 + $1.price }
+            let cost = chunk.reduce(0) { $0 + $1.item.purchasePriceUnit } + rule.packagingCostEUR
             let price = psychologicalRound(sum * 0.78)
             guard price > cost else { return nil }
             let languageLabel = first.language == .jp ? "Japonais (JP)" : "Français (FR)"
@@ -130,7 +129,7 @@ enum SmartRepricingEngine {
                 id: key,
                 title: "Lot \(chunk.count) cartes \(first.setName) · \(languageLabel)",
                 language: first.language,
-                items: chunk,
+                items: chunk.map(\.item),
                 sumUnitPricesEUR: sum,
                 lotPriceEUR: price,
                 expectedNetEUR: price - cost
@@ -166,15 +165,21 @@ enum MasterSetEngine {
     static func progress(items: [StockItem], catalogSets: [KardsCatalogSet]) -> [MasterSetProgressRow] {
         let cards = items.filter { $0.quantity > 0 && $0.itemType == .singleCard && ($0.language == .fr || $0.language == .jp) }
         let groups = Dictionary(grouping: cards) { "\($0.languageRaw)|\($0.setName)" }
+        let totals = Dictionary(
+            catalogSets.map { (setKey(language: $0.language, name: $0.name), $0.cardCount) },
+            uniquingKeysWith: { first, _ in first }
+        )
         return groups.values.compactMap { group -> MasterSetProgressRow? in
             guard let first = group.first, !first.setName.isEmpty else { return nil }
             let distinct = Set(group.map { ($0.cardNumber ?? $0.name).lowercased() }).count
-            let total = catalogSets.first {
-                $0.language == first.language && $0.name.compare(first.setName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-            }?.cardCount
+            let total = totals[setKey(language: first.language, name: first.setName)]
             return MasterSetProgressRow(setName: first.setName, language: first.language, ownedDistinct: distinct, totalInSet: total)
         }
         .sorted { $0.progress == $1.progress ? $0.ownedDistinct > $1.ownedDistinct : $0.progress > $1.progress }
+    }
+
+    private static func setKey(language: CardLanguage, name: String) -> String {
+        "\(language.rawValue)|\(name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil))"
     }
 
     /// Doubles worth at least 1 €. One copy is always kept for the collection.
