@@ -78,21 +78,10 @@ extension ScannerHubView {
         }
     }
 
-    func existingStockMatch(for card: MatchedCardCandidate) -> StockItem? {
-        let targetPersonal = (container.activeWorkspace == .perso)
-        return allItems.first { item in
-            item.quantity > 0
-            && item.apiCardId == card.id
-            && (container.activeWorkspace == .all || item.isPersonal == targetPersonal)
-        }
-    }
-
     func instantSuggestionCard(_ card: MatchedCardCandidate) -> some View {
-        let existing = existingStockMatch(for: card)
-        let isWishlisted = wishlistItems.contains {
-            ($0.apiCardId != nil && $0.apiCardId == card.id)
-            || (!$0.name.isEmpty && $0.name.normalizedForSearch.contains(card.name.normalizedForSearch))
-        }
+        let lookup = suggestionLookup?.cardId == card.id ? suggestionLookup : nil
+        let existing = lookup?.stockMatch.flatMap { $0.isDeleted || $0.quantity <= 0 ? nil : $0 }
+        let isWishlisted = lookup?.isWishlisted ?? false
         let buyout65 = card.estimatedEUR > 0 ? (card.estimatedEUR * 0.65) : 0
 
         return HStack(spacing: 12) {
@@ -358,7 +347,7 @@ extension ScannerHubView {
 
                     if viewModel.isLotBudgetMode && !viewModel.lotScannedItemIds.isEmpty {
                         Button {
-                            let scanned = allItems.filter { viewModel.lotScannedItemIds.contains($0.id) }
+                            let scanned = fetchStockItems(ids: viewModel.lotScannedItemIds)
                             let prus = LotPRUProrataCalculator.allocate(
                                 totalCostEUR: viewModel.lotBudgetTotalEUR,
                                 marketValues: scanned.map { $0.marketQuoteUnit }
