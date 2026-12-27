@@ -178,11 +178,9 @@ struct URSSAFAndInvoiceView: View {
 
     private func exportURSSAFCSV() {
         var rows = ["Numero;Date;Client;Article;Canal;Montant_Brut_EUR;URSSAF_EUR"]
-        let df = DateFormatter()
-        df.dateFormat = "dd/MM/yyyy"
         for s in proSalesThisYear {
             let tax = s.grossAmountEUR * (container.effectiveTaxRatePercent / 100.0)
-            rows.append("\(s.receiptNumber);\(df.string(from: s.date));\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
+            rows.append("\(s.receiptNumber);\(s.date.formattedShortFR());\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
         }
         let csv = "\u{FEFF}" + rows.joined(separator: "\n")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("URSSAF_Livre_Recettes_Pro.csv")

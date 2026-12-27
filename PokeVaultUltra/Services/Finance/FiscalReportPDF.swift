@@ -9,9 +9,6 @@ enum FiscalReportPDF {
         let rows = sales
             .filter { calendar.component(.year, from: $0.date) == summary.year && workspace.matches(isPersonal: $0.isPersonal) }
             .sorted { $0.date < $1.date }
-        let dateFormatter = DateFormatter()
-        dateFormatter.locale = Locale(identifier: "fr_FR")
-        dateFormatter.dateFormat = "dd/MM/yyyy"
         func euro(_ value: Double) -> String { value.formatted(.currency(code: "EUR").locale(Locale(identifier: "fr_FR"))) }
 
         let title: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 18)]
@@ -53,7 +50,7 @@ enum FiscalReportPDF {
                     newPage()
                     header()
                 }
-                let values = [dateFormatter.string(from: sale.date), sale.itemName, sale.channel.label, euro(sale.grossAmountEUR), euro(sale.netProfitBeforeTaxEUR)]
+                let values = [sale.date.formattedShortFR(), sale.itemName, sale.channel.label, euro(sale.grossAmountEUR), euro(sale.netProfitBeforeTaxEUR)]
                 for (index, column) in columns.enumerated() {
                     draw(values[index], body, x: column.1, width: column.2, advance: index == columns.count - 1)
                 }

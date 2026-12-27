@@ -235,9 +235,6 @@ enum FiscalEngine {
     /// Livre des recettes, CSV UTF-8 with BOM and ';' separator (Excel FR).
     static func receiptsCSV(sales: [SaleRecord], year: Int, workspace: WorkspaceScope) -> String {
         let calendar = Calendar.current
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "dd/MM/yyyy"
         func amount(_ value: Double) -> String {
             String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
         }
@@ -251,7 +248,7 @@ enum FiscalEngine {
         for sale in filtered {
             rows.append([
                 quoted(sale.receiptNumber),
-                formatter.string(from: sale.date),
+                sale.date.formattedShortFR(),
                 quoted(sale.channel.label),
                 quoted(sale.buyerName),
                 quoted(sale.itemName),

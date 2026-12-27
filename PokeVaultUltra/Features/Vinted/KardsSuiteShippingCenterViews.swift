@@ -21,8 +21,7 @@ struct VintedShippingCenterView: View {
     @State private var pickedIds: Set<UUID> = []
 
     private var pendingParcels: [Parcel] {
-        parcels.filter { $0.status != .delivered }
-            .sorted { ($0.shipByDate ?? .distantFuture) < ($1.shipByDate ?? .distantFuture) }
+        Parcel.pendingSorted(parcels)
     }
 
     var body: some View {

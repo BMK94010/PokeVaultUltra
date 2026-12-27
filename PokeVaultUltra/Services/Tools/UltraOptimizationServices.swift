@@ -142,9 +142,7 @@ enum UltraPhotoStudioProcessor {
     }
 
     static func applyDatedWatermark(_ image: UIImage, handle: String) -> UIImage {
-        let df = DateFormatter()
-        df.dateFormat = "dd/MM/yyyy"
-        let stamp = "\(handle.isEmpty ? "@PokeVault" : handle) • \(df.string(from: Date()))"
+        let stamp = "\(handle.isEmpty ? "@PokeVault" : handle) • \(Date().formattedShortFR())"
         return QoLImageProcessor.applyWatermark(image, handle: stamp)
     }
 }
