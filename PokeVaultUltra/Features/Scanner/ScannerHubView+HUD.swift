@@ -219,6 +219,20 @@ extension ScannerHubView {
             }
             .padding(.horizontal, 16)
 
+            // The other ways to scan, merged into the camera.
+            HStack(spacing: 8) {
+                scannerQuickPill("Page de 9", icon: "square.grid.3x3.fill", accent: .white.opacity(0.18), darkText: false) {
+                    showBinderPageScanner = true
+                }
+                scannerQuickPill("Devin", icon: "sparkles", accent: .white.opacity(0.18), darkText: false) {
+                    showSuperAI = true
+                }
+                scannerQuickPill("Vrai ou faux", icon: "checkmark.shield.fill", accent: .white.opacity(0.18), darkText: false) {
+                    showAuthenticity = true
+                }
+            }
+            .padding(.horizontal, 16)
+
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach([ScannerMode.cardToInventory, .sealedEAN]) { m in

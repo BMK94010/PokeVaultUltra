@@ -21,6 +21,7 @@ struct SocialStudioHubView: View {
     @State var showInteractiveEditor = false
     @State var editorVideoURL: URL? = nil
     @State var showLiveBuyerCart = false
+    @State var showCarousel = false
     @State var showSocialAPIHub = false
     @State var showProCameraSheet = false
     @State var proSettings = ProCameraSettings.load()
@@ -94,7 +95,7 @@ struct SocialStudioHubView: View {
             }
             .scrollIndicators(.hidden)
             .background(KardsAmbientBackground(tint: KardsTokens.studio))
-            .navigationTitle("Studio")
+            .navigationTitle("Vidéos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -162,6 +163,7 @@ struct SocialStudioHubView: View {
             .sheet(item: $activeCopilotTool) { tool in
                 SocialCopilotToolDetailView(tool: tool)
             }
+            .sheet(isPresented: $showCarousel) { KardsCarouselAndMysteryPackView() }
             .sheet(isPresented: $showLiveBuyerCart) {
                 LiveBuyerCartView()
             }

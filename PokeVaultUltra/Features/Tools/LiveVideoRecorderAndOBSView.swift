@@ -13,7 +13,8 @@ enum ProCameraPreset: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 
     /// Presets offered in the video recorder. Photos live in the separate Vinted photo studio.
-    static let recorderPresets: [ProCameraPreset] = [.tiktok1Booster, .liveOBSUSB]
+    /// The OBS preset left the camera with the OBS module; a saved OBS choice falls back to TikTok.
+    static let recorderPresets: [ProCameraPreset] = [.tiktok1Booster]
 
     var icon: String {
         switch self {

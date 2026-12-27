@@ -29,6 +29,7 @@ struct ScannerHubView: View {
     @State var showSentPhotos = false
     @State var manualSearchQuery = ""
     @State var showBinderPageScanner = false
+    @State var showAuthenticity = false
     @State var showAIPreGrading = false
     @State var aiPreGradingReport: AIPreGradingReport? = nil
     @State var showAISetupSheet = false
@@ -259,6 +260,7 @@ struct ScannerHubView: View {
             .sheet(isPresented: $showManualSearch) { manualCatalogSearchSheet }
             .sheet(isPresented: $showSentPhotos) { DevinSentPhotosSheet(pipeline: devinAuto, tcgdex: container.tcgdexService) }
             .sheet(isPresented: $showBinderPageScanner) { BinderPageScannerView() }
+            .sheet(isPresented: $showAuthenticity) { AuthenticityInspectorView() }
             .sheet(isPresented: $showAIPreGrading) { aiPreGradingSheet }
             .sheet(isPresented: $showAISetupSheet) { aiVisionSetupSheet }
             .sheet(item: $expressSaleItem) { QuickSaleSheet(item: $0) }

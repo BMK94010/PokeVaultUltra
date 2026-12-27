@@ -11,6 +11,12 @@ struct NexusBinderView: View {
     @State private var selected: StockItem?
     @State private var showFullStock = false
     @State private var columns = 3
+    @AppStorage("kards.stock.layout") private var layoutRaw = NexusStockLayout.grid.rawValue
+    /// Cards drawn so far: the stock loads by pages of 60 instead of all at once.
+    @State private var shown = NexusStockLayout.pageSize
+    @State private var binderPage = 0
+
+    private var layout: NexusStockLayout { NexusStockLayout(rawValue: layoutRaw) ?? .grid }
 
     private var privacy: PrivacyManager { container.privacyManager }
 
@@ -38,19 +44,87 @@ struct NexusBinderView: View {
                 KardsEmptyState(title: "Rien ici", message: "Aucune carte ne correspond. Scanne-en une avec la caméra.",
                                 actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: KardsMetrics.s3), count: columns),
-                          spacing: KardsMetrics.s4) {
-                    ForEach(visible) { item in
-                        Button { selected = item } label: { tile(item) }
-                            .buttonStyle(KardsPressStyle(scale: 0.95))
-                            .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
-                            .accessibilityHint("Retourner la carte")
+                KardsSegmented(items: NexusStockLayout.allCases,
+                               selection: Binding(get: { layout }, set: { layoutRaw = $0.rawValue })) { $0.label }
+                switch layout {
+                case .grid: grid(Array(visible.prefix(shown)), columns: columns)
+                case .list: list(Array(visible.prefix(shown)))
+                case .pages: pages(visible)
+                }
+                if layout != .pages, visible.count > shown {
+                    KardsButton("Afficher \(min(NexusStockLayout.pageSize, visible.count - shown)) cartes de plus", icon: "chevron.down", kind: .secondary) {
+                        shown += NexusStockLayout.pageSize
                     }
+                    .onAppear { shown += NexusStockLayout.pageSize }
                 }
             }
         }
+        .onChange(of: filter) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
+        .onChange(of: query) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
         .fullScreenCover(isPresented: $showFullStock) { StocksContainerView() }
+    }
+
+    private func grid(_ cards: [StockItem], columns: Int) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: KardsMetrics.s3), count: columns),
+                  spacing: KardsMetrics.s4) {
+            ForEach(cards) { item in
+                Button { selected = item } label: { tile(item) }
+                    .buttonStyle(KardsPressStyle(scale: 0.95))
+                    .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
+                    .accessibilityHint("Retourner la carte")
+            }
+        }
+    }
+
+    private func list(_ cards: [StockItem]) -> some View {
+        LazyVStack(spacing: KardsMetrics.s2) {
+            ForEach(cards) { item in
+                Button { selected = item } label: {
+                    KardsRow(item.name, subtitle: [item.setName, item.cardNumber ?? "", item.quantity > 1 ? "×\(item.quantity)" : ""]
+                        .filter { !$0.isEmpty }.joined(separator: " · "), showsChevron: true) {
+                        NexusHoloCard(item: item, cornerScale: 0.4, intensity: 0)
+                            .frame(width: 40)
+                    } trailing: {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(item.effectiveValuationUnit.formattedEUR()).kardsText(.amountS).foregroundStyle(KardsTokens.text)
+                            if item.isListedOnVinted || item.isListedOnCardmarket {
+                                Text("En vente").kardsText(.micro).foregroundStyle(KardsTokens.vinted)
+                            }
+                        }
+                        .blur(radius: privacy.isBlurred ? 6 : 0)
+                    }
+                    .kardsCard(padding: KardsMetrics.s3)
+                }
+                .buttonStyle(KardsPressStyle(scale: 0.98))
+                .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
+            }
+        }
+    }
+
+    /// Binder view: nine cards per page, like a physical sleeve page.
+    private func pages(_ cards: [StockItem]) -> some View {
+        let count = max(1, Int((Double(cards.count) / 9).rounded(.up)))
+        let page = min(binderPage, count - 1)
+        return VStack(spacing: KardsMetrics.s3) {
+            grid(Array(cards.dropFirst(page * 9).prefix(9)), columns: 3)
+            HStack(spacing: KardsMetrics.s3) {
+                KardsIconButton("chevron.left", label: "Page précédente") {
+                    KardsMotion.animate(KardsMotion.snappy) { binderPage = max(0, page - 1) }
+                }
+                .disabled(page == 0)
+                .opacity(page == 0 ? 0.4 : 1)
+                Text("Page \(page + 1) sur \(count)")
+                    .kardsText(.callout)
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .frame(maxWidth: .infinity)
+                KardsIconButton("chevron.right", label: "Page suivante") {
+                    KardsMotion.animate(KardsMotion.snappy) { binderPage = min(count - 1, page + 1) }
+                }
+                .disabled(page >= count - 1)
+                .opacity(page >= count - 1 ? 0.4 : 1)
+            }
+        }
     }
 
     private var hiddenCount: Int {
@@ -80,7 +154,7 @@ struct NexusBinderView: View {
             KardsIconButton(columns == 3 ? "square.grid.2x2" : "square.grid.3x3", label: "Changer la taille des cartes") {
                 KardsMotion.animate(KardsMotion.snappy) { columns = columns == 3 ? 2 : 3 }
             }
-            KardsIconButton("list.bullet.rectangle", label: "Ouvrir le stock complet") { showFullStock = true }
+            KardsIconButton("checklist", label: "Sélection multiple et filtres avancés") { showFullStock = true }
         }
     }
 
@@ -130,6 +204,21 @@ struct NexusBinderView: View {
                 }
             }
             .blur(radius: privacy.isBlurred ? 6 : 0)
+        }
+    }
+}
+
+enum NexusStockLayout: String, CaseIterable, Identifiable {
+    case grid, list, pages
+
+    static let pageSize = 60
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .grid: return "Grille"
+        case .list: return "Liste"
+        case .pages: return "Pages de 9"
         }
     }
 }

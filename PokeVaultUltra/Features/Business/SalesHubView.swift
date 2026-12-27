@@ -27,7 +27,7 @@ struct SalesHubView: View {
 
     private var sections: [(id: Int, title: String, icon: String, badge: Int?)] {
         [
-            (0, "Recettes", "eurosign.circle.fill", sales.count),
+            (0, "Ventes", "eurosign.circle.fill", sales.count),
             (1, "Colis", "shippingbox.fill", parcels.count),
             (2, "À préparer", "checklist", nil),
             (3, "Achats", "cart.fill", nil),

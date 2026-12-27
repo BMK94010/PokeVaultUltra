@@ -38,7 +38,7 @@ struct StudioBoosterConfigCard: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Prix du booster en euros")
             }
-            Text("Affichés sur la caméra 9:16 et dans l'overlay OBS. Tu peux encore changer le prix pendant l'enregistrement.")
+            Text("Affichés sur la caméra 9:16. Tu peux encore changer le prix pendant l'enregistrement.")
                 .font(.footnote)
                 .foregroundStyle(KardsTokens.textSecondary)
         }

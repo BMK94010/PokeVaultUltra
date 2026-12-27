@@ -15,12 +15,12 @@ extension SocialStudioHubView {
                         Circle()
                             .fill(KardsTokens.loss)
                             .frame(width: 7, height: 7)
-                        Text("STUDIO 9:16 · SANS VOIX")
+                        Text("TIKTOK · YOUTUBE SHORTS")
                             .kardsFont(11, weight: .bold)
                             .tracking(0.8)
                             .foregroundStyle(KardsTokens.textSecondary)
                     }
-                    Text("Créateur")
+                    Text("Vidéos")
                         .kardsText(.display)
                         .foregroundStyle(KardsTokens.text)
                 }
@@ -70,7 +70,7 @@ extension SocialStudioHubView {
                     }
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Enregistrer une ouverture 9:16")
+                        Text("Filmer en 9:16")
                             .kardsFont(16, weight: .bold)
                             .foregroundStyle(KardsTokens.text)
                         Text("Caméra Pro · Jauge rentabilité · ASMR sans voix")
@@ -115,12 +115,12 @@ extension SocialStudioHubView {
             }
             .buttonStyle(KardsPressStyle())
 
-            // Compact 3-Action Studio Strip (Montage / Publier / Live)
+            // Compact 3-Action Studio Strip (Montage / Publier / Carrousel)
             HStack(spacing: 10) {
                 studioQuickTile(
                     icon: "wand.and.stars",
-                    title: "Jauge +XX €",
-                    subtitle: "Montage",
+                    title: "Monter",
+                    subtitle: "Découpe, jauge",
                     tint: accentGold
                 ) {
                     editorVideoURL = store.videos.first?.localURL
@@ -134,6 +134,15 @@ extension SocialStudioHubView {
                     tint: accentPro
                 ) {
                     showSocialAPIHub = true
+                }
+
+                studioQuickTile(
+                    icon: "rectangle.on.rectangle.angled",
+                    title: "Carrousel",
+                    subtitle: "Images 9:16",
+                    tint: KardsTokens.gain
+                ) {
+                    showCarousel = true
                 }
             }
         }

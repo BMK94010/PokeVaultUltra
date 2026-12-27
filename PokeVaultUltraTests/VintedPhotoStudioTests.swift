@@ -41,7 +41,7 @@ final class VintedPhotoStudioTests: XCTestCase {
 
     func testPhotoPresetIsNoLongerOfferedInTheVideoRecorder() {
         XCTAssertFalse(ProCameraPreset.recorderPresets.contains(.photoVintedHD))
-        XCTAssertEqual(ProCameraPreset.recorderPresets, [.tiktok1Booster, .liveOBSUSB])
+        XCTAssertEqual(ProCameraPreset.recorderPresets, [.tiktok1Booster])
     }
 
     func testPhotoStudioIsFoundByFrontAndBackWords() {
