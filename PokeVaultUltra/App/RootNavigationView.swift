@@ -180,7 +180,7 @@ struct RootNavigationView: View {
         let home: (MainTab, String, String, DockBadge) = (.dashboard, "Accueil", "house", .overdueParcels)
         let stock: (MainTab, String, String, DockBadge) = (.stocks, "Stock", "rectangle.stack", .none)
         let sell: (MainTab, String, String, DockBadge) = (.vinted, "Vendre", "tag", .vintedPending)
-        let videos: (MainTab, String, String, DockBadge) = (.social, "Vidéos", "video", .none)
+        let videos: (MainTab, String, String, DockBadge) = (.social, "Studio", "camera", .none)
         let leftHanded = container.leftHandedMode
         let leftTabs = leftHanded ? [videos, sell] : [home, stock]
         let rightTabs = leftHanded ? [stock, home] : [sell, videos]

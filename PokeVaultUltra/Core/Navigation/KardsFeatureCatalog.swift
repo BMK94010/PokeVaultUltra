@@ -112,7 +112,7 @@ enum KardsFeatureCatalog {
         .pdfBackup: ["bilan", "pdf", "sauvegarde", "backup", "compta"],
         .catalogDatabase: ["base", "catalogue", "japonais", "cotes", "scellés"],
         .carouselMystery: ["carrousel", "mystery", "lot mystère", "images"],
-        .socialHub: ["tiktok", "youtube", "shorts", "vidéo"],
+        .socialHub: ["tiktok", "youtube", "shorts", "vidéo", "photo", "studio"],
         .videoEditor: ["montage", "vidéo", "découpe", "monteur"],
         .liveRecorderOBS: ["filmer", "obs", "caméra", "enregistrer"],
         .socialConnections: ["youtube", "tiktok", "compte", "publier"],
@@ -188,7 +188,7 @@ enum KardsFeatureCatalog {
         .thermalCropper: ("Bordereaux et impression", "Bordereaux 100×150, étiquettes QR, imprimante Bluetooth"),
         .pdfBackup: ("Sauvegarde", "Bilan PDF, fichier .kards, export complet"),
         .settings: ("Réglages", "Apparence, sauvegarde, sécurité, synchronisation"),
-        .socialHub: ("Vidéos", "Filmer, monter, publier sur TikTok et YouTube Shorts"),
+        .socialHub: ("Studio", "Photos Vinted, vidéos TikTok et YouTube Shorts"),
         .salesTab: ("Vendre", "Annonces Vinted, ventes, colis, clients"),
         .liveRecorderOBS: ("Caméra 9:16", "Filmer à la verticale pour TikTok et Shorts")
     ]

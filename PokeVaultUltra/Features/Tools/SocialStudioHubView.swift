@@ -14,7 +14,18 @@ struct SocialStudioHubView: View {
         var id: String { rawValue }
     }
 
+    /// The two halves of the Studio tab: photos for Vinted listings, videos for TikTok and Shorts.
+    enum StudioSpace: String, CaseIterable, Identifiable {
+        case photos = "Photos Vinted"
+        case videos = "Vidéos TikTok"
+
+        var id: String { rawValue }
+    }
+
+    @AppStorage("kards.studio.space") private var spaceRaw = StudioSpace.photos.rawValue
     @State var selectedSection: StudioSection = .studio
+    @State private var showPhotoGallery = false
+    @State private var showPhotoRetouch = false
     @State var showLiveCamera = false
     @State var showInteractiveEditor = false
     @State var editorVideoURL: URL? = nil
@@ -50,39 +61,78 @@ struct SocialStudioHubView: View {
     @State var activeCopilotTool: SocialCopilotTool? = nil
     @State var toastMessage: String? = nil
     @State private var showVintedPhotoStudio = false
+    private var photosSpace: some View {
+        VStack(spacing: KardsMetrics.s3) {
+            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+                Text("Photos Vinted")
+                    .kardsText(.display)
+                    .foregroundStyle(KardsTokens.text)
+                Text("Photographie le devant puis le dos, puis choisis la carte : les deux photos sont rangées sur sa fiche.")
+                    .font(KardsFont.caption)
+                    .foregroundStyle(KardsTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                KardsButton("Prendre devant puis dos", icon: "camera.fill") {
+                    showVintedPhotoStudio = true
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .kardsCard(padding: KardsMetrics.s4)
+
+            photoRow("Photos à associer", subtitle: "Importer des photos et les relier à une carte", icon: "photo.on.rectangle.angled") {
+                showPhotoGallery = true
+            }
+            photoRow("Recadrer une photo", subtitle: "Formats 1:1 et 4:5 pour l'annonce", icon: "crop") {
+                showPhotoRetouch = true
+            }
+        }
+    }
+
+    private func photoRow(_ title: String, subtitle: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            KardsRow(title, subtitle: subtitle, showsChevron: true, leading: {
+                KardsIconBadge(icon: icon)
+            })
+            .kardsCard(padding: KardsMetrics.s3)
+        }
+        .buttonStyle(.plain)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    // 1. Cinema-Grade Hero Creator Studio Card
-                    heroCreatorCard
-
-                    Button {
-                        showVintedPhotoStudio = true
-                        Haptics.selection()
-                    } label: {
-                        KardsRow("Studio photo Vinted", subtitle: "Devant, dos, puis association à la fiche", showsChevron: true, leading: {
-                            KardsIconBadge(icon: "camera.aperture")
-                        })
-                        .kardsCard(padding: KardsMetrics.s3)
-                    }
-                    .buttonStyle(.plain)
-
-                    // 2. Clean 120 Hz Pro Segmented Switcher
                     KardsSegmented(
-                        items: StudioSection.allCases,
-                        selection: $selectedSection,
+                        items: StudioSpace.allCases,
+                        selection: Binding(
+                            get: { StudioSpace(rawValue: spaceRaw) ?? .photos },
+                            set: { spaceRaw = $0.rawValue }
+                        ),
                         title: { $0.rawValue }
                     )
 
-                    // 3. Active Section Content
-                    switch selectedSection {
-                    case .studio:
-                        studioAndAISection
-                        growthToolboxSection
-                    case .planner:
-                        plannerSection
-                        cloudLibrarySection
+                    switch StudioSpace(rawValue: spaceRaw) ?? .photos {
+                    case .photos:
+                        photosSpace
+                    case .videos:
+                        heroCreatorCard
+
+                        KardsSegmented(
+                            items: StudioSection.allCases,
+                            selection: $selectedSection,
+                            title: { $0.rawValue }
+                        )
+
+                        switch selectedSection {
+                        case .studio:
+                            studioAndAISection
+                            growthToolboxSection
+                        case .planner:
+                            plannerSection
+                            cloudLibrarySection
+                        }
                     }
                 }
                 .padding(.horizontal, KardsMetrics.s5)
@@ -91,7 +141,7 @@ struct SocialStudioHubView: View {
             }
             .scrollIndicators(.hidden)
             .background(KardsAmbientBackground(tint: KardsTokens.studio))
-            .navigationTitle("Vidéos")
+            .navigationTitle("Studio")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -135,6 +185,8 @@ struct SocialStudioHubView: View {
                 }
             }
             .fullScreenCover(isPresented: $showVintedPhotoStudio) { VintedPhotoStudioView() }
+            .sheet(isPresented: $showPhotoGallery) { LiveCardPhotoStudioView() }
+            .sheet(isPresented: $showPhotoRetouch) { StudioPhotoView() }
             .fullScreenCover(isPresented: $showLiveCamera) {
                 LiveVideoRecorderAndOBSView()
             }
