@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import OSLog
 
 extension QGDashboardView {
     // MARK: - Interactive Touch-Scrubbing Chart
@@ -98,18 +99,46 @@ extension QGDashboardView {
         }
     }
 
-    /// Items whose latest quote is above the one recorded before it.
+    struct RisingKey: Hashable {
+        let workspace: WorkspaceScope
+        let itemCount: Int
+        let lastSync: Date?
+    }
+
+    static let risingWindowDays = 90
+    static let risingLogger = Logger(subsystem: "com.pokevault.ultra", category: "dashboard")
+
+    /// Items whose latest quote is above the one recorded before it, read from a bounded,
+    /// newest-first fetch of per-item snapshots (last `risingWindowDays` days only).
     func risingItemCount(in scoped: [StockItem]) -> Int {
         let ids = Set(scoped.map(\.id))
-        var lastTwo: [UUID: (previous: Double?, latest: Double)] = [:]
-        for snapshot in snapshots where !snapshot.isGlobalPortfolio {
-            guard let id = snapshot.item?.id, ids.contains(id) else { continue }
-            lastTwo[id] = (lastTwo[id]?.latest, snapshot.valueEUR)
+        guard !ids.isEmpty else { return 0 }
+        let cutoff = Calendar.current.date(byAdding: .day, value: -Self.risingWindowDays, to: Date()) ?? .distantPast
+        let descriptor = FetchDescriptor<PriceSnapshot>(
+            predicate: #Predicate { $0.isGlobalPortfolio == false && $0.date >= cutoff },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        let recent: [PriceSnapshot]
+        do {
+            recent = try modelContext.fetch(descriptor)
+        } catch {
+            Self.risingLogger.error("Rising items fetch failed: \(error.localizedDescription, privacy: .public)")
+            return 0
         }
-        return lastTwo.values.filter { pair in
-            guard let previous = pair.previous else { return false }
-            return pair.latest > previous
-        }.count
+        var latest: [UUID: Double] = [:]
+        var rising = 0
+        var settled = Set<UUID>()
+        for snapshot in recent {
+            guard let id = snapshot.item?.id, ids.contains(id), !settled.contains(id) else { continue }
+            if let newest = latest[id] {
+                if newest > snapshot.valueEUR { rising += 1 }
+                settled.insert(id)
+                if settled.count == ids.count { break }
+            } else {
+                latest[id] = snapshot.valueEUR
+            }
+        }
+        return rising
     }
 
     func comparisonText(snapshots: [PriceSnapshot]) -> String {
