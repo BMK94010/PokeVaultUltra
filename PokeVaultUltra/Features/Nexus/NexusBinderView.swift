@@ -4,8 +4,32 @@ import SwiftData
 /// Classeur: the whole collection as a living wall of holo cards.
 struct NexusBinderView: View {
     @Environment(AppContainer.self) private var container
+
+    var body: some View {
+        NexusBinderStockView(workspace: container.activeWorkspace)
+    }
+}
+
+/// Stock grid; quantity and workspace are filtered by SwiftData, the rest once per input change.
+struct NexusBinderStockView: View {
+    @Environment(AppContainer.self) private var container
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }, sort: \StockItem.updatedAt, order: .reverse)
+    private var items: [StockItem]
+
+    init(workspace: WorkspaceScope) {
+        _items = Query(filter: Self.inStock(workspace), sort: \StockItem.updatedAt, order: .reverse)
+    }
+
+    private static func inStock(_ workspace: WorkspaceScope) -> Predicate<StockItem> {
+        switch workspace {
+        case .all: return #Predicate<StockItem> { $0.quantity > 0 }
+        case .pro: return #Predicate<StockItem> { $0.quantity > 0 && $0.isPersonal == false }
+        case .perso: return #Predicate<StockItem> { $0.quantity > 0 && $0.isPersonal == true }
+        }
+    }
+
+    static let searchDebounce: Duration = .milliseconds(250)
     /// The last filter and sort are kept between launches: the stock reopens on the same view.
     @AppStorage("kards.stock.filter") private var filterRaw = NexusBinderFilter.all.rawValue
     @AppStorage("kards.stock.sort") private var sortRaw = NexusBinderSort.value.rawValue
@@ -13,6 +37,10 @@ struct NexusBinderView: View {
     @State private var askViewName = false
     @State private var newViewName = ""
     @State private var query = ""
+    /// Search text actually applied, debounced from `query`.
+    @State private var appliedQuery = ""
+    @State private var visible: [StockItem] = []
+    @State private var hiddenCount = 0
     @State private var selected: StockItem?
     @State private var isSelecting = false
     @State private var picked: Set<UUID> = []
@@ -36,16 +64,30 @@ struct NexusBinderView: View {
 
     private var privacy: PrivacyManager { container.privacyManager }
 
-    private var visible: [StockItem] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return items
-            .filter { $0.quantity > 0 && container.activeWorkspace.matches(isPersonal: $0.isPersonal) && filter.includes($0) }
-            .filter { q.isEmpty || $0.name.lowercased().contains(q) || $0.setName.lowercased().contains(q) || ($0.cardNumber ?? "").lowercased().contains(q) }
+    /// Single pass over the in-stock items, run only when the items, filter, sort or applied search change.
+    private func refreshVisible() {
+        let q = appliedQuery.trimmingCharacters(in: .whitespaces)
+        let activeFilter = filter
+        visible = items
+            .filter { item in
+                activeFilter.includes(item) && (q.isEmpty
+                    || item.name.localizedStandardContains(q)
+                    || item.setName.localizedStandardContains(q)
+                    || (item.cardNumber?.localizedStandardContains(q) ?? false))
+            }
             .sorted(by: sort.order)
+        hiddenCount = visible.isEmpty ? max(0, inStockCountAllWorkspaces() - visible.count) : 0
+    }
+
+    private func inStockCountAllWorkspaces() -> Int {
+        do {
+            return try modelContext.fetchCount(FetchDescriptor<StockItem>(predicate: Self.inStock(.all)))
+        } catch {
+            return items.count
+        }
     }
 
     var body: some View {
-        let visible = visible
         let total = visible.reduce(0) { $0 + $1.totalMarketValue }
         KardsScreen(spacing: KardsMetrics.s4) {
             header(count: visible.reduce(0) { $0 + $1.quantity }, total: total)
@@ -76,11 +118,19 @@ struct NexusBinderView: View {
                 }
             }
         }
-        .onChange(of: filterRaw) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
-        .onChange(of: query) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
-        .sheet(item: $selected) { NexusCardSheet(item: $0) }
-        .sheet(item: $sellingItem) { QuickSaleSheet(item: $0) }
-        .sheet(isPresented: $showLotComposer) { LotComposerView(items: items.filter { picked.contains($0.id) }) }
+        .onAppear(perform: refreshVisible)
+        .onChange(of: items) { _, _ in refreshVisible() }
+        .onChange(of: sortRaw) { _, _ in refreshVisible() }
+        .onChange(of: filterRaw) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0; refreshVisible() }
+        .onChange(of: appliedQuery) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0; refreshVisible() }
+        .task(id: query) {
+            guard query != appliedQuery else { return }
+            do { try await Task.sleep(for: Self.searchDebounce) } catch { return }
+            appliedQuery = query
+        }
+        .sheet(item: $selected, onDismiss: refreshVisible) { NexusCardSheet(item: $0) }
+        .sheet(item: $sellingItem, onDismiss: refreshVisible) { QuickSaleSheet(item: $0) }
+        .sheet(isPresented: $showLotComposer, onDismiss: refreshVisible) { LotComposerView(items: items.filter { picked.contains($0.id) }) }
         .sheet(isPresented: $showLabelPrinter) { LabelPrinterView(items: items.filter { picked.contains($0.id) }) }
         .confirmationDialog("Supprimer \(picked.count) article\(picked.count > 1 ? "s" : "") ?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
@@ -231,6 +281,7 @@ struct NexusBinderView: View {
             : "Annonce 1 sur \(batch.count) copiée : colle-la dans Vinted, la suite est dans Vendre."
         picked = []
         isSelecting = false
+        refreshVisible()
     }
 
     private func deletePicked() {
@@ -240,13 +291,10 @@ struct NexusBinderView: View {
         isSelecting = false
     }
 
-    private var hiddenCount: Int {
-        items.filter { $0.quantity > 0 }.count - visible.count
-    }
-
     private func showEverything() {
         KardsMotion.animate(KardsMotion.quick) {
             query = ""
+            appliedQuery = ""
             filter = .all
             container.activeWorkspace = .all
         }
@@ -290,6 +338,7 @@ struct NexusBinderView: View {
             sortRaw = view.sortRaw
             layoutRaw = view.layoutRaw
             query = view.query
+            appliedQuery = view.query
         }
     }
 
