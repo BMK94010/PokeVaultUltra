@@ -16,13 +16,14 @@ struct KardsToolGroup {
         .init(lead: .photoStudio, members: [.init(destination: .photoStudio, label: "Prise de vue"), .init(destination: .vintedPhotos, label: "Recadrage")]),
         .init(lead: .lotBuyout, members: [
             .init(destination: .lotScan, label: "Scanner"), .init(destination: .lotBuyout, label: "Racheter"),
-            .init(destination: .lotSplit, label: "Dégrouper"), .init(destination: .offerSimulator, label: "Offres")
+            .init(destination: .lotSplit, label: "Dégrouper"), .init(destination: .offerSimulator, label: "Offres"),
+            .init(destination: .sealedEV, label: "Scellé")
         ]),
         .init(lead: .fiscal, members: [.init(destination: .fiscal, label: "Seuils"), .init(destination: .urssafInvoice, label: "Factures")]),
         .init(lead: .repricing, members: [.init(destination: .repricing, label: "Selon la cote"), .init(destination: .smartRepricing, label: "Baisses sûres")]),
         .init(lead: .thermalCropper, members: [
             .init(destination: .thermalCropper, label: "Bordereaux"), .init(destination: .qrLabels, label: "Étiquettes"),
-            .init(destination: .labelScanner, label: "Lire"), .init(destination: .bluetoothPrinter, label: "Imprimante")
+            .init(destination: .bluetoothPrinter, label: "Imprimante")
         ]),
         .init(lead: .pdfBackup, members: [.init(destination: .pdfBackup, label: "Bilan"), .init(destination: .digitalTwin, label: "Export complet")]),
         .init(lead: .settings, members: [.init(destination: .settings, label: "Réglages"), .init(destination: .systemControl, label: "Apparence")])

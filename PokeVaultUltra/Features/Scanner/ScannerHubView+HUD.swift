@@ -219,20 +219,6 @@ extension ScannerHubView {
             }
             .padding(.horizontal, 16)
 
-            // The other ways to scan, merged into the camera.
-            HStack(spacing: 8) {
-                scannerQuickPill("Page de 9", icon: "square.grid.3x3.fill", accent: .white.opacity(0.18), darkText: false) {
-                    showBinderPageScanner = true
-                }
-                scannerQuickPill("Devin", icon: "sparkles", accent: .white.opacity(0.18), darkText: false) {
-                    showSuperAI = true
-                }
-                scannerQuickPill("Vrai ou faux", icon: "checkmark.shield.fill", accent: .white.opacity(0.18), darkText: false) {
-                    showAuthenticity = true
-                }
-            }
-            .padding(.horizontal, 16)
-
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach([ScannerMode.cardToInventory, .sealedEAN]) { m in
@@ -255,6 +241,10 @@ extension ScannerHubView {
                         }
                         .buttonStyle(.plain)
                     }
+                    // The other ways to scan live in the same row of modes.
+                    scannerModeChip("Page de 9", icon: "square.grid.3x3.fill") { showBinderPageScanner = true }
+                    scannerModeChip("Vrai ou faux", icon: "checkmark.shield.fill") { showAuthenticity = true }
+                    scannerModeChip("Étiquette", icon: "qrcode.viewfinder") { showLabelScan = true }
                 }
                 .padding(.horizontal, 16)
             }
@@ -275,6 +265,26 @@ extension ScannerHubView {
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .background(active ? KardsTokens.accent() : Color.clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    func scannerModeChip(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).kardsFont(12, weight: .semibold)
+                Text(title).kardsFont(11, weight: .semibold)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .foregroundStyle(.white.opacity(0.8))
+            .background(Color.white.opacity(0.10), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.75))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

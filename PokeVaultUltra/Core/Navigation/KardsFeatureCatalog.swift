@@ -178,7 +178,7 @@ enum KardsFeatureCatalog {
     private static let renamed: [KardsPortalDestination: (title: String, subtitle: String)] = [
         .wishlist: ("Liste d'envies", "Seuils d'achat et alertes de prix"),
         .photoStudio: ("Studio photo", "Devant, dos, recadrage, association à la fiche"),
-        .lotBuyout: ("Lots", "Scanner, racheter, dégrouper, simuler une offre"),
+        .lotBuyout: ("Lots et scellés", "Scanner, racheter, dégrouper, offre, ouvrir ou garder"),
         .fiscal: ("Fiscalité", "Seuils DAC7, URSSAF et factures"),
         .repricing: ("Révision des prix", "Réaligner sur les cotes, baisses sûres"),
         .thermalCropper: ("Bordereaux et impression", "Bordereaux 100×150, étiquettes QR, imprimante Bluetooth"),
