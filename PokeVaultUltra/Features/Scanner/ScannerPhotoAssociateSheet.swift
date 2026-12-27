@@ -134,7 +134,7 @@ private struct ScannerPhotoAssociateResults: View {
     let isSaving: Bool
     let onSelect: (StockItem) -> Void
 
-    private static let resultLimit = 40
+    private static let unfilteredLimit = 40
 
     init(workspace: WorkspaceScope, onlyWithoutPhoto: Bool, query: String, isSaving: Bool, onSelect: @escaping (StockItem) -> Void) {
         _items = Query(
@@ -168,13 +168,13 @@ private struct ScannerPhotoAssociateResults: View {
     }
 
     private var visibleItems: [StockItem] {
-        guard !query.isEmpty else { return Array(items.prefix(Self.resultLimit)) }
-        return Array(items.lazy.filter { item in
+        guard !query.isEmpty else { return Array(items.prefix(Self.unfilteredLimit)) }
+        return items.filter { item in
             item.name.localizedStandardContains(query)
                 || item.setName.localizedStandardContains(query)
                 || (item.cardNumber ?? "").localizedStandardContains(query)
                 || item.storageLocation.localizedStandardContains(query)
-        }.prefix(Self.resultLimit))
+        }
     }
 
     var body: some View {
