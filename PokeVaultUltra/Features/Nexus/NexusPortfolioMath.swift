@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 enum NexusRange: String, CaseIterable, Identifiable {
     case week, month, quarter, all
@@ -52,16 +53,29 @@ enum NexusPortfolioMath {
     /// Biggest moves between the two latest quotes of each holding, gains and losses mixed.
     static func movers(_ items: [StockItem], limit: Int = 8) -> [NexusMover] {
         items.compactMap { item -> NexusMover? in
-            let history = (item.priceHistory ?? []).sorted { $0.date < $1.date }
-            guard history.count >= 2 else { return nil }
-            let previous = history[history.count - 2].valueEUR
-            let latest = history[history.count - 1].valueEUR
-            guard previous > 0, latest != previous else { return nil }
-            return NexusMover(item: item, percent: (latest - previous) / previous * 100)
+            guard let quotes = lastTwoQuotes(item.priceHistory ?? []),
+                  quotes.previous > 0, quotes.latest != quotes.previous else { return nil }
+            return NexusMover(item: item, percent: (quotes.latest - quotes.previous) / quotes.previous * 100)
         }
         .sorted { abs($0.percent) > abs($1.percent) }
         .prefix(limit)
         .map { $0 }
+    }
+
+    /// Previous and latest quote of one holding, found in a single pass instead of sorting its history.
+    static func lastTwoQuotes(_ history: [PriceSnapshot]) -> (previous: Double, latest: Double)? {
+        var latest: PriceSnapshot?
+        var previous: PriceSnapshot?
+        for snapshot in history {
+            if let current = latest, snapshot.date < current.date {
+                if previous.map({ snapshot.date >= $0.date }) ?? true { previous = snapshot }
+            } else {
+                previous = latest
+                latest = snapshot
+            }
+        }
+        guard let previous, let latest else { return nil }
+        return (previous.valueEUR, latest.valueEUR)
     }
 
     static func allocation(_ items: [StockItem]) -> [NexusSlice] {
@@ -75,5 +89,91 @@ enum NexusPortfolioMath {
             NexusSlice(label: "Gradé", value: value { $0.itemType == .gradedCard }, tint: KardsTokens.studio)
         ]
         return slices.filter { $0.value > 0 }
+    }
+}
+
+/// Store-side filters for Accueil, so SwiftData only returns what the screen shows.
+enum NexusPortfolioQueries {
+    static let activityLimit = 8
+
+    static func held(_ workspace: WorkspaceScope) -> Predicate<StockItem> {
+        switch workspace {
+        case .all: return #Predicate<StockItem> { $0.quantity > 0 }
+        case .pro: return #Predicate<StockItem> { $0.quantity > 0 && $0.isPersonal == false }
+        case .perso: return #Predicate<StockItem> { $0.quantity > 0 && $0.isPersonal == true }
+        }
+    }
+
+    static func recentItems(_ workspace: WorkspaceScope) -> FetchDescriptor<StockItem> {
+        let predicate: Predicate<StockItem>? = switch workspace {
+        case .all: nil
+        case .pro: #Predicate<StockItem> { $0.isPersonal == false }
+        case .perso: #Predicate<StockItem> { $0.isPersonal == true }
+        }
+        var descriptor = FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\StockItem.createdAt, order: .reverse)])
+        descriptor.fetchLimit = activityLimit
+        return descriptor
+    }
+
+    static func recentSales(_ workspace: WorkspaceScope) -> FetchDescriptor<SaleRecord> {
+        let predicate: Predicate<SaleRecord>? = switch workspace {
+        case .all: nil
+        case .pro: #Predicate<SaleRecord> { $0.isPersonal == false }
+        case .perso: #Predicate<SaleRecord> { $0.isPersonal == true }
+        }
+        var descriptor = FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\SaleRecord.date, order: .reverse)])
+        descriptor.fetchLimit = activityLimit
+        return descriptor
+    }
+}
+
+/// Everything Accueil derives from the held stock, computed once per data change instead of on every body pass.
+struct NexusPortfolioSummary {
+    struct Key: Hashable {
+        let workspace: WorkspaceScope
+        let holdings: Int
+        let failedPhotos: Int
+        let lastGmailSync: Date?
+    }
+
+    static let feedKinds: Set<NexusTask.Kind> = [.requote, .gmail, .devinRetry]
+
+    let value: Double
+    let cost: Double
+    let movers: [NexusMover]
+    let slices: [NexusSlice]
+    let top: [StockItem]
+    let tasks: [NexusTask]
+
+    init(held: [StockItem], failedPhotos: Int, lastGmailSync: Date?, workspace: WorkspaceScope) {
+        value = held.reduce(0) { $0 + $1.totalMarketValue }
+        cost = held.reduce(0) { $0 + $1.totalPurchaseCost }
+        movers = NexusPortfolioMath.movers(held)
+        slices = NexusPortfolioMath.allocation(held)
+        top = Array(held.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(6))
+        tasks = NexusFeedEngine.tasks(items: held, parcels: [], sales: [], failedPhotos: failedPhotos,
+                                      lastGmailSync: lastGmailSync, workspace: workspace)
+            .filter { Self.feedKinds.contains($0.kind) }
+    }
+
+    /// Cheap scalar signature of the fields the summary reads; a new quote always bumps `lastQuoteUpdate`.
+    static func fingerprint(_ items: [StockItem]) -> Int {
+        var hasher = Hasher()
+        hasher.combine(items.count)
+        for item in items {
+            hasher.combine(item.id)
+            hasher.combine(item.updatedAt)
+            hasher.combine(item.quantity)
+            hasher.combine(item.marketQuoteUnit)
+            hasher.combine(item.targetSalePriceUnit)
+            hasher.combine(item.purchasePriceUnit)
+            hasher.combine(item.lastQuoteUpdate)
+            hasher.combine(item.isManualPriceOverride)
+            hasher.combine(item.isListedOnVinted)
+            hasher.combine(item.isListedOnCardmarket)
+            hasher.combine(item.itemTypeRaw)
+            hasher.combine(item.languageRaw)
+        }
+        return hasher.finalize()
     }
 }
