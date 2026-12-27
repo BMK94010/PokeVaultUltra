@@ -153,7 +153,7 @@ final class DevinCardExpertService: ObservableObject {
     /// 2) Resize & compress to 640px JPEG (min tokens)
     /// 3) Reuse persistent specialized channel session via POST /v1/sessions/{id}/message (no VM reboot!)
     func analyzeWithDevin(image: UIImage, channel: DevinCardChannel, extraNote: String = "", queued: Bool = false, ocrHint: String = "", bypassCache: Bool = false) async throws -> SuperAICardAnalysis {
-        guard let compressed = Self.compressForLowACU(image: image, maxDimension: 640, quality: 0.6) else {
+        guard let compressed = await DevinCaptureEncoder.downscaledForDevin(image) else {
             throw DevinCardAPIError.imageCompressionFailed
         }
 
@@ -208,7 +208,8 @@ final class DevinCardExpertService: ObservableObject {
 
     /// Several queued photos in one message: one wake-up and one answer for several cards.
     func analyzeBatchWithDevin(images: [UIImage], channel: DevinCardChannel, bypassCache: Bool = false) async throws -> [SuperAICardAnalysis?] {
-        let compressed = images.map { Self.compressForLowACU(image: $0, maxDimension: 640, quality: 0.6) }
+        var compressed: [Data?] = []
+        for image in images { compressed.append(await DevinCaptureEncoder.downscaledForDevin(image)) }
         let keys = compressed.map { $0.map { "\(channel.rawValue)_\(Self.sha256Hex(of: $0))" } }
         var results: [SuperAICardAnalysis?] = keys.map { key in bypassCache ? nil : key.flatMap { localCache[$0] } }
         for case let cached? in results {
