@@ -467,7 +467,7 @@ actor KardsCatalogEngine {
         sqlite3_column_type(stmt, index) == SQLITE_NULL ? nil : sqlite3_column_double(stmt, index)
     }
 
-    private static let isoFormatter: ISO8601DateFormatter = {
+    fileprivate static let isoFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter
@@ -554,9 +554,7 @@ enum KardsQuoteConsensus {
                                fallback: cm.avg ?? cm.avg1, low: cm.low) else { return nil }
         let reverse = blend(avg7: cm.avg7Reverse, trend: cm.trendReverse, avg30: cm.avg30Reverse,
                             fallback: nil, low: cm.lowReverse)
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let updated = cm.updated.flatMap { formatter.date(from: $0) }
+        let updated = cm.updated.flatMap { KardsCatalogEngine.isoFormatter.date(from: $0) }
         let fresh = updated.map { now.timeIntervalSince($0) < 7 * 86_400 } ?? false
         var liquidity = 0
         if (cm.avg1 ?? 0) > 0 { liquidity += 40 }
