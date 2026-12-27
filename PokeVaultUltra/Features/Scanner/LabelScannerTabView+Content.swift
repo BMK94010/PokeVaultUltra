@@ -8,7 +8,7 @@ import UIKit
 
 extension LabelScannerTabView {
     var isCameraPaused: Bool {
-        activeSubTab != .scanner || showLinkPickerSheet || showMatchedCardPhotosSheet || showOCRCamera
+        activeSubTab != .scanner || showLinkPickerSheet || showMatchedCardPhotosSheet || pendingSheet != nil || showOCRCamera
     }
 
     var filteredLinks: [CardLabelLink] {
