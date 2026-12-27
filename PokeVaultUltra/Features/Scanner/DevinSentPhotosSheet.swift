@@ -174,7 +174,9 @@ private struct SentPhotoThumbnail: View {
             }
         }
         .task(id: record.id) {
-            image = await record.loadImage()?.byPreparingThumbnail(ofSize: CGSize(width: 240, height: 320))
+            let thumbnail = await record.loadThumbnail(maxPixelSize: 480)
+            guard !Task.isCancelled else { return }
+            image = thumbnail
         }
     }
 }
