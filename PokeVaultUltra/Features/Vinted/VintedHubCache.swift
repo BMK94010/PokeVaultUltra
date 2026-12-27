@@ -12,6 +12,8 @@ struct VintedHubCacheKey: Equatable {
     var parcelCount: Int
     var revision: Int
     var latestItemUpdate: Date? = nil
+    /// Minutes since reference date: time-based lists (relances, mois/année en cours) refresh on the next render.
+    var referenceMinute: Int = 0
 }
 
 /// Bumps `revision` when a model property read while building a cache changes

@@ -81,7 +81,8 @@ struct VintedHubView: View {
             saleCount: allSales.count,
             parcelCount: allParcels.count,
             revision: cacheInvalidator.revision,
-            latestItemUpdate: allItems.first?.updatedAt
+            latestItemUpdate: allItems.first?.updatedAt,
+            referenceMinute: Int(Date().timeIntervalSinceReferenceDate / 60)
         )
     }
 
