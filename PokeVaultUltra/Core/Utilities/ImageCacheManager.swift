@@ -136,6 +136,21 @@ actor ImageCacheManager {
         return true
     }
 
+    /// Decodes straight to an upright bitmap capped at `maxDimension` px (ImageIO), never the full-resolution one.
+    nonisolated static func downsampledImage(from data: Data, maxDimension: CGFloat) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(maxDimension)
+        ] as CFDictionary
+        let primary = CGImageSourceGetPrimaryImageIndex(source)
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, primary, thumbnailOptions) else { return nil }
+        return UIImage(cgImage: cg, scale: 1, orientation: .up)
+    }
+
     /// Photos > 2 Mo are re-encoded at 2048 px max so the library stays light.
     nonisolated static func downscaledJPEG(_ image: UIImage, maxDimension: CGFloat, quality: CGFloat) -> Data? {
         let longest = max(image.size.width, image.size.height)
