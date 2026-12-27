@@ -1,11 +1,11 @@
 import SwiftUI
 import SwiftData
+import OSLog
 
 struct QuickSaleSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(AppContainer.self) private var container
-    @Query private var existingSales: [SaleRecord]
 
     let item: StockItem?
 
@@ -163,10 +163,20 @@ struct QuickSaleSheet: View {
         (gross * channel.defaultFeePercent).rounded() / 100
     }
 
+    private static let logger = Logger(subsystem: "com.pokevault.ultra", category: "quick-sale")
+
     private func recordSale() {
         guard !saleRecorded else { return }
         let year = Calendar.current.component(.year, from: Date())
-        let nextNum = existingSales.count + 1
+        let existingSalesCount: Int
+        do {
+            existingSalesCount = try modelContext.fetchCount(FetchDescriptor<SaleRecord>())
+        } catch {
+            Self.logger.error("Comptage des ventes impossible, vente non enregistrée : \(error.localizedDescription, privacy: .public)")
+            Haptics.notification(.error)
+            return
+        }
+        let nextNum = existingSalesCount + 1
         let receiptNo = String(format: "REC-%d-%04d", year, nextNum)
 
         var parcelId: UUID? = nil
