@@ -118,7 +118,7 @@ struct AuthenticityInspectorView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Authenticité")

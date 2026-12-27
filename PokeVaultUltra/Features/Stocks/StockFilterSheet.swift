@@ -50,7 +50,7 @@ struct StockFilterSheet: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Filtres")

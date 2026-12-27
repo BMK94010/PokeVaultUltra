@@ -89,6 +89,9 @@ struct KardsFeatureScreen: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
                 }
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 }

@@ -62,7 +62,7 @@ extension StocksContainerView {
                 )
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
         .listStyle(.plain)
@@ -263,7 +263,7 @@ extension StocksContainerView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Modifier en masse")

@@ -19,7 +19,7 @@ struct SmartRepricingView: View {
             if let errorMessage {
                 Text(errorMessage).kardsText(.callout).foregroundStyle(KardsTokens.loss)
             }
-            KardsSection("Baisses suggérées", subtitle: "\(suggestions.count) annonce(s) Vinted en ligne")
+            KardsSection("Baisses suggérées", subtitle: "\(suggestions.count) annonce\(suggestions.count > 1 ? "s" : "") Vinted en ligne")
             if suggestions.isEmpty {
                 Text("Aucune annonce à baisser pour l'instant.")
                     .kardsText(.callout)

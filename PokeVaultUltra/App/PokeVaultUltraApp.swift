@@ -72,7 +72,7 @@ struct PokeVaultUltraApp: App {
             .environment(container.privacyManager)
             .environment(\.kards, container.surfaceTheme.palette)
             .tint(container.surfaceTheme.palette.accent(container.activeWorkspace))
-            .preferredColorScheme(resolvedColorScheme)
+            .preferredColorScheme(container.surfaceTheme.preferredScheme)
             .onOpenURL { url in
                 container.handleDeepLink(url)
             }
@@ -111,14 +111,6 @@ struct PokeVaultUltraApp: App {
         let sync = GmailSalesSyncService.shared
         sync.scheduleBackgroundRefresh()
         await sync.runCycle(context: ModelContext(modelContainer))
-    }
-
-    private var resolvedColorScheme: ColorScheme? {
-        switch container.preferredColorSchemeRaw {
-        case "dark": return .dark
-        case "light": return .light
-        default: return nil
-        }
     }
 
     private var faceIDLockScreen: some View {

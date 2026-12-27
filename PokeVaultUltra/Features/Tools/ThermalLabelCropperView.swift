@@ -201,7 +201,7 @@ struct ThermalLabelCropperView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Bordereaux")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -279,10 +279,11 @@ struct ThermalLabelCropperView: View {
         VStack(alignment: .leading, spacing: KardsMetrics.s2) {
             Toggle("Faire découper par Devin", isOn: $devinCropEnabled)
                 .font(.subheadline.bold())
+                .foregroundStyle(KardsTokens.text)
                 .frame(minHeight: 44)
             Text(isDevinCropping
                  ? devin.progressLabel
-                 : "Les bons de livraison sont envoyés à ta session Devin « Bordereaux », qui repère l'étiquette. KARDS la découpe en 100×150 et l'ajoute à la file. Utilise des crédits Devin ; l'adresse de l'acheteur est envoyée à Devin.")
+                 : "Devin repère l'étiquette sur le bon, KARDS la découpe en 100×150. Utilise des crédits Devin ; l'adresse de l'acheteur lui est envoyée.")
                 .font(KardsFont.micro)
                 .foregroundStyle(KardsTokens.textSecondary)
             if isDevinCropping { ProgressView().tint(KardsTokens.accent()) }
@@ -293,7 +294,7 @@ struct ThermalLabelCropperView: View {
             }
         }
         .padding(14)
-        .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
+        .kardsCard(padding: 0)
     }
 
     private func cropWithDevin(_ urls: [URL]) {

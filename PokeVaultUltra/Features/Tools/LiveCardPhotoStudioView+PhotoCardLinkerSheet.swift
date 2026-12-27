@@ -74,7 +74,7 @@ struct PhotoCardLinkerSheet: View {
                         }
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .searchable(text: $searchText, prompt: "Chercher une carte (nom, set, n°)…")

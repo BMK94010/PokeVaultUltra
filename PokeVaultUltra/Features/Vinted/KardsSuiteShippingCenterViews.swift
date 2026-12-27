@@ -102,7 +102,7 @@ struct VintedShippingCenterView: View {
                 detectedLabels = urls.compactMap { BatchLabelService.inspect(url: $0) }
                 combinedPDFURL = BatchLabelService.buildCombinedThermal10x15PDF(from: urls)
                 if combinedPDFURL != nil {
-                    container.showKardsToast("\(detectedLabels.count) bordereau(x) recadré(s) en 10×15")
+                    container.showKardsToast("\(detectedLabels.count) bordereau\(detectedLabels.count > 1 ? "x recadrés" : " recadré") en 10×15")
                 }
             }
         }

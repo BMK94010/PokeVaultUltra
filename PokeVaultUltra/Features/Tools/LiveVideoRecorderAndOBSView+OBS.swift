@@ -104,7 +104,7 @@ extension LiveVideoRecorderAndOBSView {
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Connexion OBS")
@@ -138,7 +138,7 @@ extension LiveVideoRecorderAndOBSView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Nouveau hit")
@@ -347,7 +347,7 @@ struct ProCameraSettingsSheet: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Réglages caméra")

@@ -88,7 +88,7 @@ struct LabelToCardLinkPickerSheet: View {
                         }
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)

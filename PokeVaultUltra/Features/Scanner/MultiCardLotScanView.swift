@@ -59,7 +59,7 @@ struct MultiCardLotScanView: View {
                                 .currencyStyle()
                         }
                     }
-                        .listRowBackground(KardsTokens.surface)
+                        .listRowBackground(KardsListRowBackground())
                     }
                     .kardsListStyle()
 
@@ -79,7 +79,7 @@ struct MultiCardLotScanView: View {
                     )
                 }
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Scan de lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

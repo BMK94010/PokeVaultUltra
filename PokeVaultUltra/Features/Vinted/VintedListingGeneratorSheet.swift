@@ -99,7 +99,7 @@ struct VintedListingGeneratorSheet: View {
                         }
                     }
                 }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Annonce Vinted")

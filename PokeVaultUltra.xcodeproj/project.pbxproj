@@ -173,6 +173,7 @@
 		765CFFA51DE4337E7C2AA3A9 /* TopMoversCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8E582323446D1D4A70BB61 /* TopMoversCard.swift */; };
 		7855D03B8390404E5C55A0BE /* PokemonTCGDIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE5A672CADDE53EC47E18E6 /* PokemonTCGDIO.swift */; };
 		79215728692B9023B3A6411B /* KardsVaultExperiencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F441C6B7F7DB438EAEB5FF20 /* KardsVaultExperiencesView.swift */; };
+		795581284CA1F34443380AE7 /* NexusStockSavedViewsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B7967B3BE9CDCC5C364169 /* NexusStockSavedViewsTests.swift */; };
 		795E8C670BB54C86B4B35949 /* CardDetailInspectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FEFCBD67323348584C768B3 /* CardDetailInspectionSheet.swift */; };
 		7986E9B1C82C1D83646F3DD2 /* MoreHubFavoritesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75891093A7A09452D070E0BD /* MoreHubFavoritesEditor.swift */; };
 		79C4239FAF6ABD936F9A3544 /* DevinBridgeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8042487C2EE5A3807E2D5D5 /* DevinBridgeManager.swift */; };
@@ -307,6 +308,7 @@
 		CA67C745720A053D765E399A /* VintedPhotoInjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EFFE1C631D895EE801B585 /* VintedPhotoInjection.swift */; };
 		CCACB62B6077FB19D484F56E /* ScannerHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED17DCC514B2E729092CBD45 /* ScannerHubView.swift */; };
 		CCD1FE8D0B0ED5AD85FA76AF /* KardsFeatureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A330FF8D9C7686D75909F3 /* KardsFeatureScreen.swift */; };
+		D13622645B42875B2617CE1E /* NexusStockSavedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156494F287DF6AA04DF2E581 /* NexusStockSavedViews.swift */; };
 		D1807C9540AD2432182AB8B1 /* VintedHubView+Dressing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C7D8E3E78710B3379F00 /* VintedHubView+Dressing.swift */; };
 		D2A6CB786335DA16ED727C43 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA540C7B7889C9CBE92B3875 /* SafariWebExtensionHandler.swift */; };
 		D2D061C1D36902CA86ADBE71 /* RepricingEngineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8071B6F5A2D7250C547E4C1F /* RepricingEngineView.swift */; };
@@ -463,6 +465,7 @@
 		12315536739C1F710FAECA18 /* UltraOptimizationServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltraOptimizationServices.swift; sourceTree = "<group>"; };
 		124508B40F9D3EDE029B19B0 /* StudioBoosterConfigCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioBoosterConfigCard.swift; sourceTree = "<group>"; };
 		12B17E0A03130B4B1F21D26C /* LabelScannerTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScannerTabView.swift; sourceTree = "<group>"; };
+		156494F287DF6AA04DF2E581 /* NexusStockSavedViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusStockSavedViews.swift; sourceTree = "<group>"; };
 		156FE27928CAB4A80CEC1E2A /* QGDashboardView+Chart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "QGDashboardView+Chart.swift"; sourceTree = "<group>"; };
 		15BBE73DB2B137AF7F0B2041 /* NexusPortfolioMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusPortfolioMath.swift; sourceTree = "<group>"; };
 		15C191CEE599CCFB8B260AE6 /* ScannerHubView+Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScannerHubView+Sheets.swift"; sourceTree = "<group>"; };
@@ -514,6 +517,7 @@
 		2D8D074E7C1838CF56B21D77 /* DevinSentPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevinSentPhoto.swift; sourceTree = "<group>"; };
 		2E1BFD012FA68E55F3B81F86 /* AuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthManager.swift; sourceTree = "<group>"; };
 		2EF1E283C5CCDC24EAD94E3A /* KardsWave2CommercialPackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsWave2CommercialPackView.swift; sourceTree = "<group>"; };
+		30B7967B3BE9CDCC5C364169 /* NexusStockSavedViewsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusStockSavedViewsTests.swift; sourceTree = "<group>"; };
 		313484242447F73DE67049A5 /* PrivacyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyManager.swift; sourceTree = "<group>"; };
 		3243BA983F28BB7FA7A3C6CD /* InteractiveVideoEditorView+InteractiveVideoEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InteractiveVideoEditorView+InteractiveVideoEditorView.swift"; sourceTree = "<group>"; };
 		32B8F389AD8EFE4E91D65333 /* OnDeviceCardPhotoProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceCardPhotoProcessor.swift; sourceTree = "<group>"; };
@@ -1051,6 +1055,7 @@
 				29577CE0684FED8008509890 /* NexusParcelPipeline.swift */,
 				15BBE73DB2B137AF7F0B2041 /* NexusPortfolioMath.swift */,
 				7D23752323D839F231BCC0EF /* NexusPortfolioView.swift */,
+				156494F287DF6AA04DF2E581 /* NexusStockSavedViews.swift */,
 			);
 			path = Nexus;
 			sourceTree = "<group>";
@@ -1091,6 +1096,7 @@
 				04C6740593157D18C191F096 /* KardsFeatureCatalogTests.swift */,
 				93C032085DC35AA516DC673C /* KardsNextStepTests.swift */,
 				9E368AB5C285231FD9975608 /* KardsRowActionsTests.swift */,
+				30B7967B3BE9CDCC5C364169 /* NexusStockSavedViewsTests.swift */,
 				9F4C7C95FF636186EBB0CF19 /* PhotoUprightTests.swift */,
 				F7B66BF400D49CCED38AA44D /* PokeVaultUltraTests.swift */,
 				096CC1FA0A3595AB8E3CEC48 /* PrintQueueBatchTests.swift */,
@@ -2022,6 +2028,7 @@
 				9B841A0965965E3A0B79532B /* NexusParcelPipeline.swift in Sources */,
 				AD2E4987B628608346235D56 /* NexusPortfolioMath.swift in Sources */,
 				E747DD2DD7B29E0FC5237632 /* NexusPortfolioView.swift in Sources */,
+				D13622645B42875B2617CE1E /* NexusStockSavedViews.swift in Sources */,
 				712B3B7EA9B262B0714EF2A7 /* NotificationManager.swift in Sources */,
 				ACE8FD7607467F2C84915463 /* OBSBridgeServerAndVideoHUD.swift in Sources */,
 				A4CAF3CD06EF45F9DF5D37F1 /* OfferSimulatorView.swift in Sources */,
@@ -2179,6 +2186,7 @@
 				874F275A31971DD77B7A01E6 /* KardsFeatureCatalogTests.swift in Sources */,
 				7A2C76CA2183067925EC5C11 /* KardsNextStepTests.swift in Sources */,
 				BD8F46AA05FD2AD6D47D35E5 /* KardsRowActionsTests.swift in Sources */,
+				795581284CA1F34443380AE7 /* NexusStockSavedViewsTests.swift in Sources */,
 				E3B6615AB07D4A4BA9EB3F0A /* PhotoUprightTests.swift in Sources */,
 				7AE31C5DD2438BF05E7315A0 /* PokeVaultUltraTests.swift in Sources */,
 				AADE6526BE72443E488224BB /* PrintQueueBatchTests.swift in Sources */,

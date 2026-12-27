@@ -325,7 +325,7 @@ struct SalesHubView: View {
                     Section { Text(emailImportResult).font(KardsFont.caption) }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .fileImporter(isPresented: $showSalesCSVImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in

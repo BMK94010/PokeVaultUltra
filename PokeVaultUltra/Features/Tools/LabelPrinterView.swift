@@ -51,7 +51,7 @@ struct LabelPrinterView: View {
                 .padding(.horizontal)
                 .padding(.bottom)
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Étiquettes QR")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

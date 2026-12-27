@@ -207,9 +207,10 @@ struct VintedHubView: View {
             ) {
                 if s.monthRevenueEUR > 0 {
                     KardsDelta(
-                        text: "\(s.monthProfitEUR.formattedSignedEUR()) de marge ce mois",
+                        text: "\(s.monthProfitEUR.formattedSignedEUR()) ce mois",
                         direction: s.monthProfitEUR > 0 ? 1 : (s.monthProfitEUR < 0 ? -1 : 0)
                     )
+                    .accessibilityLabel("\(s.monthProfitEUR.formattedSignedEUR()) de marge ce mois")
                 }
             }
 

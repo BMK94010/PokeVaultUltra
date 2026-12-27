@@ -77,7 +77,7 @@ struct ParcelsListView: View {
                         .kardsRowActions(primary: nextStepAction(parcel), secondary: reprintAction(parcel), menu: parcelMenu(parcel))
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)
@@ -157,7 +157,7 @@ struct ParcelsListView: View {
                     TextField("Contenu (ex: Dracaufeu 151)", text: $summary)
                     Toggle("Déduire auto 1 sleeve + 1 toploader + 1 enveloppe", isOn: $deductSuppliesOnCreate)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .navigationTitle("Nouveau colis")

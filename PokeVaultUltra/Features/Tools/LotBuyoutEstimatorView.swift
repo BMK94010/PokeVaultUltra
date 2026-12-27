@@ -51,7 +51,7 @@ struct LotBuyoutEstimatorView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Rachat de lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

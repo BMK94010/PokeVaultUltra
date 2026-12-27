@@ -44,7 +44,7 @@ extension ScannerHubView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Verrouiller un set")
@@ -88,7 +88,7 @@ extension ScannerHubView {
                             .controlSize(.small)
                         }
                     }
-                        .listRowBackground(KardsTokens.surface)
+                        .listRowBackground(KardsListRowBackground())
                     }
                     .kardsListStyle()
                 }
@@ -186,7 +186,7 @@ extension ScannerHubView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .searchable(text: $manualSearchQuery, prompt: "Nom, n° (ex: 199), 30th, Pikachu…")
@@ -240,7 +240,7 @@ extension ScannerHubView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Pré-grading")
@@ -280,7 +280,7 @@ extension ScannerHubView {
                     .accessibilityLabel("Ouvrir la connexion Devin")
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Analyse renforcée")

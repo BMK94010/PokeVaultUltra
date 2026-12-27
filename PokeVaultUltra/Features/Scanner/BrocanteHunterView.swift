@@ -211,7 +211,7 @@ struct BrocanteHunterView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .searchable(text: $query, prompt: "Chercher une carte")
             .autocorrectionDisabled()
             .navigationTitle("Chasse en brocante")

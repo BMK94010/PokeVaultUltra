@@ -215,7 +215,7 @@ struct SettingsView: View {
                 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
         .task(id: focus) {

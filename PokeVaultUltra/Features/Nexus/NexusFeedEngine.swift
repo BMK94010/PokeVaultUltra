@@ -47,7 +47,7 @@ enum NexusFeedEngine {
         if !stale.isEmpty {
             let sealed = stale.filter { $0.itemType == .sealedProduct }.count
             tasks.append(NexusTask(kind: .requote, title: "À recoter",
-                                   detail: sealed > 0 ? "\(sealed) scellé(s) à corriger à la main" : "Cotes de plus de 7 jours ou absentes",
+                                   detail: sealed > 0 ? "\(sealed) scellé\(sealed > 1 ? "s" : "") à corriger à la main" : "Cotes de plus de 7 jours ou absentes",
                                    count: stale.count, icon: "arrow.triangle.2.circlepath", tint: KardsTokens.info, actionTitle: "Recoter"))
         }
 

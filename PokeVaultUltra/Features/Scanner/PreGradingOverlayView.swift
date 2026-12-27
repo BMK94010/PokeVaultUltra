@@ -84,7 +84,7 @@ struct PreGradingOverlayView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Pré-gradation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

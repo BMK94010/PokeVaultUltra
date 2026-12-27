@@ -49,7 +49,7 @@ struct PurchasesListView: View {
                         KardsPersistence.save(modelContext)
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)
@@ -78,7 +78,7 @@ struct PurchasesListView: View {
                     TextField("Montant total (€)", value: $amount, format: .number).keyboardType(.decimalPad)
                     Stepper("Nombre d'articles : \(itemCount)", value: $itemCount, in: 1...500)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .onAppear {

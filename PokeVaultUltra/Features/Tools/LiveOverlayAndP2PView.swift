@@ -311,7 +311,7 @@ struct LiveOverlayAndP2PView: View {
                 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
     }

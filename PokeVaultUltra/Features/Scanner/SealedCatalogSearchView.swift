@@ -64,7 +64,7 @@ struct SealedCatalogSearchView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .searchable(text: $query, prompt: "Nom en anglais")

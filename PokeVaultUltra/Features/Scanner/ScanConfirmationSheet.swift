@@ -37,7 +37,7 @@ struct ScanConfirmationSheet: View {
                     stepTwoView
                 }
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle(step == 1 ? "Identifier la carte" : "Version et stock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -218,7 +218,7 @@ struct ScanConfirmationSheet: View {
                 Button("Retour") { step = 1 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
     }

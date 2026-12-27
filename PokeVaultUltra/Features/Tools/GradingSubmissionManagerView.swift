@@ -168,7 +168,7 @@ struct GradingSubmissionManagerView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Envois en grading")

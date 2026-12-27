@@ -104,3 +104,21 @@ struct KardsGlassFill<S: InsettableShape>: View {
         }
     }
 }
+
+/// Background of a `List`/`Form` row: glass in the glass themes, opaque when the user asks for less transparency.
+struct KardsListRowBackground: View {
+    @Environment(\.kards) private var k
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if k.isGlass && !reduceTransparency && contrast != .increased {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, k.isLight ? .light : .dark)
+                Rectangle().fill(Color.white.opacity(k.isLight ? 0.42 : 0.05))
+            }
+        } else {
+            k.surface
+        }
+    }
+}

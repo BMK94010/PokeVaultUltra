@@ -118,7 +118,7 @@ struct MarketArbitrageAndCycleView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Cycles du marché")

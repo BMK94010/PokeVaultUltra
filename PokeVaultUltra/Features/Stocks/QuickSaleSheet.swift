@@ -125,7 +125,7 @@ struct QuickSaleSheet: View {
                         .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Vendre")

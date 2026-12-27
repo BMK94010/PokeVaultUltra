@@ -62,7 +62,7 @@ struct EditSingleHitView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Ajuster le hit")

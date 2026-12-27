@@ -58,7 +58,7 @@ struct PokePokaSyncSheet: View {
                     }
                 }
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Synchronisation PokéPoka")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -127,7 +127,7 @@ struct PokePokaSyncSheet: View {
                 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
         .confirmationDialog("Remplacer toute ta collection ?", isPresented: $showReplaceWarning, titleVisibility: .visible) {

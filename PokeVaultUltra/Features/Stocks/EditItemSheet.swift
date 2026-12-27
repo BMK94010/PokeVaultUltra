@@ -126,7 +126,7 @@ struct EditItemSheet: View {
                         .lineLimit(3...6)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle(existingItem == nil ? "Ajouter au stock" : "Modifier")

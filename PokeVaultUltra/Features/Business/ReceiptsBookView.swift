@@ -107,7 +107,7 @@ struct ReceiptsBookView: View {
                         )
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)

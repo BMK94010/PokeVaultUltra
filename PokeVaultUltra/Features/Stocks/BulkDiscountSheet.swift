@@ -41,7 +41,7 @@ struct BulkDiscountSheet: View {
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Solder en masse")

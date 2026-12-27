@@ -72,7 +72,7 @@ struct ReListingAndPickListView: View {
                     reListingRow(for: item)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .listStyle(.plain)
@@ -149,7 +149,7 @@ struct ReListingAndPickListView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .listStyle(.insetGrouped)

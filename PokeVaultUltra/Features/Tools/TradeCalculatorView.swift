@@ -54,7 +54,7 @@ struct TradeCalculatorView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Échange")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

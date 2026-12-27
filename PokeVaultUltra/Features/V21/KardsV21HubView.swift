@@ -18,7 +18,7 @@ struct KardsV21HubView: View {
                 link("Studio Photo IA", "Redressement et lumière automatiques, sans réseau", "camera.filters", KardsTokens.info) {
                     StudioPhotoAIView()
                 }
-                link("Fiscalité & trésorerie", "Bénéfice net, seuils DAC7, livre des recettes CSV", "building.columns.fill", KardsTokens.accent()) {
+                link("Fiscalité", "Bénéfice net, seuils DAC7, livre des recettes CSV", "building.columns.fill", KardsTokens.accent()) {
                     FiscalDashboardView()
                 }
             }

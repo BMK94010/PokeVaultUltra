@@ -82,7 +82,7 @@ struct OfferSimulatorView: View {
                         .foregroundStyle(netMargin >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Simuler une offre")

@@ -95,7 +95,7 @@ extension InteractiveVideoEditorView {
                     Toggle("Sons « gling » & Maxi Hit (> 50 €)", isOn: $vm.project.includeSoundEffects)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Habillage vidéo")
@@ -151,7 +151,7 @@ extension InteractiveVideoEditorView {
                     .disabled((Double(customAmountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Montant libre")
@@ -205,7 +205,7 @@ extension InteractiveVideoEditorView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Hits sur la timeline (\(vm.project.events.count))")

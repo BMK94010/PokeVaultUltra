@@ -107,7 +107,7 @@ struct DigitalTwinAndMigrationView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Export et migration")

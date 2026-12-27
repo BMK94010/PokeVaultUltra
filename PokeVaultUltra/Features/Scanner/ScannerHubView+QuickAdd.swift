@@ -380,7 +380,7 @@ extension ScannerHubView {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Lot à prix global")

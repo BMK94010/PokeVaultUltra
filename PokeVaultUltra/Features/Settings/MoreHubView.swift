@@ -4,6 +4,7 @@ import SwiftUI
 struct MoreHubView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.kards) private var k
+    @Environment(\.dismiss) private var dismiss
     @State private var activeTool: KardsPortalDestination?
     @State private var isEditingFavorites = false
 
@@ -20,6 +21,9 @@ struct MoreHubView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+            }
             .sheet(item: $activeTool) { KardsFeatureScreen(destination: $0) }
             .sheet(isPresented: $isEditingFavorites) { MoreHubFavoritesEditor() }
         }
@@ -122,7 +126,7 @@ struct MoreHubView: View {
         } label: {
             HStack(spacing: KardsMetrics.s3) {
                 Image(systemName: "magnifyingglass").foregroundStyle(k.textMuted)
-                Text("Rechercher un outil, une carte, un réglage…")
+                Text("Rechercher un outil ou un réglage")
                     .kardsText(.body)
                     .foregroundStyle(k.textMuted)
                     .lineLimit(1)
@@ -201,7 +205,7 @@ struct MoreHubView: View {
                 Text(subtitle)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(KardsTokens.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(3)
                     .multilineTextAlignment(.leading)
             }
         }

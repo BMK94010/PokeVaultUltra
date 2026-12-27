@@ -49,7 +49,7 @@ struct OpeningTrackerView: View {
                 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
         .navigationTitle("Journal d'ouvertures")
@@ -70,7 +70,7 @@ struct OpeningTrackerView: View {
                     TextField("Hits tirés (ex: Dracaufeu SAR, Mew ex)", text: $hitsSummary)
                     TextField("Valeur totale des hits (€)", value: $hitsValue, format: .number).keyboardType(.decimalPad)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .navigationTitle("Nouvelle ouverture")

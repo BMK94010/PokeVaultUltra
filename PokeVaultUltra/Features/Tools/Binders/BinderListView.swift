@@ -52,7 +52,7 @@ struct BinderListView: View {
                 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
         .navigationTitle("Classeurs")
@@ -72,7 +72,7 @@ struct BinderListView: View {
                     Stepper("Total cartes du set : \(totalCards)", value: $totalCards, in: 1...500)
                     Toggle("Objectif Master Set", isOn: $isMasterSet)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .navigationTitle("Nouveau classeur")

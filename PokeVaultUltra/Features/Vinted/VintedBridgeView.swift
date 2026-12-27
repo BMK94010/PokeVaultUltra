@@ -299,7 +299,7 @@ struct VintedBridgeView: View {
                 ))
             }
             KardsPersistence.save(modelContext) { toastMessage = $0 }
-            toastMessage = "\(parsed.count) vente(s) Vinted importée(s)."
+            toastMessage = "\(parsed.count) vente\(parsed.count > 1 ? "s" : "") Vinted importée\(parsed.count > 1 ? "s" : "")."
             Haptics.success()
         }
     }

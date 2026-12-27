@@ -117,7 +117,7 @@ struct MisprintDetectorView: View {
                     }
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Erreurs d'impression")

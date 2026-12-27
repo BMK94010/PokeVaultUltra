@@ -159,7 +159,7 @@ extension SocialStudioHubView {
                         .font(.footnote)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Programmer une vidéo")

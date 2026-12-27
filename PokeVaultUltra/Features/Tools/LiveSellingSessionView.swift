@@ -161,7 +161,7 @@ struct LiveSellingSessionView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Vente en live")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

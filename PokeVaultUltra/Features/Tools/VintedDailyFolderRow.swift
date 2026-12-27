@@ -12,7 +12,8 @@ struct VintedDailyFolderRow: View {
         VStack(alignment: .leading, spacing: KardsMetrics.s2) {
             Label("Dossier du jour", systemImage: "folder")
                 .font(.subheadline.bold())
-            Text("Chaque bon et son étiquette 100×150 sont rangés dans Fichiers > Sur mon iPhone > KARDS > Vinted > \(VintedDailyArchive.folderName(for: Date())). Un nouveau dossier est créé au premier lancement de chaque jour.")
+                .foregroundStyle(KardsTokens.text)
+            Text("Bons et étiquettes du jour : Fichiers > Sur mon iPhone > KARDS > Vinted > \(VintedDailyArchive.folderName(for: Date())).")
                 .font(KardsFont.micro)
                 .foregroundStyle(KardsTokens.textSecondary)
             Button {
@@ -26,6 +27,9 @@ struct VintedDailyFolderRow: View {
             }
             .accessibilityHint("Ouvre le dossier Vinted du jour dans l'app Fichiers")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .kardsCard(padding: 0)
         .id(refreshToken)
     }
 }

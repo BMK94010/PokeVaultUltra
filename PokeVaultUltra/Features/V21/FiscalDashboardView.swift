@@ -15,7 +15,7 @@ struct FiscalDashboardView: View {
     var body: some View {
         let workspace = container.activeWorkspace
         let summary = FiscalEngine.summary(sales: sales, year: year, workspace: workspace, contributionRatePercent: contributionRate)
-        KardsScreen("Fiscalité & trésorerie") {
+        KardsScreen("Fiscalité") {
             let currentYear = Calendar.current.component(.year, from: Date())
             HStack(spacing: KardsMetrics.s2) {
                 ForEach((currentYear - 2)...currentYear, id: \.self) { y in
@@ -29,8 +29,6 @@ struct FiscalDashboardView: View {
                     .kardsText(.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
             }
-
-            FiscalSettingsCard()
 
             KardsHeroNumber(
                 label: "Bénéfice net \(String(year))",
@@ -99,6 +97,9 @@ struct FiscalDashboardView: View {
                       value: summary.grossEUR / FiscalEngine.microEnterpriseCeilingEUR)
                     .kardsCard(padding: KardsMetrics.s3)
             }
+
+            KardsSection("Réglages fiscaux", subtitle: "Ce qui est compté dans le bénéfice net")
+            FiscalSettingsCard()
 
             if let errorMessage {
                 Text(errorMessage).kardsText(.callout).foregroundStyle(KardsTokens.loss)

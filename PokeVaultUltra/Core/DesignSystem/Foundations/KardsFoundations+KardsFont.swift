@@ -29,12 +29,18 @@ enum KardsAppearance {
 struct CurrencyStyleModifier: ViewModifier {
     @Environment(PrivacyManager.self) private var privacyManager
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
+        let styled = content
             .monospacedDigit()
             .blur(radius: privacyManager.isBlurred ? 7 : 0)
             .kardsAnimation(KardsMotion.quick, value: privacyManager.isBlurred)
-            .accessibilityLabel(privacyManager.isBlurred ? "Montant masqué" : "")
+        // An empty label would hide the amount from VoiceOver, so only override it when masked.
+        if privacyManager.isBlurred {
+            styled.accessibilityLabel("Montant masqué")
+        } else {
+            styled
+        }
     }
 }
 

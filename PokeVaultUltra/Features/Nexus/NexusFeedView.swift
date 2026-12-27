@@ -142,6 +142,7 @@ struct NexusTaskCard: View {
                 .foregroundStyle(task.tint)
                 .frame(width: 48, height: 48)
                 .background(task.tint.opacity(0.16), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: KardsMetrics.s1) {
                     Text(task.title).kardsText(.bodyStrong).foregroundStyle(KardsTokens.text)
@@ -150,6 +151,8 @@ struct NexusTaskCard: View {
                 }
                 Text(task.detail).kardsText(.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(2)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Reporter à plus tard", onSnooze)
             Spacer(minLength: 0)
             Button(action: onAction) {
                 Group {

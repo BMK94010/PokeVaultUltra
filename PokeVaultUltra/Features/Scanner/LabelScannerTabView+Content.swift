@@ -251,7 +251,7 @@ extension LabelScannerTabView {
                         )
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)

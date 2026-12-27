@@ -58,7 +58,7 @@ struct ClientsListView: View {
                         )
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)
@@ -84,7 +84,7 @@ struct ClientsListView: View {
                     }
                     TextField("Notes", text: $notes)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .navigationTitle("Nouveau client")

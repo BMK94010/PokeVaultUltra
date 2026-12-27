@@ -57,7 +57,7 @@ struct DuplicatesMergerSheet: View {
                             }
                         }
                     }
-                        .listRowBackground(KardsTokens.surface)
+                        .listRowBackground(KardsListRowBackground())
                     }
                     .kardsListStyle()
                 }

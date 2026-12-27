@@ -123,7 +123,7 @@ struct StudioPhotoView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
+            .background(KardsBackdrop())
             .navigationTitle("Studio photo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

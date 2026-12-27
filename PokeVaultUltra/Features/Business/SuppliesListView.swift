@@ -58,7 +58,7 @@ struct SuppliesListView: View {
                         KardsPersistence.save(modelContext)
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)
@@ -85,7 +85,7 @@ struct SuppliesListView: View {
                     Stepper("Seuil alerte : \(threshold)", value: $threshold, in: 1...500, step: 5)
                     TextField("Coût unitaire (€)", value: $unitCost, format: .number).keyboardType(.decimalPad)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .navigationTitle("Nouvelle fourniture")

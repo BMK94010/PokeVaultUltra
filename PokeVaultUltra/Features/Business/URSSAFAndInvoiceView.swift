@@ -54,8 +54,8 @@ struct URSSAFAndInvoiceView: View {
                 }
                 .padding()
             }
-            .background(KardsTokens.canvas)
-            .navigationTitle("Comptabilité")
+            .background(KardsBackdrop())
+            .navigationTitle("Factures et URSSAF")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
@@ -74,9 +74,9 @@ struct URSSAFAndInvoiceView: View {
         let persoCount = allSales.filter(\.isPersonal).count
 
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Déclaration Micro-Entreprise (Ventes Pro uniquement)")
+            Text("Déclaration URSSAF (ventes Pro)")
                 .font(KardsFont.sectionTitle)
-            Text("Les \(persoCount) ventes Perso (Collection PC) sont automatiquement exclues.")
+            Text("Les \(persoCount) ventes Perso ne sont pas comptées.")
                 .font(.caption)
                 .foregroundStyle(KardsTokens.textSecondary)
 
@@ -113,7 +113,7 @@ struct URSSAFAndInvoiceView: View {
             Button {
                 exportURSSAFCSV()
             } label: {
-                Label("Exporter Livre des Recettes Pro (CSV Excel FR)", systemImage: "square.and.arrow.up")
+                Label("Exporter le livre des recettes (CSV)", systemImage: "square.and.arrow.up")
                     .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
             }
@@ -124,7 +124,7 @@ struct URSSAFAndInvoiceView: View {
 
     private var invoiceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Facture Client Micro-Entreprise")
+            Text("Facture client")
                 .font(KardsFont.sectionTitle)
             TextField("Client (Nom / Pseudo Vinted)", text: $buyerName).textFieldStyle(.roundedBorder)
             TextField("Désignation (ex: Dracaufeu ex 151 NM)", text: $itemDesc).textFieldStyle(.roundedBorder)
@@ -147,7 +147,7 @@ struct URSSAFAndInvoiceView: View {
         let passed = checks.filter { $0 }.count
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Checklist Anti-Contrefaçon")
+                Text("Contrôle anti-contrefaçon")
                     .font(KardsFont.sectionTitle)
                 Spacer()
                 Text("\(passed)/\(checks.count)")

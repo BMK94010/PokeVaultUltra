@@ -87,7 +87,7 @@ struct SealedEVSimulatorView: View {
                     .foregroundStyle(KardsTokens.textSecondary)
                 }
             }
-                .listRowBackground(KardsTokens.surface)
+                .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
             .navigationTitle("Ouvrir ou garder")

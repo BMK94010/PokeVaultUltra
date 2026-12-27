@@ -47,7 +47,7 @@ struct KardsSuiteBannerCard: View {
             HStack(alignment: .top, spacing: KardsMetrics.s3) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Image(systemName: "bolt.shield.fill")
+                        Image(systemName: "bolt.shield.fill").accessibilityHidden(true)
                             .foregroundStyle(vintedTeal)
                         Text("VINTED ET CARDMARKET")
                             .kardsFont(11, weight: .heavy)
@@ -57,7 +57,7 @@ struct KardsSuiteBannerCard: View {
                     Text("Préparer mes annonces")
                         .kardsText(.title2)
                         .foregroundStyle(k.text)
-                    Text("\(todayActions) action(s) sur \(dailyCap) aujourd'hui\(lifecycleCount > 0 ? " · \(lifecycleCount) relance(s) à faire" : ""). Tu publies toujours toi-même.")
+                    Text("\(todayActions) action\(todayActions > 1 ? "s" : "") sur \(dailyCap) aujourd'hui\(lifecycleCount > 0 ? " · \(lifecycleCount) relance(s) à faire" : ""). Tu publies toujours toi-même.")
                         .fixedSize(horizontal: false, vertical: true)
                         .kardsText(.caption)
                         .foregroundStyle(k.textMuted)

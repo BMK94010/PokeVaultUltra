@@ -53,7 +53,7 @@ struct BinderDetailView: View {
                         Text(item.cardNumber ?? "").font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .listStyle(.plain)
@@ -75,14 +75,14 @@ struct BinderDetailView: View {
                             Text(card.name).font(KardsFont.cardTitle)
                         }
                     }
-                        .listRowBackground(KardsTokens.surface)
+                        .listRowBackground(KardsListRowBackground())
                     }
                     .kardsListStyle()
                     .listStyle(.plain)
                 }
             }
         }
-        .background(KardsTokens.canvas)
+        .background(KardsBackdrop())
         .navigationTitle(binder.name)
         .task {
             guard let setId = binder.setId, !setId.isEmpty else { return }

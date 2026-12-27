@@ -46,7 +46,7 @@ struct WishlistView: View {
                 }
             }
         }
-            .listRowBackground(KardsTokens.surface)
+            .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
         .navigationTitle("Wishlist")
@@ -65,7 +65,7 @@ struct WishlistView: View {
                     TextField("Prix cible (€)", value: $targetPrice, format: .number).keyboardType(.decimalPad)
                     TextField("Cote actuelle (€)", value: $currentMarket, format: .number).keyboardType(.decimalPad)
                 }
-                    .listRowBackground(KardsTokens.surface)
+                    .listRowBackground(KardsListRowBackground())
                 }
                 .kardsListStyle()
                 .navigationTitle("Nouvel objectif")

@@ -9,6 +9,9 @@ struct NexusBinderView: View {
     /// The last filter and sort are kept between launches: the stock reopens on the same view.
     @AppStorage("kards.stock.filter") private var filterRaw = NexusBinderFilter.all.rawValue
     @AppStorage("kards.stock.sort") private var sortRaw = NexusBinderSort.value.rawValue
+    @AppStorage(NexusStockSavedViews.storageKey) private var savedViewsRaw = "[]"
+    @State private var askViewName = false
+    @State private var newViewName = ""
     @State private var query = ""
     @State private var selected: StockItem?
     @State private var isSelecting = false
@@ -273,9 +276,61 @@ struct NexusBinderView: View {
         }
     }
 
+    private var savedViews: [NexusStockSavedView] { NexusStockSavedViews.decode(savedViewsRaw) }
+
+    private func saveCurrentView() {
+        let view = NexusStockSavedView(name: newViewName, filterRaw: filterRaw, sortRaw: sortRaw, layoutRaw: layoutRaw, query: query)
+        savedViewsRaw = NexusStockSavedViews.encode(NexusStockSavedViews.adding(view, to: savedViews))
+        newViewName = ""
+    }
+
+    private func apply(_ view: NexusStockSavedView) {
+        KardsMotion.animate(KardsMotion.quick) {
+            filterRaw = view.filterRaw
+            sortRaw = view.sortRaw
+            layoutRaw = view.layoutRaw
+            query = view.query
+        }
+    }
+
+    private var savedViewsMenu: some View {
+        let views = savedViews
+        return Menu {
+            ForEach(views) { view in
+                Button(view.name) { apply(view) }
+            }
+            Divider()
+            Button { askViewName = true } label: { Label("Enregistrer la vue actuelle", systemImage: "plus") }
+            if !views.isEmpty {
+                Menu {
+                    ForEach(views) { view in
+                        Button(view.name, role: .destructive) {
+                            savedViewsRaw = NexusStockSavedViews.encode(views.filter { $0.id != view.id })
+                        }
+                    }
+                } label: { Label("Supprimer une vue", systemImage: "trash") }
+            }
+        } label: {
+            Label("Vues", systemImage: "bookmark")
+                .kardsText(.callout)
+                .frame(minHeight: 44)
+        }
+        .accessibilityLabel("Vues enregistrées")
+        .accessibilityHint("Ouvre ou enregistre un filtre, un tri et un affichage du Stock")
+        .alert("Nom de la vue", isPresented: $askViewName) {
+            TextField("Par exemple : À photographier", text: $newViewName)
+            Button("Enregistrer") { saveCurrentView() }
+            Button("Annuler", role: .cancel) { newViewName = "" }
+        } message: {
+            Text("Garde le filtre, le tri, l'affichage et la recherche actuels.")
+        }
+    }
+
     private var filters: some View {
         ScrollView(.horizontal) {
             HStack(spacing: KardsMetrics.s2) {
+                savedViewsMenu
+                Divider().frame(height: 24)
                 ForEach(NexusBinderFilter.allCases) { f in
                     KardsChip(f.label, isSelected: filter == f) { KardsMotion.animate(KardsMotion.quick) { filter = f } }
                 }
