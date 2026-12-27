@@ -4,7 +4,8 @@ import SwiftData
 /// SOTA Master Set Engine 3×3 — cross-references your SwiftData StockItems against every extension (30th first!)
 struct MasterSetTrackerView: View {
     @Environment(\.dismiss) private var dismiss
-    @Query private var stockItems: [StockItem]
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 && $0.apiCardId != nil })
+    private var stockItems: [StockItem]
 
     enum FilterMode: String, CaseIterable, Identifiable {
         case all = "Toutes"
@@ -44,32 +45,28 @@ struct MasterSetTrackerView: View {
     }
 
     private var ownedCardIds: Set<String> {
-        Set(stockItems.filter { $0.quantity > 0 }.compactMap { $0.apiCardId?.lowercased() })
+        Set(stockItems.compactMap { $0.apiCardId?.lowercased() })
     }
 
     private var setEntries: [PriorityCatalogEntry] {
         PriorityBlocksCatalog.shared.entries(inSet: selectedSetId)
     }
 
-    private var ownedCount: Int {
-        setEntries.filter { ownedCardIds.contains($0.id.lowercased()) }.count
-    }
-
-    private var filteredEntries: [PriorityCatalogEntry] {
+    private func filteredEntries(_ entries: [PriorityCatalogEntry], owned: Set<String>) -> [PriorityCatalogEntry] {
         switch filter {
-        case .all: return setEntries
-        case .owned: return setEntries.filter { ownedCardIds.contains($0.id.lowercased()) }
-        case .missing: return setEntries.filter { !ownedCardIds.contains($0.id.lowercased()) }
+        case .all: return entries
+        case .owned: return entries.filter { owned.contains($0.id.lowercased()) }
+        case .missing: return entries.filter { !owned.contains($0.id.lowercased()) }
         }
     }
 
-    private var completionPct: Double {
-        guard !setEntries.isEmpty else { return 0 }
-        return Double(ownedCount) / Double(setEntries.count)
-    }
-
     var body: some View {
-        NavigationStack {
+        let owned = ownedCardIds
+        let entries = setEntries
+        let ownedCount = entries.reduce(0) { owned.contains($1.id.lowercased()) ? $0 + 1 : $0 }
+        let completionPct = entries.isEmpty ? 0 : Double(ownedCount) / Double(entries.count)
+        let visibleEntries = filteredEntries(entries, owned: owned)
+        return NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     // Set Picker & Progress Header
@@ -83,7 +80,7 @@ struct MasterSetTrackerView: View {
                         .tint(KardsTokens.accent())
 
                         HStack {
-                            Text("\(ownedCount) / \(setEntries.count) cartes")
+                            Text("\(ownedCount) / \(entries.count) cartes")
                                 .font(KardsFont.cardTitle)
                                 .foregroundStyle(KardsTokens.text)
                             Spacer()
@@ -135,24 +132,24 @@ struct MasterSetTrackerView: View {
                         columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
                         spacing: 10
                     ) {
-                        ForEach(filteredEntries) { entry in
-                            let owned = ownedCardIds.contains(entry.id.lowercased())
+                        ForEach(visibleEntries) { entry in
+                            let isOwned = owned.contains(entry.id.lowercased())
                             VStack(spacing: 4) {
                                 ZStack(alignment: .topTrailing) {
                                     AsyncCachedImage(urlString: entry.highImageURL ?? entry.lowImageURL, localFilename: nil, fallbackText: entry.n, maxPointSize: 122)
                                         .frame(height: 122)
                                         .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
-                                        .opacity(owned ? 1.0 : 0.32)
-                                        .saturation(owned ? 1.0 : 0.15)
+                                        .opacity(isOwned ? 1.0 : 0.32)
+                                        .saturation(isOwned ? 1.0 : 0.15)
 
-                                    Image(systemName: owned ? "checkmark.circle.fill" : "circle.dashed")
+                                    Image(systemName: isOwned ? "checkmark.circle.fill" : "circle.dashed")
                                         .font(.footnote)
-                                        .foregroundStyle(owned ? KardsTokens.gain : KardsTokens.textSecondary)
+                                        .foregroundStyle(isOwned ? KardsTokens.gain : KardsTokens.textSecondary)
                                         .padding(4)
                                 }
                                 Text("#\(entry.l) \(entry.n)")
                                     .kardsFont(10, weight: .semibold)
-                                    .foregroundStyle(owned ? KardsTokens.text : KardsTokens.textSecondary)
+                                    .foregroundStyle(isOwned ? KardsTokens.text : KardsTokens.textSecondary)
                                     .lineLimit(1)
                                 if let r = entry.r, !r.isEmpty {
                                     Text(r)
