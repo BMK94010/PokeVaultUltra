@@ -14,9 +14,6 @@ struct MoreHubView: View {
                 favoritesSection
                 recentsSection
 
-                Button { open(.whatsNewHub) } label: { v21Banner }
-                    .buttonStyle(KardsPressStyle(scale: 0.99))
-
                 ForEach(KardsPortalUniverse.allCases) { universe in
                     let tools = KardsFeatureCatalog.tools.filter { $0.universe == universe }
                     if !tools.isEmpty { universeSection(universe, tools: tools) }

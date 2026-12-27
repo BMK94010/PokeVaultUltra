@@ -174,11 +174,31 @@ enum KardsFeatureCatalog {
         .whatsNewHub
     ]
 
-    static let tools: [KardsPortalToolItem] = baseTools.filter { !retired.contains($0.destination) }.map { tool in
-        var copy = tool
-        copy.keywords = keywords[tool.destination] ?? []
-        return copy
-    }
+    /// New name of the tools that absorbed others.
+    private static let renamed: [KardsPortalDestination: (title: String, subtitle: String)] = [
+        .wishlist: ("Liste d'envies", "Seuils d'achat et alertes de prix"),
+        .photoStudio: ("Studio photo", "Devant, dos, recadrage, association à la fiche"),
+        .lotBuyout: ("Lots", "Scanner, racheter, dégrouper, simuler une offre"),
+        .fiscal: ("Fiscalité", "Seuils DAC7, URSSAF et factures"),
+        .repricing: ("Révision des prix", "Réaligner sur les cotes, baisses sûres"),
+        .thermalCropper: ("Bordereaux et impression", "Bordereaux 100×150, étiquettes QR, imprimante Bluetooth"),
+        .pdfBackup: ("Sauvegarde", "Bilan PDF, fichier .kards, export complet"),
+        .settings: ("Réglages", "Apparence, sauvegarde, sécurité, synchronisation"),
+        .socialHub: ("Vidéos", "Filmer, monter, publier sur TikTok et YouTube Shorts"),
+        .salesTab: ("Vendre", "Annonces Vinted, ventes, colis, clients"),
+        .liveRecorderOBS: ("Caméra 9:16", "Filmer à la verticale pour TikTok et Shorts")
+    ]
+
+    static let tools: [KardsPortalToolItem] = baseTools
+        .filter { !retired.contains($0.destination) && !KardsToolGroup.absorbed.contains($0.destination) }
+        .map { tool in
+            let name = renamed[tool.destination]
+            var copy = KardsPortalToolItem(destination: tool.destination, title: name?.title ?? tool.title,
+                                           subtitle: name?.subtitle ?? tool.subtitle, icon: tool.icon, universe: tool.universe)
+            let merged = KardsToolGroup.group(containing: tool.destination)?.members.map(\.destination) ?? [tool.destination]
+            copy.keywords = Array(Set(merged.flatMap { keywords[$0] ?? [] })).sorted()
+            return copy
+        }
 
     static func tool(_ destination: KardsPortalDestination) -> KardsPortalToolItem? {
         tools.first { $0.destination == destination }

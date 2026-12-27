@@ -75,6 +75,7 @@ enum KardsPortalDestination: String, Identifiable {
     case labelScanner = "label_scanner"
     case wishlist = "wishlist"
     case whatsNewHub = "v21_hub"
+    case smartRepricing = "smart_repricing"
     case insuranceReport = "insurance_report"
 
     var id: String { rawValue }

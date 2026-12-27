@@ -41,6 +41,7 @@
 		1E9902BA44EAA6546BEA6E06 /* UndoBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74922F186DE7B9B4189E3B5A /* UndoBannerView.swift */; };
 		1EF2FDCFA5D5751AB698FEF4 /* NexusHolo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66F1DE354B584B9CE7A691D7 /* NexusHolo.swift */; };
 		20110B06C0BCE35DA1D4A8E7 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C2E9BDC49D210608784EDC /* Haptics.swift */; };
+		209E97B1653A40E8FF07C641 /* KardsToolGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D0687F331391C0F359946F /* KardsToolGroup.swift */; };
 		219C012E811AFD6BE8A62B93 /* LotSplitCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 023246B786E1A9A8E6D836BD /* LotSplitCalculator.swift */; };
 		233F768955DDEC9E32D4171C /* ReceiptsBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042BAD1DB12B332501875D94 /* ReceiptsBookView.swift */; };
 		23C4DBA9F4BF7372DFB8F1DC /* VintedDailyArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D6E2C432F35674B2E5929E /* VintedDailyArchiveTests.swift */; };
@@ -725,6 +726,7 @@
 		D1F2ADDFE01A142F9710AE40 /* PreGradingAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreGradingAnalyzer.swift; sourceTree = "<group>"; };
 		D27D9AF6B27C6382C7B10E2F /* KardsFiscalSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsFiscalSettings.swift; sourceTree = "<group>"; };
 		D2B5AFD21691DEB5812FDB0C /* MicroEnterpriseCockpitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicroEnterpriseCockpitCard.swift; sourceTree = "<group>"; };
+		D2D0687F331391C0F359946F /* KardsToolGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsToolGroup.swift; sourceTree = "<group>"; };
 		D364C161045C37EEFE895A0C /* BluetoothPrinterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothPrinterView.swift; sourceTree = "<group>"; };
 		D3C2E9BDC49D210608784EDC /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		D4B65F023C96873291D39219 /* VintedDailyFolderRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedDailyFolderRow.swift; sourceTree = "<group>"; };
@@ -938,6 +940,7 @@
 				3DFA9135C9A60473CF574567 /* KardsFeatureCatalog.swift */,
 				55D15FE3C83194D0B59ADA5F /* KardsFeatureCatalog+Entries.swift */,
 				72A330FF8D9C7686D75909F3 /* KardsFeatureScreen.swift */,
+				D2D0687F331391C0F359946F /* KardsToolGroup.swift */,
 				11E1E1006D5DCB2C589D221A /* KardsToolShortcuts.swift */,
 			);
 			path = Navigation;
@@ -1939,6 +1942,7 @@
 				C0CBAAC4047445AFBEB7E429 /* KardsSuiteShippingCenterViews.swift in Sources */,
 				98929375096CD1926D2F3719 /* KardsTodayCard.swift in Sources */,
 				D714A35689BBB872DFE9A7BD /* KardsTokens.swift in Sources */,
+				209E97B1653A40E8FF07C641 /* KardsToolGroup.swift in Sources */,
 				2BEC6C2C2FF207AE8D91819F /* KardsToolShortcuts.swift in Sources */,
 				3CEE3F4C3079A58DA902416C /* KardsV21Engines.swift in Sources */,
 				B521936E5413798705033E3F /* KardsV21HubView.swift in Sources */,

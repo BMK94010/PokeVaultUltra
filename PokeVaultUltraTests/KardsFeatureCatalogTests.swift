@@ -25,6 +25,19 @@ final class KardsFeatureCatalogTests: XCTestCase {
         XCTAssertEqual(KardsFeatureCatalog.search("bord").first?.destination, .thermalCropper)
     }
 
+    func testRetiredAndMergedToolsAreNotListed() {
+        let listed = Set(KardsFeatureCatalog.tools.map(\.destination))
+        XCTAssertTrue(listed.isDisjoint(with: KardsFeatureCatalog.retired))
+        XCTAssertTrue(listed.isDisjoint(with: KardsToolGroup.absorbed))
+        for group in KardsToolGroup.all { XCTAssertTrue(listed.contains(group.lead), group.lead.rawValue) }
+    }
+
+    func testMergedToolOpensItsGroup() {
+        XCTAssertEqual(KardsToolGroup.lead(for: .bluetoothPrinter), .thermalCropper)
+        XCTAssertEqual(KardsToolGroup.lead(for: .wishlistRadar), .wishlist)
+        XCTAssertEqual(KardsToolGroup.lead(for: .parcels), .parcels)
+    }
+
     func testSearchIgnoresAccentsAndCase() {
         XCTAssertEqual(KardsFeatureCatalog.search("REVISION").first?.destination, .repricing)
         XCTAssertEqual(KardsFeatureCatalog.search("fiscalite").first?.destination, .fiscal)
@@ -32,14 +45,14 @@ final class KardsFeatureCatalogTests: XCTestCase {
     }
 
     func testOneTypoIsAccepted() {
-        XCTAssertTrue(KardsFeatureCatalog.search("imprimente").contains { $0.destination == .bluetoothPrinter })
+        XCTAssertTrue(KardsFeatureCatalog.search("imprimente").contains { $0.destination == .thermalCropper })
         XCTAssertTrue(KardsFeatureCatalog.search("bordreau").contains { $0.destination == .thermalCropper })
         XCTAssertTrue(KardsFeatureCatalog.search("zzzzzz").isEmpty)
     }
 
     func testSynonymsReachTheRightTool() {
-        XCTAssertTrue(KardsFeatureCatalog.search("compta").contains { $0.destination == .urssafInvoice })
-        XCTAssertTrue(KardsFeatureCatalog.search("y41bt").contains { $0.destination == .bluetoothPrinter })
+        XCTAssertTrue(KardsFeatureCatalog.search("compta").contains { $0.destination == .fiscal })
+        XCTAssertTrue(KardsFeatureCatalog.search("y41bt").contains { $0.destination == .thermalCropper })
         XCTAssertTrue(KardsFeatureCatalog.searchSettings("theme").contains(.appearance))
         XCTAssertTrue(KardsFeatureCatalog.searchActions("sauvegarde").contains(.backupNow))
     }
@@ -54,7 +67,7 @@ final class KardsFeatureCatalogTests: XCTestCase {
 
     func testEveryWordOfTheQueryMustMatch() {
         XCTAssertTrue(KardsFeatureCatalog.search("imprimante zzzz").isEmpty)
-        XCTAssertEqual(KardsFeatureCatalog.search("imprimante bluetooth").first?.destination, .bluetoothPrinter)
+        XCTAssertEqual(KardsFeatureCatalog.search("imprimante bluetooth").first?.destination, .thermalCropper)
     }
 
     func testDataSearchOnAThousandCardsStaysUnderHundredMilliseconds() {
@@ -72,7 +85,7 @@ final class KardsFeatureCatalogTests: XCTestCase {
 final class KardsToolShortcutsTests: XCTestCase {
     func testDefaultFavoritesAreKnownTools() {
         let tools = KardsToolShortcuts.tools(for: KardsToolShortcuts.defaultFavorites)
-        XCTAssertEqual(tools.map(\.destination), [.thermalCropper, .bluetoothPrinter, .photoStudio, .repricing])
+        XCTAssertEqual(tools.map(\.destination), [.thermalCropper, .photoStudio, .repricing, .lotBuyout])
     }
 
     func testUnknownAndDuplicateIdentifiersAreSkipped() {

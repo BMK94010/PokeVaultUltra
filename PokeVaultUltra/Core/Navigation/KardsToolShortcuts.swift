@@ -5,7 +5,7 @@ enum KardsToolShortcuts {
     static let maxFavorites = 8
     static let maxRecents = 4
     static let defaultFavorites = [
-        KardsPortalDestination.thermalCropper, .bluetoothPrinter, .photoStudio, .repricing
+        KardsPortalDestination.thermalCropper, .photoStudio, .repricing, .lotBuyout
     ].map(\.rawValue)
 
     /// Adds the tool at the end of the favourites, or removes it. A full list drops its oldest entry.

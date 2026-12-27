@@ -4,10 +4,21 @@ import SwiftUI
 /// Builds the screen of any catalog destination, ready to present in a sheet.
 struct KardsFeatureScreen: View {
     let destination: KardsPortalDestination
+    /// True when shown inside a merged group: draws the tool itself, not its group.
+    var standalone = false
     @Environment(\.dismiss) private var dismiss
 
     @ViewBuilder
     var body: some View {
+        if !standalone, let group = KardsToolGroup.group(containing: destination) {
+            KardsToolGroupScreen(group: group, opening: destination)
+        } else {
+            tool
+        }
+    }
+
+    @ViewBuilder
+    private var tool: some View {
         switch destination {
         case .devinAI: SuperVisionAIView()
         case .authenticity: AuthenticityInspectorView()
@@ -64,6 +75,7 @@ struct KardsFeatureScreen: View {
         case .labelScanner: closable { LabelScannerTabView().navigationTitle("Scan d'étiquette").navigationBarTitleDisplayMode(.inline) }
         case .wishlist: closable { WishlistView() }
         case .whatsNewHub: closable { KardsV21HubView() }
+        case .smartRepricing: closable { SmartRepricingView() }
         case .insuranceReport: KardsInsuranceReportScreen()
         case .scannerTab, .salesTab, .socialHub: EmptyView()
         }
