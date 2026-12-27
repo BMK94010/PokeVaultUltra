@@ -162,6 +162,31 @@ extension StocksContainerView {
         ]
     }
 
+    /// Applies `mutation` to every item, stamps `updatedAt`, saves and closes the bulk edit sheet.
+    func applyBatchEdit(to items: [StockItem], _ mutation: (StockItem) -> Void) {
+        for item in items {
+            mutation(item)
+            item.updatedAt = Date()
+        }
+        KardsPersistence.save(modelContext)
+        Haptics.notification(.success)
+        showBatchEdit = false
+    }
+
+    /// Overrides the sale price of every priced item with `newPrice(currentPrice)`.
+    func applyBatchPriceEdit(to items: [StockItem], _ newPrice: (Double) -> Double) {
+        applyBatchEdit(to: items.filter { $0.effectiveSalePriceUnit > 0 }) { item in
+            item.targetSalePriceUnit = newPrice(item.effectiveSalePriceUnit)
+            item.isManualPriceOverride = true
+        }
+    }
+
+    /// Price adjusted by `pct` %, rounded to the cent; a decrease never goes below 1 € (or the current price if lower).
+    static func adjustedPrice(_ price: Double, byPercent pct: Double) -> Double {
+        let adjusted = (price * (1 + pct / 100) * 100).rounded() / 100
+        return pct < 0 ? max(min(1.0, price), adjusted) : adjusted
+    }
+
     /// Bulk edit of the filtered items.
     func batchEditSheet(_ filtered: [StockItem]) -> some View {
         NavigationStack {
@@ -179,87 +204,28 @@ extension StocksContainerView {
                 Section("Actions rapides en masse") {
                     Button("Appliquer emplacement & état") {
                         let trimmed = batchLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-                        for item in filtered {
+                        applyBatchEdit(to: filtered) { item in
                             if !trimmed.isEmpty { item.storageLocation = trimmed }
                             if let cond = batchCondition { item.condition = cond }
-                            item.updatedAt = Date()
                         }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
                     }
                     .disabled(batchLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && batchCondition == nil)
 
                     Button("Basculer les articles en Pro (Revente)") {
-                        for item in filtered {
-                            item.isPersonal = false
-                            item.updatedAt = Date()
-                        }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
+                        applyBatchEdit(to: filtered) { $0.isPersonal = false }
                     }
-
                     Button("Basculer les articles en Perso (Collection PC)") {
-                        for item in filtered {
-                            item.isPersonal = true
-                            item.updatedAt = Date()
-                        }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
+                        applyBatchEdit(to: filtered) { $0.isPersonal = true }
                     }
 
                     ForEach([-10.0, 10.0], id: \.self) { pct in
                         Button("Prix de vente \(pct > 0 ? "+" : "")\(Int(pct)) %") {
-                            for item in filtered where item.effectiveSalePriceUnit > 0 {
-                                item.targetSalePriceUnit = (item.effectiveSalePriceUnit * (1 + pct / 100) * 100).rounded() / 100
-                                item.isManualPriceOverride = true
-                                item.updatedAt = Date()
-                            }
-                            KardsPersistence.save(modelContext)
-                            Haptics.notification(.success)
-                            showBatchEdit = false
+                            applyBatchPriceEdit(to: filtered) { Self.adjustedPrice($0, byPercent: pct) }
                         }
                     }
 
                     Button("Arrondir tous les prix au .90 € psychologique") {
-                        for item in filtered where item.effectiveSalePriceUnit > 0 {
-                            item.targetSalePriceUnit = VintedScriptProvider.psychologicalPrice(from: item.effectiveSalePriceUnit)
-                            item.isManualPriceOverride = true
-                            item.updatedAt = Date()
-                        }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
-                    }
-                    Button("Baisser tous les prix de -10 %") {
-                        for item in filtered where item.effectiveSalePriceUnit > 0 {
-                            item.targetSalePriceUnit = max(1.0, (item.effectiveSalePriceUnit * 0.90 * 100).rounded() / 100)
-                            item.isManualPriceOverride = true
-                            item.updatedAt = Date()
-                        }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
-                    }
-                    Button("Basculer la sélection vers Pro (Revente)") {
-                        for item in filtered {
-                            item.isPersonal = false
-                            item.updatedAt = Date()
-                        }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
-                    }
-                    Button("Basculer la sélection vers Perso (Collection PC)") {
-                        for item in filtered {
-                            item.isPersonal = true
-                            item.updatedAt = Date()
-                        }
-                        KardsPersistence.save(modelContext)
-                        Haptics.notification(.success)
-                        showBatchEdit = false
+                        applyBatchPriceEdit(to: filtered) { VintedScriptProvider.psychologicalPrice(from: $0) }
                     }
                 }
             }
