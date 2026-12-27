@@ -8,6 +8,8 @@ struct MiniCardBanner: View {
     let autoAddProgress: CGFloat
     let onQuickAccept: () -> Void
 
+    @State private var localThumb: UIImage?
+
     private var swipeRightGlow: Double {
         dragOffset.width > 12 ? min(0.85, Double(dragOffset.width / 120.0)) : 0
     }
@@ -149,8 +151,8 @@ struct MiniCardBanner: View {
     @ViewBuilder
     private var thumbnailView: some View {
         ZStack {
-            if let localPath = card.localThumbnailPath, let uiImg = UIImage(contentsOfFile: localPath) {
-                Image(uiImage: uiImg)
+            if let localThumb {
+                Image(uiImage: localThumb)
                     .resizable()
                     .scaledToFill()
             } else if let url = card.imageUrl {
@@ -168,6 +170,11 @@ struct MiniCardBanner: View {
         }
         .frame(width: 52, height: 72)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .task(id: card.localThumbnailPath) {
+            localThumb = nil
+            guard let path = card.localThumbnailPath else { return }
+            localThumb = await ImageCacheManager.shared.thumbnail(atPath: path, maxPixelSize: 240)
+        }
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(card.isHighValue ? KardsTokens.warning : Color.white.opacity(0.25), lineWidth: card.isHighValue ? 1.5 : 0.8)

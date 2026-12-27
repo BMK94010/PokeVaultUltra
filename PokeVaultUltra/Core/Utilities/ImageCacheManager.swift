@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import ImageIO
 import UIKit
 
 actor ImageCacheManager {
@@ -89,6 +90,30 @@ actor ImageCacheManager {
             return nil
         }
         memoryCache.setObject(img, forKey: key, cost: data.count)
+        return img
+    }
+
+    /// Reads and decodes a file once, downsampled (longest side <= maxPixelSize) and upright, off the main thread.
+    func thumbnail(atPath path: String, maxPixelSize: CGFloat) -> UIImage? {
+        let key = "thumb:\(Int(maxPixelSize)):\(path)" as NSString
+        if let cached = memoryCache.object(forKey: key) {
+            return cached
+        }
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, sourceOptions) else {
+            return nil
+        }
+        let thumbOptions: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) else {
+            return nil
+        }
+        let img = UIImage(cgImage: cg)
+        memoryCache.setObject(img, forKey: key, cost: cg.bytesPerRow * cg.height)
         return img
     }
 
