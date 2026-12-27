@@ -19,10 +19,10 @@ struct KardsSearchView: View {
     @State private var parcelIndex = KardsLiveSearchIndex<Parcel>()
     @State private var saleIndex = KardsLiveSearchIndex<SaleRecord>()
     @State private var clientIndex = KardsLiveSearchIndex<ClientContact>()
-    @State private var itemRevision = 0
-    @State private var parcelRevision = 0
-    @State private var saleRevision = 0
-    @State private var clientRevision = 0
+    @State private var itemRevision = KardsSearchRevision()
+    @State private var parcelRevision = KardsSearchRevision()
+    @State private var saleRevision = KardsSearchRevision()
+    @State private var clientRevision = KardsSearchRevision()
     @AppStorage("pv.search.recent.v1") var recentSearchesRaw = ""
     @FocusState private var searchFocused: Bool
 
@@ -55,23 +55,23 @@ struct KardsSearchView: View {
                 }
             }
             .task { searchFocused = true }
-            .task(id: KardsLiveSearchIndexKey(models: items, revision: itemRevision)) {
+            .task(id: KardsLiveSearchIndexKey(models: items, revision: itemRevision.value)) {
                 itemIndex = KardsLiveSearchIndex(items, fields: {
                     [$0.name, $0.setName, $0.cardNumber, $0.storageLocation]
-                }) { itemRevision &+= 1 }
+                }, revision: itemRevision)
             }
-            .task(id: KardsLiveSearchIndexKey(models: parcels, revision: parcelRevision)) {
+            .task(id: KardsLiveSearchIndexKey(models: parcels, revision: parcelRevision.value)) {
                 parcelIndex = KardsLiveSearchIndex(parcels, fields: {
                     [$0.trackingNumber, $0.recipientName, $0.carrier, $0.saleSummary]
-                }) { parcelRevision &+= 1 }
+                }, revision: parcelRevision)
             }
-            .task(id: KardsLiveSearchIndexKey(models: sales, revision: saleRevision)) {
+            .task(id: KardsLiveSearchIndexKey(models: sales, revision: saleRevision.value)) {
                 saleIndex = KardsLiveSearchIndex(sales, fields: {
                     [$0.itemName, $0.buyerName, $0.receiptNumber]
-                }) { saleRevision &+= 1 }
+                }, revision: saleRevision)
             }
-            .task(id: KardsLiveSearchIndexKey(models: clients, revision: clientRevision)) {
-                clientIndex = KardsLiveSearchIndex(clients, fields: { [$0.name, $0.handle] }) { clientRevision &+= 1 }
+            .task(id: KardsLiveSearchIndexKey(models: clients, revision: clientRevision.value)) {
+                clientIndex = KardsLiveSearchIndex(clients, fields: { [$0.name, $0.handle] }, revision: clientRevision)
             }
         }
     }
