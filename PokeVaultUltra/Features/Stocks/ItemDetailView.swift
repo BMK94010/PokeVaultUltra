@@ -6,6 +6,7 @@ import UIKit
 
 struct ItemDetailView: View {
     @Environment(\.modelContext) var modelContext
+    @Environment(AppContainer.self) var container
     let item: StockItem
 
     @State var showEdit = false
@@ -18,6 +19,7 @@ struct ItemDetailView: View {
     @State var pickedPhotoItems: [PhotosPickerItem] = []
     @State var photoToast: String?
     @State var showFlipCompare = false
+    @State var showVideoRecorder = false
     @State var showLabelPhotosSheet = false
     @StateObject var labelStore = CardLabelLinkStore.shared
     @StateObject var photoGallery = VaultPhotoGalleryStore.shared
@@ -68,6 +70,7 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: item) }
         .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
         .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
+        .fullScreenCover(isPresented: $showVideoRecorder) { LiveVideoRecorderAndOBSView() }
         .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView(preselectedItem: item) }
         .fullScreenCover(isPresented: $showDirectCamera) {
             NativeCameraCaptureView(sourceType: .camera) { image in

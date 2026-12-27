@@ -23,6 +23,9 @@ extension ItemDetailView {
                     },
                     .init("Générer l'annonce", icon: "doc.text", detail: "Titre, description et prix") { showVintedListing = true }
                 ]),
+                .init("Vidéo", [
+                    .init("Faire une vidéo", icon: "video.fill", detail: "Caméra 9:16, légende TikTok copiée") { startVideo() }
+                ]),
                 .init("Photos", [
                     .init("Studio photo", icon: "camera.aperture", detail: "Galerie et photos de cette carte") { showPhotoStudio = true },
                     .init("Retourner et comparer", icon: "rectangle.on.rectangle.angled") { showFlipCompare = true }
@@ -34,6 +37,22 @@ extension ItemDetailView {
                 ])
             ]
         )
+    }
+
+    /// Caption for TikTok and YouTube Shorts: name, extension, price, hashtags.
+    static func videoCaption(name: String, setName: String, price: Double) -> String {
+        let tags = ["pokemon", "pokemontcg", "cartepokemon", "vinted"]
+            + [name, setName].map { $0.lowercased().filter { $0.isLetter || $0.isNumber } }.filter { !$0.isEmpty }
+        let head = [name, setName].filter { !$0.isEmpty }.joined(separator: " · ")
+        let priceText = price > 0 ? " · \(price.formattedEUR())" : ""
+        return "\(head)\(priceText)\n" + tags.map { "#\($0)" }.joined(separator: " ")
+    }
+
+    func startVideo() {
+        UIPasteboard.general.string = Self.videoCaption(name: item.name, setName: item.setName,
+                                                        price: item.vintedPriceEUR ?? item.effectiveValuationUnit)
+        container.toastMessage = "Légende copiée : colle-la dans TikTok ou YouTube"
+        showVideoRecorder = true
     }
 
     func addOneToStock() {

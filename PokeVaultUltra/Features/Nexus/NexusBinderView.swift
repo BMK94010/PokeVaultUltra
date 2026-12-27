@@ -180,17 +180,38 @@ struct NexusBinderView: View {
                 .frame(minHeight: 44)
             }
             HStack(spacing: KardsMetrics.s2) {
-                KardsButton("Vendre", icon: "tag.fill") {
+                KardsButton("Annonces", icon: "tag.fill") { publishPicked() }
+                    .accessibilityLabel("Préparer les annonces Vinted de la sélection")
+                    .accessibilityHint("Copie la première annonce et ouvre Vinted, cinq cartes au plus")
+                KardsButton("Vendu", icon: "eurosign", kind: .secondary) {
                     let chosen = items.filter { picked.contains($0.id) }
                     if chosen.count == 1 { sellingItem = chosen[0] } else { showLotComposer = true }
                 }
-                KardsButton("Étiquettes", icon: "qrcode", kind: .secondary) { showLabelPrinter = true }
+                .accessibilityLabel("Enregistrer la vente de la sélection")
+                KardsIconButton("qrcode", label: "Imprimer les étiquettes de la sélection") { showLabelPrinter = true }
                 KardsIconButton("trash", label: "Supprimer la sélection") { confirmDelete = true }
             }
             .disabled(picked.isEmpty)
             .opacity(picked.isEmpty ? 0.45 : 1)
         }
         .kardsCard(padding: KardsMetrics.s3)
+    }
+
+    /// Vinted has no publishing API: the listings are prepared one after the other, the user pastes each one.
+    private func publishPicked() {
+        let chosen = items.filter { picked.contains($0.id) && !$0.isListedOnVinted }
+        guard !chosen.isEmpty else {
+            container.toastMessage = "Ces cartes sont déjà en ligne sur Vinted"
+            return
+        }
+        let batch = Array(chosen.prefix(5))
+        VintedPublishFlow.shared.startBatch(items: batch)
+        KardsPersistence.save(modelContext)
+        container.toastMessage = chosen.count > 5
+            ? "Annonce 1 sur 5 copiée. Les \(chosen.count - 5) autres restent à publier dans Vendre."
+            : "Annonce 1 sur \(batch.count) copiée : colle-la dans Vinted, la suite est dans Vendre."
+        picked = []
+        isSelecting = false
     }
 
     private func deletePicked() {
