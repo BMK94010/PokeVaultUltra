@@ -12,7 +12,7 @@ extension ScannerHubView {
             let priceText = String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ",")
             HStack(spacing: 12) {
                 if let scanURL = devinAuto.latestOfficialScanURL {
-                    AsyncCachedImage(urlString: scanURL, localFilename: nil, fallbackText: res.cardName)
+                    AsyncCachedImage(urlString: scanURL, localFilename: nil, fallbackText: res.cardName, maxPointSize: 66)
                         .frame(width: 48, height: 66)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 } else if let data = devinAuto.latestCapturedJPEG, let uiImg = UIImage(data: data) {
@@ -96,7 +96,7 @@ extension ScannerHubView {
         let buyout65 = card.estimatedEUR > 0 ? (card.estimatedEUR * 0.65) : 0
 
         return HStack(spacing: 12) {
-            AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name)
+            AsyncCachedImage(urlString: card.imageURL, localFilename: nil, fallbackText: card.name, maxPointSize: 78)
                 .frame(width: 56, height: 78)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 

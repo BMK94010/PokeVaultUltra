@@ -360,12 +360,14 @@ enum KardsAmbient {
         if let cached = cache.object(forKey: key) {
             return cached === none ? nil : Color(uiColor: cached)
         }
-        var image = ImageCacheManager.shared.cachedImageSync(urlString: urlString, localFilename: localFilename)
+        // A 24 px average only needs the smallest variant.
+        let sample = CGFloat(ImageCacheManager.thumbnailBuckets[0])
+        var image = ImageCacheManager.shared.cachedImageSync(urlString: urlString, localFilename: localFilename, maxPixelSize: sample)
         if image == nil, let localFilename, !localFilename.isEmpty {
-            image = await ImageCacheManager.shared.loadLocalImage(filename: localFilename)
+            image = await ImageCacheManager.shared.loadLocalImage(filename: localFilename, maxPixelSize: sample)
         }
         if image == nil, let urlString, !urlString.isEmpty {
-            image = await ImageCacheManager.shared.image(for: urlString)
+            image = await ImageCacheManager.shared.image(for: urlString, maxPixelSize: sample)
         }
         guard let image else { return nil }
         let color = await Task.detached(priority: .utility) { tint(from: image) }.value

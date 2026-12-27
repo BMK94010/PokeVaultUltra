@@ -1,18 +1,23 @@
 import Foundation
 import CryptoKit
+import ImageIO
 import UIKit
 
 actor ImageCacheManager {
     static let shared = ImageCacheManager()
 
+    /// Longest side, in pixels, of the downsampled variants kept for grids and lists. Larger requests get the full picture.
+    nonisolated static let thumbnailBuckets: [Int] = [256, 512, 1024]
+
     // NSCache is thread-safe; nonisolated(unsafe) enables instant frame-0 synchronous hits during 120Hz scroll
     private nonisolated(unsafe) let memoryCache = NSCache<NSString, UIImage>()
+    private var inFlight: [NSString: Task<UIImage?, Never>] = [:]
     private let fileManager = FileManager.default
     private let cacheDirectory: URL
     private let localPhotosDirectory: URL
 
     init() {
-        memoryCache.totalCostLimit = 180 * 1024 * 1024 // 180 MB RAM
+        memoryCache.totalCostLimit = 180 * 1024 * 1024 // 180 MB of decoded bitmaps
         memoryCache.countLimit = 400
 
         let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -27,42 +32,41 @@ actor ImageCacheManager {
         try? fileManager.createDirectory(at: localPhotosDirectory, withIntermediateDirectories: true)
     }
 
-    nonisolated func cachedImageSync(urlString: String?, localFilename: String?) -> UIImage? {
+    /// `maxPixelSize`: longest side actually displayed, in pixels. Nil keeps the full resolution.
+    nonisolated func cachedImageSync(urlString: String?, localFilename: String?, maxPixelSize: CGFloat? = nil) -> UIImage? {
+        let bucket = Self.bucket(forPixelSize: maxPixelSize)
         if let localFilename, !localFilename.isEmpty {
             // The user's own photo always wins over the catalogue image.
-            return memoryCache.object(forKey: ("local:" + localFilename) as NSString)
+            return cachedImage(base: Self.localKey(localFilename), bucket: bucket)
         }
-        if let urlString, !urlString.isEmpty,
-           let cached = memoryCache.object(forKey: urlString as NSString) {
-            return cached
+        if let urlString, !urlString.isEmpty {
+            return cachedImage(base: urlString, bucket: bucket)
         }
         return nil
     }
 
-    func image(for urlString: String) async -> UIImage? {
-        let key = urlString as NSString
-        if let cached = memoryCache.object(forKey: key) {
+    func image(for urlString: String, maxPixelSize: CGFloat? = nil) async -> UIImage? {
+        let bucket = Self.bucket(forPixelSize: maxPixelSize)
+        if let cached = cachedImage(base: urlString, bucket: bucket) {
             return cached
         }
-
         let fileURL = diskURL(for: urlString)
-        if let data = try? Data(contentsOf: fileURL), let img = decodeOffMain(data) {
-            memoryCache.setObject(img, forKey: key, cost: data.count)
-            return img
-        }
-
-        guard let url = URL(string: urlString) else { return nil }
-        do {
-            let (data, response) = try await URLSession.shared.data(from: url)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
-                  let img = decodeOffMain(data) else {
+        return await decodeOnce(key: Self.cacheKey(urlString, bucket: bucket)) {
+            if let data = try? Data(contentsOf: fileURL), let img = Self.decode(data, bucket: bucket) {
+                return img
+            }
+            guard let url = URL(string: urlString) else { return nil }
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                      let img = Self.decode(data, bucket: bucket) else {
+                    return nil
+                }
+                try? data.write(to: fileURL, options: .atomic)
+                return img
+            } catch {
                 return nil
             }
-            try? data.write(to: fileURL, options: .atomic)
-            memoryCache.setObject(img, forKey: key, cost: data.count)
-            return img
-        } catch {
-            return nil
         }
     }
 
@@ -75,21 +79,22 @@ actor ImageCacheManager {
         let targetURL = localPhotosDirectory.appendingPathComponent(targetName)
         try data.write(to: targetURL, options: .atomic)
         let prepared = upright.preparingForDisplay() ?? upright
-        memoryCache.setObject(prepared, forKey: ("local:" + targetName) as NSString, cost: data.count)
+        storeLocal(prepared, filename: targetName)
         return targetName
     }
 
-    func loadLocalImage(filename: String) -> UIImage? {
-        let key = ("local:" + filename) as NSString
-        if let cached = memoryCache.object(forKey: key) {
+    /// `maxPixelSize`: longest side actually displayed, in pixels. Nil keeps the full resolution.
+    func loadLocalImage(filename: String, maxPixelSize: CGFloat? = nil) async -> UIImage? {
+        let bucket = Self.bucket(forPixelSize: maxPixelSize)
+        let base = Self.localKey(filename)
+        if let cached = cachedImage(base: base, bucket: bucket) {
             return cached
         }
         let url = localPhotosDirectory.appendingPathComponent(filename)
-        guard let data = try? Data(contentsOf: url), let img = decodeOffMain(data) else {
-            return nil
+        return await decodeOnce(key: Self.cacheKey(base, bucket: bucket)) {
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return Self.decode(data, bucket: bucket)
         }
-        memoryCache.setObject(img, forKey: key, cost: data.count)
-        return img
     }
 
     static let photoMaxDimension: CGFloat = 1600
@@ -103,7 +108,7 @@ actor ImageCacheManager {
         let turned = UIImage(cgImage: cg, scale: 1, orientation: .right).kardsUpright(maxDimension: Self.photoMaxDimension)
         guard let out = turned.jpegData(compressionQuality: Self.photoJPEGQuality),
               (try? out.write(to: url, options: .atomic)) != nil else { return false }
-        memoryCache.setObject(turned, forKey: ("local:" + filename) as NSString, cost: out.count)
+        storeLocal(turned, filename: filename)
         return true
     }
 
@@ -158,9 +163,76 @@ actor ImageCacheManager {
         }
     }
 
-    private func decodeOffMain(_ data: Data) -> UIImage? {
-        guard let raw = UIImage(data: data) else { return nil }
-        return raw.preparingForDisplay() ?? raw
+    /// Full-resolution entry for a freshly written photo; drops its stale downsampled variants.
+    private func storeLocal(_ image: UIImage, filename: String) {
+        let base = Self.localKey(filename)
+        for bucket in Self.thumbnailBuckets {
+            memoryCache.removeObject(forKey: Self.cacheKey(base, bucket: bucket))
+        }
+        memoryCache.setObject(image, forKey: base as NSString, cost: Self.decodedCost(of: image))
+    }
+
+    /// Decodes in a detached task so loads are not serialized on the actor; concurrent requests for one key share it.
+    private func decodeOnce(key: NSString, _ work: @escaping @Sendable () async -> UIImage?) async -> UIImage? {
+        if let running = inFlight[key] {
+            return await running.value
+        }
+        let task = Task.detached(priority: .userInitiated, operation: work)
+        inFlight[key] = task
+        let image = await task.value
+        inFlight[key] = nil
+        if let image {
+            memoryCache.setObject(image, forKey: key, cost: Self.decodedCost(of: image))
+        }
+        return image
+    }
+
+    /// A requested variant, or the full picture when it is already in memory (always sharp enough).
+    private nonisolated func cachedImage(base: String, bucket: Int?) -> UIImage? {
+        if let bucket, let variant = memoryCache.object(forKey: Self.cacheKey(base, bucket: bucket)) {
+            return variant
+        }
+        return memoryCache.object(forKey: base as NSString)
+    }
+
+    nonisolated static func bucket(forPixelSize maxPixelSize: CGFloat?) -> Int? {
+        guard let maxPixelSize, maxPixelSize > 0 else { return nil }
+        return thumbnailBuckets.first { CGFloat($0) >= maxPixelSize }
+    }
+
+    private nonisolated static func localKey(_ filename: String) -> String {
+        "local:" + filename
+    }
+
+    private nonisolated static func cacheKey(_ base: String, bucket: Int?) -> NSString {
+        guard let bucket else { return base as NSString }
+        return "\(base)@\(bucket)px" as NSString
+    }
+
+    /// Memory held by the decoded bitmap, not by the compressed file.
+    nonisolated static func decodedCost(of image: UIImage) -> Int {
+        if let cgImage = image.cgImage {
+            return cgImage.bytesPerRow * cgImage.height
+        }
+        return Int(image.size.width * image.scale * image.size.height * image.scale) * 4
+    }
+
+    /// Full decode when `bucket` is nil, otherwise an ImageIO thumbnail whose longest side is at most `bucket` pixels.
+    nonisolated static func decode(_ data: Data, bucket: Int?) -> UIImage? {
+        guard let bucket else {
+            guard let raw = UIImage(data: data) else { return nil }
+            return raw.preparingForDisplay() ?? raw
+        }
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: bucket
+        ] as CFDictionary
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions) else { return nil }
+        return UIImage(cgImage: thumbnail)
     }
 
     private func diskURL(for urlString: String) -> URL {

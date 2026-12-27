@@ -82,7 +82,8 @@ struct Kards3DBinderView: View {
                                         AsyncCachedImage(
                                             urlString: item.imageURLString,
                                             localFilename: item.localImageFilename,
-                                            fallbackText: item.name
+                                            fallbackText: item.name,
+                                            maxPointSize: 180
                                         )
                                         .aspectRatio(0.715, contentMode: .fill)
                                         .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
