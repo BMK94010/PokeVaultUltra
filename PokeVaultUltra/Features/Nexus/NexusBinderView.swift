@@ -120,6 +120,8 @@ struct NexusBinderStockView: View {
         }
         .onAppear(perform: refreshVisible)
         .onChange(of: items) { _, _ in refreshVisible() }
+        // In-place edits (quotes, restock in another workspace) keep `items` equal: re-sort and recount on save.
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)) { _ in refreshVisible() }
         .onChange(of: sortRaw) { _, _ in refreshVisible() }
         .onChange(of: filterRaw) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0; refreshVisible() }
         .onChange(of: appliedQuery) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0; refreshVisible() }
