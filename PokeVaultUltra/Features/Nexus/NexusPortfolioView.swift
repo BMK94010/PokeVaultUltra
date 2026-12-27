@@ -35,8 +35,9 @@ private struct NexusPortfolioContent: View {
     }
 
     private var summaryKey: NexusPortfolioSummary.Key {
-        NexusPortfolioSummary.Key(workspace: workspace, holdings: NexusPortfolioSummary.fingerprint(held),
-                                  failedPhotos: failedPhotos, lastGmailSync: GmailSalesSyncService.shared.lastSync)
+        let gmail = GmailSalesSyncService.shared
+        return NexusPortfolioSummary.Key(workspace: workspace, holdings: NexusPortfolioSummary.fingerprint(held),
+                                         failedPhotos: failedPhotos, gmailSyncing: gmail.isSyncing, lastGmailSync: gmail.lastSync)
     }
 
     var body: some View {

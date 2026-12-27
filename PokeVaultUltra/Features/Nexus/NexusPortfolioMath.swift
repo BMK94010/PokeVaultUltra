@@ -133,6 +133,8 @@ struct NexusPortfolioSummary {
         let workspace: WorkspaceScope
         let holdings: Int
         let failedPhotos: Int
+        /// Observed, so the key is rebuilt (and `lastGmailSync` re-read) when an import ends.
+        let gmailSyncing: Bool
         let lastGmailSync: Date?
     }
 
