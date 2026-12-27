@@ -82,7 +82,7 @@ struct QuickSaleSheet: View {
                             .multilineTextAlignment(.trailing)
                     }
                     TextField("Acheteur (nom ou pseudo)", text: $buyerName)
-                    Toggle("Créer le colis à préparer", isOn: $createParcel)
+                    Toggle("Créer le colis à emballer", isOn: $createParcel)
                     TextField("Notes", text: $notes)
                     DisclosureGroup("Frais, port et fournitures", isExpanded: $showCosts) {
                     HStack {

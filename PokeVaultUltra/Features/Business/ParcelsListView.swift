@@ -19,6 +19,8 @@ struct ParcelsListView: View {
     @State private var filter: ParcelFilter = .toShip
     @State private var parcelToDelete: Parcel?
     @State var proofParcel: Parcel?
+    @State private var isPrintingDay = false
+    @State private var bulkTarget: ParcelStatus?
 
     enum ParcelFilter: String, CaseIterable, Identifiable {
         case toShip = "À envoyer", inTransit = "En route", delivered = "Livrés", all = "Tous"
@@ -89,17 +91,41 @@ struct ParcelsListView: View {
             }
 
             HStack(spacing: KardsMetrics.s2) {
-                KardsButton("Bordereaux PDF", icon: "printer.fill", compact: true) {
+                KardsButton(isPrintingDay ? "Recherche des bordereaux…" : "Imprimer les bordereaux du jour", icon: "printer.fill", compact: true) {
                     Haptics.selection()
-                    showThermalCropper = true
+                    Task { await printDay() }
                 }
-                .accessibilityHint("Découpe et imprime jusqu'à 20 bordereaux au format 100 × 150")
-                KardsButton("Nouveau colis", icon: "plus", kind: .secondary, compact: true) { showAdd = true }
+                .disabled(isPrintingDay)
+                .accessibilityHint("Récupère les bordereaux Vinted reçus par e-mail, les découpe en 100 × 150 et les envoie à l'imprimante")
+                Menu {
+                    Button { showAdd = true } label: { Label("Nouveau colis", systemImage: "plus") }
+                    Button { showThermalCropper = true } label: { Label("Choisir des bordereaux PDF", systemImage: "doc.badge.plus") }
+                    let toPack = parcels.filter { $0.status == .toPrepare }.count
+                    let toShip = parcels.filter { $0.status == .packed }.count
+                    if toPack > 0 {
+                        Button { bulkTarget = .packed } label: { Label("Marquer emballés (\(toPack))", systemImage: ParcelStatus.packed.icon) }
+                    }
+                    if toShip > 0 {
+                        Button { bulkTarget = .shipped } label: { Label("Marquer expédiés (\(toShip))", systemImage: ParcelStatus.shipped.icon) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(KardsTokens.text)
+                        .frame(width: 48, height: 48)
+                        .background(KardsTokens.surfaceRaised, in: Circle())
+                }
+                .accessibilityLabel("Nouveau colis, bordereaux PDF, marquer plusieurs colis")
             }
             .padding(.horizontal, KardsMetrics.s5)
             .padding(.bottom, KardsMetrics.dockClearance)
         }
         .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
+        .confirmationDialog(bulkTitle, isPresented: Binding(get: { bulkTarget != nil }, set: { if !$0 { bulkTarget = nil } }),
+                            titleVisibility: .visible) {
+            Button("Confirmer") { advanceAll() }
+            Button("Annuler", role: .cancel) { bulkTarget = nil }
+        }
         .sheet(item: $proofParcel) { parcel in
             ParcelProofHashView(buyer: parcel.recipientName, tracking: parcel.trackingNumber)
         }
@@ -164,6 +190,46 @@ struct ParcelsListView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var bulkSource: [Parcel] {
+        switch bulkTarget {
+        case .packed: return parcels.filter { $0.status == .toPrepare }
+        case .shipped: return parcels.filter { $0.status == .packed }
+        default: return []
+        }
+    }
+
+    private var bulkTitle: String {
+        let n = bulkSource.count
+        return "Marquer \(n) colis \(bulkTarget == .shipped ? "expédié" : "emballé")\(n > 1 ? "s" : "") ?"
+    }
+
+    private func advanceAll() {
+        guard let target = bulkTarget else { return }
+        let batch = bulkSource
+        batch.forEach { advanceStatus(parcel: $0, to: target) }
+        bulkTarget = nil
+        copiedToast = "\(batch.count) colis mis à jour"
+    }
+
+    /// Prints what is already waiting; otherwise asks Gmail for today's labels first.
+    private func printDay() async {
+        isPrintingDay = true
+        defer { isPrintingDay = false }
+        let queue = KardsPrintQueue.shared
+        if queue.pending.isEmpty {
+            await GmailSalesSyncService.shared.syncNow(context: modelContext)
+        }
+        let sent = queue.printPending()
+        if sent > 0 {
+            copiedToast = "\(sent) bordereau\(sent > 1 ? "x" : "") envoyé\(sent > 1 ? "s" : "") à l'imprimante"
+        } else if queue.pending.isEmpty {
+            copiedToast = GmailSalesSyncService.shared.status
+                ?? "Aucun bordereau à imprimer aujourd'hui. Tu peux en choisir en PDF dans le menu."
+        } else {
+            copiedToast = "Imprimante indisponible : \(queue.pending.count) bordereau\(queue.pending.count > 1 ? "x" : "") en attente."
         }
     }
 
