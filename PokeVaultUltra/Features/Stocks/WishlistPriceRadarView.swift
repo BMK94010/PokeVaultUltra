@@ -95,8 +95,10 @@ struct WishlistPriceRadarView: View {
                                 Image(systemName: "trash")
                                     .font(.footnote)
                                     .foregroundStyle(KardsTokens.loss)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
-                            .accessibilityLabel("Supprimer")
+                            .accessibilityLabel("Supprimer \(item.name) de la wishlist")
                         }
                         .kardsCard(padding: 13, radius: 14)
                     }
