@@ -8,6 +8,7 @@ struct AnalyticsPilotageView: View {
     @Query private var sales: [SaleRecord]
 
     var body: some View {
+        let summary = PilotageSummary(items: items, sales: sales)
         ScrollView {
             VStack(spacing: 16) {
                 // Value by bucket chart
@@ -15,7 +16,7 @@ struct AnalyticsPilotageView: View {
                     Text("Répartition par Stock")
                         .font(KardsFont.cardTitle)
                     Chart(StockBucket.activeCases) { bucket in
-                        let val = items.filter { $0.stockBucket == bucket }.reduce(0.0) { $0 + $1.totalMarketValue }
+                        let val = summary.valueByBucket[bucket, default: 0]
                         BarMark(
                             x: .value("Stock", bucket.shortLabel),
                             y: .value("Valeur (€)", val)
@@ -32,7 +33,7 @@ struct AnalyticsPilotageView: View {
                     Text("Chiffre d'affaires par Canal")
                         .font(KardsFont.cardTitle)
                     Chart(SaleChannel.allCases) { channel in
-                        let rev = sales.filter { $0.channel == channel }.reduce(0.0) { $0 + $1.grossAmountEUR }
+                        let rev = summary.revenueByChannel[channel, default: 0]
                         BarMark(
                             x: .value("Canal", channel.label),
                             y: .value("CA (€)", rev)
@@ -45,16 +46,15 @@ struct AnalyticsPilotageView: View {
                 .kardsCard()
 
                 // Dormant stock radar
-                let dormant = items.filter(\.isDormant).sorted { $0.purchaseDate < $1.purchaseDate }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Radar Stock Dormant (> 30 jours) : \(dormant.count)")
+                    Text("Radar Stock Dormant (> 30 jours) : \(summary.dormantCount)")
                         .font(KardsFont.cardTitle)
-                    if dormant.isEmpty {
+                    if summary.oldestDormant.isEmpty {
                         Text("Aucun stock dormant détecté.")
                             .font(KardsFont.caption)
                             .foregroundStyle(KardsTokens.textSecondary)
                     } else {
-                        ForEach(dormant.prefix(8)) { item in
+                        ForEach(summary.oldestDormant) { item in
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(item.name).font(KardsFont.caption)
@@ -76,5 +76,38 @@ struct AnalyticsPilotageView: View {
         }
         .background(KardsBackdrop())
         .navigationTitle("Pilotage")
+    }
+}
+
+private struct PilotageSummary {
+    static let dormantDisplayLimit = 8
+
+    private(set) var valueByBucket: [StockBucket: Double] = [:]
+    private(set) var revenueByChannel: [SaleChannel: Double] = [:]
+    private(set) var dormantCount = 0
+    private(set) var oldestDormant: [StockItem] = []
+
+    init(items: [StockItem], sales: [SaleRecord]) {
+        for item in items {
+            valueByBucket[item.stockBucket, default: 0] += item.totalMarketValue
+            guard item.isDormant else { continue }
+            dormantCount += 1
+            insertIfAmongOldest(item)
+        }
+        for sale in sales {
+            revenueByChannel[sale.channel, default: 0] += sale.grossAmountEUR
+        }
+    }
+
+    private mutating func insertIfAmongOldest(_ item: StockItem) {
+        let limit = Self.dormantDisplayLimit
+        if oldestDormant.count == limit,
+           let newest = oldestDormant.last,
+           item.purchaseDate >= newest.purchaseDate {
+            return
+        }
+        let index = oldestDormant.firstIndex { item.purchaseDate < $0.purchaseDate } ?? oldestDormant.count
+        oldestDormant.insert(item, at: index)
+        if oldestDormant.count > limit { oldestDormant.removeLast() }
     }
 }
