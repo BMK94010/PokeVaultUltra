@@ -56,6 +56,9 @@ struct SmartRepricingView: View {
         .task(id: ComputeKey(rule: rule, itemCount: items.count, refreshToken: refreshToken)) {
             recompute(rule: rule)
         }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)) { _ in
+            refreshToken += 1
+        }
     }
 
     @MainActor
@@ -114,7 +117,6 @@ struct SmartRepricingView: View {
         do {
             try modelContext.save()
             appliedIDs.insert(suggestion.id)
-            refreshToken += 1
             errorMessage = nil
             Haptics.success()
             KardsAnnouncer.announce("Nouveau prix enregistré pour \(item.name)")

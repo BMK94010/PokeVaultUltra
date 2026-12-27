@@ -13,10 +13,12 @@ struct MasterSetRadarView: View {
     @State private var duplicates: [DuplicateCandidate] = []
     @State private var duplicatesValue: Double = 0
     @State private var hasComputed = false
+    @State private var refreshToken = 0
 
     private struct ComputeKey: Equatable {
         let itemCount: Int
         let catalogSetCount: Int
+        let refreshToken: Int
     }
 
     var body: some View {
@@ -76,8 +78,11 @@ struct MasterSetRadarView: View {
         .task {
             catalogSets = await KardsCatalogEngine.shared.sets(language: .fr) + KardsCatalogEngine.shared.sets(language: .jp)
         }
-        .task(id: ComputeKey(itemCount: items.count, catalogSetCount: catalogSets.count)) {
+        .task(id: ComputeKey(itemCount: items.count, catalogSetCount: catalogSets.count, refreshToken: refreshToken)) {
             recompute()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)) { _ in
+            refreshToken += 1
         }
     }
 
