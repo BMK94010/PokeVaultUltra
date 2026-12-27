@@ -103,10 +103,7 @@ enum VintedDressingStats {
     ) -> VintedDressingSnapshot {
         let onlineValue = online.reduce(0.0) { $0 + $1.effectiveVintedPriceEUR * Double(max(1, $1.quantity)) }
 
-        let monthStart = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
-        let monthSales = sales.filter {
-            $0.channel == .vinted && workspace.matches(isPersonal: $0.isPersonal) && $0.date >= monthStart
-        }
+        let monthSales = sales.inMonth(of: now, workspace: workspace).filter { $0.channel == .vinted }
         let monthRev = monthSales.reduce(0.0) { $0 + $1.grossAmountEUR }
         let monthProfit = monthSales.reduce(0.0) { $0 + $1.netProfitBeforeTaxEUR }
 

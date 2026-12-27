@@ -321,6 +321,17 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         return tokens.accessToken
     }
 
+    /// Taille lue hors MainActor ; le corps de la vidéo est ensuite streamé depuis le disque.
+    nonisolated private static func videoFileSize(at url: URL) async throws -> Int {
+        let values = await Task.detached(priority: .userInitiated) {
+            try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        }.value
+        guard values?.isRegularFile == true, let bytes = values?.fileSize, bytes > 0 else {
+            throw SocialAPIError.fileReadError
+        }
+        return bytes
+    }
+
     // MARK: - 2. Real Direct Upload to YouTube Shorts (Resumable API v3)
 
     func uploadYouTubeShort(
@@ -338,9 +349,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         defer { isUploading = false }
 
         let token = try await validYouTubeAccessToken()
-        guard let videoData = try? Data(contentsOf: videoURL) else {
-            throw SocialAPIError.fileReadError
-        }
+        let videoSize = try await Self.videoFileSize(at: videoURL)
 
         let shortTitle = title.contains("#Shorts") ? title : "\(title) #Shorts"
         var statusDict: [String: Any] = [
@@ -368,7 +377,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         initReq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         initReq.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
         initReq.setValue("video/mp4", forHTTPHeaderField: "X-Upload-Content-Type")
-        initReq.setValue("\(videoData.count)", forHTTPHeaderField: "X-Upload-Content-Length")
+        initReq.setValue("\(videoSize)", forHTTPHeaderField: "X-Upload-Content-Length")
         initReq.httpBody = try JSONSerialization.data(withJSONObject: metadata)
 
         let (initData, initResp) = try await URLSession.shared.data(for: initReq)
@@ -381,14 +390,14 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         }
 
         // Step 2: PUT MP4 binary
-        uploadStatusText = "Envoi du MP4 vers YouTube (\(videoData.count / 1_048_576) Mo)…"
+        uploadStatusText = "Envoi du MP4 vers YouTube (\(videoSize / 1_048_576) Mo)…"
         var putReq = URLRequest(url: uploadURL)
         putReq.httpMethod = "PUT"
         putReq.setValue("video/mp4", forHTTPHeaderField: "Content-Type")
-        putReq.setValue("\(videoData.count)", forHTTPHeaderField: "Content-Length")
+        putReq.setValue("\(videoSize)", forHTTPHeaderField: "Content-Length")
         putReq.timeoutInterval = 300
 
-        let (putData, putResp) = try await URLSession.shared.upload(for: putReq, from: videoData)
+        let (putData, putResp) = try await URLSession.shared.upload(for: putReq, fromFile: videoURL)
         try validateHTTP(putResp, data: putData)
 
         struct UploadResp: Decodable { let id: String }
@@ -625,10 +634,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         defer { isUploading = false }
 
         let token = try await validTikTokAccessToken()
-        guard let videoData = try? Data(contentsOf: videoURL) else {
-            throw SocialAPIError.fileReadError
-        }
-        let size = videoData.count
+        let size = try await Self.videoFileSize(at: videoURL)
 
         let endpoint = mode == .directPost
             ? "https://open.tiktokapis.com/v2/post/publish/video/init/"
@@ -681,7 +687,7 @@ final class SocialAPIOAuthAndUploadService: ObservableObject {
         putReq.setValue("bytes 0-\(size - 1)/\(size)", forHTTPHeaderField: "Content-Range")
         putReq.timeoutInterval = 300
 
-        let (putData, putResp) = try await URLSession.shared.upload(for: putReq, from: videoData)
+        let (putData, putResp) = try await URLSession.shared.upload(for: putReq, fromFile: videoURL)
         try validateHTTP(putResp, data: putData)
 
         uploadStatusText = mode == .inboxDraft

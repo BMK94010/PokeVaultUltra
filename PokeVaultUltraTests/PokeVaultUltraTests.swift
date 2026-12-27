@@ -127,6 +127,14 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertFalse(off.isPSA10CenteringEligible)
     }
 
+    func testPriorityCatalogLoadsOffMainThreadThenServesMainThread() async {
+        await PriorityBlocksCatalog.shared.load()
+        let ready = await PriorityBlocksCatalog.shared.isReady
+        XCTAssertTrue(ready)
+        let sets = await MainActor.run { PriorityBlocksCatalog.shared.availableSets }
+        XCTAssertFalse(sets.isEmpty)
+    }
+
     func testPriorityBlocksFilteringAndVintedPsychoPricing() {
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("me06"))
         XCTAssertTrue(PriorityBlocksCatalog.isAllowedSetId("sv03.5"))
@@ -470,6 +478,19 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(rows.first?.amountEUR ?? 0, 149.90, accuracy: 0.001)
         XCTAssertEqual(rows.first?.orderRef, "VNT987654")
         XCTAssertEqual(rows.first?.channel, .vinted)
+    }
+
+    func testSalesCSVDateFormats() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+        for raw in ["2026-12-20", "20/12/2026", "2026-12-20 14:30", "20/12/2026 14:30"] {
+            let date = SalesCSVService.date(raw)
+            XCTAssertNotNil(date, raw)
+            XCTAssertEqual(date.map { calendar.dateComponents([.year, .month, .day], from: $0) },
+                           DateComponents(year: 2026, month: 12, day: 20), raw)
+        }
+        XCTAssertNil(SalesCSVService.date(""))
+        XCTAssertNil(SalesCSVService.date("pas une date"))
     }
 
     func testGmailSalesJSONParsing() {

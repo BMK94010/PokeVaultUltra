@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import ImageIO
 
 /// SOTA Anti-Counterfeit (Raw Card Rosette/Border/Font) & Sealed Anti-Reseal Inspector (0 € on-device)
 struct AuthenticityInspectorView: View {
@@ -136,18 +137,70 @@ struct AuthenticityInspectorView: View {
     }
 
     private func analyzePhoto(_ item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self),
-              let ui = UIImage(data: data),
-              let cg = ui.cgImage else { return }
-        analyzedImage = ui
+        guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+        let result = await Task.detached(priority: .userInitiated) {
+            Self.analyzePhotoData(data)
+        }.value
+        guard let result, pickedPhoto == item else { return }
+        analyzedImage = result.thumbnail
+        photoScore = result.score
+        photoNotes = result.notes
+        Haptics.notification(.success)
+    }
+}
+
+struct AuthenticityPhotoAnalysis: Sendable {
+    let thumbnail: UIImage
+    let score: Int
+    let notes: [String]
+}
+
+extension AuthenticityInspectorView {
+    /// Thumbnail kept in the stored pixel orientation (like `UIImage.cgImage`) so the edge detector scores the same direction as before;
+    /// the EXIF orientation is returned separately for display.
+    nonisolated static func downsampledThumbnail(from data: Data, maxPixelSize: Int = 512) -> (image: CGImage, orientation: UIImage.Orientation)? {
+        let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) else { return nil }
+        let thumbOptions: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let rawOrientation = (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1
+        let exif = CGImagePropertyOrientation(rawValue: rawOrientation) ?? .up
+        return (image, uiOrientation(exif))
+    }
+
+    nonisolated static func uiOrientation(_ exif: CGImagePropertyOrientation) -> UIImage.Orientation {
+        switch exif {
+        case .up: return .up
+        case .upMirrored: return .upMirrored
+        case .down: return .down
+        case .downMirrored: return .downMirrored
+        case .left: return .left
+        case .leftMirrored: return .leftMirrored
+        case .right: return .right
+        case .rightMirrored: return .rightMirrored
+        }
+    }
+
+    nonisolated static func analyzePhotoData(_ data: Data) -> AuthenticityPhotoAnalysis? {
+        guard let thumb = downsampledThumbnail(from: data) else { return nil }
+        let cg = thumb.image
 
         // Fast CoreGraphics RGB distribution & sharpness check
         let w = 128
         let h = 128
         var bytes = [UInt8](repeating: 0, count: w * h * 4)
         let cs = CGColorSpaceCreateDeviceRGB()
-        guard let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let drawn: Bool = bytes.withUnsafeMutableBytes { buffer in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return nil }
 
         var satSum = 0.0
         var highContrastEdges = 0
@@ -188,8 +241,10 @@ struct AuthenticityInspectorView: View {
             notes.append("Netteté des micro-détails / rosette conforme.")
         }
 
-        photoScore = max(25, min(99, score))
-        photoNotes = notes
-        Haptics.notification(.success)
+        return AuthenticityPhotoAnalysis(
+            thumbnail: UIImage(cgImage: cg, scale: 1, orientation: thumb.orientation),
+            score: max(25, min(99, score)),
+            notes: notes
+        )
     }
 }

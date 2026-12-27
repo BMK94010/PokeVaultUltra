@@ -46,3 +46,11 @@ final class Parcel {
         set { statusRaw = newValue.rawValue }
     }
 }
+
+extension Parcel {
+    /// Colis non livrés, triés par date limite d'envoi (sans date en dernier).
+    static func pendingSorted(_ parcels: [Parcel]) -> [Parcel] {
+        parcels.filter { $0.status != .delivered }
+            .sorted { ($0.shipByDate ?? .distantFuture) < ($1.shipByDate ?? .distantFuture) }
+    }
+}

@@ -52,6 +52,12 @@ struct LotBuyoutEstimatorView: View {
                 .padding()
             }
             .background(KardsBackdrop())
+            .task {
+                await PriorityBlocksCatalog.shared.load()
+                if !searchQuery.isEmpty {
+                    searchResults = PriorityBlocksCatalog.shared.search(query: searchQuery, limit: 6)
+                }
+            }
             .navigationTitle("Rachat de lot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -92,6 +98,10 @@ struct LotBuyoutEstimatorView: View {
                 .onChange(of: searchQuery) { _, q in
                     searchResults = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
                 }
+            if !PriorityBlocksCatalog.shared.isReady && !searchQuery.isEmpty {
+                ProgressView("Chargement du catalogue…")
+                    .tint(KardsTokens.accent())
+            }
 
             ForEach(searchResults) { card in
                 Button {

@@ -46,13 +46,11 @@ final class VaultPhotoGalleryStore: ObservableObject {
     @MainActor
     @discardableResult
     func addPhoto(_ image: UIImage, linkedItem: StockItem? = nil, note: String = "") async -> VaultGalleryPhoto? {
-        var processed = image.kardsUpright(maxDimension: ImageCacheManager.photoMaxDimension)
-        if QoLPreferences.autoCrop63x88Enabled {
-            processed = QoLImageProcessor.cropToCard63x88(processed)
-        }
-        if QoLPreferences.watermarkEnabled && !QoLPreferences.watermarkHandle.isEmpty {
-            processed = QoLImageProcessor.applyWatermark(processed, handle: QoLPreferences.watermarkHandle)
-        }
+        let autoCrop = QoLPreferences.autoCrop63x88Enabled
+        let handle = QoLPreferences.watermarkEnabled ? QoLPreferences.watermarkHandle : ""
+        let processed = await Task.detached(priority: .userInitiated) {
+            Self.prepareForGallery(image, autoCrop: autoCrop, watermarkHandle: handle)
+        }.value
         let id = UUID()
         let filename = "gallery_\(id.uuidString).jpg"
         guard let saved = try? await ImageCacheManager.shared.saveLocalImage(processed, filename: filename) else {
@@ -69,6 +67,18 @@ final class VaultPhotoGalleryStore: ObservableObject {
         photos.insert(entry, at: 0)
         persist()
         return entry
+    }
+
+    /// Bitmap work (resize, crop, watermark) meant to run off the main thread.
+    static func prepareForGallery(_ image: UIImage, autoCrop: Bool, watermarkHandle: String) -> UIImage {
+        var processed = image.kardsUpright(maxDimension: ImageCacheManager.photoMaxDimension)
+        if autoCrop {
+            processed = QoLImageProcessor.cropToCard63x88(processed)
+        }
+        if !watermarkHandle.isEmpty {
+            processed = QoLImageProcessor.applyWatermark(processed, handle: watermarkHandle)
+        }
+        return processed
     }
 
     func link(photoId: UUID, to item: StockItem, context: ModelContext) {

@@ -9,8 +9,7 @@ extension VintedHubView {
 
     @ViewBuilder
     var shippingSection: some View {
-        let activeParcels = allParcels.filter { $0.status != .delivered }
-            .sorted { ($0.shipByDate ?? .distantFuture) < ($1.shipByDate ?? .distantFuture) }
+        let activeParcels = Parcel.pendingSorted(allParcels)
 
         VStack(alignment: .leading, spacing: KardsMetrics.s5) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
@@ -59,8 +58,7 @@ extension VintedHubView {
             let cal = Calendar.current
             if cal.isDateInToday(due) { return ("À déposer aujourd'hui", k.warn) }
             if due < Date() { return ("En retard", k.loss) }
-            let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "EEE d MMM"
-            return ("Avant \(f.string(from: due))", k.textMuted)
+            return ("Avant \(due.formattedWeekdayDayMonthFR())", k.textMuted)
         }()
 
         return VStack(alignment: .leading, spacing: KardsMetrics.s2) {

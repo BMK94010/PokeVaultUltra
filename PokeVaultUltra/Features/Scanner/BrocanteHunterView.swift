@@ -13,6 +13,9 @@ struct BrocanteHunterView: View {
     @State private var packagingCostEUR: Double = 0.50
     @State private var selectedName: String = "Achat Brocante"
     @State private var savedBanner: String?
+    @State private var localMatches: [StockItem] = []
+    @State private var catalogMatches: [MatchedCardCandidate] = []
+    @State private var stockIndex = StockSearchIndex()
 
     private var urssafCostEUR: Double {
         customQuoteEUR * (container.effectiveTaxRatePercent / 100.0)
@@ -35,19 +38,6 @@ struct BrocanteHunterView: View {
         } else {
             return ("TROP CHER", KardsTokens.loss, "xmark.octagon.fill")
         }
-    }
-
-    private var localMatches: [StockItem] {
-        let q = query.normalizedForSearch
-        guard !q.isEmpty else { return [] }
-        return items.filter {
-            $0.name.normalizedForSearch.contains(q) || $0.setName.normalizedForSearch.contains(q)
-        }.prefix(4).map { $0 }
-    }
-
-    private var catalogMatches: [MatchedCardCandidate] {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        return PriorityBlocksCatalog.shared.search(query: query, limit: 5)
     }
 
     var body: some View {
@@ -180,7 +170,12 @@ struct BrocanteHunterView: View {
                         .kardsCard()
                     }
 
-                    if !catalogMatches.isEmpty {
+                    if !PriorityBlocksCatalog.shared.isReady && !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        ProgressView("Chargement du catalogue hors ligne…")
+                            .tint(KardsTokens.accent())
+                            .frame(maxWidth: .infinity)
+                            .kardsCard()
+                    } else if !catalogMatches.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Catalogue hors ligne")
                                 .font(KardsFont.caption)
@@ -213,12 +208,33 @@ struct BrocanteHunterView: View {
             }
             .background(KardsBackdrop())
             .searchable(text: $query, prompt: "Chercher une carte")
+            .task { await PriorityBlocksCatalog.shared.load() }
             .autocorrectionDisabled()
+            .task(id: "\(query)|\(items.count)") { await refreshMatches() }
             .navigationTitle("Chasse en brocante")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
         }
+    }
+
+    private func refreshMatches() async {
+        let raw = query
+        let q = raw.normalizedForSearch
+        localMatches = []
+        catalogMatches = []
+        guard !q.isEmpty else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(180))
+        } catch {
+            return
+        }
+        localMatches = stockIndex.matches(normalizedQuery: q, in: items, limit: 4)
+        let found = await Task.detached(priority: .userInitiated) {
+            PriorityBlocksCatalog.shared.search(query: raw, limit: 5)
+        }.value
+        guard !Task.isCancelled else { return }
+        catalogMatches = found
     }
 }

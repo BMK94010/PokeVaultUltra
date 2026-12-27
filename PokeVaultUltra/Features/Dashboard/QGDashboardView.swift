@@ -7,10 +7,12 @@ struct QGDashboardView: View {
     @Environment(PrivacyManager.self) var privacyManager
     @Environment(\.kards) var k
 
-    @Query var items: [StockItem]
-    @Query var parcels: [Parcel]
-    @Query(sort: \PriceSnapshot.date) var snapshots: [PriceSnapshot]
-    @Query(sort: \SaleRecord.date, order: .reverse) var sales: [SaleRecord]
+    @Environment(\.modelContext) var modelContext
+
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }) var items: [StockItem]
+    @Query(filter: #Predicate<Parcel> { $0.statusRaw == "toPrepare" }) var parcelsToPrepare: [Parcel]
+    @Query(filter: #Predicate<PriceSnapshot> { $0.isGlobalPortfolio == true }, sort: \PriceSnapshot.date) var snapshots: [PriceSnapshot]
+    @Query var sales: [SaleRecord]
 
     @State var viewModel = QGDashboardViewModel()
     @State var scrubbedIndex: Int? = nil
@@ -24,15 +26,23 @@ struct QGDashboardView: View {
     @State var showSettingsSheet = false
     @State var showBinder = false
     @State var showTerminalWall = false
+    @State var risingCount = 0
+
+    init() {
+        let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
+        _sales = Query(filter: #Predicate<SaleRecord> { $0.date >= monthStart }, sort: \SaleRecord.date, order: .reverse)
+    }
 
     var scopedItems: [StockItem] {
-        items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+        let workspace = container.activeWorkspace
+        return items.filter { workspace.holds($0) }
     }
 
     var body: some View {
         let accent = KardsTokens.accent(container.activeWorkspace)
         let scoped = scopedItems
         let filteredSnaps = viewModel.filteredSnapshots(snapshots)
+        let totals = viewModel.portfolioTotals(items: scoped)
         let flagships = Array(scoped.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(8))
 
         NavigationStack {
@@ -56,7 +66,7 @@ struct QGDashboardView: View {
                         actionTitle: "Ajouter au stock"
                     ) { showQuickAdd = true }
                 } else {
-                    heroCard(scoped: scoped, snapshots: filteredSnaps, accent: accent)
+                    heroCard(totals: totals, snapshots: filteredSnaps, accent: accent)
                     if !flagships.isEmpty { flagshipCarousel(flagships) }
                     todayTiles(scoped: scoped)
                     shortcuts(accent: accent)
@@ -66,6 +76,9 @@ struct QGDashboardView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $selectedHolding) { item in
                 ItemDetailView(item: item)
+            }
+            .task(id: RisingKey(workspace: container.activeWorkspace, itemCount: scoped.count, lastSync: snapshots.last?.date)) {
+                risingCount = risingItemCount(in: scoped)
             }
             .task(id: flagships.first?.id) {
                 let top = flagships.first

@@ -1,16 +1,30 @@
 import SwiftUI
 import SwiftData
+import OSLog
 
 /// Ordres: listings, sales, parcels and taxes read as one order book.
 struct NexusOrdersView: View {
     @Environment(AppContainer.self) private var container
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
+    @Environment(\.modelContext) private var modelContext
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 && ($0.isListedOnVinted || $0.isListedOnCardmarket) })
+    private var listedItems: [StockItem]
     @Query(sort: \Parcel.createdAt, order: .reverse) private var parcels: [Parcel]
-    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
+    @Query(sort: \SaleRecord.date, order: .reverse) private var monthSales: [SaleRecord]
+    @State private var hiddenSales = 0
+    @State private var saveTick = 0
     @AppStorage(KardsFiscalSettings.proEnabledKey) private var proFiscal = true
     @AppStorage(KardsFiscalSettings.persoEnabledKey) private var persoFiscal = false
     @State private var section: NexusOrdersSection = .listings
     @State private var extra: NexusOrdersExtra?
+
+    private static let logger = Logger(subsystem: "com.pokevault.ultra", category: "nexus-orders")
+
+    init() {
+        let calendar = Calendar.current
+        let start = calendar.dateInterval(of: .month, for: Date())?.start ?? calendar.startOfDay(for: Date())
+        let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
+        _monthSales = Query(filter: #Predicate<SaleRecord> { $0.date >= start && $0.date < end }, sort: \SaleRecord.date, order: .reverse)
+    }
 
     private var privacy: PrivacyManager { container.privacyManager }
 
@@ -29,11 +43,10 @@ struct NexusOrdersView: View {
 
     @ViewBuilder private var content: some View {
         let ws = container.activeWorkspace
-        let listed = items.filter { $0.quantity > 0 && ws.matches(isPersonal: $0.isPersonal) && ($0.isListedOnVinted || $0.isListedOnCardmarket) }
-        let month = sales.filter { ws.matches(isPersonal: $0.isPersonal) && Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
+        let listing = listingSummary(ws)
+        let month = monthSales.filter { ws.matches(isPersonal: $0.isPersonal) }
         let inTransit = parcels.filter { $0.status != .delivered }.count
-        let hidden = items.filter { $0.quantity > 0 && !ws.matches(isPersonal: $0.isPersonal) && ($0.isListedOnVinted || $0.isListedOnCardmarket) }.count
-            + sales.filter { !ws.matches(isPersonal: $0.isPersonal) }.count
+        let hidden = listing.hidden + hiddenSales
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 HStack(alignment: .center, spacing: KardsMetrics.s3) {
@@ -59,7 +72,7 @@ struct NexusOrdersView: View {
                     NexusParcelPipeline(parcels: parcels)
                 } else {
                     HStack(spacing: KardsMetrics.s2) {
-                        stat("Annonces", "\(listed.count)", listed.reduce(0) { $0 + $1.totalMarketValue }.formattedEUR(), KardsTokens.vinted)
+                        stat("Annonces", "\(listing.count)", listing.value.formattedEUR(), KardsTokens.vinted)
                         stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)
                         stat("Colis", "\(inTransit)", "en cours", KardsTokens.warning)
                     }
@@ -114,6 +127,31 @@ struct NexusOrdersView: View {
         .onChange(of: proFiscal) { _, _ in fallBackIfHidden() }
         .onChange(of: persoFiscal) { _, _ in fallBackIfHidden() }
         .onChange(of: container.activeWorkspace) { _, _ in fallBackIfHidden() }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in saveTick &+= 1 }
+        .task(id: HiddenSalesKey(workspace: ws, tick: saveTick)) { refreshHiddenSales(ws) }
+    }
+
+    private func listingSummary(_ ws: WorkspaceScope) -> (count: Int, value: Double, hidden: Int) {
+        listedItems.reduce(into: (count: 0, value: 0.0, hidden: 0)) { acc, item in
+            if ws.matches(isPersonal: item.isPersonal) {
+                acc.count += 1
+                acc.value += item.totalMarketValue
+            } else {
+                acc.hidden += 1
+            }
+        }
+    }
+
+    private func refreshHiddenSales(_ ws: WorkspaceScope) {
+        guard ws != .all else { hiddenSales = 0; return }
+        let hiddenPersonal = ws == .pro
+        let descriptor = FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.isPersonal == hiddenPersonal })
+        do {
+            hiddenSales = try modelContext.fetchCount(descriptor)
+        } catch {
+            Self.logger.error("Comptage des ventes masquées impossible : \(error.localizedDescription, privacy: .public)")
+            hiddenSales = 0
+        }
     }
 
     private func fallBackIfHidden() {
@@ -131,6 +169,11 @@ struct NexusOrdersView: View {
         .kardsCard(padding: KardsMetrics.s3)
         .accessibilityElement(children: .combine)
     }
+}
+
+private struct HiddenSalesKey: Equatable {
+    let workspace: WorkspaceScope
+    let tick: Int
 }
 
 enum NexusOrdersSection: String, CaseIterable, Identifiable {

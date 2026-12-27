@@ -36,7 +36,7 @@ extension QGDashboardView {
                                     .foregroundStyle(k.text)
                                     .lineLimit(1)
                                 HStack {
-                                    Text(privacyManager.isBlurred ? "•••" : formatCleanEUR(item.totalMarketValue))
+                                    Text(privacyManager.isBlurred ? "•••" : item.totalMarketValue.formattedCleanEUR())
                                         .font(.system(.callout, design: .rounded, weight: .bold).monospacedDigit())
                                         .foregroundStyle(k.text)
                                     Spacer(minLength: 4)
@@ -67,11 +67,10 @@ extension QGDashboardView {
     // MARK: - Today
 
     func todayTiles(scoped: [StockItem]) -> some View {
-        let toList = scoped.filter { $0.activeListedPlatforms.isEmpty }.count
-        let toShip = parcels.filter { $0.status == .toPrepare }.count
-        let risers = risingItemCount(in: scoped)
-        let monthStart = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
-        let monthSales = sales.filter { $0.date >= monthStart && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+        let toList = scoped.filter(\.needsListing).count
+        let toShip = parcelsToPrepare.count
+        let risers = risingCount
+        let monthSales = sales.inMonth(workspace: container.activeWorkspace)
         let monthProfit = monthSales.reduce(0) { $0 + $1.netProfitBeforeTaxEUR }
         return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             KardsSection("À faire aujourd'hui")
@@ -86,7 +85,7 @@ extension QGDashboardView {
                     showTerminalWall = true
                 }
                 todayTile("Vendu ce mois", value: monthSales.count,
-                          detail: privacyManager.isBlurred ? "bénéfice masqué" : "\(formatSignedEUR(monthProfit)) net",
+                          detail: privacyManager.isBlurred ? "bénéfice masqué" : "\(monthProfit.formattedSignedEUR(fractionDigits: 0)) net",
                           icon: "eurosign.circle.fill", tint: k.gain, alert: false) {
                     KardsMotion.animate(KardsMotion.standard) { container.selectedTab = .sales }
                 }

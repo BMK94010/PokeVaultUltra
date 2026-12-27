@@ -23,7 +23,7 @@ enum NexusFeedEngine {
     static func tasks(items: [StockItem], parcels: [Parcel], sales: [SaleRecord], failedPhotos: Int,
                       lastGmailSync: Date?, workspace: WorkspaceScope, now: Date = Date()) -> [NexusTask] {
         var tasks: [NexusTask] = []
-        let held = items.filter { $0.quantity > 0 && workspace.matches(isPersonal: $0.isPersonal) }
+        let held = items.filter { workspace.holds($0) }
 
         let toShip = parcels.filter { $0.status == .toPrepare || $0.status == .packed }
         if !toShip.isEmpty {
@@ -34,7 +34,7 @@ enum NexusFeedEngine {
                                    actionTitle: "Préparer"))
         }
 
-        let unlisted = held.filter { !$0.isPersonal && !$0.isListedOnVinted && !$0.isListedOnCardmarket && $0.effectiveValuationUnit >= 5 }
+        let unlisted = held.filter(\.needsListing)
         if !unlisted.isEmpty {
             let value = unlisted.reduce(0) { $0 + $1.totalMarketValue }
             tasks.append(NexusTask(kind: .list, title: "À mettre en vente", detail: "\(value.formattedEUR()) qui dorment en stock",

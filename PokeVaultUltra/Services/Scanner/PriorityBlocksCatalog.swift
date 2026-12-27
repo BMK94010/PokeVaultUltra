@@ -45,26 +45,77 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
         return allowedSetPrefixes.contains { lower.hasPrefix($0) }
     }
 
-    private struct IndexedEntry {
+    fileprivate struct IndexedEntry: Sendable {
         let entry: PriorityCatalogEntry
         let normalizedName: String
         let normalizedLocal: String
+        let normalizedSetName: String
     }
 
-    private let indexed: [IndexedEntry]
-    private let byLocalId: [String: [IndexedEntry]]
-    private let byCardId: [String: PriorityCatalogEntry]
-    let availableSets: [CatalogSetOption]
+    fileprivate struct Index: Sendable {
+        let indexed: [IndexedEntry]
+        let byLocalId: [String: [IndexedEntry]]
+        let byCardId: [String: PriorityCatalogEntry]
+        let availableSets: [CatalogSetOption]
 
-    private init() {
+        static let empty = Index(indexed: [], byLocalId: [:], byCardId: [:], availableSets: [])
+    }
+
+    private let lock = NSLock()
+    private var loadedIndex: Index?
+
+    private init() {}
+
+    /// Starts decoding the bundled JSON off the main thread; call once at launch.
+    static func preload() {
+        Task { @MainActor in PriorityCatalogReadiness.shared.startLoading() }
+    }
+
+    /// Waits until the catalog is decoded and indexed (work runs off the main thread).
+    func load() async {
+        await PriorityCatalogReadiness.shared.load()
+    }
+
+    /// Observable from SwiftUI: views re-render when the catalog becomes ready.
+    @MainActor var isReady: Bool { PriorityCatalogReadiness.shared.isReady }
+
+    /// Never decodes on the main thread: until the background load finishes, the main thread sees an empty catalog.
+    private var index: Index {
+        if Thread.isMainThread {
+            let ready = MainActor.assumeIsolated { () -> Bool in
+                let readiness = PriorityCatalogReadiness.shared
+                if !readiness.isReady { readiness.startLoading() }
+                return readiness.isReady
+            }
+            if !ready { return .empty }
+        }
+        return loadIndexBlocking()
+    }
+
+    private var indexed: [IndexedEntry] { index.indexed }
+    private var byLocalId: [String: [IndexedEntry]] { index.byLocalId }
+    private var byCardId: [String: PriorityCatalogEntry] { index.byCardId }
+    var availableSets: [CatalogSetOption] { index.availableSets }
+
+    /// Decodes and indexes the catalog on the calling thread if needed (blocking).
+    func warmUp() {
+        _ = loadIndexBlocking()
+    }
+
+    private func loadIndexBlocking() -> Index {
+        lock.lock()
+        defer { lock.unlock() }
+        if let loadedIndex { return loadedIndex }
+        let built = Self.buildIndex()
+        loadedIndex = built
+        return built
+    }
+
+    private static func buildIndex() -> Index {
         guard let url = Bundle.main.url(forResource: "PriorityBlocksCatalog", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let raw = try? JSONDecoder().decode([PriorityCatalogEntry].self, from: data) else {
-            self.indexed = []
-            self.byLocalId = [:]
-            self.byCardId = [:]
-            self.availableSets = []
-            return
+            return .empty
         }
 
         var list: [IndexedEntry] = []
@@ -74,10 +125,10 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
         var setNames: [String: String] = [:]
         var setCounts: [String: Int] = [:]
 
-        for entry in raw where Self.isAllowedSetId(entry.s) {
+        for entry in raw where isAllowedSetId(entry.s) {
             let normName = entry.n.normalizedForSearch
-            let normLocal = Self.stripLeadingZeros(entry.l)
-            let item = IndexedEntry(entry: entry, normalizedName: normName, normalizedLocal: normLocal)
+            let normLocal = stripLeadingZeros(entry.l)
+            let item = IndexedEntry(entry: entry, normalizedName: normName, normalizedLocal: normLocal, normalizedSetName: entry.sn.normalizedForSearch)
             list.append(item)
             idMap[entry.id] = entry
             setNames[entry.s] = entry.sn
@@ -87,18 +138,16 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
             }
         }
 
-        self.indexed = list
-        self.byLocalId = map
-        self.byCardId = idMap
-        self.availableSets = setNames.map { id, name in
+        let sets = setNames.map { id, name in
             CatalogSetOption(id: id, name: name, cardCount: setCounts[id] ?? 0)
         }
         .sorted { a, b in
-            let pa = Self.blockSortPriority(a.id)
-            let pb = Self.blockSortPriority(b.id)
+            let pa = blockSortPriority(a.id)
+            let pb = blockSortPriority(b.id)
             if pa != pb { return pa < pb }
             return a.id > b.id
         }
+        return Index(indexed: list, byLocalId: map, byCardId: idMap, availableSets: sets)
     }
 
     private static func blockSortPriority(_ setId: String) -> Int {
@@ -126,7 +175,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
                 if item.normalizedName == q { score += 1.0 }
                 else if item.normalizedName.hasPrefix(q) { score += 0.82 }
                 else if item.normalizedName.contains(q) { score += 0.65 }
-                else if item.entry.sn.normalizedForSearch.contains(q) || item.entry.s.lowercased().contains(q) { score += 0.45 }
+                else if item.normalizedSetName.contains(q) || item.entry.s.lowercased().contains(q) { score += 0.45 }
             }
             if score > 0 {
                 results.append((item.entry, score))
@@ -319,7 +368,7 @@ final class PriorityBlocksCatalog: @unchecked Sendable {
             if item.normalizedName == q { score = 1.0 }
             else if item.normalizedName.hasPrefix(q) { score = 0.9 }
             else if item.normalizedName.contains(q) { score = 0.78 }
-            else if item.entry.sn.normalizedForSearch.contains(q) { score = 0.65 }
+            else if item.normalizedSetName.contains(q) { score = 0.65 }
             else if !qNoZero.isEmpty && item.normalizedLocal == qNoZero { score = 0.72 }
             else {
                 let lev = ScannerIntelligenceEngine.levenshteinSimilarity(item.normalizedName, q)

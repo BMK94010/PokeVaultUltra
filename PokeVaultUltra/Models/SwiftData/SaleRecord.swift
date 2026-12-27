@@ -89,3 +89,18 @@ final class SaleRecord {
         return netProfitBeforeTaxEUR - urssaf
     }
 }
+
+extension SaleRecord {
+    func isInSameMonth(as reference: Date, calendar: Calendar = .current) -> Bool {
+        calendar.isDate(date, equalTo: reference, toGranularity: .month)
+    }
+
+    var isInCurrentMonth: Bool { isInSameMonth(as: Date()) }
+}
+
+extension Sequence where Element == SaleRecord {
+    /// Ventes du mois de `reference` pour l'espace actif (définition unique de « vendu ce mois »).
+    func inMonth(of reference: Date = Date(), workspace: WorkspaceScope, calendar: Calendar = .current) -> [SaleRecord] {
+        filter { workspace.matches(isPersonal: $0.isPersonal) && $0.isInSameMonth(as: reference, calendar: calendar) }
+    }
+}

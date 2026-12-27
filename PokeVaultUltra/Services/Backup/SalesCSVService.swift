@@ -42,15 +42,20 @@ enum SalesCSVService {
     static func date(_ raw: String) -> Date? {
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
-        for format in ["yyyy-MM-dd", "dd/MM/yyyy", "yyyy-MM-dd HH:mm", "dd/MM/yyyy HH:mm"] {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "fr_FR")
-            formatter.timeZone = TimeZone(identifier: "Europe/Paris")
-            formatter.dateFormat = format
+        for formatter in formatters {
             if let date = formatter.date(from: trimmed) { return date }
         }
         return nil
     }
+
+    private static let formatters: [DateFormatter] =
+        ["yyyy-MM-dd", "dd/MM/yyyy", "yyyy-MM-dd HH:mm", "dd/MM/yyyy HH:mm"].map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "fr_FR")
+            formatter.timeZone = TimeZone(identifier: "Europe/Paris")
+            formatter.dateFormat = format
+            return formatter
+        }
 
     static func channel(_ raw: String) -> SaleChannel {
         let s = raw.lowercased()

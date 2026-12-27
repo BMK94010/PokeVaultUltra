@@ -8,19 +8,26 @@ struct SmartRepricingView: View {
     @AppStorage(RepricingRule.storageKey) private var ruleData = Data()
     @State private var appliedIDs: Set<UUID> = []
     @State private var errorMessage: String?
+    @State private var suggestions: [RepricingSuggestion] = []
+    @State private var lots: [AutoLotSuggestion] = []
+    @State private var hasComputed = false
+    @State private var refreshToken = 0
 
-    private var rule: RepricingRule { RepricingRule.decode(ruleData) }
+    private struct ComputeKey: Equatable {
+        let rule: RepricingRule
+        let itemCount: Int
+        let refreshToken: Int
+    }
 
     var body: some View {
-        let suggestions = SmartRepricingEngine.suggestions(items: items, rule: rule)
-        let lots = SmartRepricingEngine.dormantLots(items: items, rule: rule)
+        let rule = RepricingRule.decode(ruleData)
         KardsScreen("Smart Repricing") {
-            ruleEditor
+            ruleEditor(rule)
             if let errorMessage {
                 Text(errorMessage).kardsText(.callout).foregroundStyle(KardsTokens.loss)
             }
             KardsSection("Baisses suggérées", subtitle: "\(suggestions.count) annonce\(suggestions.count > 1 ? "s" : "") Vinted en ligne")
-            if suggestions.isEmpty {
+            if hasComputed && suggestions.isEmpty {
                 Text("Aucune annonce à baisser pour l'instant.")
                     .kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)
@@ -29,7 +36,7 @@ struct SmartRepricingView: View {
                 suggestionRow(suggestion)
             }
             KardsSection("Lots automatiques", subtitle: "Cartes < 8 € en ligne depuis 21 jours, même langue et même série")
-            if lots.isEmpty {
+            if hasComputed && lots.isEmpty {
                 Text("Pas assez de cartes dormantes pour composer un lot.")
                     .kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)
@@ -46,14 +53,28 @@ struct SmartRepricingView: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        .task(id: ComputeKey(rule: rule, itemCount: items.count, refreshToken: refreshToken)) {
+            recompute(rule: rule)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)) { _ in
+            refreshToken += 1
+        }
     }
 
-    private var ruleEditor: some View {
+    @MainActor
+    private func recompute(rule: RepricingRule) {
+        let now = Date()
+        suggestions = SmartRepricingEngine.suggestions(items: items, rule: rule, now: now)
+        lots = SmartRepricingEngine.dormantLots(items: items, rule: rule, now: now)
+        hasComputed = true
+    }
+
+    private func ruleEditor(_ rule: RepricingRule) -> some View {
         VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-            Stepper("1re baisse après \(rule.firstDropAfterDays) j : -\(Int(rule.firstDropPercent)) %", value: binding(\.firstDropAfterDays), in: 3...60)
-            Stepper("2e baisse après \(rule.secondDropAfterDays) j : -\(Int(rule.secondDropPercent)) %", value: binding(\.secondDropAfterDays), in: 7...120)
-            Stepper("Marge nette minimum : \(Int(rule.minNetMarginPercent)) %", value: binding(\.minNetMarginPercent), in: 0...100, step: 5)
-            Toggle("Arrondi psychologique (x,50 / x,90)", isOn: binding(\.psychologicalRounding))
+            Stepper("1re baisse après \(rule.firstDropAfterDays) j : -\(Int(rule.firstDropPercent)) %", value: binding(\.firstDropAfterDays, rule: rule), in: 3...60)
+            Stepper("2e baisse après \(rule.secondDropAfterDays) j : -\(Int(rule.secondDropPercent)) %", value: binding(\.secondDropAfterDays, rule: rule), in: 7...120)
+            Stepper("Marge nette minimum : \(Int(rule.minNetMarginPercent)) %", value: binding(\.minNetMarginPercent, rule: rule), in: 0...100, step: 5)
+            Toggle("Arrondi psychologique (x,50 / x,90)", isOn: binding(\.psychologicalRounding, rule: rule))
         }
         .kardsText(.callout)
         .kardsCard(padding: KardsMetrics.s3)
@@ -105,7 +126,7 @@ struct SmartRepricingView: View {
         }
     }
 
-    private func binding<Value>(_ keyPath: WritableKeyPath<RepricingRule, Value>) -> Binding<Value> {
+    private func binding<Value>(_ keyPath: WritableKeyPath<RepricingRule, Value>, rule: RepricingRule) -> Binding<Value> {
         Binding(
             get: { rule[keyPath: keyPath] },
             set: { newValue in

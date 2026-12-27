@@ -148,6 +148,7 @@ struct URSSAFAndInvoiceView: View {
                 Text("\(passed)/\(checks.count)")
                     .font(.footnote.bold())
                     .foregroundStyle(passed == checks.count ? KardsTokens.gain : KardsTokens.warning)
+                    .accessibilityLabel("\(passed) critères vérifiés sur \(checks.count)")
             }
 
             ForEach(checks.indices, id: \.self) { i in
@@ -158,6 +159,7 @@ struct URSSAFAndInvoiceView: View {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: checks[i] ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(checks[i] ? KardsTokens.gain : KardsTokens.textSecondary)
+                            .accessibilityHidden(true)
                         Text(fakeCheckItems[i])
                             .font(.footnote)
                             .foregroundStyle(KardsTokens.text)
@@ -166,6 +168,10 @@ struct URSSAFAndInvoiceView: View {
                     }
                     .padding(.vertical, 3)
                 }
+                .accessibilityLabel(fakeCheckItems[i])
+                .accessibilityValue(checks[i] ? "Vérifié" : "Non vérifié")
+                .accessibilityHint("Touchez deux fois pour changer l'état")
+                .accessibilityAddTraits(checks[i] ? .isSelected : [])
             }
         }
         .kardsCard()
@@ -173,11 +179,9 @@ struct URSSAFAndInvoiceView: View {
 
     private func exportURSSAFCSV() {
         var rows = ["Numero;Date;Client;Article;Canal;Montant_Brut_EUR;URSSAF_EUR"]
-        let df = DateFormatter()
-        df.dateFormat = "dd/MM/yyyy"
         for s in MicroEnterpriseCalculator.proSales(allSales, inSame: .year) {
             let tax = s.grossAmountEUR * (container.effectiveTaxRatePercent / 100.0)
-            rows.append("\(s.receiptNumber);\(df.string(from: s.date));\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
+            rows.append("\(s.receiptNumber);\(s.date.formattedShortFR());\(s.buyerName);\(s.itemName);\(s.channel.label);\(String(format: "%.2f", s.grossAmountEUR));\(String(format: "%.2f", tax))")
         }
         let csv = "\u{FEFF}" + rows.joined(separator: "\n")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("URSSAF_Livre_Recettes_Pro.csv")

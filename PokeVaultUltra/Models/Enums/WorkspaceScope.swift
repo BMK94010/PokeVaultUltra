@@ -47,6 +47,11 @@ enum WorkspaceScope: String, CaseIterable, Identifiable, Codable, Sendable {
         case .perso: return isPersonal
         }
     }
+
+    /// Item still in stock and belonging to this universe.
+    func holds(_ item: StockItem) -> Bool {
+        item.quantity > 0 && matches(isPersonal: item.isPersonal)
+    }
 }
 
 /// Reusable compact segmented bar to switch between Pro, Perso, and All anywhere in the app.

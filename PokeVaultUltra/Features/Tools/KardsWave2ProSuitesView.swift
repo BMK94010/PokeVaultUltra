@@ -190,7 +190,7 @@ struct KardsCollectorVaultHubView: View {
     @Query private var items: [StockItem]
 
     private var persoCards: [StockItem] {
-        items.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) && $0.quantity > 0 }
+        items.filter { container.activeWorkspace.holds($0) }
     }
 
     private var highValueUnprotected: [StockItem] {

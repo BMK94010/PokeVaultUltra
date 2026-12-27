@@ -87,7 +87,9 @@ struct ScanConfirmationSheet: View {
 
                 // Instant local offline search across ME / EV / SL (7 799 cards)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Recherche hors ligne · \(PriorityBlocksCatalog.shared.totalCardCount) cartes")
+                    Text(PriorityBlocksCatalog.shared.isReady
+                         ? "Recherche hors ligne · \(PriorityBlocksCatalog.shared.totalCardCount) cartes"
+                         : "Chargement du catalogue hors ligne…")
                         .font(KardsFont.caption)
                         .foregroundStyle(KardsTokens.textSecondary)
                     HStack {
@@ -226,6 +228,15 @@ struct ScanConfirmationSheet: View {
     private func runAssistedSearch() {
         let q = manualQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
+        guard PriorityBlocksCatalog.shared.isReady else {
+            isSearching = true
+            Task {
+                await PriorityBlocksCatalog.shared.load()
+                isSearching = false
+                runAssistedSearch()
+            }
+            return
+        }
         let instant = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
         searchResults = instant
         didSearch = true

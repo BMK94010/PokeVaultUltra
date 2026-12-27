@@ -279,7 +279,9 @@ struct VintedBulkRepriceView: View {
                     HStack {
                         Text("Variation : \(Int(percentDelta)) %").kardsText(.bodyStrong).foregroundStyle(k.text)
                         Spacer()
-                        Stepper("", value: $percentDelta, in: -30...30, step: 5).labelsHidden()
+                        Stepper("Variation de prix", value: $percentDelta, in: -30...30, step: 5)
+                            .labelsHidden()
+                            .accessibilityValue("\(Int(percentDelta)) %")
                     }
                     Toggle("Arrondi psychologique (x,90 €)", isOn: $roundPsych)
                     Toggle("Respecter le prix plancher strict", isOn: $respectFloor)

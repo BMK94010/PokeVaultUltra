@@ -146,10 +146,12 @@ struct KardsCatalogExplorerView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(selected ? accent : theme.textSecondary)
                 .padding(.horizontal, 12)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .background(selected ? accent.opacity(0.16) : theme.surfaceElevated, in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func setRow(_ set: KardsCatalogSet, theme: KardsSurfaceTheme) -> some View {
