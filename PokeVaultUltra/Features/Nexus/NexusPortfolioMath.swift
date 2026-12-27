@@ -105,10 +105,11 @@ enum NexusPortfolioQueries {
     }
 
     static func recentItems(_ workspace: WorkspaceScope) -> FetchDescriptor<StockItem> {
-        let predicate: Predicate<StockItem>? = switch workspace {
-        case .all: nil
-        case .pro: #Predicate<StockItem> { $0.isPersonal == false }
-        case .perso: #Predicate<StockItem> { $0.isPersonal == true }
+        let predicate: Predicate<StockItem>?
+        switch workspace {
+        case .all: predicate = nil
+        case .pro: predicate = #Predicate<StockItem> { $0.isPersonal == false }
+        case .perso: predicate = #Predicate<StockItem> { $0.isPersonal == true }
         }
         var descriptor = FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\StockItem.createdAt, order: .reverse)])
         descriptor.fetchLimit = activityLimit
@@ -116,10 +117,11 @@ enum NexusPortfolioQueries {
     }
 
     static func recentSales(_ workspace: WorkspaceScope) -> FetchDescriptor<SaleRecord> {
-        let predicate: Predicate<SaleRecord>? = switch workspace {
-        case .all: nil
-        case .pro: #Predicate<SaleRecord> { $0.isPersonal == false }
-        case .perso: #Predicate<SaleRecord> { $0.isPersonal == true }
+        let predicate: Predicate<SaleRecord>?
+        switch workspace {
+        case .all: predicate = nil
+        case .pro: predicate = #Predicate<SaleRecord> { $0.isPersonal == false }
+        case .perso: predicate = #Predicate<SaleRecord> { $0.isPersonal == true }
         }
         var descriptor = FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\SaleRecord.date, order: .reverse)])
         descriptor.fetchLimit = activityLimit
