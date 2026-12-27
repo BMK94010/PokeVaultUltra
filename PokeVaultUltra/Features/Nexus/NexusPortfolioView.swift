@@ -31,6 +31,7 @@ struct NexusPortfolioView: View {
             movers(NexusPortfolioMath.movers(held))
             allocation(held, total: value)
             positions(held)
+            NexusFeedSection()
         }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
         .sheet(isPresented: $showQG) { NavigationStack { QGDashboardView() } }
@@ -42,7 +43,7 @@ struct NexusPortfolioView: View {
             HStack(spacing: KardsMetrics.s2) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("KARDS").kardsText(.micro).foregroundStyle(KardsTokens.textTertiary)
-                    Text("Portefeuille").kardsText(.display).foregroundStyle(KardsTokens.text)
+                    Text("Accueil").kardsText(.display).foregroundStyle(KardsTokens.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
@@ -189,7 +190,7 @@ struct NexusPortfolioView: View {
                             actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
         } else {
             KardsSection("Plus grosses positions") {
-                Button("Classeur") { KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .stocks } }
+                Button("Stock") { KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .stocks } }
                     .kardsText(.callout)
                     .frame(minHeight: 44)
             }

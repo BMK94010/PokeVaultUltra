@@ -72,6 +72,56 @@ struct NexusFeedView: View {
     }
 }
 
+/// The Fil inside Accueil: what « À faire aujourd'hui » does not cover (cotes, Gmail, photos Devin), then the activity.
+struct NexusFeedSection: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.modelContext) private var context
+    @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
+    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
+    @AppStorage(NexusFeedEngine.snoozeKey) private var snoozedRaw = "{}"
+    @State private var busy: NexusTask.Kind?
+    @State private var failedPhotos = 0
+
+    var body: some View {
+        let snoozed = NexusFeedEngine.snoozed(snoozedRaw)
+        let tasks = NexusFeedEngine.tasks(items: items, parcels: [], sales: sales, failedPhotos: failedPhotos,
+                                          lastGmailSync: GmailSalesSyncService.shared.lastSync,
+                                          workspace: container.activeWorkspace)
+            .filter { !snoozed.contains($0.id) && [.requote, .gmail, .devinRetry].contains($0.kind) }
+        Group {
+            ForEach(tasks) { task in
+                NexusTaskCard(task: task, isBusy: busy == task.kind,
+                              onAction: { run(task) },
+                              onSnooze: { KardsMotion.animate(KardsMotion.snappy) { snoozedRaw = NexusFeedEngine.snooze(task.id, in: snoozedRaw) } })
+            }
+            NexusActivityList(items: items, sales: sales, workspace: container.activeWorkspace)
+        }
+        .task { failedPhotos = DevinSentPhoto.load().filter { $0.status == .failed }.count }
+    }
+
+    private func run(_ task: NexusTask) {
+        Haptics.impact(.medium)
+        switch task.kind {
+        case .devinRetry: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
+        case .requote:
+            busy = .requote
+            Task {
+                let result = await container.pricingService.refreshAllQuotes(items: items, context: context)
+                busy = nil
+                container.toastMessage = "Cotes actualisées · \(result.updatedCount) carte(s)"
+            }
+        case .gmail:
+            busy = .gmail
+            Task {
+                await GmailSalesSyncService.shared.syncNow(context: context)
+                busy = nil
+                container.toastMessage = "Import Gmail demandé à Devin"
+            }
+        default: break
+        }
+    }
+}
+
 /// One task: icon, count, detail, main action; swipe left or "Plus tard" hides it for 24 h.
 struct NexusTaskCard: View {
     let task: NexusTask

@@ -41,7 +41,7 @@ struct RootNavigationView: View {
             Group {
                 if sizeClass == .regular {
                     NavigationSplitView {
-                        List(MainTab.allCases, selection: Binding(
+                        List(MainTab.dock, selection: Binding(
                             get: { container.selectedTab },
                             set: { if let v = $0 { container.selectedTab = v } }
                         )) { tab in
@@ -168,30 +168,23 @@ struct RootNavigationView: View {
 
     // MARK: - Floating dock
 
-    /// Scanner orb centred between Accueil, Collection | Studio, Vendre, Plus. Left-handed mode mirrors the order.
+    /// Scanner orb centred between Accueil, Stock | Vendre, Vidéos. Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
         let k = theme.palette
-        let home: (MainTab, String, String, Int) = (.dashboard, "Portefeuille", "chart.pie", 0)
-        let stock: (MainTab, String, String, Int) = (.stocks, "Classeur", "rectangle.stack", 0)
-        let feed: (MainTab, String, String, Int) = (.feed, "Fil", "bolt", overdueParcelsCount)
-        let sell: (MainTab, String, String, Int) = (.vinted, "Ordres", "arrow.left.arrow.right.circle", vintedPendingCount)
+        let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", overdueParcelsCount)
+        let stock: (MainTab, String, String, Int) = (.stocks, "Stock", "rectangle.stack", 0)
+        let sell: (MainTab, String, String, Int) = (.vinted, "Vendre", "tag", vintedPendingCount)
+        let videos: (MainTab, String, String, Int) = (.social, "Vidéos", "video", 0)
         let leftHanded = container.leftHandedMode
-        let leftTabs = leftHanded ? [sell, feed] : [home, stock]
-        let rightTabs = leftHanded ? [stock, home] : [feed, sell]
+        let leftTabs = leftHanded ? [videos, sell] : [home, stock]
+        let rightTabs = leftHanded ? [stock, home] : [sell, videos]
         let scanning = container.selectedTab == .scanner
-        let studio = KardsStudioDockButton(
-            isActive: container.selectedTab == .social,
-            mutedColor: k.textMuted,
-            onRecord: { showQuickRecorder = true },
-            onOpenStudio: { KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social } }
-        )
 
         return HStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(leftTabs, id: \.0) { tab in
                     capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
                 }
-                if leftHanded { studio }
             }
             .frame(maxWidth: .infinity)
 
@@ -236,7 +229,6 @@ struct RootNavigationView: View {
             .accessibilityAction(named: "Ouvrir tous les outils") { container.showUniversalPortal = true }
 
             HStack(spacing: 0) {
-                if !leftHanded { studio }
                 ForEach(rightTabs, id: \.0) { tab in
                     capsuleItem(tab.0, title: tab.1, icon: tab.2, palette: k, badge: tab.3)
                 }
@@ -274,7 +266,7 @@ struct RootNavigationView: View {
 
     private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let current = container.selectedTab
-        let isSelected = current == tab || (tab == .vinted && current == .sales)
+        let isSelected = current == tab || (tab == .vinted && current == .sales) || (tab == .dashboard && current == .feed)
         let activeColor = k.accent(container.activeWorkspace)
         return Button {
             guard container.selectedTab != tab else { return }
@@ -320,9 +312,8 @@ struct RootNavigationView: View {
     @ViewBuilder
     private func tabContent(for tab: MainTab) -> some View {
         switch tab {
-        case .dashboard: NexusPortfolioView()
+        case .dashboard, .feed: NexusPortfolioView()
         case .stocks:    NexusBinderView()
-        case .feed:      NexusFeedView()
         case .scanner:   ScannerHubView()
         case .social:    SocialStudioHubView()
         case .sales, .vinted: NexusOrdersView()

@@ -68,7 +68,7 @@ struct NexusBinderView: View {
     private func header(count: Int, total: Double) -> some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Classeur").kardsText(.display).foregroundStyle(KardsTokens.text)
+                Text("Stock").kardsText(.display).foregroundStyle(KardsTokens.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text("\(count) objet\(count > 1 ? "s" : "") · \(total.formattedEUR())")
                     .kardsText(.callout)

@@ -27,7 +27,7 @@ struct NexusOrdersView: View {
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 HStack(alignment: .center, spacing: KardsMetrics.s3) {
-                    Text("Ordres").kardsText(.display).foregroundStyle(KardsTokens.text)
+                    Text("Vendre").kardsText(.display).foregroundStyle(KardsTokens.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     KardsWorkspaceSwitch()

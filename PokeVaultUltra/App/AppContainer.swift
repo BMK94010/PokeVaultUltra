@@ -13,29 +13,32 @@ enum MainTab: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
+    /// The five spaces of the dock, in reading order.
+    static let dock: [MainTab] = [.dashboard, .stocks, .scanner, .vinted, .social]
+
     var title: String {
         switch self {
-        case .dashboard: return "Portefeuille"
-        case .stocks: return "Classeur"
-        case .scanner: return "Caméra"
+        case .dashboard: return "Accueil"
+        case .stocks: return "Stock"
+        case .scanner: return "Scan"
         case .feed: return "Fil"
-        case .social: return "Réseaux"
+        case .social: return "Vidéos"
         case .sales: return "Ventes"
         case .more: return "Plus"
-        case .vinted: return "Ordres"
+        case .vinted: return "Vendre"
         }
     }
 
     var icon: String {
         switch self {
-        case .dashboard: return "chart.line.uptrend.xyaxis"
+        case .dashboard: return "house.fill"
         case .stocks: return "rectangle.stack.fill"
         case .feed: return "bolt.horizontal.fill"
         case .scanner: return "camera.viewfinder"
-        case .social: return "sparkles.tv.fill"
+        case .social: return "video.fill"
         case .sales: return "eurosign.circle.fill"
         case .more: return "ellipsis.circle.fill"
-        case .vinted: return "arrow.left.arrow.right"
+        case .vinted: return "tag.fill"
         }
     }
 }
