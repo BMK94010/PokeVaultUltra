@@ -6,7 +6,10 @@ struct SalesHubOverview: View {
     @Environment(AppContainer.self) private var container
     @Query private var monthSales: [SaleRecord]
     @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }) private var heldItems: [StockItem]
-    @Query(filter: #Predicate<Parcel> { $0.statusRaw == "toPrepare" }) private var parcelsToShip: [Parcel]
+    /// Every status other than the known later ones: like `Parcel.status`, an unknown raw value counts as « À emballer ».
+    @Query(filter: #Predicate<Parcel> {
+        $0.statusRaw != "packed" && $0.statusRaw != "shipped" && $0.statusRaw != "delivered" && $0.statusRaw != "issue"
+    }) private var parcelsToShip: [Parcel]
     private let onShowParcels: () -> Void
 
     init(workspace: WorkspaceScope, monthStart: Date, onShowParcels: @escaping () -> Void) {
