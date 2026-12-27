@@ -209,14 +209,20 @@ extension ScannerHubView {
                     .background(.ultraThinMaterial, in: Capsule())
             }
 
-            HStack(spacing: 8) {
-                scannerQuickPill("Recherche", icon: "magnifyingglass", accent: KardsTokens.accent()) {
-                    showConfirmation = true
+            Menu {
+                Button { showConfirmation = true } label: { Label("Une carte", systemImage: "rectangle.portrait") }
+                Button { showSealedSearch = true } label: { Label("Un scellé", systemImage: "shippingbox") }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").kardsFont(13, weight: .semibold)
+                    Text("Rechercher dans le catalogue").kardsFont(13, weight: .semibold)
                 }
-                scannerQuickPill("Scellés", icon: "shippingbox.fill", accent: .white.opacity(0.18), darkText: false) {
-                    showSealedSearch = true
-                }
+                .foregroundStyle(KardsTokens.onAccent)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(KardsTokens.accent(), in: Capsule())
             }
+            .accessibilityLabel("Rechercher dans le catalogue")
+            .accessibilityHint("Une carte ou un scellé")
             .padding(.horizontal, 16)
 
             ScrollView(.horizontal, showsIndicators: false) {

@@ -18,9 +18,10 @@ struct ParcelsListView: View {
     @State private var summary = ""
     @State private var filter: ParcelFilter = .toShip
     @State private var parcelToDelete: Parcel?
+    @State var proofParcel: Parcel?
 
     enum ParcelFilter: String, CaseIterable, Identifiable {
-        case toShip = "À faire", inTransit = "En route", delivered = "Livrés", all = "Tous"
+        case toShip = "À envoyer", inTransit = "En route", delivered = "Livrés", all = "Tous"
         var id: String { rawValue }
 
         func matches(_ status: ParcelStatus) -> Bool {
@@ -98,6 +99,9 @@ struct ParcelsListView: View {
             .padding(.bottom, KardsMetrics.dockClearance)
         }
         .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
+        .sheet(item: $proofParcel) { parcel in
+            ParcelProofHashView(buyer: parcel.recipientName, tracking: parcel.trackingNumber)
+        }
         .confirmationDialog("Supprimer ce colis ?", isPresented: Binding(get: { parcelToDelete != nil }, set: { if !$0 { parcelToDelete = nil } }),
                             titleVisibility: .visible) {
             Button("Supprimer le colis", role: .destructive) {
@@ -212,6 +216,7 @@ extension ParcelsListView {
                 copy(parcel.trackingNumber, toast: "N° de suivi copié")
             })
         }
+        actions.append(.init("Preuve d'emballage", icon: "checkmark.seal") { proofParcel = parcel })
         if parcel.status != .issue {
             actions.append(.init("Signaler un litige", icon: ParcelStatus.issue.icon) { advanceStatus(parcel: parcel, to: .issue) })
         }

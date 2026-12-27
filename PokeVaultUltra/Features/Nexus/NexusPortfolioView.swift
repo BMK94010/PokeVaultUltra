@@ -25,13 +25,14 @@ struct NexusPortfolioView: View {
         KardsScreen(spacing: KardsMetrics.s5) {
             header
             KardsTodayCard()
+            NexusFeedSection(showsActivity: false)
             hero(value: value, cost: cost, curve: curve)
             chart(curve)
             KardsSegmented(items: NexusRange.allCases, selection: $range) { $0.label }
             movers(NexusPortfolioMath.movers(held))
             allocation(held, total: value)
             positions(held)
-            NexusFeedSection()
+            NexusFeedSection(showsTasks: false)
         }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
         .sheet(isPresented: $showQG) { NavigationStack { QGDashboardView() } }

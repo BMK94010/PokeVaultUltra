@@ -4,12 +4,18 @@ import SwiftData
 /// Classeur: the whole collection as a living wall of holo cards.
 struct NexusBinderView: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
     @State private var filter: NexusBinderFilter = .all
     @State private var sort: NexusBinderSort = .value
     @State private var query = ""
     @State private var selected: StockItem?
-    @State private var showFullStock = false
+    @State private var isSelecting = false
+    @State private var picked: Set<UUID> = []
+    @State private var sellingItem: StockItem?
+    @State private var showLotComposer = false
+    @State private var showLabelPrinter = false
+    @State private var confirmDelete = false
     @State private var columns = 3
     @AppStorage("kards.stock.layout") private var layoutRaw = NexusStockLayout.grid.rawValue
     /// Cards drawn so far: the stock loads by pages of 60 instead of all at once.
@@ -44,6 +50,7 @@ struct NexusBinderView: View {
                 KardsEmptyState(title: "Rien ici", message: "Aucune carte ne correspond. Scanne-en une avec la caméra.",
                                 actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
             } else {
+                if isSelecting { selectionBar(visible) }
                 KardsSegmented(items: NexusStockLayout.allCases,
                                selection: Binding(get: { layout }, set: { layoutRaw = $0.rawValue })) { $0.label }
                 switch layout {
@@ -62,17 +69,29 @@ struct NexusBinderView: View {
         .onChange(of: filter) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
         .onChange(of: query) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0 }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
-        .fullScreenCover(isPresented: $showFullStock) { StocksContainerView() }
+        .sheet(item: $sellingItem) { QuickSaleSheet(item: $0) }
+        .sheet(isPresented: $showLotComposer) { LotComposerView(items: items.filter { picked.contains($0.id) }) }
+        .sheet(isPresented: $showLabelPrinter) { LabelPrinterView(items: items.filter { picked.contains($0.id) }) }
+        .confirmationDialog("Supprimer \(picked.count) article\(picked.count > 1 ? "s" : "") ?", isPresented: $confirmDelete,
+                            titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) { deletePicked() }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Ces fiches sont retirées du stock.")
+        }
     }
 
     private func grid(_ cards: [StockItem], columns: Int) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: KardsMetrics.s3), count: columns),
                   spacing: KardsMetrics.s4) {
             ForEach(cards) { item in
-                Button { selected = item } label: { tile(item) }
+                Button { tap(item) } label: {
+                    tile(item).overlay(alignment: .topLeading) { if isSelecting { checkmark(item).padding(6) } }
+                }
                     .buttonStyle(KardsPressStyle(scale: 0.95))
                     .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
-                    .accessibilityHint("Retourner la carte")
+                    .accessibilityHint(isSelecting ? "Ajouter ou retirer de la sélection" : "Retourner la carte")
+                    .accessibilityAddTraits(isSelecting && picked.contains(item.id) ? .isSelected : [])
             }
         }
     }
@@ -80,11 +99,14 @@ struct NexusBinderView: View {
     private func list(_ cards: [StockItem]) -> some View {
         LazyVStack(spacing: KardsMetrics.s2) {
             ForEach(cards) { item in
-                Button { selected = item } label: {
+                Button { tap(item) } label: {
                     KardsRow(item.name, subtitle: [item.setName, item.cardNumber ?? "", item.quantity > 1 ? "×\(item.quantity)" : ""]
                         .filter { !$0.isEmpty }.joined(separator: " · "), showsChevron: true) {
-                        NexusHoloCard(item: item, cornerScale: 0.4, intensity: 0)
-                            .frame(width: 40)
+                        HStack(spacing: KardsMetrics.s2) {
+                            if isSelecting { checkmark(item) }
+                            NexusHoloCard(item: item, cornerScale: 0.4, intensity: 0)
+                                .frame(width: 40)
+                        }
                     } trailing: {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(item.effectiveValuationUnit.formattedEUR()).kardsText(.amountS).foregroundStyle(KardsTokens.text)
@@ -98,6 +120,7 @@ struct NexusBinderView: View {
                 }
                 .buttonStyle(KardsPressStyle(scale: 0.98))
                 .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
+                .accessibilityAddTraits(isSelecting && picked.contains(item.id) ? .isSelected : [])
             }
         }
     }
@@ -127,6 +150,56 @@ struct NexusBinderView: View {
         }
     }
 
+    private func tap(_ item: StockItem) {
+        guard isSelecting else { selected = item; return }
+        Haptics.selection()
+        if picked.contains(item.id) { picked.remove(item.id) } else { picked.insert(item.id) }
+    }
+
+    private func checkmark(_ item: StockItem) -> some View {
+        let on = picked.contains(item.id)
+        return Image(systemName: on ? "checkmark.circle.fill" : "circle")
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(on ? KardsTokens.accent(container.activeWorkspace) : KardsTokens.textSecondary)
+            .background(KardsTokens.canvas.opacity(0.7), in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    private func selectionBar(_ visible: [StockItem]) -> some View {
+        let all = picked.count == visible.count
+        return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            HStack {
+                Text("\(picked.count) sélectionné\(picked.count > 1 ? "s" : "")")
+                    .kardsText(.bodyStrong).foregroundStyle(KardsTokens.text)
+                Spacer()
+                Button(all ? "Tout désélectionner" : "Tout sélectionner") {
+                    picked = all ? [] : Set(visible.map(\.id))
+                    Haptics.selection()
+                }
+                .kardsText(.callout)
+                .frame(minHeight: 44)
+            }
+            HStack(spacing: KardsMetrics.s2) {
+                KardsButton("Vendre", icon: "tag.fill") {
+                    let chosen = items.filter { picked.contains($0.id) }
+                    if chosen.count == 1 { sellingItem = chosen[0] } else { showLotComposer = true }
+                }
+                KardsButton("Étiquettes", icon: "qrcode", kind: .secondary) { showLabelPrinter = true }
+                KardsIconButton("trash", label: "Supprimer la sélection") { confirmDelete = true }
+            }
+            .disabled(picked.isEmpty)
+            .opacity(picked.isEmpty ? 0.45 : 1)
+        }
+        .kardsCard(padding: KardsMetrics.s3)
+    }
+
+    private func deletePicked() {
+        items.filter { picked.contains($0.id) }.forEach(modelContext.delete)
+        KardsPersistence.save(modelContext)
+        picked = []
+        isSelecting = false
+    }
+
     private var hiddenCount: Int {
         items.filter { $0.quantity > 0 }.count - visible.count
     }
@@ -154,7 +227,12 @@ struct NexusBinderView: View {
             KardsIconButton(columns == 3 ? "square.grid.2x2" : "square.grid.3x3", label: "Changer la taille des cartes") {
                 KardsMotion.animate(KardsMotion.snappy) { columns = columns == 3 ? 2 : 3 }
             }
-            KardsIconButton("checklist", label: "Sélection multiple et filtres avancés") { showFullStock = true }
+            KardsIconButton(isSelecting ? "checkmark" : "checklist", label: isSelecting ? "Terminer la sélection" : "Sélectionner plusieurs cartes") {
+                KardsMotion.animate(KardsMotion.quick) {
+                    isSelecting.toggle()
+                    picked = []
+                }
+            }
         }
     }
 

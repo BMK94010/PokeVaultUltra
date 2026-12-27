@@ -170,6 +170,8 @@ enum KardsFeatureCatalog {
         .masterSet, .collectorHub, .bindersClassic, .swipeTinder, .openings, .gradingManager, .preGrading, .misprint,
         .consignment, .tradeCalc, .brocanteStealth, .brocanteHunter, .insuranceReport,
         .liveSelling, .liveBuyerCart, .liveOverlay,
+        // Reached from the parcel itself.
+        .parcelProof,
         // Duplicate hub: its tools (révision des prix, fiscalité, studio photo) are listed on their own.
         .whatsNewHub
     ]

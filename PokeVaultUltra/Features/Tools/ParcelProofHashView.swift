@@ -14,6 +14,11 @@ struct ParcelProofHashView: View {
     @State private var certifiedAt: Date?
     @State private var copiedFeedback = false
 
+    init(buyer: String = "", tracking: String = "") {
+        _buyerHandle = State(initialValue: buyer)
+        _trackingNumber = State(initialValue: tracking)
+    }
+
     private var certificateText: String {
         guard let hash = sha256Hex, let dt = certifiedAt else { return "" }
         let df = ISO8601DateFormatter()

@@ -81,10 +81,13 @@ struct NexusFeedSection: View {
     @AppStorage(NexusFeedEngine.snoozeKey) private var snoozedRaw = "{}"
     @State private var busy: NexusTask.Kind?
     @State private var failedPhotos = 0
+    /// Tasks sit right under « À faire aujourd'hui », the activity at the bottom of Accueil.
+    var showsTasks = true
+    var showsActivity = true
 
     var body: some View {
         let snoozed = NexusFeedEngine.snoozed(snoozedRaw)
-        let tasks = NexusFeedEngine.tasks(items: items, parcels: [], sales: sales, failedPhotos: failedPhotos,
+        let tasks = !showsTasks ? [] : NexusFeedEngine.tasks(items: items, parcels: [], sales: sales, failedPhotos: failedPhotos,
                                           lastGmailSync: GmailSalesSyncService.shared.lastSync,
                                           workspace: container.activeWorkspace)
             .filter { !snoozed.contains($0.id) && [.requote, .gmail, .devinRetry].contains($0.kind) }
@@ -94,7 +97,9 @@ struct NexusFeedSection: View {
                               onAction: { run(task) },
                               onSnooze: { KardsMotion.animate(KardsMotion.snappy) { snoozedRaw = NexusFeedEngine.snooze(task.id, in: snoozedRaw) } })
             }
-            NexusActivityList(items: items, sales: sales, workspace: container.activeWorkspace)
+            if showsActivity {
+                NexusActivityList(items: items, sales: sales, workspace: container.activeWorkspace)
+            }
         }
         .task { failedPhotos = DevinSentPhoto.load().filter { $0.status == .failed }.count }
     }

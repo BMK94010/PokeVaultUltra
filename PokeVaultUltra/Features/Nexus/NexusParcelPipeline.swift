@@ -7,7 +7,7 @@ struct NexusParcelPipeline: View {
     @Environment(AppContainer.self) private var container
 
     private static let steps: [(status: ParcelStatus, label: String, icon: String)] = [
-        (.toPrepare, "À faire", "shippingbox"),
+        (.toPrepare, "À emballer", "shippingbox"),
         (.packed, "Emballé", "archivebox"),
         (.shipped, "En route", "paperplane"),
         (.delivered, "Livré", "checkmark")
