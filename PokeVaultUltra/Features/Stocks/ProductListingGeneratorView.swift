@@ -6,7 +6,8 @@ import UIKit
 
 struct ProductListingGeneratorView: View {
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var allItems: [StockItem]
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }, sort: \StockItem.updatedAt, order: .reverse)
+    private var availableItems: [StockItem]
 
     enum ListingScope: String, CaseIterable, Identifiable {
         case all = "Tout (Pro + Perso)"
@@ -28,36 +29,34 @@ struct ProductListingGeneratorView: View {
     @State private var toast: String? = nil
 
     private var filteredItems: [StockItem] {
-        allItems.filter { item in
-            guard item.quantity > 0 else { return false }
-            switch scope {
-            case .all: return true
-            case .pro: return !item.isPersonal
-            case .perso: return item.isPersonal
-            }
+        switch scope {
+        case .all: return availableItems
+        case .pro: return availableItems.filter { !$0.isPersonal }
+        case .perso: return availableItems.filter { $0.isPersonal }
         }
     }
 
-    private var activeItem: StockItem? {
-        if let id = selectedItemID, let found = filteredItems.first(where: { $0.id == id }) {
+    private func activeItem(in items: [StockItem]) -> StockItem? {
+        if let id = selectedItemID, let found = items.first(where: { $0.id == id }) {
             return found
         }
-        return filteredItems.first
+        return items.first
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    let items = filteredItems
                     KardsSegmented(items: ListingScope.allCases, selection: $scope, title: { $0.rawValue })
                     KardsSegmented(items: TargetPlatform.allCases, selection: $platform, title: { $0.rawValue })
 
-                    if filteredItems.isEmpty {
+                    if items.isEmpty {
                         Text("Aucune carte disponible dans ce filtre (Pro / Perso).")
                             .font(.subheadline)
                             .foregroundStyle(KardsTokens.textSecondary)
                             .kardsCard()
-                    } else if let item = activeItem {
+                    } else if let item = activeItem(in: items) {
                         // Item picker
                         VStack(alignment: .leading, spacing: 8) {
                             KardsSection("Carte sélectionnée (\(item.isPersonal ? "PERSO" : "PRO"))")
@@ -65,7 +64,7 @@ struct ProductListingGeneratorView: View {
                                 get: { item.id },
                                 set: { selectedItemID = $0 }
                             )) {
-                                ForEach(filteredItems.prefix(60)) { it in
+                                ForEach(items.prefix(60)) { it in
                                     Text("\(it.name) · \(it.language.shortCode) · \(it.condition.code) (\(it.isPersonal ? "Perso" : "Pro"))")
                                         .tag(it.id)
                                 }

@@ -139,7 +139,7 @@ struct MasterSetTrackerView: View {
                             let owned = ownedCardIds.contains(entry.id.lowercased())
                             VStack(spacing: 4) {
                                 ZStack(alignment: .topTrailing) {
-                                    AsyncCachedImage(urlString: entry.highImageURL ?? entry.lowImageURL, localFilename: nil, fallbackText: entry.n)
+                                    AsyncCachedImage(urlString: entry.highImageURL ?? entry.lowImageURL, localFilename: nil, fallbackText: entry.n, maxPointSize: 122)
                                         .frame(height: 122)
                                         .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
                                         .opacity(owned ? 1.0 : 0.32)

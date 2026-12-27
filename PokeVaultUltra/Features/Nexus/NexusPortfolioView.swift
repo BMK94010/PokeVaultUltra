@@ -46,7 +46,7 @@ private struct NexusPortfolioContent: View {
         let curve = NexusPortfolioMath.curve(snapshots, range: range)
         KardsScreen(spacing: KardsMetrics.s5) {
             header
-            KardsTodayCard()
+            KardsTodayCard(workspace: workspace)
             NexusFeedSection(tasks: summary?.tasks ?? [])
             hero(value: value, cost: summary?.cost ?? 0, curve: curve)
                 .redacted(reason: summary == nil ? .placeholder : [])

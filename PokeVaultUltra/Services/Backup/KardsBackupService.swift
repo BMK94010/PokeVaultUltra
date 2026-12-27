@@ -177,6 +177,40 @@ enum KardsBackupService {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
+        let (header, photosAdded) = try await Task.detached(priority: .userInitiated) {
+            try await readBackup(from: url)
+        }.value
+
+        let fm = FileManager.default
+        let existingItemIds = Set((try context.fetch(FetchDescriptor<StockItem>())).map(\.id))
+        let existingSaleIds = Set((try context.fetch(FetchDescriptor<SaleRecord>())).map(\.id))
+        var itemsAdded = 0, itemsSkipped = 0, salesAdded = 0
+        for record in header.items {
+            if existingItemIds.contains(record.id) {
+                itemsSkipped += 1
+            } else {
+                context.insert(item(from: record))
+                itemsAdded += 1
+            }
+        }
+        for record in header.sales where !existingSaleIds.contains(record.id) {
+            context.insert(sale(from: record))
+            salesAdded += 1
+        }
+        try context.save()
+
+        if let index = header.galleryIndex, !fm.fileExists(atPath: galleryIndexURL.path) {
+            try? index.write(to: galleryIndexURL, options: .atomic)
+            VaultPhotoGalleryStore.shared.load()
+        }
+        if let suite = header.suiteData {
+            _ = KardsSuiteStore.shared.importRawData(suite)
+        }
+        return RestoreResult(itemsAdded: itemsAdded, itemsSkipped: itemsSkipped, salesAdded: salesAdded, photosAdded: photosAdded)
+    }
+
+    /// Decodes the header and writes the missing photos off the main actor.
+    private static func readBackup(from url: URL) async throws -> (Header, Int) {
         let fm = FileManager.default
         try? fm.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
         let decoder = JSONDecoder()
@@ -206,32 +240,7 @@ enum KardsBackupService {
             photosAdded += 1
         }
         guard let header else { throw BackupError.unreadable }
-
-        let existingItemIds = Set((try context.fetch(FetchDescriptor<StockItem>())).map(\.id))
-        let existingSaleIds = Set((try context.fetch(FetchDescriptor<SaleRecord>())).map(\.id))
-        var itemsAdded = 0, itemsSkipped = 0, salesAdded = 0
-        for record in header.items {
-            if existingItemIds.contains(record.id) {
-                itemsSkipped += 1
-            } else {
-                context.insert(item(from: record))
-                itemsAdded += 1
-            }
-        }
-        for record in header.sales where !existingSaleIds.contains(record.id) {
-            context.insert(sale(from: record))
-            salesAdded += 1
-        }
-        try context.save()
-
-        if let index = header.galleryIndex, !fm.fileExists(atPath: galleryIndexURL.path) {
-            try? index.write(to: galleryIndexURL, options: .atomic)
-            VaultPhotoGalleryStore.shared.load()
-        }
-        if let suite = header.suiteData {
-            _ = KardsSuiteStore.shared.importRawData(suite)
-        }
-        return RestoreResult(itemsAdded: itemsAdded, itemsSkipped: itemsSkipped, salesAdded: salesAdded, photosAdded: photosAdded)
+        return (header, photosAdded)
     }
 
     // MARK: - Mapping

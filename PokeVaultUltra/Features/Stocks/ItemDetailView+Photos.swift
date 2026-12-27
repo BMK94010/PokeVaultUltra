@@ -64,7 +64,7 @@ extension ItemDetailView {
 
                     ForEach(Array(filenames.enumerated()), id: \.element) { idx, filename in
                         ZStack(alignment: .topLeading) {
-                            AsyncCachedImage(urlString: nil, localFilename: filename, fallbackText: item.name)
+                            AsyncCachedImage(urlString: nil, localFilename: filename, fallbackText: item.name, maxPointSize: 108)
                                 .id("\(filename)#\(photoRotationTick)")
                                 .frame(width: 82, height: 108)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

@@ -7,6 +7,7 @@ struct StudioPhotoView: View {
 
     @State private var pickerItem: PhotosPickerItem?
     @State private var sourceImage: UIImage?
+    @State private var sourceData: Data?
     @State private var aspect: PhotoStudioAspect = .portrait45
     @State private var watermark: String = "PokéVault"
     @State private var mode: StudioMode = .standard
@@ -20,10 +21,26 @@ struct StudioPhotoView: View {
         var id: String { rawValue }
     }
 
-    struct WhiteningAnalysis {
+    struct WhiteningAnalysis: Sendable {
+        enum Level: Sendable { case unavailable, clean, light, marked }
+
         let edgeWhitePercent: Double
         let verdict: String
-        let tint: Color
+        let level: Level
+
+        var tint: Color {
+            switch level {
+            case .unavailable: return KardsTokens.textSecondary
+            case .clean: return KardsTokens.gain
+            case .light: return KardsTokens.warning
+            case .marked: return KardsTokens.loss
+            }
+        }
+    }
+
+    private struct PreparedPhoto: Sendable {
+        let image: UIImage
+        let report: WhiteningAnalysis
     }
 
     var body: some View {
@@ -91,12 +108,22 @@ struct StudioPhotoView: View {
                             .buttonStyle(KardsQuietStyle())
 
                             Button {
-                                guard let sourceImage else { return }
-                                let processed = renderCurrent(sourceImage)
+                                guard let sourceData else { return }
+                                let exportMode = mode
+                                let exportAspect = aspect
+                                let exportWatermark = watermark
                                 Task {
                                     do {
+                                        let processed = try await Task.detached(priority: .userInitiated) {
+                                            try Self.renderExport(
+                                                from: sourceData,
+                                                mode: exportMode,
+                                                aspect: exportAspect,
+                                                watermark: exportWatermark
+                                            )
+                                        }.value
                                         try await PhotoStudioService.saveToVintedAlbum(processed)
-                                        statusMessage = mode == .fourCorners
+                                        statusMessage = exportMode == .fourCorners
                                             ? "Mosaïque 4 coins enregistrée dans Photos."
                                             : "Photo enregistrée dans l'album Photos."
                                         Haptics.notification(.success)
@@ -130,18 +157,65 @@ struct StudioPhotoView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
             .onChange(of: pickerItem) { _, item in
-                Task {
-                    if let data = try? await item?.loadTransferable(type: Data.self),
-                       let img = UIImage(data: data) {
-                        sourceImage = img
-                        whiteningReport = analyzeBackWhitening(img)
-                    }
-                }
+                Task { await loadPickedPhoto(item) }
             }
         }
     }
 
+    @MainActor
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) async {
+        guard let item else { return }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                statusMessage = "Photo illisible."
+                return
+            }
+            let prepared = await Task.detached(priority: .userInitiated) {
+                Self.preparePhoto(from: data)
+            }.value
+            guard pickerItem == item else { return }
+            guard let prepared else {
+                statusMessage = "Photo illisible."
+                return
+            }
+            sourceImage = prepared.image
+            sourceData = data
+            whiteningReport = prepared.report
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    private nonisolated static func preparePhoto(from data: Data) -> PreparedPhoto? {
+        // Preview and analysis only; exports re-decode the original data at full resolution.
+        guard let image = PhotoStudioService.downsampledImage(from: data, maxPixelSize: 2400) else {
+            return nil
+        }
+        return PreparedPhoto(image: image, report: analyzeBackWhitening(image))
+    }
+
+    private nonisolated static func renderExport(
+        from data: Data,
+        mode: StudioMode,
+        aspect: PhotoStudioAspect,
+        watermark: String
+    ) throws -> UIImage {
+        guard let fullImage = PhotoStudioService.downsampledImage(from: data, maxPixelSize: nil) else {
+            throw AppError.exportFailed("Photo illisible.")
+        }
+        return render(fullImage, mode: mode, aspect: aspect, watermark: watermark)
+    }
+
     private func renderCurrent(_ img: UIImage) -> UIImage {
+        Self.render(img, mode: mode, aspect: aspect, watermark: watermark)
+    }
+
+    private nonisolated static func render(
+        _ img: UIImage,
+        mode: StudioMode,
+        aspect: PhotoStudioAspect,
+        watermark: String
+    ) -> UIImage {
         switch mode {
         case .standard, .whitening:
             return PhotoStudioService.process(
@@ -155,7 +229,7 @@ struct StudioPhotoView: View {
     }
 
     /// Generates a crisp 1200×1200 2×2 zoomed mosaic of the 4 corners for Vinted buyers.
-    private func buildFourCornersMosaic(from image: UIImage) -> UIImage {
+    private nonisolated static func buildFourCornersMosaic(from image: UIImage) -> UIImage {
         guard let cg = image.cgImage else { return image }
         let w = CGFloat(cg.width)
         let h = CGFloat(cg.height)
@@ -202,9 +276,9 @@ struct StudioPhotoView: View {
     }
 
     /// Scans the outer 6% edge ring of a card back photo for bright white spots (whitening).
-    private func analyzeBackWhitening(_ image: UIImage) -> WhiteningAnalysis {
+    private nonisolated static func analyzeBackWhitening(_ image: UIImage) -> WhiteningAnalysis {
         guard let cg = image.cgImage else {
-            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: KardsTokens.textSecondary)
+            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", level: .unavailable)
         }
         let targetW = 240
         let targetH = max(1, Int(Double(cg.height) / Double(max(1, cg.width)) * Double(targetW)))
@@ -219,7 +293,7 @@ struct StudioPhotoView: View {
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", tint: KardsTokens.textSecondary)
+            return WhiteningAnalysis(edgeWhitePercent: 0, verdict: "Analyse indisponible", level: .unavailable)
         }
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: targetW, height: targetH))
 
@@ -246,11 +320,11 @@ struct StudioPhotoView: View {
 
         let pct = edgeTotal > 0 ? (Double(edgeWhite) / Double(edgeTotal)) * 100.0 : 0
         if pct < 2.5 {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Bords très propres · Potentiel NM / PSA 9-10", tint: KardsTokens.gain)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Bords très propres · Potentiel NM / PSA 9-10", level: .clean)
         } else if pct < 7.0 {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Léger whitening détecté · État NM- / EX", tint: KardsTokens.warning)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Léger whitening détecté · État NM- / EX", level: .light)
         } else {
-            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Whitening marqué sur les bords · État GD / LP", tint: KardsTokens.loss)
+            return WhiteningAnalysis(edgeWhitePercent: pct, verdict: "Whitening marqué sur les bords · État GD / LP", level: .marked)
         }
     }
 }

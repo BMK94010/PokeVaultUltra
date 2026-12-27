@@ -6,12 +6,21 @@ struct AsyncCachedImage: View {
     let localFilename: String?
     let fallbackText: String
     var contentMode: ContentMode = .fill
+    /// Longest displayed side in points; the picture is then decoded downsampled. Nil keeps the full resolution.
+    var maxPointSize: CGFloat? = nil
 
+    @Environment(\.displayScale) private var displayScale
     @State private var loadedImage: UIImage?
     @State private var isLoading: Bool = false
 
     private var syncCachedImage: UIImage? {
-        loadedImage ?? ImageCacheManager.shared.cachedImageSync(urlString: urlString, localFilename: localFilename)
+        loadedImage ?? ImageCacheManager.shared.cachedImageSync(
+            urlString: urlString, localFilename: localFilename, maxPixelSize: maxPixelSize
+        )
+    }
+
+    private var maxPixelSize: CGFloat? {
+        maxPointSize.map { $0 * displayScale }
     }
 
     var body: some View {
@@ -38,20 +47,23 @@ struct AsyncCachedImage: View {
                 .padding(6)
             }
         }
-        .task(id: "\(urlString ?? "")|\(localFilename ?? "")") {
+        .task(id: "\(urlString ?? "")|\(localFilename ?? "")|\(ImageCacheManager.bucket(forPixelSize: maxPixelSize) ?? 0)") {
             await load()
         }
     }
 
     private func load() async {
-        if let cached = ImageCacheManager.shared.cachedImageSync(urlString: urlString, localFilename: localFilename) {
+        let maxPixelSize = maxPixelSize
+        if let cached = ImageCacheManager.shared.cachedImageSync(
+            urlString: urlString, localFilename: localFilename, maxPixelSize: maxPixelSize
+        ) {
             if loadedImage !== cached {
                 loadedImage = cached
             }
             return
         }
         if let localFilename, !localFilename.isEmpty,
-           let local = await ImageCacheManager.shared.loadLocalImage(filename: localFilename) {
+           let local = await ImageCacheManager.shared.loadLocalImage(filename: localFilename, maxPixelSize: maxPixelSize) {
             loadedImage = local
             return
         }
@@ -61,7 +73,7 @@ struct AsyncCachedImage: View {
         }
         isLoading = true
         defer { isLoading = false }
-        let fetched = await ImageCacheManager.shared.image(for: urlString)
+        let fetched = await ImageCacheManager.shared.image(for: urlString, maxPixelSize: maxPixelSize)
         if !Task.isCancelled {
             loadedImage = fetched
         }
