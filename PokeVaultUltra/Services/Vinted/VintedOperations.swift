@@ -286,6 +286,15 @@ struct VintedAnalyticsSummary: Equatable {
 }
 
 enum VintedSalesAnalytics {
+    private static let monthFormatter: DateFormatter = {
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "fr_FR")
+        fmt.dateFormat = "MMM yy"
+        return fmt
+    }()
+
+    private static let isoFormatter = ISO8601DateFormatter()
+
     static func compute(items: [StockItem], sales: [SaleRecord], workspace: WorkspaceScope) -> VintedAnalyticsSummary {
         let vSales = sales.filter { $0.channel == .vinted && workspace.matches(isPersonal: $0.isPersonal) }
         let itemsById = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
@@ -319,9 +328,7 @@ enum VintedSalesAnalytics {
             .sorted { $0.revenueEUR > $1.revenueEUR }
             .prefix(5)
 
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "fr_FR")
-        fmt.dateFormat = "MMM yy"
+        let fmt = monthFormatter
         let byMonth = Dictionary(grouping: vSales) { s -> Date in
             Calendar.current.dateInterval(of: .month, for: s.date)?.start ?? s.date
         }
@@ -347,7 +354,7 @@ enum VintedSalesAnalytics {
 
     static func dressingCSV(items: [StockItem], workspace: WorkspaceScope) -> String {
         var lines = ["Nom;Série;Numéro;Langue;État;Statut;Prix Vinted (€);Quantité;Mise en ligne;URL"]
-        let df = ISO8601DateFormatter()
+        let df = isoFormatter
         for it in items where workspace.matches(isPersonal: it.isPersonal) && (it.isListedOnVinted || it.vintedStatus != nil) {
             let row = [
                 it.name, it.setName, it.cardNumber ?? "", it.language.shortCode, it.condition.code,

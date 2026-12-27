@@ -9,6 +9,7 @@ struct CardDetailInspectionSheet: View {
 
     @Environment(\.kards) private var k
     @State private var centeringReport: CenteringReport? = nil
+    @State private var localImage: UIImage?
 
     var body: some View {
         NavigationStack {
@@ -25,8 +26,8 @@ struct CardDetailInspectionSheet: View {
                                     RoundedRectangle(cornerRadius: 14).fill(k.surface).frame(height: 220)
                                 }
                             }
-                        } else if let path = card.localThumbnailPath, let uiImg = UIImage(contentsOfFile: path) {
-                            Image(uiImage: uiImg).resizable().scaledToFit()
+                        } else if let localImage {
+                            Image(uiImage: localImage).resizable().scaledToFit()
                         }
                     }
                     .frame(maxHeight: 248)
@@ -80,7 +81,7 @@ struct CardDetailInspectionSheet: View {
                         }
                     }
 
-                    if let path = card.localThumbnailPath, let uiImg = UIImage(contentsOfFile: path) {
+                    if let localImage {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Label("Check Centrage PSA / PCA", systemImage: "viewfinder")
@@ -88,7 +89,7 @@ struct CardDetailInspectionSheet: View {
                                     .foregroundStyle(k.text)
                                 Spacer()
                                 Button {
-                                    centeringReport = CenteringAnalyzer.analyze(image: uiImg)
+                                    centeringReport = CenteringAnalyzer.analyze(image: localImage)
                                     Haptics.selection()
                                 } label: {
                                     Text("Analyser")
@@ -163,6 +164,11 @@ struct CardDetailInspectionSheet: View {
             }
             .navigationTitle("Inspection Carte")
             .navigationBarTitleDisplayMode(.inline)
+        }
+        .task(id: card.localThumbnailPath) {
+            localImage = nil
+            guard let path = card.localThumbnailPath else { return }
+            localImage = await ImageCacheManager.shared.thumbnail(atPath: path, maxPixelSize: 1200)
         }
     }
 

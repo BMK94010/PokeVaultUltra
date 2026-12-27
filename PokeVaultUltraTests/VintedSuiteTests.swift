@@ -140,4 +140,54 @@ final class VintedSuiteTests: XCTestCase {
         XCTAssertEqual(decoded.publishQueue.count, 1)
         XCTAssertEqual(decoded.todayActions, 3)
     }
+    func testDressingSnapshotFromPrecomputedListsMatchesFullSnapshot() {
+        let online = StockItem(name: "Pikachu", quantity: 2, purchasePriceUnit: 3, targetSalePriceUnit: 12)
+        online.isListedOnVinted = true
+        online.vintedListedAt = Calendar.current.date(byAdding: .day, value: -30, to: Date())
+        let fresh = StockItem(name: "Évoli", quantity: 1, purchasePriceUnit: 2, targetSalePriceUnit: 8)
+        fresh.isListedOnVinted = true
+        fresh.vintedListedAt = Date()
+        let toPublish = StockItem(name: "Salamèche", quantity: 1, purchasePriceUnit: 1, targetSalePriceUnit: 5)
+        let soldOut = StockItem(name: "Mewtwo", quantity: 0)
+        soldOut.isListedOnVinted = true
+        let items = [online, fresh, toPublish, soldOut]
+        let parcels = [Parcel(status: .toPrepare), Parcel(status: .delivered)]
+
+        let full = VintedDressingStats.snapshot(items: items, sales: [], parcels: parcels, workspace: .all, staleThresholdDays: 21)
+        let key = VintedHubCacheKey(
+            workspace: .all, staleDays: 21, urssafRatePercent: 12.3, dailyCap: 5,
+            itemCount: items.count, saleCount: 0, parcelCount: parcels.count, revision: 0
+        )
+        let cache = VintedHubCache.build(items: items, sales: [], parcels: parcels, key: key)
+
+        XCTAssertEqual(cache.snapshot, full)
+        XCTAssertEqual(full.onlineCount, 2)
+        XCTAssertEqual(full.staleCount, 1)
+        XCTAssertEqual(full.doubleSaleCount, 1)
+        XCTAssertEqual(full.toShipCount, 1)
+        XCTAssertEqual(cache.stale.map(\.name), ["Pikachu"])
+        XCTAssertEqual(cache.doubleSale.map(\.name), ["Mewtwo"])
+    }
+
+    func testVintedHubCacheSearchFiltersWithoutRebuilding() {
+        let a = StockItem(name: "Dracaufeu ex", quantity: 1)
+        a.isListedOnVinted = true
+        let b = StockItem(name: "Pikachu", quantity: 1)
+        b.isListedOnVinted = true
+        let key = VintedHubCacheKey(
+            workspace: .all, staleDays: 21, urssafRatePercent: 12.3, dailyCap: 5,
+            itemCount: 2, saleCount: 0, parcelCount: 0, revision: 0
+        )
+        var cache = VintedHubCache.build(items: [a, b], sales: [], parcels: [], key: key)
+        XCTAssertEqual(cache.visibleOnline.count, 2)
+        cache.applySearch("  dracau ")
+        XCTAssertEqual(cache.visibleOnline.map(\.name), ["Dracaufeu ex"])
+        XCTAssertEqual(cache.online.count, 2)
+        cache.applySearch("")
+        XCTAssertEqual(cache.visibleOnline.count, 2)
+    }
+
+    func testDeliveredParcelRawValueMatchesHubPredicate() {
+        XCTAssertEqual(ParcelStatus.delivered.rawValue, "delivered")
+    }
 }

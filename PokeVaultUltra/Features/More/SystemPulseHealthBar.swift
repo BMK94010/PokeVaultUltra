@@ -12,14 +12,14 @@ struct SystemPulseHealthBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            KardsSection("System Pulse", subtitle: "État en direct · Tap pour réparer")
+            KardsSection("System Pulse", subtitle: "État en direct · Touche une diode pour réparer")
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: KardsMetrics.s2) {
                     diode("Devin FR/JP", ok: devin.hasSavedDevinKey) { showDevinSheet = true }
                     diode("YouTube API", ok: socialAPI.isYouTubeConnected) { showSocialAPISheet = true }
                     diode("TikTok API", ok: socialAPI.isTikTokConnected) { showSocialAPISheet = true }
-                    diode("Base Offline", ok: true) {}
-                    diode("Vidéos (\(videoStore.videos.count))", ok: true) {}
+                    diode("Base Offline", ok: true)
+                    diode("Vidéos (\(videoStore.videos.count))", ok: true)
                 }
             }
         }
@@ -28,24 +28,42 @@ struct SystemPulseHealthBar: View {
         .sheet(isPresented: $showSocialAPISheet) { SocialAPIConnectionsAndAnalyticsView() }
     }
 
-    private func diode(_ label: String, ok: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(ok ? KardsTokens.gain : KardsTokens.warning)
-                    .frame(width: 8, height: 8)
-                    .shadow(color: (ok ? KardsTokens.gain : KardsTokens.warning).opacity(0.7), radius: 4)
-                Text(label)
-                    .font(.caption.bold())
-                    .foregroundStyle(KardsTokens.text)
+    @ViewBuilder
+    private func diode(_ label: String, ok: Bool, action: (() -> Void)? = nil) -> some View {
+        if let action {
+            Button {
+                Haptics.selection()
+                action()
+            } label: {
+                diodeContent(label, ok: ok)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(KardsTokens.surfaceElevated, in: Capsule())
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+            .accessibilityValue(ok ? "OK" : "À réparer")
+            .accessibilityHint(ok ? "Ouvre les réglages" : "Ouvre l'écran de réparation")
+        } else {
+            diodeContent(label, ok: ok)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .accessibilityValue(ok ? "OK" : "À réparer")
         }
-        .buttonStyle(.plain)
+    }
+
+    private func diodeContent(_ label: String, ok: Bool) -> some View {
+        let tint = ok ? KardsTokens.gain : KardsTokens.warning
+        return HStack(spacing: 6) {
+            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .kardsText(.caption)
+                .foregroundStyle(tint)
+                .shadow(color: tint.opacity(0.7), radius: 4)
+                .accessibilityHidden(true)
+            Text(label)
+                .kardsText(.caption)
+                .foregroundStyle(KardsTokens.text)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: KardsMetrics.touch)
+        .background(KardsTokens.surfaceElevated, in: Capsule())
+        .contentShape(Capsule())
     }
 }

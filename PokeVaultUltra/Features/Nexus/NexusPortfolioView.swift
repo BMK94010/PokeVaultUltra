@@ -5,35 +5,64 @@ import Charts
 /// Portefeuille: the collection read like a brokerage account — live value, curve, movers, allocation.
 struct NexusPortfolioView: View {
     @Environment(AppContainer.self) private var container
+
+    var body: some View {
+        NexusPortfolioContent(workspace: container.activeWorkspace)
+    }
+}
+
+/// Accueil content for one workspace: every query is filtered in the store and read once here.
+private struct NexusPortfolioContent: View {
+    let workspace: WorkspaceScope
+    @Environment(AppContainer.self) private var container
     private var privacy: PrivacyManager { container.privacyManager }
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var items: [StockItem]
-    @Query(sort: \PriceSnapshot.date) private var snapshots: [PriceSnapshot]
+    @Query(filter: NexusPortfolioQueries.held(.all), sort: \StockItem.updatedAt, order: .reverse) private var held: [StockItem]
+    @Query(filter: #Predicate<PriceSnapshot> { $0.isGlobalPortfolio }, sort: \PriceSnapshot.date) private var snapshots: [PriceSnapshot]
+    @Query(NexusPortfolioQueries.recentItems(.all)) private var recentItems: [StockItem]
+    @Query(NexusPortfolioQueries.recentSales(.all)) private var recentSales: [SaleRecord]
     @State private var range: NexusRange = .month
     @State private var selected: StockItem?
     @State private var showQG = false
     @State private var showMore = false
+    @State private var failedPhotos = 0
+    @State private var summary: NexusPortfolioSummary?
 
-    private var held: [StockItem] {
-        items.filter { $0.quantity > 0 && container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
+    init(workspace: WorkspaceScope) {
+        self.workspace = workspace
+        _held = Query(filter: NexusPortfolioQueries.held(workspace), sort: \StockItem.updatedAt, order: .reverse)
+        _recentItems = Query(NexusPortfolioQueries.recentItems(workspace))
+        _recentSales = Query(NexusPortfolioQueries.recentSales(workspace))
+    }
+
+    private var summaryKey: NexusPortfolioSummary.Key {
+        let gmail = GmailSalesSyncService.shared
+        return NexusPortfolioSummary.Key(workspace: workspace, holdings: NexusPortfolioSummary.fingerprint(held),
+                                         failedPhotos: failedPhotos, gmailSyncing: gmail.isSyncing, lastGmailSync: gmail.lastSync)
     }
 
     var body: some View {
-        let held = held
-        let value = held.reduce(0) { $0 + $1.totalMarketValue }
-        let cost = held.reduce(0) { $0 + $1.totalPurchaseCost }
+        let summary = summary
+        let value = summary?.value ?? 0
         let curve = NexusPortfolioMath.curve(snapshots, range: range)
         KardsScreen(spacing: KardsMetrics.s5) {
             header
-            KardsTodayCard()
-            NexusFeedSection(showsActivity: false)
-            hero(value: value, cost: cost, curve: curve)
+            KardsTodayCard(workspace: workspace)
+            NexusFeedSection(tasks: summary?.tasks ?? [])
+            hero(value: value, cost: summary?.cost ?? 0, curve: curve)
+                .redacted(reason: summary == nil ? .placeholder : [])
             chart(curve)
             KardsSegmented(items: NexusRange.allCases, selection: $range) { $0.label }
-            movers(NexusPortfolioMath.movers(held))
-            allocation(held, total: value)
-            positions(held)
-            NexusFeedSection(showsTasks: false)
+            movers(summary?.movers ?? [])
+            if let summary {
+                allocation(summary.slices, total: value)
+                positions(summary.top)
+            }
+            NexusActivityList(items: recentItems, sales: recentSales, workspace: workspace)
         }
+        .task { failedPhotos = DevinSentPhoto.load().filter { $0.status == .failed }.count }
+        .task(id: summaryKey) { self.summary = NexusPortfolioSummary(held: held, failedPhotos: failedPhotos,
+                                                                     lastGmailSync: GmailSalesSyncService.shared.lastSync,
+                                                                     workspace: workspace) }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
         .sheet(isPresented: $showQG) { NavigationStack { QGDashboardView() } }
         .sheet(isPresented: $showMore) { NavigationStack { MoreHubView() } }
@@ -148,8 +177,7 @@ struct NexusPortfolioView: View {
     }
 
     @ViewBuilder
-    private func allocation(_ held: [StockItem], total: Double) -> some View {
-        let slices = NexusPortfolioMath.allocation(held)
+    private func allocation(_ slices: [NexusSlice], total: Double) -> some View {
         if total > 0 {
             KardsSection("Répartition")
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
@@ -184,8 +212,7 @@ struct NexusPortfolioView: View {
     }
 
     @ViewBuilder
-    private func positions(_ held: [StockItem]) -> some View {
-        let top = held.sorted { $0.totalMarketValue > $1.totalMarketValue }.prefix(6)
+    private func positions(_ top: [StockItem]) -> some View {
         if top.isEmpty {
             KardsEmptyState(title: "Portefeuille vide", message: "Scanne ta première carte : elle apparaîtra ici avec sa cote.",
                             actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
@@ -196,7 +223,7 @@ struct NexusPortfolioView: View {
                     .frame(minHeight: 44)
             }
             VStack(spacing: 0) {
-                ForEach(Array(top)) { item in
+                ForEach(top) { item in
                     Button { selected = item } label: { NexusPositionRow(item: item) }
                         .buttonStyle(.plain)
                     if item.id != top.last?.id { Divider().overlay(KardsTokens.hairline) }

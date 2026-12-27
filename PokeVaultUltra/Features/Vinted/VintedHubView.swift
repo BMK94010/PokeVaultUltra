@@ -21,7 +21,8 @@ struct VintedHubView: View {
 
     @Query(sort: \StockItem.updatedAt, order: .reverse) var allItems: [StockItem]
     @Query(sort: \SaleRecord.date, order: .reverse) var allSales: [SaleRecord]
-    @Query(sort: \Parcel.createdAt, order: .reverse) var allParcels: [Parcel]
+    @Query(filter: #Predicate<Parcel> { $0.statusRaw != "delivered" }, sort: \Parcel.createdAt, order: .reverse)
+    var allParcels: [Parcel]
     @Query(sort: \ClientContact.totalSpentEUR, order: .reverse) var allClients: [ClientContact]
 
     @State var section: VintedHubSection = .dressing
@@ -60,38 +61,65 @@ struct VintedHubView: View {
     @State var quickSaleOrderRef = ""
     @State var csvShareText: String? = nil
 
-    var snapshot: VintedDressingSnapshot {
-        VintedDressingStats.snapshot(
-            items: allItems,
-            sales: allSales,
-            parcels: allParcels,
+    @State var cache = VintedHubCache()
+    @State var statsCache: VintedHubStatsCache? = nil
+    @State private var cacheInvalidator = VintedHubCacheInvalidator()
+
+    var snapshot: VintedDressingSnapshot { cache.snapshot }
+    var onlineItems: [StockItem] { cache.visibleOnline }
+    var toPublishItems: [StockItem] { cache.visibleToPublish }
+    var staleItems: [StockItem] { cache.visibleStale }
+    var doubleSaleItems: [StockItem] { cache.doubleSale }
+
+    private var cacheKey: VintedHubCacheKey {
+        VintedHubCacheKey(
             workspace: container.activeWorkspace,
-            staleThresholdDays: staleDaysThreshold
+            staleDays: staleDaysThreshold,
+            urssafRatePercent: container.effectiveTaxRatePercent,
+            dailyCap: suiteStore.activeDailyCap,
+            itemCount: allItems.count,
+            saleCount: allSales.count,
+            parcelCount: allParcels.count,
+            revision: cacheInvalidator.revision,
+            latestItemUpdate: allItems.first?.updatedAt,
+            referenceMinute: Int(Date().timeIntervalSinceReferenceDate / 60)
         )
     }
 
-    var onlineItems: [StockItem] {
-        filterSearch(VintedDressingStats.onlineItems(items: allItems, workspace: container.activeWorkspace))
-    }
-
-    var toPublishItems: [StockItem] {
-        filterSearch(VintedDressingStats.toPublishItems(items: allItems, workspace: container.activeWorkspace))
-    }
-
-    var staleItems: [StockItem] {
-        filterSearch(VintedDressingStats.staleItems(items: allItems, workspace: container.activeWorkspace, thresholdDays: staleDaysThreshold))
-    }
-
-    var doubleSaleItems: [StockItem] {
-        VintedDressingStats.doubleSaleItems(items: allItems, workspace: container.activeWorkspace)
-    }
-
-    private func filterSearch(_ list: [StockItem]) -> [StockItem] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).normalizedForSearch
-        guard !q.isEmpty else { return list }
-        return list.filter {
-            "\($0.name) \($0.setName) \($0.cardNumber ?? "") \($0.storageLocation)".normalizedForSearch.contains(q)
+    @MainActor
+    private func rebuildCache() {
+        let key = cacheKey
+        var fresh = cacheInvalidator.track {
+            VintedHubCache.build(items: allItems, sales: allSales, parcels: allParcels, key: key)
         }
+        fresh.applySearch(searchText)
+        cache = fresh
+    }
+
+    @MainActor
+    private func rebuildStatsCache(_ key: VintedHubCacheKey?) {
+        guard let key else {
+            statsCache = nil
+            return
+        }
+        statsCache = cacheInvalidator.track {
+            VintedHubStatsCache(
+                analytics: VintedSalesAnalytics.compute(items: allItems, sales: allSales, workspace: key.workspace),
+                dressingCSV: VintedSalesAnalytics.dressingCSV(items: allItems, workspace: key.workspace)
+            )
+        }
+    }
+
+    @MainActor
+    private func applyDebouncedSearch() async {
+        if !searchText.isEmpty {
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+            } catch {
+                return
+            }
+        }
+        cache.applySearch(searchText)
     }
 
     var body: some View {
@@ -101,12 +129,7 @@ struct VintedHubView: View {
                 KardsSuiteBannerCard(
                     todayActions: suiteStore.todayActionCount(),
                     dailyCap: suiteStore.activeDailyCap,
-                    lifecycleCount: VintedLifecycleEngine.evaluate(
-                        items: allItems,
-                        workspace: container.activeWorkspace,
-                        urssafRatePercent: container.effectiveTaxRatePercent,
-                        dailyCap: suiteStore.activeDailyCap
-                    ).count,
+                    lifecycleCount: cache.lifecycleCount,
                     onOpenBridge: { platform in
                         generalBridgePlatform = platform
                         showGeneralBridge = true
@@ -157,6 +180,9 @@ struct VintedHubView: View {
                     urssafRatePercent: container.effectiveTaxRatePercent
                 )
             }
+            .onChange(of: cacheKey, initial: true) { rebuildCache() }
+            .onChange(of: section == .stats ? cacheKey : nil, initial: true) { _, key in rebuildStatsCache(key) }
+            .task(id: searchText) { await applyDebouncedSearch() }
             .confirmationDialog(
                 "Tu as publié \(publishConfirmItem?.name ?? "cet article") sur Vinted ?",
                 isPresented: Binding(get: { publishConfirmItem != nil }, set: { if !$0 { publishConfirmItem = nil } }),
