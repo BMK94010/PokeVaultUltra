@@ -34,6 +34,7 @@ struct ItemDetailView: View {
             }
             heroImage
             identity
+            KardsStageLine(stage: itemStage).kardsCard(padding: KardsMetrics.s3)
             vintedPhotosSection
             if item.itemType != .sealedProduct {
                 KardsItemQuotePanel(item: item)

@@ -104,3 +104,22 @@ extension ItemDetailView {
         }
     }
 }
+
+extension ItemDetailView {
+    /// Where this card stands in the chain scan → photo → annonce → vente → colis.
+    var itemStage: KardsItemStage {
+        let itemID: UUID? = item.id
+        let sales = (try? modelContext.fetch(FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.itemId == itemID }))) ?? []
+        let parcelIDs = Set(sales.compactMap(\.parcelId))
+        var isShipped = false
+        if item.quantity == 0, !parcelIDs.isEmpty {
+            let shipped = [ParcelStatus.shipped.rawValue, ParcelStatus.delivered.rawValue]
+            let parcels = (try? modelContext.fetch(FetchDescriptor<Parcel>(predicate: #Predicate { shipped.contains($0.statusRaw) }))) ?? []
+            isShipped = parcels.contains { parcelIDs.contains($0.id) }
+        }
+        return KardsNextStep.stage(hasPhoto: item.localImageFilename != nil,
+                                   isListed: !item.activeListedPlatforms.isEmpty,
+                                   isSold: item.quantity == 0 && !sales.isEmpty,
+                                   isShipped: isShipped)
+    }
+}

@@ -109,6 +109,16 @@ struct RootNavigationView: View {
         .sheet(isPresented: $showWhatsNew) {
             KardsWhatsNewView()
         }
+        .onChange(of: container.nextStep) { _, suggestion in
+            if let suggestion {
+                KardsNextStepPresenter.shared.show(suggestion, container: container) { runNextStep(suggestion.action) }
+            } else {
+                KardsNextStepPresenter.shared.hide()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kardsLabelPrinted)) { note in
+            container.proposeNextStep(after: .labelPrinted(parcelID: note.object as? UUID))
+        }
         .fullScreenCover(isPresented: $showQuickRecorder) {
             LiveVideoRecorderAndOBSView()
         }
@@ -318,5 +328,55 @@ struct RootNavigationView: View {
         case .sales, .vinted: NexusOrdersView()
         case .more:      MoreHubView()
         }
+    }
+}
+
+extension Notification.Name {
+    /// Posted by the print queue when a bordereau is printed; the object is the linked parcel id, if any.
+    static let kardsLabelPrinted = Notification.Name("kards.labelPrinted")
+}
+
+extension RootNavigationView {
+    /// Runs the proposed step from wherever the user is, without going back to a tab.
+    func runNextStep(_ action: KardsNextStepAction) {
+        container.nextStep = nil
+        switch action {
+        case .takePhoto(let id):
+            guard let item = allItems.first(where: { $0.id == id }) else { return }
+            present(LiveCardPhotoStudioView(preselectedItem: item))
+        case .prepareListing(let id):
+            guard let item = allItems.first(where: { $0.id == id }) else { return }
+            present(VintedListingGeneratorSheet(item: item))
+        case .createParcel(let saleID):
+            let descriptor = FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.id == saleID })
+            guard let sale = try? modelContext.fetch(descriptor).first, sale.parcelId == nil else { return }
+            let parcel = Parcel(trackingNumber: "", carrier: sale.channel == .vinted ? "Vinted Go / Mondial Relay" : "La Poste",
+                                status: .toPrepare,
+                                recipientName: sale.buyerName.isEmpty ? "Client \(sale.channel.label)" : sale.buyerName,
+                                saleSummary: "\(sale.itemName) ×\(sale.quantitySold)")
+            modelContext.insert(parcel)
+            sale.parcelId = parcel.id
+            KardsPersistence.save(modelContext)
+            container.proposeNextStep(after: .parcelCreated(parcelID: parcel.id))
+        case .printLabel:
+            present(ThermalLabelCropperView())
+        case .markShipped(let id):
+            guard let parcel = allParcels.first(where: { $0.id == id }) else { return }
+            let previous = (parcel.status, parcel.shippedAt)
+            parcel.status = .shipped
+            parcel.shippedAt = Date()
+            KardsPersistence.save(modelContext)
+            container.showKardsToast("Colis marqué expédié") {
+                parcel.status = previous.0
+                parcel.shippedAt = previous.1
+                KardsPersistence.save(modelContext)
+            }
+        case .printPending:
+            KardsPrintQueue.shared.printPending()
+        }
+    }
+
+    private func present<Content: View>(_ view: Content) {
+        KardsNextStepPresenter.shared.present(view, container: container, modelContext: modelContext)
     }
 }

@@ -61,6 +61,7 @@ struct SettingsView: View {
                 KardsSurfacePicker()
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                 Toggle("Mode gaucher (barre du bas en miroir)", isOn: $bindableContainer.leftHandedMode)
+                Toggle("Proposer l'étape suivante", isOn: $bindableContainer.nextStepEnabled)
             }
 
             Section {

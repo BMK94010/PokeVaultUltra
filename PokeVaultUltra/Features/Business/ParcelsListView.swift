@@ -152,6 +152,7 @@ struct ParcelsListView: View {
                             }
                             modelContext.insert(newParcel)
                             KardsPersistence.save(modelContext)
+                            container.proposeNextStep(after: .parcelCreated(parcelID: newParcel.id))
                             tracking = ""; recipient = ""; summary = ""
                             showAdd = false
                         }

@@ -91,6 +91,21 @@ final class AppContainer {
     func toggleFavoriteTool(_ id: String) {
         pinnedPortalToolIds = KardsToolShortcuts.toggledFavorite(id, in: pinnedPortalToolIds)
     }
+    var nextStep: KardsNextStepSuggestion?
+    var nextStepEnabled: Bool = QoLPreferences.defaults.object(forKey: KardsNextStep.enabledKey) as? Bool ?? true {
+        didSet { QoLPreferences.defaults.set(nextStepEnabled, forKey: KardsNextStep.enabledKey) }
+    }
+
+    /// Shows the « étape suivante » banner for 8 s after a finished step.
+    func proposeNextStep(after event: KardsNextStepEvent) {
+        guard nextStepEnabled, let suggestion = KardsNextStep.suggestion(after: event) else { return }
+        nextStep = suggestion
+        Task {
+            try? await Task.sleep(for: .seconds(KardsNextStep.bannerSeconds))
+            if nextStep == suggestion { nextStep = nil }
+        }
+    }
+
     var activeTaskPillText: String? = nil
     var toastMessage: String? = nil
     var toastUndoAction: (() -> Void)? = nil

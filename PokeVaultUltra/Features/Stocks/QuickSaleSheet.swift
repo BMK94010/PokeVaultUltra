@@ -219,6 +219,7 @@ struct QuickSaleSheet: View {
 
         KardsPersistence.save(modelContext)
         Haptics.notification(.success)
+        container.proposeNextStep(after: .saleRecorded(saleID: sale.id, parcelID: parcelId))
         dismiss()
     }
 }

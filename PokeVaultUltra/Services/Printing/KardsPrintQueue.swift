@@ -177,6 +177,7 @@ final class KardsPrintQueue {
                 guard let self, let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
                 jobs[index].printedAt = Date()
                 persist()
+                NotificationCenter.default.post(name: .kardsLabelPrinted, object: jobs[index].parcelID)
             })
         }
         let started = run(steps) { [weak self] printed in

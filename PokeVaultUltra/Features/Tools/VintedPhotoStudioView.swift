@@ -6,6 +6,7 @@ import SwiftUI
 struct VintedPhotoStudioView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
     @Environment(\.kards) private var k
     @StateObject private var camera = VintedPhotoCamera()
     @ObservedObject private var gallery = VaultPhotoGalleryStore.shared
@@ -265,6 +266,7 @@ struct VintedPhotoStudioView: View {
                 return
             }
             flow.reset()
+            if let item { container.proposeNextStep(after: .photosLinked(itemID: item.id)) }
             status = item.map { "2 photos associées à « \($0.name) »" } ?? "2 photos gardées dans la galerie"
             Haptics.notification(.success)
         }

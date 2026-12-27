@@ -6,6 +6,7 @@ import PDFKit
 struct ThermalLabelCropperView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
     var initialPDFURL: URL? = nil
 
     @State private var showFileImporter = false
@@ -243,6 +244,7 @@ struct ThermalLabelCropperView: View {
                         if printer.savedPrinterName != nil {
                             queue.printPending()
                         } else {
+                            container.proposeNextStep(after: .pdfsImported(count: result.queued))
                             showBluetoothPrinter = true
                         }
                     }

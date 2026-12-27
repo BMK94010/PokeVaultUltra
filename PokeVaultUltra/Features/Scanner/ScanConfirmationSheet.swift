@@ -268,6 +268,7 @@ struct ScanConfirmationSheet: View {
         KardsPersistence.save(modelContext)
         SpotlightIndexer.index(item: item)
         Haptics.notification(.success)
+        container.proposeNextStep(after: .cardScanned(itemID: item.id))
         onSaved(storageLocation, selectedCondition)
         dismiss()
     }
