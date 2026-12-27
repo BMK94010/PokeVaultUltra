@@ -1,5 +1,8 @@
 import SwiftUI
 import SwiftData
+import OSLog
+
+private let rootNavigationLogger = Logger(subsystem: "com.pokevault.ultra", category: "root-navigation")
 
 // MARK: - Navigation shell: floating dock with the scanner orb, toasts, splash
 
@@ -8,29 +11,12 @@ struct RootNavigationView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Query private var allItems: [StockItem]
-    @Query private var allParcels: [Parcel]
-    @Query(filter: #Predicate<StockItem> { $0.isListedOnVinted && $0.quantity == 0 })
-    private var listedSoldOutItems: [StockItem]
 
     @State private var showSplash = true
     @State private var showOnboarding = KardsLaunchScreens.needsOnboarding
     @State private var showWhatsNew = KardsLaunchScreens.needsWhatsNew
     @State private var showQuickRecorder = false
     @State private var showQuickPhotos = false
-
-    private var overdueParcelsCount: Int {
-        let cutoff = Date().addingTimeInterval(-86400)
-        return allParcels.filter {
-            $0.status == .toPrepare && $0.trackingNumber.trimmingCharacters(in: .whitespaces).isEmpty && $0.createdAt < cutoff
-        }.count
-    }
-
-    private var vintedPendingCount: Int {
-        let doubleSale = VintedDressingStats.doubleSaleItems(items: listedSoldOutItems, workspace: container.activeWorkspace).count
-        let toShip = allParcels.filter { $0.status == .toPrepare }.count
-        return doubleSale + toShip
-    }
 
     private let autoRefreshKey = "pv.lastAutoQuoteRefresh"
     private let autoRefreshIntervalSeconds: TimeInterval = 6 * 3600
@@ -170,12 +156,20 @@ struct RootNavigationView: View {
 
     @MainActor
     private func triggerAutoQuoteRefreshIfNeeded() async {
-        guard !allItems.isEmpty, !container.pricingService.isSyncing else { return }
+        guard !container.pricingService.isSyncing else { return }
         let last = QoLPreferences.defaults.double(forKey: autoRefreshKey)
         let now = Date().timeIntervalSince1970
         guard now - last >= autoRefreshIntervalSeconds else { return }
+        let items: [StockItem]
+        do {
+            items = try modelContext.fetch(FetchDescriptor<StockItem>())
+        } catch {
+            rootNavigationLogger.error("Stock fetch for quote refresh failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        guard !items.isEmpty else { return }
         QoLPreferences.defaults.set(now, forKey: autoRefreshKey)
-        _ = await container.pricingService.refreshAllQuotes(items: allItems, context: modelContext)
+        _ = await container.pricingService.refreshAllQuotes(items: items, context: modelContext)
     }
 
     // MARK: - Floating dock
@@ -183,10 +177,10 @@ struct RootNavigationView: View {
     /// Scanner orb centred between Accueil, Stock | Vendre, Vidéos. Left-handed mode mirrors the order.
     private func magneticCapsuleDock(theme: KardsSurfaceTheme, accent: Color) -> some View {
         let k = theme.palette
-        let home: (MainTab, String, String, Int) = (.dashboard, "Accueil", "house", overdueParcelsCount)
-        let stock: (MainTab, String, String, Int) = (.stocks, "Stock", "rectangle.stack", 0)
-        let sell: (MainTab, String, String, Int) = (.vinted, "Vendre", "tag", vintedPendingCount)
-        let videos: (MainTab, String, String, Int) = (.social, "Vidéos", "video", 0)
+        let home: (MainTab, String, String, DockBadge) = (.dashboard, "Accueil", "house", .overdueParcels)
+        let stock: (MainTab, String, String, DockBadge) = (.stocks, "Stock", "rectangle.stack", .none)
+        let sell: (MainTab, String, String, DockBadge) = (.vinted, "Vendre", "tag", .vintedPending)
+        let videos: (MainTab, String, String, DockBadge) = (.social, "Vidéos", "video", .none)
         let leftHanded = container.leftHandedMode
         let leftTabs = leftHanded ? [videos, sell] : [home, stock]
         let rightTabs = leftHanded ? [stock, home] : [sell, videos]
@@ -276,7 +270,23 @@ struct RootNavigationView: View {
         )
     }
 
-    private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
+    @ViewBuilder
+    private func capsuleItem(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: DockBadge) -> some View {
+        switch badge {
+        case .none:
+            capsuleButton(tab, title: title, icon: icon, palette: k, badge: 0)
+        case .overdueParcels:
+            OverdueParcelsCounter { count in
+                capsuleButton(tab, title: title, icon: icon, palette: k, badge: count)
+            }
+        case .vintedPending:
+            VintedPendingCounter(workspace: container.activeWorkspace) { count in
+                capsuleButton(tab, title: title, icon: icon, palette: k, badge: count)
+            }
+        }
+    }
+
+    private func capsuleButton(_ tab: MainTab, title: String, icon: String, palette k: KardsPalette, badge: Int) -> some View {
         let current = container.selectedTab
         let isSelected = current == tab || (tab == .vinted && current == .sales) || (tab == .dashboard && current == .feed)
         let activeColor = k.accent(container.activeWorkspace)
@@ -345,10 +355,10 @@ extension RootNavigationView {
         container.nextStep = nil
         switch action {
         case .takePhoto(let id):
-            guard let item = allItems.first(where: { $0.id == id }) else { return }
+            guard let item = fetchStockItem(id) else { return }
             present(VintedPhotoStudioView(preselectedItem: item))
         case .prepareListing(let id):
-            guard let item = allItems.first(where: { $0.id == id }) else { return }
+            guard let item = fetchStockItem(id) else { return }
             present(VintedListingGeneratorSheet(item: item))
         case .createParcel(let saleID):
             let descriptor = FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.id == saleID })
@@ -364,7 +374,7 @@ extension RootNavigationView {
         case .printLabel:
             present(ThermalLabelCropperView())
         case .markShipped(let id):
-            guard let parcel = allParcels.first(where: { $0.id == id }) else { return }
+            guard let parcel = fetchParcel(id) else { return }
             let previous = (parcel.status, parcel.shippedAt)
             parcel.status = .shipped
             parcel.shippedAt = Date()
@@ -377,6 +387,18 @@ extension RootNavigationView {
         case .printPending:
             KardsPrintQueue.shared.printPending()
         }
+    }
+
+    private func fetchStockItem(_ id: UUID) -> StockItem? {
+        var descriptor = FetchDescriptor<StockItem>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try? modelContext.fetch(descriptor).first
+    }
+
+    private func fetchParcel(_ id: UUID) -> Parcel? {
+        var descriptor = FetchDescriptor<Parcel>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try? modelContext.fetch(descriptor).first
     }
 
     private func present<Content: View>(_ view: Content) {
