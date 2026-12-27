@@ -77,7 +77,7 @@ struct StockGridCell: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(.system(size: isCompact ? 11.5 : 13.5, weight: .semibold))
+                    .font((isCompact ? Font.caption2 : Font.footnote).weight(.semibold))
                     .foregroundStyle(k.text)
                     .lineLimit(1)
                 if !isCompact {
@@ -90,7 +90,7 @@ struct StockGridCell: View {
                     Text(item.effectiveSalePriceUnit.formattedEUR())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .font(.system(size: isCompact ? 12 : 14, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(isCompact ? .caption : .subheadline, design: .rounded, weight: .bold).monospacedDigit())
                         .foregroundStyle(k.text)
                         .contentTransition(.numericText())
                     Spacer(minLength: 2)

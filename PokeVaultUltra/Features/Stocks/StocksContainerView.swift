@@ -138,36 +138,37 @@ struct StocksContainerView: View {
                                 spacing: activeCols >= 3 ? KardsMetrics.s4 : KardsMetrics.s5
                             ) {
                                 ForEach(filtered.prefix(visibleLimit)) { item in
-                                    StockGridCell(
-                                        item: item,
-                                        isCompact: activeCols >= 3,
-                                        isSelectedForLabel: viewModel.selectedForLabels.contains(item.id),
-                                        onToggleLabel: { viewModel.toggleLabelSelection(item.id) },
-                                        onIncrement: {
-                                            item.quantity += 1
-                                            KardsPersistence.save(modelContext)
-                                            Haptics.selection()
-                                        },
-                                        onDecrement: {
-                                            item.quantity = max(0, item.quantity - 1)
-                                            KardsPersistence.save(modelContext)
-                                            Haptics.selection()
-                                        },
-                                        onSell: { sellingItem = item },
-                                        onEdit: { editingItem = item },
-                                        onVinted: { vintedItem = item },
-                                        onAlignQuote: {
-                                            if item.marketQuoteUnit > 0 {
-                                                item.targetSalePriceUnit = item.marketQuoteUnit
+                                    Button { open(item) } label: {
+                                        StockGridCell(
+                                            item: item,
+                                            isCompact: activeCols >= 3,
+                                            isSelectedForLabel: viewModel.selectedForLabels.contains(item.id),
+                                            onToggleLabel: { viewModel.toggleLabelSelection(item.id) },
+                                            onIncrement: {
+                                                item.quantity += 1
                                                 KardsPersistence.save(modelContext)
-                                                Haptics.notification(.success)
-                                            }
-                                        },
-                                        onDuplicate: { duplicate(item) },
-                                        onDelete: { scheduleDelete(item) }
-                                    )
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { open(item) }
+                                                Haptics.selection()
+                                            },
+                                            onDecrement: {
+                                                item.quantity = max(0, item.quantity - 1)
+                                                KardsPersistence.save(modelContext)
+                                                Haptics.selection()
+                                            },
+                                            onSell: { sellingItem = item },
+                                            onEdit: { editingItem = item },
+                                            onVinted: { vintedItem = item },
+                                            onAlignQuote: {
+                                                if item.marketQuoteUnit > 0 {
+                                                    item.targetSalePriceUnit = item.marketQuoteUnit
+                                                    KardsPersistence.save(modelContext)
+                                                    Haptics.notification(.success)
+                                                }
+                                            },
+                                            onDuplicate: { duplicate(item) },
+                                            onDelete: { scheduleDelete(item) }
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
                             .gesture(
