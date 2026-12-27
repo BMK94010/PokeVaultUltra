@@ -206,7 +206,8 @@ actor ImageCacheManager {
 
     private nonisolated static func cacheKey(_ base: String, bucket: Int?) -> NSString {
         guard let bucket else { return base as NSString }
-        return "\(base)@\(bucket)px" as NSString
+        // A newline never appears in a URL or a photo filename, so a variant key cannot equal another full-size key.
+        return "\(base)\n\(bucket)px" as NSString
     }
 
     /// Memory held by the decoded bitmap, not by the compressed file.
