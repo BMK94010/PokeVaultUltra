@@ -1,3 +1,4 @@
+import ImageIO
 import UIKit
 
 /// Copy of every photo sent with « File Devin », kept so it can be sent again (40 most recent).
@@ -32,6 +33,27 @@ struct DevinSentPhoto: Codable, Identifiable, Equatable {
     var imageURL: URL { Self.directory.appendingPathComponent(file) }
 
     func loadImage() -> UIImage? { UIImage(contentsOfFile: imageURL.path) }
+
+    /// Downsampled thumbnail decoded with ImageIO off the main actor (never decodes the full image).
+    func loadThumbnail(maxPixelSize: Int) async -> UIImage? {
+        let url = imageURL
+        return await Task.detached(priority: .utility) {
+            Self.downsample(url, maxPixelSize: maxPixelSize)
+        }.value
+    }
+
+    private static func downsample(_ url: URL, maxPixelSize: Int) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions) else { return nil }
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ] as CFDictionary
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions) else { return nil }
+        return UIImage(cgImage: thumbnail)
+    }
 
     static func store(_ image: UIImage, isSealed: Bool, ocrHint: String) throws -> DevinSentPhoto {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
