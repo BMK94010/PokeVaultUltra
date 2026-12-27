@@ -10,6 +10,17 @@ extension StocksContainerView {
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
+            Button {
+                KardsMotion.animate(KardsMotion.quick) {
+                    isSelecting.toggle()
+                    if !isSelecting { viewModel.selectedForLabels = [] }
+                }
+            } label: {
+                if isSelecting { Text("Terminé").bold() } else { Image(systemName: "checkmark.circle") }
+            }
+            .accessibilityLabel(isSelecting ? "Terminer la sélection" : "Sélectionner plusieurs articles")
+
+            if !isSelecting {
             Menu {
                 Button("Grille", systemImage: "square.grid.2x2") {
                     viewModel.displayMode = .grid
@@ -38,6 +49,7 @@ extension StocksContainerView {
                 Image(systemName: "line.3.horizontal.decrease.circle")
             }
             .accessibilityLabel("Filtres")
+            }
 
             Menu {
                 Button("Ajouter au stock", systemImage: "plus") { showAddItem = true }

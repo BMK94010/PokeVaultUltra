@@ -238,14 +238,17 @@ extension LabelScannerTabView {
                                     .foregroundStyle(count > 0 ? KardsTokens.gain : KardsTokens.textSecondary)
                             }
                         }
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
+                        .kardsRowActions(
+                            primary: .init("Copier le code", icon: "doc.on.doc") { UIPasteboard.general.string = link.code },
+                            secondary: nil,
+                            menu: [.init("Dissocier", icon: "trash", isDestructive: true) {
                                 labelStore.unlink(id: link.id)
                                 Haptics.impact(.light)
-                            } label: {
-                                Label("Dissocier", systemImage: "trash")
-                            }
-                        }
+                                if let item {
+                                    container.showKardsToast("Étiquette \(link.code) dissociée") { labelStore.link(code: link.code, to: item) }
+                                }
+                            }]
+                        )
                     }
                 }
                     .listRowBackground(KardsTokens.surface)

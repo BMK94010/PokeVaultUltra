@@ -3,6 +3,8 @@ import SwiftData
 
 struct ParcelsListView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppContainer.self) private var container
+    @State private var hiddenIDs: Set<UUID> = []
     @Query(sort: \Parcel.createdAt, order: .reverse) private var parcels: [Parcel]
     @Query private var supplies: [SupplyItem]
 
@@ -31,7 +33,7 @@ struct ParcelsListView: View {
         }
     }
 
-    private var filteredParcels: [Parcel] { parcels.filter { filter.matches($0.status) } }
+    private var filteredParcels: [Parcel] { parcels.filter { filter.matches($0.status) && !hiddenIDs.contains($0.id) } }
 
     private func filterTitle(_ f: ParcelFilter) -> String {
         let n = parcels.filter { f.matches($0.status) }.count
@@ -68,6 +70,7 @@ struct ParcelsListView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .padding(.vertical, 4)
+                        .kardsRowActions(primary: nextStepAction(parcel), secondary: reprintAction(parcel), menu: parcelMenu(parcel))
                     }
                 }
                     .listRowBackground(KardsTokens.surface)
@@ -99,9 +102,11 @@ struct ParcelsListView: View {
                             titleVisibility: .visible) {
             Button("Supprimer le colis", role: .destructive) {
                 if let parcel = parcelToDelete {
-                    modelContext.delete(parcel)
-                    KardsPersistence.save(modelContext)
-                    Haptics.notification(.warning)
+                    let name = parcel.recipientName.isEmpty ? "Colis" : "Colis \(parcel.recipientName)"
+                    KardsUndoableDelete.run(id: parcel.id, hidden: $hiddenIDs, message: "\(name) supprimé", container: container) {
+                        modelContext.delete(parcel)
+                        KardsPersistence.save(modelContext)
+                    }
                 }
                 parcelToDelete = nil
             }
@@ -181,6 +186,38 @@ struct ParcelsListView: View {
 }
 
 extension ParcelsListView {
+    func nextStepAction(_ parcel: Parcel) -> KardsRowAction? {
+        let next: (ParcelStatus, String)? = switch parcel.status {
+        case .toPrepare: (.packed, "Emballé")
+        case .packed: (.shipped, "Expédié")
+        case .shipped, .issue: (.delivered, "Livré")
+        case .delivered: nil
+        }
+        guard let next else { return nil }
+        return .init(next.1, icon: next.0.icon, tint: KardsTokens.gain) { advanceStatus(parcel: parcel, to: next.0) }
+    }
+
+    func reprintAction(_ parcel: Parcel) -> KardsRowAction? {
+        guard let url = ParcelLabelLinker.labelURL(for: parcel) else { return nil }
+        return .init("Réimprimer", icon: "printer.fill", tint: KardsTokens.info) {
+            KardsPrintQueue.shared.reprint(fileAt: url, title: "Bordereau \(parcel.recipientName)")
+        }
+    }
+
+    func parcelMenu(_ parcel: Parcel) -> [KardsRowAction] {
+        var actions: [KardsRowAction] = []
+        if !parcel.trackingNumber.isEmpty {
+            actions.append(.init("Copier le n° de suivi", icon: "doc.on.doc") {
+                copy(parcel.trackingNumber, toast: "N° de suivi copié")
+            })
+        }
+        if parcel.status != .issue {
+            actions.append(.init("Signaler un litige", icon: ParcelStatus.issue.icon) { advanceStatus(parcel: parcel, to: .issue) })
+        }
+        actions.append(.init("Supprimer le colis", icon: "trash", isDestructive: true) { parcelToDelete = parcel })
+        return actions
+    }
+
     func printMenu(_ parcel: Parcel) -> some View {
         Menu {
             if let url = ParcelLabelLinker.labelURL(for: parcel) {

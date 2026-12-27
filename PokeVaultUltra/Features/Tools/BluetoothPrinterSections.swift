@@ -109,6 +109,10 @@ struct PrintQueueSection: View {
                         .frame(width: 44, height: 44)
                         .accessibilityLabel("Retirer \(job.title) de la file")
                 }
+                .kardsRowActions(
+                    primary: .init("Tout imprimer", icon: "printer.fill") { queue.printPending() },
+                    menu: [.init("Retirer de la file", icon: "trash", isDestructive: true) { queue.remove(job) }]
+                )
             }
             if !queue.history.isEmpty {
                 Text("Déjà imprimées").font(KardsFont.micro).foregroundStyle(KardsTokens.textSecondary).padding(.top, KardsMetrics.s2)
@@ -118,6 +122,7 @@ struct PrintQueueSection: View {
                             .frame(width: 44, height: 44)
                             .accessibilityLabel("Réimprimer \(job.title)")
                     }
+                    .kardsRowActions(primary: .init("Réimprimer", icon: "arrow.clockwise") { queue.reprint(job) })
                 }
             }
             if let progress = queue.batchProgress {

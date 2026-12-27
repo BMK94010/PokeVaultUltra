@@ -8,8 +8,15 @@ extension StocksContainerView {
         List {
             Group {
             ForEach(filtered) { item in
-                Button { selectedDetailItem = item } label: {
+                Button { open(item) } label: {
                     HStack(spacing: 10) {
+                        if isSelecting {
+                            let selected = viewModel.selectedForLabels.contains(item.id)
+                            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(selected ? KardsTokens.accent() : KardsTokens.textSecondary)
+                                .accessibilityLabel(selected ? "Sélectionné" : "Non sélectionné")
+                        }
                         AsyncCachedImage(
                             urlString: item.imageURLString,
                             localFilename: item.localImageFilename,
@@ -48,58 +55,111 @@ extension StocksContainerView {
                         .buttonStyle(.borderless)
                     }
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button {
-                        sellingItem = item
-                    } label: { Label("Vendre", systemImage: "eurosign.circle.fill") }
-                    .tint(KardsTokens.gain)
-
-                    Button {
-                        item.quantity += 1
-                        item.updatedAt = Date()
-                        KardsPersistence.save(modelContext)
-                        Haptics.selection()
-                    } label: { Label("+1", systemImage: "plus.circle.fill") }
-                    .tint(KardsTokens.accent())
-
-                    Button {
-                        item.quantity = max(0, item.quantity - 1)
-                        item.updatedAt = Date()
-                        KardsPersistence.save(modelContext)
-                        Haptics.selection()
-                    } label: { Label("-1", systemImage: "minus.circle.fill") }
-                    .tint(KardsTokens.warning)
-                }
-                .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                    Button {
-                        item.isPersonal.toggle()
-                        item.updatedAt = Date()
-                        KardsPersistence.save(modelContext)
-                        showQoLToast("\(item.name) → \(item.isPersonal ? "Perso" : "Pro")")
-                        Haptics.selection()
-                    } label: { Label(item.isPersonal ? "Pro" : "Perso", systemImage: "arrow.left.arrow.right") }
-                    .tint(KardsTokens.info)
-
-                    Button {
-                        photoItem = item
-                    } label: { Label("Photo", systemImage: "camera.fill") }
-                    .tint(KardsTokens.info)
-
-                    Button {
-                        item.isListedOnVinted.toggle()
-                        item.updatedAt = Date()
-                        KardsPersistence.save(modelContext)
-                        showQoLToast(item.isListedOnVinted ? "Marquée listée Vinted" : "Retirée de Vinted")
-                        Haptics.selection()
-                    } label: { Label("Vinted", systemImage: "tag.fill") }
-                    .tint(KardsTokens.info)
-                }
+                .kardsRowActions(
+                    primary: .init("Vendre", icon: "eurosign.circle.fill", tint: KardsTokens.gain) { sellingItem = item },
+                    secondary: .init("Photo", icon: "camera.fill", tint: KardsTokens.info) { photoItem = item },
+                    menu: stockRowMenu(item)
+                )
             }
         }
             .listRowBackground(KardsTokens.surface)
         }
         .kardsListStyle()
         .listStyle(.plain)
+    }
+
+    func open(_ item: StockItem) {
+        if isSelecting { viewModel.toggleLabelSelection(item.id) } else { selectedDetailItem = item }
+    }
+
+    func selectedItems(in items: [StockItem]) -> [StockItem] {
+        items.filter { viewModel.selectedForLabels.contains($0.id) }
+    }
+
+    /// Bottom bar of the multi-selection: the same four actions whatever the display mode.
+    func selectionBar(_ filtered: [StockItem]) -> some View {
+        let count = selectedItems(in: filtered).count
+        return VStack(spacing: KardsMetrics.s2) {
+            HStack {
+                Text(count == 0 ? "Touche les articles à sélectionner" : "\(count) sélectionné\(count > 1 ? "s" : "")")
+                    .font(KardsFont.caption.bold()).foregroundStyle(KardsTokens.text)
+                Spacer()
+                Button(count == filtered.count ? "Tout désélectionner" : "Tout sélectionner") {
+                    viewModel.selectedForLabels = count == filtered.count ? [] : Set(filtered.map(\.id))
+                    Haptics.selection()
+                }
+                .font(KardsFont.caption.bold())
+                .frame(minHeight: 44)
+            }
+            HStack(spacing: KardsMetrics.s2) {
+                selectionButton("Vendre", icon: "eurosign", label: "Vendre la sélection") {
+                    let chosen = selectedItems(in: filtered)
+                    if chosen.count == 1 { sellingItem = chosen[0] } else { showLotComposer = true }
+                }
+                selectionButton("Étiquettes", icon: "qrcode", label: "Imprimer les étiquettes de la sélection") { showLabelPrinter = true }
+                selectionButton("Ranger", icon: "tray.full", label: "Changer l'emplacement ou l'état de la sélection") { showBatchEdit = true }
+                selectionButton("Supprimer", icon: "trash", label: "Supprimer la sélection", tint: KardsTokens.loss) { showBulkDeleteConfirm = true }
+            }
+            .disabled(count == 0)
+            .opacity(count == 0 ? 0.45 : 1)
+        }
+        .padding(.horizontal, KardsMetrics.s4)
+        .padding(.top, KardsMetrics.s2)
+        .padding(.bottom, KardsMetrics.s2)
+        .background(.ultraThinMaterial)
+    }
+
+    private func selectionButton(_ title: String, icon: String, label: String, tint: Color = KardsTokens.accent(),
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: icon).font(.body.weight(.semibold))
+                Text(title).font(KardsFont.micro).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: KardsMetrics.rS))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    func deleteSelection(_ filtered: [StockItem]) {
+        let chosen = selectedItems(in: filtered)
+        guard !chosen.isEmpty else { return }
+        viewModel.selectedForLabels = []
+        isSelecting = false
+        KardsUndoableDelete.run(ids: chosen.map(\.id), hidden: $hiddenIDs,
+                                message: "\(chosen.count) article\(chosen.count > 1 ? "s" : "") supprimé\(chosen.count > 1 ? "s" : "")",
+                                container: container) {
+            chosen.forEach(modelContext.delete)
+            KardsPersistence.save(modelContext)
+        }
+    }
+
+    func stockRowMenu(_ item: StockItem) -> [KardsRowAction] {
+        func update(_ toast: String? = nil, _ change: () -> Void) {
+            change()
+            item.updatedAt = Date()
+            KardsPersistence.save(modelContext)
+            if let toast { showQoLToast(toast) }
+        }
+        return [
+            .init("Ouvrir la fiche", icon: "doc.text.magnifyingglass") { selectedDetailItem = item },
+            .init("Ajouter 1", icon: "plus.circle") { update { item.quantity += 1 } },
+            .init("Retirer 1", icon: "minus.circle") { update { item.quantity = max(0, item.quantity - 1) } },
+            .init(item.isPersonal ? "Passer en Pro" : "Passer en Perso", icon: "arrow.left.arrow.right") {
+                update("\(item.name) → \(item.isPersonal ? "Pro" : "Perso")") { item.isPersonal.toggle() }
+            },
+            .init(item.isListedOnVinted ? "Retirer de Vinted" : "Marquer en ligne sur Vinted", icon: "tag") {
+                update(item.isListedOnVinted ? "Retirée de Vinted" : "Marquée listée Vinted") { item.isListedOnVinted.toggle() }
+            },
+            .init("Copier l'annonce", icon: "doc.on.clipboard") {
+                UIPasteboard.general.string = QoLClipboardHelper.vintedListingText(for: item)
+                showQoLToast("Annonce Vinted copiée !")
+            },
+            .init("Supprimer", icon: "trash", isDestructive: true) { scheduleDelete(item) }
+        ]
     }
 
     /// Bulk edit of the filtered items.

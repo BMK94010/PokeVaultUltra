@@ -5,6 +5,8 @@ struct ClientsListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ClientContact.totalSpentEUR, order: .reverse) private var clients: [ClientContact]
 
+    @Environment(AppContainer.self) private var container
+    @State private var hiddenIDs: Set<UUID> = []
     @State private var showAdd = false
     @State private var name = ""
     @State private var handle = ""
@@ -22,7 +24,7 @@ struct ClientsListView: View {
             } else {
                 List {
                     Group {
-                    ForEach(clients) { client in
+                    ForEach(clients.filter { !hiddenIDs.contains($0.id) }) { client in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(client.name).font(KardsFont.cardTitle)
@@ -37,10 +39,23 @@ struct ClientsListView: View {
                                 .font(.subheadline.bold())
                                 .currencyStyle()
                         }
-                    }
-                    .onDelete { idx in
-                        for i in idx { modelContext.delete(clients[i]) }
-                        KardsPersistence.save(modelContext)
+                        .kardsRowActions(
+                            primary: .init("Copier le pseudo", icon: "doc.on.doc") {
+                                UIPasteboard.general.string = client.handle.isEmpty ? client.name : client.handle
+                                container.showKardsToast("Pseudo copié")
+                            },
+                            secondary: .init(client.isBlocked ? "Débloquer" : "Bloquer", icon: "hand.raised", tint: KardsTokens.warning) {
+                                client.isBlocked.toggle()
+                                KardsPersistence.save(modelContext)
+                            },
+                            menu: [.init("Supprimer", icon: "trash", isDestructive: true) {
+                                KardsUndoableDelete.run(id: client.id, hidden: $hiddenIDs, message: "\(client.name) supprimé",
+                                                        container: container) {
+                                    modelContext.delete(client)
+                                    KardsPersistence.save(modelContext)
+                                }
+                            }]
+                        )
                     }
                 }
                     .listRowBackground(KardsTokens.surface)

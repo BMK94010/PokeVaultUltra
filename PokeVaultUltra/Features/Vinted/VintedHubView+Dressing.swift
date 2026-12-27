@@ -172,17 +172,18 @@ extension VintedHubView {
             .accessibilityLabel("Marquer \(item.name) vendu sur Vinted")
         }
         .kardsCard(padding: 11, radius: 18)
-        .contextMenu {
-            Button("Vendu sur Vinted", systemImage: "eurosign.circle") { openQuickSale(for: item) }
-            Button("Modifier l'annonce", systemImage: "doc.text") { listingItem = item }
-            Button("Ouvrir dans l'assistant Vinted", systemImage: "safari") { bridgeItem = item }
-            Button(item.vintedStatus == .reserved ? "Retirer la réservation" : "Marquer réservé", systemImage: "bookmark") {
+        .kardsRowActions(
+            primary: .init("Vendu", icon: "eurosign.circle", tint: KardsTokens.gain) { openQuickSale(for: item) },
+            secondary: .init("Modifier l'annonce", icon: "doc.text", tint: KardsTokens.info) { listingItem = item },
+            menu: [
+            .init("Ouvrir la fiche", icon: "doc.text.magnifyingglass") { detailItem = item },
+            .init("Ouvrir dans l'assistant Vinted", icon: "safari") { bridgeItem = item },
+            .init(item.vintedStatus == .reserved ? "Retirer la réservation" : "Marquer réservé", icon: "bookmark") {
                 item.vintedStatus = (item.vintedStatus == .reserved) ? .online : .reserved
                 item.updatedAt = Date()
                 KardsPersistence.save(modelContext)
-                Haptics.selection()
-            }
-            Button("Retirer de Vinted", systemImage: "xmark.circle", role: .destructive) {
+            },
+            .init("Retirer de Vinted", icon: "xmark.circle", isDestructive: true) {
                 let prev = item.vintedStatusRaw
                 item.vintedStatus = .removed
                 item.updatedAt = Date()
@@ -193,7 +194,8 @@ extension VintedHubView {
                     KardsPersistence.save(modelContext)
                 }
             }
-        }
+            ]
+        )
     }
 
     // MARK: - 2. File « À publier » en un geste
@@ -284,13 +286,15 @@ extension VintedHubView {
             .buttonStyle(KardsPressStyle())
         }
         .kardsCard(padding: 11, radius: 18)
-        .contextMenu {
-            Button("Préparer dans l'assistant Vinted", systemImage: "safari") { bridgeItem = item }
-            Button("Marquer déjà en ligne", systemImage: "checkmark.circle") {
+        .kardsRowActions(
+            primary: .init("Publier", icon: "safari", tint: KardsTokens.vinted) { bridgeItem = item },
+            secondary: .init("Déjà en ligne", icon: "checkmark.circle", tint: KardsTokens.gain) {
                 VintedPublishFlow.shared.confirmPublished(item: item, context: modelContext)
                 container.showKardsToast("\(item.name) marqué en ligne")
-            }
-            Button("Exclure de la file Vinted", systemImage: "eye.slash") {
+            },
+            menu: [
+            .init("Ouvrir la fiche", icon: "doc.text.magnifyingglass") { detailItem = item },
+            .init("Exclure de la file Vinted", icon: "eye.slash") {
                 item.vintedExcludedFromQueue = true
                 item.updatedAt = Date()
                 KardsPersistence.save(modelContext)
@@ -299,7 +303,8 @@ extension VintedHubView {
                     KardsPersistence.save(modelContext)
                 }
             }
-        }
+            ]
+        )
     }
 
     // MARK: - 3. Relances (> N jours en ligne)

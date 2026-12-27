@@ -6,6 +6,7 @@ struct ReceiptsBookView: View {
     @Environment(AppContainer.self) private var container
     @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
 
+    @State private var hiddenIDs: Set<UUID> = []
     @State private var selectedChannel: SaleChannel? = nil
     @State private var exportURL: URL?
 
@@ -48,7 +49,7 @@ struct ReceiptsBookView: View {
             } else {
                 List {
                     Group {
-                    ForEach(filtered) { sale in
+                    ForEach(filtered.filter { !hiddenIDs.contains($0.id) }) { sale in
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
@@ -87,10 +88,23 @@ struct ReceiptsBookView: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                    }
-                    .onDelete { idx in
-                        for i in idx { modelContext.delete(filtered[i]) }
-                        KardsPersistence.save(modelContext)
+                        .kardsRowActions(
+                            primary: .init("Copier le reçu", icon: "doc.on.doc") {
+                                UIPasteboard.general.string = "\(sale.receiptNumber) · \(sale.itemName) · \(sale.grossAmountEUR.formattedEUR())"
+                                container.showKardsToast("Reçu copié")
+                            },
+                            secondary: .init("Copier l'acheteur", icon: "person.crop.circle", tint: KardsTokens.info) {
+                                UIPasteboard.general.string = sale.buyerName
+                                container.showKardsToast("Acheteur copié")
+                            },
+                            menu: [.init("Supprimer", icon: "trash", isDestructive: true) {
+                                KardsUndoableDelete.run(id: sale.id, hidden: $hiddenIDs, message: "Vente \(sale.receiptNumber) supprimée",
+                                                        container: container) {
+                                    modelContext.delete(sale)
+                                    KardsPersistence.save(modelContext)
+                                }
+                            }]
+                        )
                     }
                 }
                     .listRowBackground(KardsTokens.surface)

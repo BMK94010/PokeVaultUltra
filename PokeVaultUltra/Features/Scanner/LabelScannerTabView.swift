@@ -8,6 +8,7 @@ import UIKit
 
 struct LabelScannerTabView: View {
     @Environment(\.modelContext) var modelContext
+    @Environment(AppContainer.self) var container
     @Query(sort: \StockItem.updatedAt, order: .reverse) var allItems: [StockItem]
     @StateObject var labelStore = CardLabelLinkStore.shared
     @StateObject var galleryStore = VaultPhotoGalleryStore.shared

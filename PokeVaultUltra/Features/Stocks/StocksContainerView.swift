@@ -41,6 +41,9 @@ struct StocksContainerView: View {
     @State var qolToast: String?
     @State var visibleLimit = 500
     @State var pendingDeleteItem: StockItem?
+    @State var isSelecting = false
+    @State var hiddenIDs: Set<UUID> = []
+    @State var showBulkDeleteConfirm = false
     enum StockQuickFilter: String, CaseIterable, Identifiable {
         case none = "Tous"
         case noPhoto = "Sans photo"
@@ -67,7 +70,7 @@ struct StocksContainerView: View {
     var body: some View {
         let workspaceItems = allItems.filter { container.activeWorkspace.matches(isPersonal: $0.isPersonal) }
         let baseFiltered = viewModel.filteredItems(from: workspaceItems)
-        let filtered = applyQuickFilterAndSort(baseFiltered)
+        let filtered = applyQuickFilterAndSort(baseFiltered).filter { !hiddenIDs.contains($0.id) }
         let bucketCounts = computeBucketCounts(from: workspaceItems)
         let duplicates = viewModel.duplicateGroups(from: workspaceItems)
 
@@ -164,7 +167,7 @@ struct StocksContainerView: View {
                                         onDelete: { scheduleDelete(item) }
                                     )
                                     .contentShape(Rectangle())
-                                    .onTapGesture { selectedDetailItem = item }
+                                    .onTapGesture { open(item) }
                                 }
                             }
                             .gesture(
@@ -211,7 +214,7 @@ struct StocksContainerView: View {
                     }
                 }
             }
-            .overlay(alignment: .bottomTrailing) { scanFab }
+            .overlay(alignment: .bottomTrailing) { if !isSelecting { scanFab } }
             .background(KardsBackdrop())
             .navigationTitle(container.activeWorkspace == .perso ? "Collection" : "Stock")
             .navigationBarTitleDisplayMode(.inline)
@@ -226,7 +229,8 @@ struct StocksContainerView: View {
                 CollectionPresentationView(items: viewModel.filteredItems(from: allItems))
             }
             .sheet(isPresented: $showLotComposer) {
-                LotComposerView(items: allItems.filter { $0.quantity > 0 && !$0.isPersonal })
+                LotComposerView(items: isSelecting && !viewModel.selectedForLabels.isEmpty
+                    ? selectedItems(in: allItems) : allItems.filter { $0.quantity > 0 && !$0.isPersonal })
             }
             .fileImporter(isPresented: $showCSVImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
                 guard case .success(let url) = result else { return }
@@ -260,6 +264,14 @@ struct StocksContainerView: View {
             } message: {
                 Text(csvStatus ?? "")
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if isSelecting { selectionBar(filtered) }
+            }
+            .confirmationDialog("Supprimer \(selectedItems(in: filtered).count) article(s) ?", isPresented: $showBulkDeleteConfirm,
+                                titleVisibility: .visible) {
+                Button("Supprimer", role: .destructive) { deleteSelection(filtered) }
+                Button("Annuler", role: .cancel) {}
+            } message: { Text("Tu peux encore annuler pendant 5 secondes.") }
             .toolbar { stockToolbar(filtered: filtered) }
             .navigationDestination(item: $selectedDetailItem) { item in
                 ItemDetailView(item: item)
@@ -318,7 +330,7 @@ struct StocksContainerView: View {
                 }
             }
             .sheet(isPresented: $showBatchEdit) {
-                batchEditSheet(filtered)
+                batchEditSheet(isSelecting ? selectedItems(in: filtered) : filtered)
             }
             .sheet(isPresented: $showOfferSimulator) { OfferSimulatorView() }
             .sheet(item: $photoItem) { item in LiveCardPhotoStudioView(preselectedItem: item) }
