@@ -46,6 +46,7 @@ struct KardsCarouselAndMysteryPackView: View {
                                     Button {
                                         guard !isRenderingCarousel else { return }
                                         selectedCardId = card.id
+                                        generatedSlideURLs = []
                                         isRenderingCarousel = true
                                         Task {
                                             generatedSlideURLs = await renderCarousel(for: card)
