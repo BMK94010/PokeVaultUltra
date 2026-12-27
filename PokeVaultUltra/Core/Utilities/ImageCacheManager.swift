@@ -118,7 +118,8 @@ actor ImageCacheManager {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: Int(maxDimension)
         ] as CFDictionary
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions) else { return nil }
+        let primary = CGImageSourceGetPrimaryImageIndex(source)
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, primary, thumbnailOptions) else { return nil }
         return UIImage(cgImage: cg, scale: 1, orientation: .up)
     }
 
