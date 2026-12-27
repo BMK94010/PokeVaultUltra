@@ -472,6 +472,19 @@ final class PokeVaultUltraTests: XCTestCase {
         XCTAssertEqual(rows.first?.channel, .vinted)
     }
 
+    func testSalesCSVDateFormats() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+        for raw in ["2026-12-20", "20/12/2026", "2026-12-20 14:30", "20/12/2026 14:30"] {
+            let date = SalesCSVService.date(raw)
+            XCTAssertNotNil(date, raw)
+            XCTAssertEqual(date.map { calendar.dateComponents([.year, .month, .day], from: $0) },
+                           DateComponents(year: 2026, month: 12, day: 20), raw)
+        }
+        XCTAssertNil(SalesCSVService.date(""))
+        XCTAssertNil(SalesCSVService.date("pas une date"))
+    }
+
     func testGmailSalesJSONParsing() {
         let reply = "Voici : {\"sales\":[{\"date\":\"2026-12-20\",\"article\":\"Lot de 2 sweat\",\"montant\":7.5,\"acheteur\":\"diabolorouge21\",\"commande\":\"VNT-1a29\",\"pokemon\":false},{\"date\":\"2026-10-23\",\"article\":\"Mega Darkrai ALT 116/084\",\"montant\":\"215,00\",\"acheteur\":\"cedco34\",\"commande\":\"VNT-1a16\",\"pokemon\":true}]}"
         let rows = GmailSalesSyncService.parseSales(in: reply) ?? []
