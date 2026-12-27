@@ -207,6 +207,7 @@ struct BinderPageScannerView: View {
         let cells = await Task.detached(priority: .userInitiated) {
             BinderPageImageDecoder.cells(from: data, cols: cols, rows: rows)
         }.value
+        guard !cells.isEmpty else { return }
         let matcher = CardMatcherService(tcgdex: container.tcgdexService)
 
         var built: [DetectedSlot] = []
