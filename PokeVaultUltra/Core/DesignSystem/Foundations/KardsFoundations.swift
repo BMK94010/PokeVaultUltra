@@ -168,6 +168,8 @@ enum KardsMetrics {
 
     /// Minimum touch target.
     static let touch: CGFloat = 48
+    /// Smallest hit area allowed for a control drawn smaller than `touch` (Apple HIG).
+    static let minTapTarget: CGFloat = 44
     static let buttonPrimary: CGFloat = 56
     static let buttonCompact: CGFloat = 36
     static let rowHeight: CGFloat = 64
