@@ -7,20 +7,34 @@ struct KardsTodayCard: View {
     @Environment(\.kards) private var k
     @Query private var parcels: [Parcel]
     @Query private var sales: [SaleRecord]
-    @Query private var items: [StockItem]
+    @Query private var listed: [StockItem]
     @Bindable private var queue = KardsPrintQueue.shared
     @State private var activeTool: KardsPortalDestination?
 
+    /// Fetches only the rows the card counts: open parcels, recent sales without parcel
+    /// and in-stock listed items of the active workspace.
+    init(workspace: WorkspaceScope, now: Date = Date(), calendar: Calendar = .current) {
+        let toPrepare = ParcelStatus.toPrepare.rawValue
+        let shipped = ParcelStatus.shipped.rawValue
+        _parcels = Query(filter: #Predicate<Parcel> { $0.statusRaw == toPrepare || $0.statusRaw == shipped })
+
+        let allScopes = workspace == .all
+        let personal = workspace == .perso
+        let saleLimit = calendar.date(byAdding: .day, value: -TodayTasksEngine.recentSaleDays, to: now) ?? now
+        _sales = Query(filter: #Predicate<SaleRecord> {
+            $0.parcelId == nil && $0.date >= saleLimit && (allScopes || $0.isPersonal == personal)
+        })
+        _listed = Query(filter: #Predicate<StockItem> {
+            $0.quantity > 0 && (allScopes || $0.isPersonal == personal)
+                && ($0.isListedOnVinted || $0.isListedOnCardmarket || $0.isListedOnLeboncoin || $0.isListedInShop)
+        })
+    }
+
     private var tasks: [TodayTask] {
-        let workspace = container.activeWorkspace
-        let listed = items.filter {
-            $0.quantity > 0 && workspace.matches(isPersonal: $0.isPersonal) && !$0.activeListedPlatforms.isEmpty
-        }
-        return TodayTasksEngine.tasks(
+        TodayTasksEngine.tasks(
             parcels: parcels.map { .init(status: $0.status, shippedAt: $0.shippedAt) },
             pendingLabels: queue.pending.count,
-            sales: sales.filter { workspace.matches(isPersonal: $0.isPersonal) }
-                .map { .init(date: $0.date, hasParcel: $0.parcelId != nil) },
+            sales: sales.map { .init(date: $0.date, hasParcel: $0.parcelId != nil) },
             listings: listed.map { .init(hasPhoto: $0.localImageFilename != nil, listedAt: $0.vintedListedAt) }
         )
     }
