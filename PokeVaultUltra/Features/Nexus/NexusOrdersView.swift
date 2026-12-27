@@ -10,11 +10,12 @@ struct NexusOrdersView: View {
     @AppStorage(KardsFiscalSettings.proEnabledKey) private var proFiscal = true
     @AppStorage(KardsFiscalSettings.persoEnabledKey) private var persoFiscal = false
     @State private var section: NexusOrdersSection = .listings
+    @State private var extra: NexusOrdersExtra?
 
     private var privacy: PrivacyManager { container.privacyManager }
 
     private var sections: [NexusOrdersSection] {
-        KardsFiscalSettings.isEnabled(container.activeWorkspace) ? NexusOrdersSection.allCases : [.listings, .sales]
+        NexusOrdersSection.allCases
     }
 
     var body: some View {
@@ -30,10 +31,22 @@ struct NexusOrdersView: View {
                     Text("Vendre").kardsText(.display).foregroundStyle(KardsTokens.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
-                    KardsWorkspaceSwitch()
                     KardsSearchButton()
+                    Menu {
+                        ForEach(NexusOrdersExtra.allCases.filter { $0 != .fiscal || KardsFiscalSettings.isEnabled(ws) }) { item in
+                            Button { extra = item } label: { Label(item.label, systemImage: item.icon) }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(KardsTokens.text)
+                            .frame(width: 44, height: 44)
+                            .background(KardsTokens.surfaceRaised, in: Circle())
+                    }
+                    .accessibilityLabel("Achats, fournitures, fiscalité, impression")
                 }
-                if section == .sales {
+                KardsWorkspaceSwitch()
+                if section == .parcels {
                     NexusParcelPipeline(parcels: parcels)
                 } else {
                     HStack(spacing: KardsMetrics.s2) {
@@ -69,8 +82,9 @@ struct NexusOrdersView: View {
             Group {
                 switch section {
                 case .listings: VintedHubView()
-                case .sales: SalesHubView(showsOverview: false)
-                case .fiscal: FiscalDashboardView()
+                case .sales: SalesHubView(showsOverview: false, section: 0)
+                case .parcels: SalesHubView(showsOverview: false, section: 1)
+                case .clients: SalesHubView(showsOverview: false, section: 5)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,6 +92,14 @@ struct NexusOrdersView: View {
             .environment(\.kardsHostShowsWorkspace, true)
         }
         .background(KardsAmbientBackground(tint: nil))
+        .sheet(item: $extra) { item in
+            switch item {
+            case .purchases: NexusOrdersExtraSheet(title: item.label) { PurchasesListView() }
+            case .supplies: NexusOrdersExtraSheet(title: item.label) { SuppliesListView() }
+            case .fiscal: KardsFeatureScreen(destination: .fiscal)
+            case .printing: KardsFeatureScreen(destination: .thermalCropper)
+            }
+        }
         .onAppear { section = container.selectedTab == .sales ? .sales : section }
         .onChange(of: container.selectedTab) { _, tab in if tab == .sales { section = .sales } }
         .onChange(of: proFiscal) { _, _ in fallBackIfHidden() }
@@ -103,13 +125,56 @@ struct NexusOrdersView: View {
 }
 
 enum NexusOrdersSection: String, CaseIterable, Identifiable {
-    case listings, sales, fiscal
+    case listings, sales, parcels, clients
     var id: String { rawValue }
     var label: String {
         switch self {
         case .listings: return "Annonces"
-        case .sales: return "Ventes & colis"
+        case .sales: return "Ventes"
+        case .parcels: return "Colis"
+        case .clients: return "Clients"
+        }
+    }
+}
+
+/// What Vendre keeps one tap away without giving it a tab.
+enum NexusOrdersExtra: String, CaseIterable, Identifiable {
+    case printing, purchases, supplies, fiscal
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .printing: return "Bordereaux et impression"
+        case .purchases: return "Achats"
+        case .supplies: return "Fournitures"
         case .fiscal: return "Fiscalité"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .printing: return "printer.fill"
+        case .purchases: return "cart.fill"
+        case .supplies: return "tray.full.fill"
+        case .fiscal: return "building.columns.fill"
+        }
+    }
+}
+
+struct NexusOrdersExtraSheet<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            content()
+                .background(KardsBackdrop())
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                }
         }
     }
 }

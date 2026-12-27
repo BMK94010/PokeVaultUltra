@@ -21,15 +21,19 @@ struct SalesHubView: View {
     /// Ordres already shows the month figures above: the embedded hub drops its own overview so the lists keep room to scroll.
     private let showsOverview: Bool
 
-    init(showsOverview: Bool = true) {
+    /// Set by Vendre, which owns the tabs: the hub then shows that single list, without its own chips.
+    private let fixedSection: Int?
+
+    init(showsOverview: Bool = true, section: Int? = nil) {
         self.showsOverview = showsOverview
+        self.fixedSection = section
+        _selectedSection = State(initialValue: section ?? 0)
     }
 
     private var sections: [(id: Int, title: String, icon: String, badge: Int?)] {
         [
             (0, "Ventes", "eurosign.circle.fill", sales.count),
             (1, "Colis", "shippingbox.fill", parcels.count),
-            (2, "À préparer", "checklist", nil),
             (3, "Achats", "cart.fill", nil),
             (4, "Fournitures", "tray.full.fill", nil),
             (5, "Clients", "person.2.fill", nil)
@@ -49,6 +53,10 @@ struct SalesHubView: View {
                     .padding(.horizontal, KardsMetrics.s5)
                 }
 
+                if fixedSection == 0 {
+                    addSaleButton.padding(.horizontal, KardsMetrics.s5)
+                }
+                if fixedSection == nil {
                 HStack(spacing: 0) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: KardsMetrics.s2) {
@@ -63,12 +71,12 @@ struct SalesHubView: View {
                     }
                     if !showsOverview { addMenu.padding(.trailing, KardsMetrics.s5) }
                 }
+                }
 
                 Group {
                     switch selectedSection {
                     case 0: ReceiptsBookView()
                     case 1: ParcelsListView()
-                    case 2: ReListingAndPickListView()
                     case 3: PurchasesListView()
                     case 4: SuppliesListView()
                     default: ClientsListView()
@@ -94,8 +102,27 @@ struct SalesHubView: View {
             .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: nil) }
             .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: nil) }
             .sheet(isPresented: $showEmailImport) { emailImportSheet }
+            .onChange(of: fixedSection) { _, new in if let new { selectedSection = new } }
             .task { await gmailSync.runCycle(context: modelContext) }
         }
+    }
+
+    /// The single way to record a sale: by hand, from Vinted, or from Gmail or a file.
+    private var addSaleButton: some View {
+        Menu {
+            Button { showQuickSale = true } label: { Label("Vente rapide", systemImage: "bolt.fill") }
+            Button { showVintedBridge = true } label: { Label("Depuis Vinted", systemImage: "safari") }
+            Button { showEmailImport = true } label: { Label("Depuis Gmail ou un fichier", systemImage: "envelope.badge") }
+        } label: {
+            Label("Ajouter une vente", systemImage: "plus")
+                .kardsText(.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(KardsTokens.onAccentColor(for: container.activeWorkspace))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(KardsTokens.accent(container.activeWorkspace), in: Capsule())
+        }
+        .accessibilityLabel("Ajouter une vente")
+        .accessibilityHint("Vente rapide, depuis Vinted, ou depuis Gmail ou un fichier")
     }
 
     /// Embedded in Ordres there is no navigation bar: the three entry points live in one menu next to the chips.
