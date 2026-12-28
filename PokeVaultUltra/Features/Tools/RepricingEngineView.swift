@@ -5,52 +5,46 @@ import SwiftData
 struct RepricingEngineView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Query private var allItems: [StockItem]
+    @Query(filter: #Predicate<StockItem> { !$0.isPersonal && $0.quantity > 0 && $0.targetSalePriceUnit > 0 })
+    private var eligible: [StockItem]
 
     @State private var staleDaysThreshold: Int = 21
     @State private var discountPercent: Double = 10
     @State private var roundTo90Cents: Bool = true
     @State private var appliedBanner: String?
-
-    private var proInStock: [StockItem] {
-        allItems.filter { !$0.isPersonal && $0.quantity > 0 }
-    }
-
-    private var staleItems: [StockItem] {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -staleDaysThreshold, to: Date()) ?? Date()
-        return proInStock.filter { $0.updatedAt < cutoff && $0.targetSalePriceUnit > 0 }
-    }
-
-    private var underpricedVsMarket: [StockItem] {
-        proInStock.filter { $0.marketQuoteUnit > 0 && $0.targetSalePriceUnit > 0 && $0.targetSalePriceUnit < $0.marketQuoteUnit * 0.85 }
-    }
+    private enum Change { case discount, align }
+    @State private var pending: Change?
 
     var body: some View {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -staleDaysThreshold, to: Date()) ?? Date()
+        let (staleItems, underpricedVsMarket) = Self.suggestions(eligible, before: cutoff)
         NavigationStack {
             List {
                 Group {
-                Section("Paramètres de Repricing") {
-                    Stepper("Seuil stock dormant : > \(staleDaysThreshold) jours", value: $staleDaysThreshold, in: 7...90, step: 7)
+                Section("Réglages des prix") {
+                    Stepper("Inactif depuis \(staleDaysThreshold) jours", value: $staleDaysThreshold, in: 7...90, step: 7)
                     VStack(alignment: .leading) {
                         Text("Baisse sur stock dormant : -\(Int(discountPercent)) %")
                             .font(KardsFont.caption)
                         Slider(value: $discountPercent, in: 5...25, step: 5)
                             .tint(KardsTokens.accent())
+                            .accessibilityLabel("Remise sur le stock dormant")
+                            .accessibilityValue("\(Int(discountPercent)) pour cent")
                     }
-                    Toggle("Arrondi psychologique .90 €", isOn: $roundTo90Cents)
+                    Toggle("Prix terminés par 0,90 €", isOn: $roundTo90Cents)
                         .tint(KardsTokens.gain)
                 }
 
-                Section("Stock Dormant (\(staleItems.count) articles)") {
+                Section("Stock dormant · \(staleItems.count)") {
                     if staleItems.isEmpty {
                         Text("Aucun article Pro bloqué depuis plus de \(staleDaysThreshold) jours.")
                             .font(KardsFont.caption)
                             .foregroundStyle(KardsTokens.textSecondary)
                     } else {
                         Button {
-                            applyStaleDiscount()
+                            pending = .discount
                         } label: {
-                            Label("Appliquer -\(Int(discountPercent)) % sur les \(staleItems.count) articles", systemImage: "arrow.down.right.circle.fill")
+                            Label("Appliquer la remise de \(Int(discountPercent)) %", systemImage: "arrow.down.right.circle.fill")
                                 .font(KardsFont.cardTitle)
                                 .foregroundStyle(KardsTokens.warning)
                         }
@@ -70,16 +64,16 @@ struct RepricingEngineView: View {
                     }
                 }
 
-                Section("Sous-cotés vs Marché (\(underpricedVsMarket.count) articles)") {
+                Section("Sous la cote · \(underpricedVsMarket.count)") {
                     if underpricedVsMarket.isEmpty {
                         Text("Tous tes prix Pro sont bien alignés sur la cote marché.")
                             .font(KardsFont.caption)
                             .foregroundStyle(KardsTokens.textSecondary)
                     } else {
                         Button {
-                            alignUnderpricedToMarket()
+                            pending = .align
                         } label: {
-                            Label("Réaligner les \(underpricedVsMarket.count) articles sur la cote marché", systemImage: "arrow.up.right.circle.fill")
+                            Label("Aligner sur la cote du marché", systemImage: "arrow.up.right.circle.fill")
                                 .font(KardsFont.cardTitle)
                                 .foregroundStyle(KardsTokens.gain)
                         }
@@ -107,7 +101,21 @@ struct RepricingEngineView: View {
                 .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
-            .navigationTitle("Ajustement des prix")
+            .navigationTitle("Révision des prix")
+            .confirmationDialog("Modifier les prix du stock Pro ?", isPresented: Binding(
+                get: { pending != nil }, set: { if !$0 { pending = nil } }
+            ), titleVisibility: .visible, presenting: pending) { change in
+                Button("Confirmer") {
+                    switch change {
+                    case .discount: applyStaleDiscount(staleItems)
+                    case .align: alignUnderpricedToMarket(underpricedVsMarket)
+                    }
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: { change in
+                let count = change == .discount ? staleItems.count : underpricedVsMarket.count
+                Text("Articles concernés : \(count). Seuls les prix dans KARDS seront modifiés.")
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -117,8 +125,26 @@ struct RepricingEngineView: View {
         }
     }
 
+    static func suggestions(_ items: [StockItem], before cutoff: Date) -> ([StockItem], [StockItem]) {
+        var stale: [StockItem] = []
+        var low: [StockItem] = []
+        for item in items {
+            if item.updatedAt < cutoff { stale.append(item) }
+            if item.marketQuoteUnit > 0 && item.targetSalePriceUnit < item.marketQuoteUnit * 0.85 { low.append(item) }
+        }
+        return (stale, low)
+    }
+
     private func discountedPrice(_ price: Double) -> Double {
-        formatPrice(max(1.0, price * (1.0 - discountPercent / 100.0)))
+        Self.discountedPrice(price, percent: discountPercent, endingIn90: roundTo90Cents)
+    }
+
+    static func discountedPrice(_ price: Double, percent: Double, endingIn90: Bool) -> Double {
+        guard let cents = Int(exactly: (price * 100).rounded()), (0...100).contains(percent) else { return price }
+        guard cents > 100, cents <= Int.max - 100 else { return price }
+        let target = max(100, Int(exactly: (Double(cents) * (1 - percent / 100)).rounded()) ?? cents)
+        let rounded = target - target % 100 + 90
+        return Double(endingIn90 && rounded < cents ? rounded : target) / 100
     }
 
     private func formatPrice(_ raw: Double) -> Double {
@@ -127,25 +153,25 @@ struct RepricingEngineView: View {
         return max(0.90, floorInt + 0.90)
     }
 
-    private func applyStaleDiscount() {
+    private func applyStaleDiscount(_ staleItems: [StockItem]) {
         let count = staleItems.count
         for item in staleItems {
             item.targetSalePriceUnit = discountedPrice(item.targetSalePriceUnit)
             item.updatedAt = Date()
         }
-        KardsPersistence.save(modelContext)
+        guard KardsPersistence.save(modelContext, onError: { appliedBanner = $0 }) else { return }
         Haptics.notification(.success)
-        appliedBanner = "\(count) prix dormants ajustés (-\(Int(discountPercent))%)."
+        appliedBanner = "Prix révisés : \(count)."
     }
 
-    private func alignUnderpricedToMarket() {
+    private func alignUnderpricedToMarket(_ underpricedVsMarket: [StockItem]) {
         let count = underpricedVsMarket.count
         for item in underpricedVsMarket {
             item.targetSalePriceUnit = formatPrice(item.marketQuoteUnit)
             item.updatedAt = Date()
         }
-        KardsPersistence.save(modelContext)
+        guard KardsPersistence.save(modelContext, onError: { appliedBanner = $0 }) else { return }
         Haptics.notification(.success)
-        appliedBanner = "\(count) articles réalignés sur la cote marché."
+        appliedBanner = "Prix alignés sur la cote : \(count)."
     }
 }

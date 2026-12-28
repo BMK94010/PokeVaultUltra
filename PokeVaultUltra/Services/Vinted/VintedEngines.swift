@@ -330,8 +330,8 @@ enum VintedBundleBuilder {
 
 enum VintedRelistPlanner {
     static func loweredPrice(currentEUR: Double, percent: Double, floorEUR: Double) -> Double {
-        guard currentEUR > 0 else { return floorEUR }
+        guard currentEUR > 0, percent > 0, floorEUR < currentEUR else { return currentEUR }
         let reduced = VintedScriptProvider.psychologicalPrice(from: currentEUR * (1.0 - percent / 100.0))
-        return max(floorEUR, reduced)
+        return min(currentEUR, max(floorEUR, reduced))
     }
 }

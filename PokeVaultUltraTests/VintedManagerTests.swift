@@ -58,6 +58,8 @@ final class VintedManagerTests: XCTestCase {
     }
 
     func testRelistLoweredPriceNeverBelowFloor() {
+        XCTAssertEqual(VintedRelistPlanner.loweredPrice(currentEUR: 3, percent: 10, floorEUR: 5), 3)
+        XCTAssertLessThanOrEqual(VintedRelistPlanner.loweredPrice(currentEUR: 1.25, percent: 10, floorEUR: 0), 1.25)
         let lowered = VintedRelistPlanner.loweredPrice(currentEUR: 10, percent: 10, floorEUR: 9.50)
         XCTAssertGreaterThanOrEqual(lowered, 9.50)
     }
