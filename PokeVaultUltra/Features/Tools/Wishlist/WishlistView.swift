@@ -16,10 +16,10 @@ struct WishlistView: View {
             Group {
             if items.isEmpty {
                 EmptyStateView(
-                    title: "Wishlist vide",
-                    message: "Ajoutez vos cartes recherchées avec un prix cible d'alerte.",
+                    title: "Aucune envie",
+                    message: "Choisis une carte et le prix que tu veux payer.",
                     systemImage: "star",
-                    actionTitle: "Ajouter à la Wishlist"
+                    actionTitle: "Ajouter une envie"
                 ) { showAdd = true }
             } else {
                 ForEach(items) { w in
@@ -49,7 +49,7 @@ struct WishlistView: View {
             .listRowBackground(KardsListRowBackground())
         }
         .kardsListStyle()
-        .navigationTitle("Wishlist")
+        .navigationTitle("Mes envies")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showAdd = true } label: { Image(systemName: "plus") }
