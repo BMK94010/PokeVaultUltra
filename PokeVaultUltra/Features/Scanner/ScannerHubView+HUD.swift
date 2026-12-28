@@ -48,7 +48,21 @@ extension ScannerHubView {
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
 
-        Spacer()
+        if !cameraManager.isRunning && !showExpressNumpad {
+            VStack(spacing: KardsMetrics.s2) {
+                if let error = cameraManager.errorMessage {
+                    Text(error).font(.callout).multilineTextAlignment(.center)
+                } else {
+                    ProgressView("Ouverture de la caméra…")
+                }
+            }
+            .padding(.horizontal, KardsMetrics.s4)
+            .frame(maxHeight: .infinity)
+            .environment(\.colorScheme, .dark)
+            .kardsFlat()
+        } else {
+            Spacer()
+        }
 
         if showExpressNumpad {
             ExpressNumpadOverlayView(
@@ -73,9 +87,9 @@ extension ScannerHubView {
                         Haptics.selection()
                     } label: {
                         Text(container.activeWorkspace == .perso ? "Perso" : "Pro")
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
+                            .frame(minWidth: KardsMetrics.touch, minHeight: KardsMetrics.touch)
                             .background(KardsTokens.accent(container.activeWorkspace), in: Capsule())
                             .foregroundStyle(KardsTokens.onAccentColor(for: container.activeWorkspace))
                     }
@@ -90,12 +104,14 @@ extension ScannerHubView {
                         }
                     } label: {
                         Text(viewModel.lastBurstCondition.code)
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
+                            .frame(minWidth: KardsMetrics.touch, minHeight: KardsMetrics.touch)
                             .background(.ultraThinMaterial, in: Capsule())
                             .foregroundStyle(.white)
                     }
+
+                    .accessibilityLabel("État : \(viewModel.lastBurstCondition.label)")
 
                     Menu {
                         ForEach(CardVariant.allCases, id: \.self) { v in
@@ -106,27 +122,27 @@ extension ScannerHubView {
                         }
                     } label: {
                         Text(viewModel.detectedVariant.label)
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
+                            .frame(minWidth: KardsMetrics.touch, minHeight: KardsMetrics.touch)
                             .background(.ultraThinMaterial, in: Capsule())
                             .foregroundStyle(.white)
                     }
 
                     Menu {
                         ForEach([0.0, 0.5, 1.0, 2.0, 5.0, 10.0], id: \.self) { pru in
-                            Button(pru == 0 ? "PRU : 0 €" : String(format: "PRU : %.2f €", pru)) {
+                            Button("Achat : \(pru.formattedEUR())") {
                                 viewModel.defaultBurstPurchasePrice = pru
                                 Haptics.selection()
                             }
                         }
                     } label: {
-                        Text(viewModel.defaultBurstPurchasePrice > 0 ? String(format: "PRU %.1f€", viewModel.defaultBurstPurchasePrice) : "PRU 0€")
+                        Text("Achat \(viewModel.defaultBurstPurchasePrice.formattedEUR())")
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
+                            .frame(minWidth: KardsMetrics.touch, minHeight: KardsMetrics.touch)
                             .background(viewModel.defaultBurstPurchasePrice > 0 ? KardsTokens.accent() : KardsTokens.canvas.opacity(0.7), in: Capsule())
                             .foregroundStyle(viewModel.defaultBurstPurchasePrice > 0 ? .black : .white)
                     }
@@ -208,6 +224,8 @@ extension ScannerHubView {
         VStack(spacing: 8) {
             if !hasMiniDeckContent && viewModel.topSuggestion == nil && !devinAuto.isProcessing {
                 Text(viewModel.statusBanner)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.horizontal, 12)
@@ -251,8 +269,11 @@ extension ScannerHubView {
                             .foregroundStyle(selected ? KardsTokens.onAccent : .white.opacity(0.8))
                             .background(selected ? KardsTokens.accent() : Color.white.opacity(0.10), in: Capsule())
                             .overlay(Capsule().strokeBorder(Color.white.opacity(selected ? 0 : 0.12), lineWidth: 0.75))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                         .kardsFlat()
                     }
                     // The other ways to scan live in the same row of modes.
@@ -265,24 +286,6 @@ extension ScannerHubView {
             .padding(.bottom, 6)
             .kardsFlat()
         }
-        .kardsFlat()
-    }
-
-    func scannerTabPill(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            KardsMotion.animate(KardsMotion.snappy) { action() }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).kardsFont(11, weight: .semibold)
-                Text(title).kardsFont(12, weight: .semibold)
-            }
-            .foregroundStyle(active ? KardsTokens.onAccent : .white.opacity(0.75))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .background(active ? KardsTokens.accent() : Color.clear, in: Capsule())
-        }
-        .buttonStyle(.plain)
         .kardsFlat()
     }
 
@@ -302,25 +305,6 @@ extension ScannerHubView {
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.75))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .kardsFlat()
-    }
-
-    func scannerQuickPill(_ title: String, icon: String, accent: Color, darkText: Bool = true, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).kardsFont(12, weight: .semibold)
-                Text(title).kardsFont(12, weight: .semibold)
-            }
-            .foregroundStyle(darkText ? KardsTokens.onAccent : .white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(accent, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(darkText ? 0 : 0.16), lineWidth: 0.75))
         }
         .buttonStyle(.plain)
         .kardsFlat()

@@ -49,7 +49,7 @@ struct MiniCardBanner: View {
                     .lineLimit(1)
 
                 HStack(spacing: 6) {
-                    Text(String(format: "%.2f €", card.priceEur))
+                    Text(card.priceEur.formattedEUR())
                         .font(.system(.caption, design: .rounded, weight: .bold).monospacedDigit())
                         .lineLimit(1)
                         .fixedSize()

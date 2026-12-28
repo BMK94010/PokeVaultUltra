@@ -9,7 +9,7 @@ extension ScannerHubView {
     @ViewBuilder
     var devinAutoOverlay: some View {
         if let res = devinAuto.latestResult {
-            let priceText = String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ",")
+            let priceText = res.estimatedMarketEUR.formattedEUR()
             HStack(spacing: 12) {
                 if let scanURL = devinAuto.latestOfficialScanURL {
                     AsyncCachedImage(urlString: scanURL, localFilename: nil, fallbackText: res.cardName, maxPointSize: 66)
@@ -325,7 +325,7 @@ extension ScannerHubView {
                     TextField("Coût total payé pour le lot (€)", text: $lotBudgetInput)
                         .keyboardType(.decimalPad)
                     if viewModel.isLotBudgetMode {
-                        Text("Lot actif : \(String(format: "%.2f €", viewModel.lotBudgetTotalEUR)) • \(viewModel.lotScannedItemIds.count) carte(s) scannée(s)")
+                        Text("Lot actif : \(viewModel.lotBudgetTotalEUR.formattedEUR()) • \(viewModel.lotScannedItemIds.count) carte(s) scannée(s)")
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .font(.caption)
@@ -340,7 +340,7 @@ extension ScannerHubView {
                             viewModel.lotBudgetTotalEUR = parsed
                             viewModel.isLotBudgetMode = true
                             viewModel.lotScannedItemIds = []
-                            showToast("Mode Lot \(String(format: "%.0f €", parsed)) activé")
+                            showToast("Mode Lot \(parsed.formattedEUR(fractionDigits: 0)) activé")
                             showLotBudgetSheet = false
                         }
                     } label: {

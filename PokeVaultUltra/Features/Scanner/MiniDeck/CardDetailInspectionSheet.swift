@@ -68,9 +68,9 @@ struct CardDetailInspectionSheet: View {
 
                     // Price & Confidence Grid
                     HStack(spacing: 10) {
-                        statBox(title: "Cote Raw", value: String(format: "%.2f €", card.priceEur), tint: k.gain)
-                        statBox(title: "PSA 9 est.", value: String(format: "%.0f €", card.priceEur * 1.45), tint: k.info)
-                        statBox(title: "PSA 10 est.", value: String(format: "%.0f €", card.priceEur * 2.80), tint: KardsTokens.accent(.perso))
+                        statBox(title: "Cote Raw", value: card.priceEur.formattedEUR(), tint: k.gain)
+                        statBox(title: "PSA 9 est.", value: (card.priceEur * 1.45).formattedEUR(fractionDigits: 0), tint: k.info)
+                        statBox(title: "PSA 10 est.", value: (card.priceEur * 2.80).formattedEUR(fractionDigits: 0), tint: KardsTokens.accent(.perso))
                     }
 
                     HStack(spacing: 10) {

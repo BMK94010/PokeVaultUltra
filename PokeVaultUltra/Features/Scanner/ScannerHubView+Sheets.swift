@@ -273,10 +273,10 @@ extension ScannerHubView {
                         .font(.caption)
                         .foregroundStyle(KardsTokens.textSecondary)
                     Label(
-                        AIScannerVisionService.hasAPIKey ? "Clé Devin enregistrée" : "Clé Devin manquante",
-                        systemImage: AIScannerVisionService.hasAPIKey ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
+                        DevinCardExpertService.shared.hasSavedDevinKey ? "Clé Devin enregistrée" : "Clé Devin manquante",
+                        systemImage: DevinCardExpertService.shared.hasSavedDevinKey ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
                     )
-                    .foregroundStyle(AIScannerVisionService.hasAPIKey ? KardsTokens.gain : KardsTokens.warning)
+                    .foregroundStyle(DevinCardExpertService.shared.hasSavedDevinKey ? KardsTokens.gain : KardsTokens.warning)
                 }
 
                 Section {

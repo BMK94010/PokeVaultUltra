@@ -66,17 +66,6 @@ struct ScannerHubView: View {
                                     }
                                 }
                                 .ignoresSafeArea()
-                            } else {
-                                VStack(spacing: 12) {
-                                    Image(systemName: "camera.viewfinder")
-                                        .kardsFont(48)
-                                        .foregroundStyle(KardsTokens.accent())
-                                    Text(cameraManager.errorMessage ?? "Ouverture de la caméra…")
-                                        .font(KardsFont.body)
-                                        .foregroundStyle(.white.opacity(0.85))
-                                        .multilineTextAlignment(.center)
-                                        .padding(.horizontal, 32)
-                                }
                             }
 
                             // Subtle top & bottom scrims for crisp readability over live camera

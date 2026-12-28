@@ -45,7 +45,7 @@ final class ScannerViewModel {
     var lotScannedItemIds: [UUID] = []
     var isAligned: Bool = false
     var isProcessing: Bool = false
-    var statusBanner: String = "Vise une carte (ME · EV · SL · XY · NB)…"
+    var statusBanner: String = "Cadre la carte en entier"
 
     /// Optional Set Lock (e.g. "me06" or "sv03.5") for ~99% accuracy when ripping a display
     var lockedSetId: String? = nil
@@ -96,7 +96,7 @@ final class ScannerViewModel {
         lockedSetName = option?.name
         consensusVoter.reset()
         autoSetLockTracker.reset()
-        statusBanner = option.map { "Série verrouillée : \($0.name)" } ?? "Vise une carte (ME · EV · SL · XY · NB)…"
+        statusBanner = option.map { "Série verrouillée : \($0.name)" } ?? "Cadre la carte en entier"
         Haptics.selection()
     }
 
@@ -118,7 +118,7 @@ final class ScannerViewModel {
             topSuggestion = nil
             matchedCandidates = []
         }
-        statusBanner = lockedSetName.map { "Série : \($0) · Vise une carte…" } ?? "Vise une carte (ME · EV · SL · XY · NB)…"
+        statusBanner = lockedSetName.map { "Série : \($0) · Vise une carte…" } ?? "Cadre la carte en entier"
     }
 
     func speakCardConfirmation(name: String, eurPrice: Double) {
@@ -162,6 +162,7 @@ final class ScannerViewModel {
     }
 
     func selectCandidate(_ card: MatchedCardCandidate, matcher: CardMatcherService) {
+        recordInHistory(card)
         if let sig = lastOCRSignature {
             ScannerCorrectionMemory.remember(signature: sig, cardId: card.id)
         }

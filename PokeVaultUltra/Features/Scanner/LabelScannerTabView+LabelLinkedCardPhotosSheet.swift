@@ -60,7 +60,7 @@ struct LabelLinkedCardPhotosSheet: View {
                             Text(item.name)
                                 .font(.headline)
                                 .foregroundStyle(KardsTokens.text)
-                            Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label) • \(String(format: "%.2f €", item.effectiveValuationUnit))")
+                            Text("\(item.setName) \(item.cardNumber ?? "") • \(item.condition.label) • \(item.effectiveValuationUnit.formattedEUR())")
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
                                 .font(.footnote)

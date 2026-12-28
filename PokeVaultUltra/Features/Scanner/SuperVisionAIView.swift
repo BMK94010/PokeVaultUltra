@@ -176,7 +176,7 @@ struct SuperVisionAIView: View {
                             HStack(spacing: 10) {
                                 KardsStatTile(
                                     label: "Cote Devin Estimée",
-                                    value: String(format: "%.2f €", res.estimatedMarketEUR).replacingOccurrences(of: ".", with: ","),
+                                    value: res.estimatedMarketEUR.formattedEUR(),
                                     tint: KardsTokens.warning
                                 )
                                 KardsStatTile(

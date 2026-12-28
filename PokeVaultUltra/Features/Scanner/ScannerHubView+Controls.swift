@@ -10,7 +10,7 @@ extension ScannerHubView {
             Button { cameraManager.toggleTorch() } label: {
                 Group {
                     if cameraManager.torchLevelStep == 1 {
-                        Text("30%").kardsFont(10, weight: .bold)
+                        Text("30%").font(.caption.bold())
                     } else {
                         Image(systemName: cameraManager.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
                     }
@@ -18,12 +18,18 @@ extension ScannerHubView {
                 .scannerControlStyle(active: cameraManager.isTorchOn)
             }
 
+            .accessibilityLabel("Lampe torche")
+            .accessibilityValue(cameraManager.isTorchOn ? "Allumée" : "Éteinte")
+
             Button { cameraManager.toggleZoom() } label: {
                 let label = cameraManager.zoomFactor >= 1.9 ? "2×" : (cameraManager.zoomFactor >= 1.4 ? "1.5×" : "1×")
                 Text(label)
                     .font(.caption.bold())
                     .scannerControlStyle(active: cameraManager.zoomFactor > 1.1)
             }
+
+            .accessibilityLabel("Changer le zoom")
+            .accessibilityValue(String(format: "%.1f fois", cameraManager.zoomFactor))
 
             PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 24, matching: .images) {
                 Image(systemName: "photo.on.rectangle")
@@ -33,26 +39,21 @@ extension ScannerHubView {
 
             Spacer()
 
-            Button {
-                container.showQuickCommand = true
-                Haptics.selection()
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .scannerControlStyle(active: false)
-            }
-            .accessibilityLabel("Rechercher partout")
-
             Button { showRecentScans = true } label: {
                 Image(systemName: "clock.arrow.circlepath")
                     .scannerControlStyle(active: !viewModel.recentScans.isEmpty)
             }
-            .accessibilityLabel("Historique")
-
-            Button { showScanGuide = true } label: {
-                Image(systemName: "info.circle")
-                    .scannerControlStyle(active: false)
+            .accessibilityLabel("Historique du scan")
+            Menu {
+                Button { showScanGuide = true } label: { Label("Guide du scan", systemImage: "info.circle") }
+                Button { container.showQuickCommand = true } label: { Label("Rechercher partout", systemImage: "magnifyingglass") }
+                Button { showSentPhotos = true } label: { Label("Photos envoyées à Devin", systemImage: "photo.stack") }
+                Button { showExposureSlider.toggle() } label: { Label("Exposition", systemImage: "sun.max.fill") }
+                Button { showExpressNumpad.toggle() } label: { Label("Saisir un numéro", systemImage: "number.square") }
+            } label: {
+                Image(systemName: "ellipsis").scannerControlStyle(active: showExposureSlider || showExpressNumpad)
             }
-            .accessibilityLabel("Informations")
+            .accessibilityLabel("Guide, recherche et outils du scan")
         }
         .kardsFlat()
             HStack(spacing: 8) {
@@ -145,7 +146,7 @@ extension ScannerHubView {
                     showSuperAI = true
                     Haptics.selection()
                 } label: {
-                    toolChip("Devin", icon: "sparkles", busy: DevinCardExpertService.shared.isRunning)
+                    toolChip("Analyser", icon: "sparkles", busy: DevinCardExpertService.shared.isRunning)
                 }
                 .accessibilityLabel("Analyser avec Devin")
 
@@ -157,14 +158,9 @@ extension ScannerHubView {
                         showToast("Attends une seconde que la caméra affiche une image.")
                     }
                 } label: {
-                    toolChip("Photo → Carte", icon: "camera.badge.ellipsis")
+                    toolChip("Associer", icon: "camera.badge.ellipsis")
                 }
                 .accessibilityLabel("Associer la photo à une carte du stock")
-
-                Button { showSentPhotos = true } label: {
-                    toolChip("Photos envoyées", icon: "photo.stack")
-                }
-                .accessibilityLabel("Voir les photos envoyées à Devin et choisir celles à renvoyer")
 
                 Menu {
                     Button("Auto (toutes langues)") {
@@ -184,22 +180,6 @@ extension ScannerHubView {
                 }
                 .accessibilityLabel("Langue du catalogue")
 
-                Button {
-                    showExposureSlider.toggle()
-                    Haptics.selection()
-                } label: {
-                    toolChip(String(format: "%+.1f EV", cameraManager.exposureBias), icon: "sun.max.fill",
-                             active: showExposureSlider)
-                }
-                .accessibilityLabel("Exposition")
-
-                Button {
-                    showExpressNumpad.toggle()
-                    Haptics.selection()
-                } label: {
-                    toolChip("Pavé n°", icon: "number.square.fill", active: showExpressNumpad)
-                }
-                .accessibilityLabel("Saisir le numéro de carte")
             }
             .padding(.horizontal, KardsMetrics.s4)
         }
