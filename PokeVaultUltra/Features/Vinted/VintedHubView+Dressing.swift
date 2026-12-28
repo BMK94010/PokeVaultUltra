@@ -198,7 +198,7 @@ extension VintedHubView {
             }
             .accessibilityLabel("Marquer \(item.name) vendu sur Vinted")
         }
-        .kardsCard(padding: 11, radius: 18)
+        .kardsCard(padding: KardsMetrics.s3)
         .kardsRowActions(
             primary: .init("Vendu", icon: "eurosign.circle", tint: KardsTokens.gain) { openQuickSale(for: item) },
             secondary: .init("Modifier l'annonce", icon: "doc.text", tint: KardsTokens.info) { listingItem = item },
@@ -280,30 +280,21 @@ extension VintedHubView {
             from: max(item.effectiveVintedPriceEUR, item.marketQuoteUnit),
             addNegotiationBuffer: true
         )
-        return HStack(spacing: 12) {
+        return KardsAdaptiveStack(spacing: KardsMetrics.s2) {
             Button { detailItem = item } label: {
-                HStack(spacing: 12) {
-                    KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
+                HStack(spacing: KardsMetrics.s2) {
+                    KardsCardImage(urlString: item.imageURLString,
+                                   localFilename: VaultPhotoGalleryStore.shared.primaryPhoto(for: item),
                                    name: item.name, size: .thumb)
-                        .frame(width: 44)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.name)
-                            .kardsFont(14, weight: .semibold)
-                            .foregroundStyle(k.text)
-                            .lineLimit(2)
-                        HStack(spacing: 6) {
-                            Text("\(item.condition.code) · \(suggested.formattedEUR())")
-                                .font(.system(.caption, weight: .medium).monospacedDigit())
-                                .foregroundStyle(k.textMuted)
-                                .lineLimit(2)
-                            Label(photoCount > 0 ? "\(photoCount)" : "+ Photo", systemImage: "camera.fill")
-                                .kardsFont(10, weight: .bold, design: .rounded)
-                                .foregroundStyle(photoCount > 0 ? vintedTeal : k.warn)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background((photoCount > 0 ? vintedTeal : k.warn).opacity(0.14), in: Capsule())
-                        }
+                        .frame(width: KardsMetrics.minTapTarget)
+                    VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+                        Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text)
+                        Text("\(item.condition.code) · \(suggested.formattedEUR())")
+                            .kardsText(.caption).monospacedDigit().foregroundStyle(k.textMuted)
+                        Label(photoCount == 0 ? "Sans photo" : "\(photoCount) photo\(photoCount > 1 ? "s" : "")", systemImage: "camera.fill")
+                            .kardsText(.caption).foregroundStyle(photoCount > 0 ? vintedTeal : k.warn)
                     }
+                    .kardsFlat()
                 }
             }
             .buttonStyle(.plain)
@@ -326,7 +317,7 @@ extension VintedHubView {
             .accessibilityLabel("Préparer la publication de \(item.name) sur Vinted")
             .buttonStyle(KardsPressStyle())
         }
-        .kardsCard(padding: 11, radius: 18)
+        .kardsCard(padding: KardsMetrics.s3)
         .kardsRowActions(
             primary: .init("Publier", icon: "safari", tint: KardsTokens.vinted) { bridgeItem = item },
             secondary: .init("Déjà en ligne", icon: "checkmark.circle", tint: KardsTokens.gain) {

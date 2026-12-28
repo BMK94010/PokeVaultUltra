@@ -25,7 +25,7 @@ struct VintedHubView: View {
     var allParcels: [Parcel]
     @Query(sort: \ClientContact.totalSpentEUR, order: .reverse) var allClients: [ClientContact]
 
-    @State var section: VintedHubSection = .dressing
+    @State var section: VintedHubSection
     @State var searchText: String = ""
     @State var staleDaysThreshold: Int = 21
     @State var selectedForBulk: Set<UUID> = []
@@ -72,6 +72,10 @@ struct VintedHubView: View {
     var toPublishItems: [StockItem] { cache.visibleToPublish }
     var staleItems: [StockItem] { cache.visibleStale }
     var doubleSaleItems: [StockItem] { cache.doubleSale }
+
+    init(section: VintedHubSection = .dressing) {
+        _section = State(initialValue: section)
+    }
 
     private var cacheKey: VintedHubCacheKey {
         VintedHubCacheKey(
@@ -129,14 +133,17 @@ struct VintedHubView: View {
                 if !doubleSaleItems.isEmpty {
                     doubleSaleBanner
                 }
-                sectionChips
                 if section == .dressing || section == .toPublish || section == .relist {
+                    sectionChips
                     HStack(spacing: KardsMetrics.s2) {
                         KardsSearchField(placeholder: "Chercher une annonce", text: $searchText)
                         hostedToolsMenu
                     }
                 } else {
-                    hostedToolsMenu
+                    HStack(spacing: KardsMetrics.s2) {
+                        sectionChips
+                        hostedToolsMenu
+                    }
                 }
                 sectionBody
             }
@@ -259,6 +266,8 @@ struct VintedHubView: View {
                             KardsPersistence.save(modelContext)
                         }
                     }
+                    .frame(minWidth: KardsMetrics.minTapTarget, minHeight: KardsMetrics.minTapTarget)
+                    .accessibilityLabel("Confirmer le retrait de \(item.name)")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(k.accent(container.activeWorkspace))
                 }
@@ -269,17 +278,21 @@ struct VintedHubView: View {
     }
 
     private var sectionChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: KardsMetrics.s2) {
-                ForEach(VintedHubSection.allCases) { sec in
-                    KardsChip(chipTitle(sec), isSelected: section == sec) {
-                        KardsMotion.animate(KardsMotion.quick) { section = sec }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: KardsMetrics.s2) {
+                    ForEach(VintedHubSection.allCases) { sec in
+                        KardsChip(chipTitle(sec), isSelected: section == sec) {
+                            KardsMotion.animate(KardsMotion.quick) { section = sec }
+                        }
+                        .id(sec)
                     }
                 }
             }
-            .padding(.horizontal, KardsMetrics.s5)
+            .onChange(of: section, initial: true) { _, selected in
+                proxy.scrollTo(selected, anchor: .center)
+            }
         }
-        .padding(.horizontal, -KardsMetrics.s5)
     }
 
     /// The count replaces the row of tiles that repeated the chips.

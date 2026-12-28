@@ -14,9 +14,9 @@ extension VintedHubView {
         VStack(alignment: .leading, spacing: KardsMetrics.s5) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
                 KardsSection("Outils d'expédition")
-                HStack(spacing: KardsMetrics.s2) {
-                    KardsButton("Bordereau 100×150", icon: "printer", kind: .secondary) { showThermalCropper = true }
-                    KardsButton("Studio photo", icon: "camera.aperture", kind: .secondary) { showPhotoStudio = true }
+                KardsAdaptiveStack(spacing: KardsMetrics.s2) {
+                    KardsButton("Imprimer", icon: "printer", kind: .secondary) { showThermalCropper = true }
+                    KardsButton("Photos", icon: "camera.aperture", kind: .secondary) { showPhotoStudio = true }
                 }
             }
 
@@ -137,13 +137,13 @@ extension VintedHubView {
             if !analytics.hasEnoughData {
                 HStack(spacing: KardsMetrics.s2) {
                     Image(systemName: "info.circle.fill").foregroundStyle(k.info)
-                    Text("\(analytics.totalSalesCount) vente(s) Vinted enregistrée(s). En dessous de 10 ventes, les tendances ne sont pas encore fiables.")
+                    Text("Ventes Vinted : \(analytics.totalSalesCount). Les tendances deviennent fiables à partir de 10 ventes.")
                         .kardsText(.caption).foregroundStyle(k.textMuted)
                 }
                 .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
             }
 
-            HStack(spacing: KardsMetrics.s2) {
+            KardsAdaptiveStack(spacing: KardsMetrics.s2) {
                 KardsStatTile(
                     label: "Délai moyen",
                     value: analytics.averageDaysToSell.map { "\(Int($0.rounded())) j" } ?? "—"
@@ -153,7 +153,7 @@ extension VintedHubView {
                     value: analytics.sellThrough30dPercent.map { "\(Int($0.rounded())) %" } ?? "—"
                 )
                 KardsStatTile(
-                    label: "Remise moy.",
+                    label: "Remise moyenne",
                     value: analytics.averageDiscountPercent.map { "−\(Int($0.rounded())) %" } ?? "—"
                 )
             }
@@ -178,7 +178,7 @@ extension VintedHubView {
                             HStack {
                                 Text(row.setName).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
                                 Spacer()
-                                Text("\(row.count) vente(s) · \(row.revenueEUR.formattedEUR())")
+                                Text("\(row.count) vente\(row.count > 1 ? "s" : "") · \(row.revenueEUR.formattedEUR())")
                                     .kardsText(.caption).foregroundStyle(k.textMuted)
                             }
                             .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
@@ -189,7 +189,7 @@ extension VintedHubView {
 
             // DAC7 Personal annual counter
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                KardsSection("Suivi Perso année civile (seuil DAC7)", subtitle: "Indicatif — 30 ventes ou 2 000 € / an. Ceci n'est pas un conseil fiscal.")
+                KardsSection("Seuils DAC7 · Perso", subtitle: "Indicatif — 30 ventes ou 2 000 € / an. Ceci n'est pas un conseil fiscal.")
                 let salesPct = min(1.0, Double(s.personalYearSalesCount) / Double(VintedDressingStats.dac7SalesLimit))
                 let revPct = min(1.0, s.personalYearRevenueEUR / VintedDressingStats.dac7RevenueLimitEUR)
                 let warn = salesPct >= 0.8 || revPct >= 0.8
