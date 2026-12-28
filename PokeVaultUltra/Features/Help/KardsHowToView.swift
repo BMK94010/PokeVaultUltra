@@ -17,22 +17,22 @@ struct KardsHowTo: Identifiable, Equatable {
               actionTitle: "Ouvrir le Scan", link: "pokevault://scanner"),
         .init(title: "Prendre les photos pour Vinted", icon: "camera.fill",
               steps: ["Photographie le devant, puis le dos.", "Choisis la carte dans la liste.",
-                      "Les deux photos sont rangées sur sa fiche, à la verticale et allégées."],
+                      "Dans Stock, touche Avec photos pour retrouver la fiche."],
               actionTitle: "Ouvrir le Studio photo", link: "pokevault://photos"),
         .init(title: "Mettre une carte en vente", icon: "tag.fill",
-              steps: ["Dans Stock, touche la carte, puis Plus > Générer l'annonce.",
+              steps: ["Dans Stock, touche la carte, puis Annonce.",
                       "Choisis le prix conseillé : la marge nette est affichée.",
-                      "L'annonce est copiée : colle-la dans Vinted.",
+                      "Vérifie le texte et les photos, puis confirme la publication dans Vinted.",
                       "Pour plusieurs cartes : sélection multiple dans Stock, puis Annonces."],
               actionTitle: "Voir les annonces", link: "pokevault://vinted"),
         .init(title: "Enregistrer une vente et expédier", icon: "shippingbox.fill",
               steps: ["Dans Vendre > Ventes, touche Ajouter une vente.", "Le colis est créé avec la vente.",
-                      "Dans Colis, touche Imprimer les bordereaux du jour.",
+                      "Dans Colis, touche Imprimer les envois du jour.",
                       "Marque le colis emballé, puis expédié."],
               actionTitle: "Ouvrir les colis", link: "pokevault://colis"),
         .init(title: "Faire une vidéo TikTok ou YouTube Shorts", icon: "video.fill",
-              steps: ["Sur la fiche d'une carte : Plus > Faire une vidéo. La légende est copiée.",
-                      "Filme en vertical, puis monte et planifie dans Vidéos."],
+              steps: ["Dans Studio, choisis Vidéos TikTok, puis Filmer en vertical.",
+                      "Touche Monter pour éditer la vidéo, puis Planifier pour ajouter un rappel."],
               actionTitle: "Filmer", link: "pokevault://videos")
     ]
 }
@@ -70,7 +70,7 @@ struct KardsHowToView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .kardsCard(padding: KardsMetrics.s4)
+                    .kardsCard(padding: KardsMetrics.s4, tint: KardsTokens.accent())
                 }
             }
             .navigationTitle("Comment faire")
