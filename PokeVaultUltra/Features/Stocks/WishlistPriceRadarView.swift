@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
-// MARK: - Radar Wishlist & Alertes Prix Cible FR / KR (v7.3)
+// MARK: - Alertes de prix
 
 struct WishlistPriceRadarView: View {
     @Environment(\.dismiss) private var dismiss
@@ -25,23 +25,19 @@ struct WishlistPriceRadarView: View {
                 VStack(spacing: 16) {
                     HStack(spacing: 10) {
                         KardsStatTile(label: "Cibles suivies", value: "\(wishlist.count)", tint: KardsTokens.accent())
-                        KardsStatTile(label: "Alertes Actives", value: "\(hitsCount)", delta: hitsCount > 0 ? "Sous le seuil !" : "RAS", tint: hitsCount > 0 ? KardsTokens.gain : KardsTokens.textSecondary)
+                        KardsStatTile(label: "Cibles atteintes", value: "\(hitsCount)", delta: hitsCount > 0 ? "Sous le seuil !" : "RAS", tint: hitsCount > 0 ? KardsTokens.gain : KardsTokens.textSecondary)
                     }
 
                     // Add new target
                     VStack(alignment: .leading, spacing: 10) {
-                        KardsSection("Ajouter une cible FR / KR")
-                        TextField("Nom carte ou scellé (ex : Noctali SAR KR)", text: $newName)
-                            .textFieldStyle(.roundedBorder)
-                        TextField("Série (ex : Terastal Festival KR / 151 FR)", text: $newSet)
-                            .textFieldStyle(.roundedBorder)
-                        HStack(spacing: 8) {
-                            TextField("Prix cible max (€)", text: $targetPriceText)
+                        KardsSection("Nouvelle alerte")
+                        KardsField(placeholder: "Carte ou scellé", text: $newName)
+                        KardsField(placeholder: "Série (FR ou JP)", text: $newSet)
+                        KardsAdaptiveStack(spacing: KardsMetrics.s2) {
+                            KardsField(placeholder: "Prix cible (€)", text: $targetPriceText)
                                 .keyboardType(.decimalPad)
-                                .textFieldStyle(.roundedBorder)
-                            TextField("Cote actuelle (€)", text: $currentQuoteText)
+                            KardsField(placeholder: "Cote (€)", text: $currentQuoteText)
                                 .keyboardType(.decimalPad)
-                                .textFieldStyle(.roundedBorder)
                         }
                         Button {
                             let target = Double(targetPriceText.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -60,9 +56,9 @@ struct WishlistPriceRadarView: View {
                             }
                             newName = ""; newSet = ""; targetPriceText = ""; currentQuoteText = ""
                             Haptics.success()
-                            showToast("Cible ajoutée au Radar Prix !")
+                            showToast("Alerte créée")
                         } label: {
-                            Label("Activer l'alerte prix cible", systemImage: "bell.badge.fill")
+                            Label("Activer l’alerte", systemImage: "bell.badge.fill")
                                 .font(.subheadline.bold())
                                 .foregroundStyle(KardsTokens.onAccent)
                                 .frame(maxWidth: .infinity)
@@ -98,7 +94,7 @@ struct WishlistPriceRadarView: View {
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                             }
-                            .accessibilityLabel("Supprimer \(item.name) de la wishlist")
+                            .accessibilityLabel("Supprimer \(item.name) des envies")
                         }
                         .kardsCard(padding: 13, radius: 14)
                     }
@@ -106,7 +102,7 @@ struct WishlistPriceRadarView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.info))
-            .navigationTitle("Radar wishlist")
+            .navigationTitle("Alertes de prix")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
