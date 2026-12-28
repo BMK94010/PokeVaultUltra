@@ -16,54 +16,37 @@ struct ParcelsListView: View {
     @State private var carrier = "Mondial Relay"
     @State private var recipient = ""
     @State private var summary = ""
-    @State private var filter: ParcelFilter = .toShip
+    @State private var filter: NexusParcelPipeline.Step = .outgoing
     @State private var parcelToDelete: Parcel?
     @State var proofParcel: Parcel?
     @State private var isPrintingDay = false
     @State private var bulkTarget: ParcelStatus?
 
-    enum ParcelFilter: String, CaseIterable, Identifiable {
-        case toShip = "À envoyer", inTransit = "En route", delivered = "Livrés", all = "Tous"
-        var id: String { rawValue }
-
-        func matches(_ status: ParcelStatus) -> Bool {
-            switch self {
-            case .toShip: return status == .toPrepare || status == .packed
-            case .inTransit: return status == .shipped
-            case .delivered: return status == .delivered
-            case .all: return true
-            }
-        }
-    }
-
-    private var filteredParcels: [Parcel] { parcels.filter { filter.matches($0.status) && !hiddenIDs.contains($0.id) } }
-
-    private func filterTitle(_ f: ParcelFilter) -> String {
-        let n = parcels.filter { f.matches($0.status) }.count
-        return f == .all || n == 0 ? f.rawValue : "\(f.rawValue) · \(n)"
+    private var visibleParcels: [Parcel] {
+        hiddenIDs.isEmpty ? parcels : parcels.filter { !hiddenIDs.contains($0.id) }
     }
 
     var body: some View {
+        let visible = visibleParcels
+        let counts = visible.reduce(into: [ParcelStatus: Int]()) { $0[$1.status, default: 0] += 1 }
+        let filteredParcels = visible.filter { filter.matches($0.status) }
         VStack {
-            if parcels.isEmpty {
+            if visible.isEmpty {
                 KardsEmptyState(title: "Aucun colis", message: "Crée un colis ici ou depuis une vente rapide.",
                                 actionTitle: "Nouveau colis") { showAdd = true }
                     .padding(.horizontal, KardsMetrics.s5)
                 Spacer(minLength: 0)
             } else {
-                KardsSegmented(items: ParcelFilter.allCases, selection: $filter, title: { filterTitle($0) })
+                NexusParcelPipeline(counts: counts, selection: $filter)
                     .padding(.horizontal, KardsMetrics.s4)
-                    .padding(.top, KardsMetrics.s2)
                 if filteredParcels.isEmpty {
                     KardsEmptyState(title: "Rien dans « \(filter.rawValue) »",
-                                    message: "\(parcels.count) colis dans les autres statuts.",
+                                    message: "\(visible.count) colis dans les autres statuts.",
                                     actionTitle: "Tout afficher") { filter = .all }
                         .padding(.horizontal, KardsMetrics.s5)
                     Spacer(minLength: 0)
-                }
-                List {
-                    Group {
-                    ForEach(filteredParcels) { parcel in
+                } else {
+                    List(filteredParcels) { parcel in
                         ParcelCard(parcel: parcel,
                                    onStatus: { advanceStatus(parcel: parcel, to: $0) },
                                    onCopy: { copy($0, toast: $1) },
@@ -76,11 +59,9 @@ struct ParcelsListView: View {
                         .padding(.vertical, 4)
                         .kardsRowActions(primary: nextStepAction(parcel), secondary: reprintAction(parcel), menu: parcelMenu(parcel))
                     }
+                    .kardsListStyle()
+                    .listStyle(.plain)
                 }
-                    .listRowBackground(KardsListRowBackground())
-                }
-                .kardsListStyle()
-                .listStyle(.plain)
             }
 
             if let copiedToast {
@@ -91,7 +72,7 @@ struct ParcelsListView: View {
             }
 
             HStack(spacing: KardsMetrics.s2) {
-                KardsButton(isPrintingDay ? "Recherche des bordereaux…" : "Imprimer les bordereaux du jour", icon: "printer.fill", compact: true) {
+                KardsButton(isPrintingDay ? "Recherche des bordereaux…" : "Imprimer les envois du jour", icon: "printer.fill", compact: true) {
                     Haptics.selection()
                     Task { await printDay() }
                 }
@@ -100,8 +81,8 @@ struct ParcelsListView: View {
                 Menu {
                     Button { showAdd = true } label: { Label("Nouveau colis", systemImage: "plus") }
                     Button { showThermalCropper = true } label: { Label("Choisir des bordereaux PDF", systemImage: "doc.badge.plus") }
-                    let toPack = parcels.filter { $0.status == .toPrepare }.count
-                    let toShip = parcels.filter { $0.status == .packed }.count
+                    let toPack = counts[.toPrepare, default: 0]
+                    let toShip = counts[.packed, default: 0]
                     if toPack > 0 {
                         Button { bulkTarget = .packed } label: { Label("Marquer emballés (\(toPack))", systemImage: ParcelStatus.packed.icon) }
                     }
@@ -195,8 +176,8 @@ struct ParcelsListView: View {
 
     private var bulkSource: [Parcel] {
         switch bulkTarget {
-        case .packed: return parcels.filter { $0.status == .toPrepare }
-        case .shipped: return parcels.filter { $0.status == .packed }
+        case .packed: return visibleParcels.filter { $0.status == .toPrepare }
+        case .shipped: return visibleParcels.filter { $0.status == .packed }
         default: return []
         }
     }
