@@ -62,7 +62,7 @@ struct DigitalTwinAndMigrationView: View {
             List {
                 Group {
                 // 1. Digital Twin QR
-                Section("Carte d'Identité Numérique (Digital Twin QR)") {
+                Section("Fiche numérique et code QR") {
                     if let card = selectedCard {
                         Picker("Carte du coffre", selection: Binding(
                             get: { card.id },
@@ -95,13 +95,13 @@ struct DigitalTwinAndMigrationView: View {
                             .padding(.vertical, 4)
                         }
                     } else {
-                        Text("Ajoute au moins une carte au stock pour générer son Digital Twin QR.")
+                        Text("Ajoute au moins une carte au stock pour générer son code QR.")
                             .font(KardsFont.caption).foregroundStyle(KardsTokens.textSecondary)
                     }
                 }
 
                 // 2. Universal Migration CSV
-                Section("Migration & Export Universel (Cardmarket / Collectr / Excel)") {
+                Section("Exporter le stock") {
                     Picker("Format CSV", selection: $exportFormat) {
                         ForEach(ExportFormat.allCases) { f in
                             Text(f.rawValue).tag(f)
@@ -117,12 +117,12 @@ struct DigitalTwinAndMigrationView: View {
                 }
 
                 // 3. AES-256-GCM Encrypted Backup
-                Section("Sauvegarde Chiffrée AES-256-GCM (CryptoKit)") {
+                Section("Sauvegarde chiffrée") {
                     SecureField("Mot de passe de chiffrement du coffre", text: $backupPassword)
                     Button {
                         exportEncryptedVault()
                     } label: {
-                        Label("Générer Backup Chiffré (.pvault)", systemImage: "lock.shield.fill")
+                        Label("Créer la sauvegarde (.pvault)", systemImage: "lock.shield.fill")
                             .font(KardsFont.cardTitle)
                             .foregroundStyle(KardsTokens.gain)
                     }
