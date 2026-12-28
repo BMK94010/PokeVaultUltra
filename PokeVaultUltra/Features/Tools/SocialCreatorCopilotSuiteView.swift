@@ -103,16 +103,16 @@ final class SocialCopilotSuiteStore: ObservableObject {
 // MARK: - Complete 10-Tool Creator Copilot Suite Sheet (TikTok + YouTube Shorts · ASMR Sans Voix)
 
 enum SocialCopilotTool: String, CaseIterable, Identifiable {
-    case hooks3s = "1. Hooks Visuels 3s"
-    case script45s = "2. Conducteur 45s ASMR"
-    case seoDual = "3. Double SEO TikTok & Shorts"
-    case plan30Days = "4. Planning 30 Jours"
+    case hooks3s = "Accroches de 3 secondes"
+    case script45s = "Scénario de 45 secondes"
+    case seoDual = "Titres et mots-clés"
+    case plan30Days = "Calendrier de 30 jours"
     case live2h = "5. Conducteur Live 2h"
-    case flopAudit = "6. Audit Vidéo Floppée"
+    case flopAudit = "Analyser une vidéo"
     case liveClips = "7. Live → 12 Clips"
-    case ctaReplies = "8. CTA & Réponses PokéPoka"
-    case seriesTracker = "9. Séries Numérotées"
-    case weeklyReview = "10. Bilan Hebdo Croissance"
+    case ctaReplies = "Invitations et réponses"
+    case seriesTracker = "Séries à épisodes"
+    case weeklyReview = "Bilan de la semaine"
 
     var id: String { rawValue }
 
