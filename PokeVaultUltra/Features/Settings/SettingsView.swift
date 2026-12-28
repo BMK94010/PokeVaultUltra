@@ -25,10 +25,6 @@ struct SettingsView: View {
     @State private var showReplaceFinalWarning = false
     @State private var importMode: BackupImportMode = .merge
     @State private var statusBanner: String?
-    @State private var sqliteCounts: [CatalogLanguage: Int] = [:]
-    @State private var syncingLanguage: CatalogLanguage? = nil
-    @State private var syncProgress: Double = 0
-    @State private var syncDetailText: String = ""
     @State private var autoTargetPrice: Bool = QoLPreferences.autoTargetPriceEnabled
     @State private var autoCrop63x88: Bool = QoLPreferences.autoCrop63x88Enabled
     @State private var watermarkEnabled: Bool = QoLPreferences.watermarkEnabled
@@ -238,7 +234,6 @@ struct SettingsView: View {
         .task {
             cacheSizeMB = await ImageCacheManager.shared.cacheSizeMB()
             photosSizeMB = await ImageCacheManager.shared.localPhotosSizeMB()
-            sqliteCounts = await SQLiteCatalogService.shared.countsByLanguage()
         }
         .sheet(isPresented: $showPokepokaSheet) { PokePokaSyncSheet() }
         .sheet(item: Binding(
@@ -281,28 +276,6 @@ struct SettingsView: View {
                     statusBanner = error.localizedDescription
                 }
             }
-        }
-    }
-
-    private func startCatalogSync(_ lang: CatalogLanguage) {
-        syncingLanguage = lang
-        syncProgress = 0
-        syncDetailText = "Connexion à TCGdex (\(lang.shortBadge))…"
-        Task {
-            do {
-                let total = try await SQLiteCatalogService.shared.syncLanguage(lang) { pct, label in
-                    Task { @MainActor in
-                        self.syncProgress = pct
-                        self.syncDetailText = label
-                    }
-                }
-                sqliteCounts = await SQLiteCatalogService.shared.countsByLanguage()
-                statusBanner = "Catalogue \(lang.shortBadge) synchronisé : \(total) cartes indexées en SQLite."
-                Haptics.notification(.success)
-            } catch {
-                statusBanner = "Erreur sync \(lang.shortBadge) : \(error.localizedDescription)"
-            }
-            syncingLanguage = nil
         }
     }
 }

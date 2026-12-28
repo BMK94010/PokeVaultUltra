@@ -259,7 +259,7 @@ struct DevinConnectionView: View {
                             Text("\(record.result.cardName) · \(record.result.cardNumber)")
                                 .font(.subheadline.weight(.semibold))
                                 .lineLimit(1)
-                            Text("\(record.channel) · \(record.result.estimatedMarketEUR.formatted(.currency(code: "EUR")))\(record.result.priceSource.map { " · \($0)" } ?? "")\(record.fromCache ? " · cache 0 crédit" : "") · \(record.date.formatted(date: .abbreviated, time: .shortened))")
+                            Text("\(record.channel) · \(record.result.estimatedMarketEUR.formattedEUR())\(record.result.priceSource.map { " · \($0)" } ?? "")\(record.fromCache ? " · cache 0 crédit" : "") · \(record.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                                 .lineLimit(2)
