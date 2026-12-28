@@ -24,8 +24,8 @@ struct SuperVisionAIView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             KardsSection(
-                                "Devin IA · Cartes & Scellé",
-                                subtitle: "4 sessions Fast séparées · Cache SHA-256 (0 crédit doublon)"
+                                "Analyse",
+                                subtitle: "Choisis le type de produit."
                             )
                             Spacer()
                             KardsPill(
@@ -59,7 +59,7 @@ struct SuperVisionAIView: View {
                             }
                         }
 
-                        Text("Session active (\(devin.selectedChannel.rawValue)) : \(devin.sessionID(for: devin.selectedChannel).prefix(12))… · Réutilisation persistante (-90 % ACU)")
+                        Text("Session : \(devin.selectedChannel.rawValue)")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(KardsTokens.textSecondary)
 
