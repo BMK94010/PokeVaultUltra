@@ -15,6 +15,7 @@ struct ThermalLabelCropperView: View {
     @State private var selectedPreset: ThermalCarrierPreset = .mondialRelay
     @State private var adjustments = ThermalCropAdjustments()
     @State private var previewImage: UIImage?
+    @State private var previewRequest = 0
     @State private var exportedURL: URL?
     @State private var errorMessage: String?
     @State private var showBluetoothPrinter = false
@@ -227,6 +228,7 @@ struct ThermalLabelCropperView: View {
                         let accessed = url.startAccessingSecurityScopedResource()
                         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
                         if let data = try? Data(contentsOf: url) {
+                            previewImage = nil
                             sourcePDFData = data
                             sourceFilename = url.lastPathComponent
                             errorMessage = nil
@@ -252,6 +254,18 @@ struct ThermalLabelCropperView: View {
                     errorMessage = err.localizedDescription
                 }
             }
+            .task(id: previewRequest) {
+                guard let sourcePDFData else { return }
+                do { try await Task.sleep(for: .milliseconds(140)) } catch { return }
+                let preset = selectedPreset
+                let crop = adjustments
+                let image = await Task.detached(priority: .userInitiated) {
+                    ThermalLabelCropperService.previewImage(sourceData: sourcePDFData, preset: preset, adjustments: crop)
+                }.value
+                guard !Task.isCancelled else { return }
+                previewImage = image
+                if image == nil { errorMessage = "Aperçu indisponible. Vérifie le PDF." }
+            }
             .sheet(isPresented: $showBluetoothPrinter) { BluetoothPrinterView() }
             .sheet(item: Binding(
                 get: { exportedURL.map { ShareableURL(url: $0) } },
@@ -262,6 +276,7 @@ struct ThermalLabelCropperView: View {
                     let accessed = url.startAccessingSecurityScopedResource()
                     defer { if accessed { url.stopAccessingSecurityScopedResource() } }
                     if let data = try? Data(contentsOf: url) {
+                        previewImage = nil
                         sourcePDFData = data
                         sourceFilename = url.lastPathComponent
                         if let detected = ThermalLabelCropperService.detectCarrier(from: data) {
@@ -337,12 +352,7 @@ struct ThermalLabelCropperView: View {
     }
 
     private func refreshPreview() {
-        guard let sourcePDFData else { return }
-        previewImage = ThermalLabelCropperService.previewImage(
-            sourceData: sourcePDFData,
-            preset: selectedPreset,
-            adjustments: adjustments
-        )
+        previewRequest &+= 1
     }
 
     private func generateThermalData() -> Data? {

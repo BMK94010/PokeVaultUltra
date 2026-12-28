@@ -23,7 +23,7 @@ struct KardsToolGroup {
         .init(lead: .repricing, members: [.init(destination: .repricing, label: "Selon la cote"), .init(destination: .smartRepricing, label: "Baisses sûres")]),
         .init(lead: .thermalCropper, members: [
             .init(destination: .thermalCropper, label: "Bordereaux"), .init(destination: .qrLabels, label: "Étiquettes"),
-            .init(destination: .bluetoothPrinter, label: "Imprimante")
+            .init(destination: .bluetoothPrinter, label: "Imprimante"), .init(destination: .labelScanner, label: "Scanner")
         ]),
         .init(lead: .pdfBackup, members: [.init(destination: .pdfBackup, label: "Bilan"), .init(destination: .digitalTwin, label: "Export complet")]),
         .init(lead: .settings, members: [.init(destination: .settings, label: "Réglages"), .init(destination: .systemControl, label: "Apparence")])

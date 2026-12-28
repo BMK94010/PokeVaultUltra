@@ -1,10 +1,21 @@
 import XCTest
 import UIKit
+import CryptoKit
 import SwiftData
 @testable import PokeVaultUltra
 
 @MainActor
 final class PrintQueueBatchTests: XCTestCase {
+    func testParcelProofMatchesOriginalAcrossChunkBoundary() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let bytes = Data(repeating: 7, count: 1_048_577)
+        try bytes.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let result = try await ParcelMediaDigest.read(url)
+        XCTAssertEqual(result.bytes, bytes.count)
+        XCTAssertEqual(result.hex, SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined())
+    }
+
     func testBatchImportKeepsMaximumOfTwentyAndReportsIgnoredFiles() {
         let queue = KardsPrintQueue.shared
         let startingIDs = Set(queue.pending.map(\.id))
@@ -49,6 +60,15 @@ final class PrintQueueBatchTests: XCTestCase {
 
         XCTAssertEqual(result.queued, 1)
         XCTAssertEqual(result.unreadable, ["illisible.pdf"])
+    }
+
+    func testLabelPreviewHandlesPDFAndUnreadableInput() async {
+        let data = labelPDF(text: "Bordereau de test")
+        let preview = await Task.detached {
+            ThermalLabelCropperService.previewImage(sourceData: data, preset: .mondialRelay, adjustments: ThermalCropAdjustments())
+        }.value
+        XCTAssertNotNil(preview?.cgImage)
+        XCTAssertNil(ThermalLabelCropperService.previewImage(sourceData: Data(), preset: .mondialRelay, adjustments: ThermalCropAdjustments()))
     }
 
     private func labelPDF(text: String) -> Data {

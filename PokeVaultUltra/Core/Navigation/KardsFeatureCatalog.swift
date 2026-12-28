@@ -185,7 +185,7 @@ enum KardsFeatureCatalog {
         .lotBuyout: ("Lots et scellés", "Scanner, racheter, dégrouper, offre, ouvrir ou garder"),
         .fiscal: ("Fiscalité", "Seuils DAC7, URSSAF et factures"),
         .repricing: ("Révision des prix", "Réaligner sur les cotes, baisses sûres"),
-        .thermalCropper: ("Bordereaux et impression", "Bordereaux 100×150, étiquettes QR, imprimante Bluetooth"),
+        .thermalCropper: ("Bordereaux et impression", "Bordereaux, étiquettes QR, imprimante et scanner"),
         .pdfBackup: ("Sauvegarde", "Bilan PDF, fichier .kards, export complet"),
         .settings: ("Réglages", "Apparence, sauvegarde, sécurité, synchronisation"),
         .socialHub: ("Studio", "Photos Vinted, vidéos TikTok et YouTube Shorts"),
