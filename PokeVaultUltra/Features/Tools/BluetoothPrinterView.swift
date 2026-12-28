@@ -22,7 +22,7 @@ struct BluetoothPrinterView: View {
                 .padding(KardsMetrics.s5)
             }
             .background(KardsBackdrop())
-            .navigationTitle("Imprimante Bluetooth")
+            .navigationTitle("Imprimante")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -109,12 +109,12 @@ final class KardsBluetoothPrinter: NSObject {
     }
 
     func stopScan() {
-        central?.stopScan()
+        if let central, central.state == .poweredOn, central.isScanning { central.stopScan() }
         if status == .scanning { status = .idle }
     }
 
     func connect(_ id: UUID) {
-        guard let central, let peripheral = peripherals[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first else { return }
+        guard let central, central.state == .poweredOn, let peripheral = peripherals[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first else { return }
         central.stopScan()
         if let active, active.identifier != id { central.cancelPeripheralConnection(active) }
         active = peripheral
