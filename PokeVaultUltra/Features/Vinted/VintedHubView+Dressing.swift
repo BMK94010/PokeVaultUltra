@@ -3,13 +3,18 @@ import SwiftData
 import UIKit
 
 extension VintedHubView {
+    struct PriceProposal: Identifiable {
+        let id = UUID()
+        let label: String
+        let changes: [(item: StockItem, price: Double)]
+    }
 
     // MARK: - 1. Dressing en ligne (+ prix en masse)
 
     @ViewBuilder
     var dressingSection: some View {
         VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsSection("En ligne (\(onlineItems.count))") {
+            KardsSection(searchText.isEmpty ? "Dressing Vinted" : "Résultats (\(onlineItems.count))") {
                 if !onlineItems.isEmpty {
                     KardsSectionLink(title: isBulkMode ? "Terminer" : "Prix en masse") {
                         KardsMotion.animate(KardsMotion.quick) {
@@ -20,47 +25,62 @@ extension VintedHubView {
                 }
             }
             if isBulkMode && !onlineItems.isEmpty {
-                bulkRepricingBar
+                bulkRepricingBar.kardsFlat()
             }
 
             if onlineItems.isEmpty {
                 KardsEmptyState(
-                    title: "Ton dressing est vide",
-                    message: "Prépare tes premières annonces depuis l'onglet À publier : KARDS copie le texte, prépare la photo et ouvre Vinted.",
-                    actionTitle: "Voir les cartes à publier"
+                    title: searchText.isEmpty ? "Ton dressing est vide" : "Aucune annonce trouvée",
+                    message: searchText.isEmpty ? "Prépare ta première annonce et vérifie-la sur Vinted." : "Essaie un autre nom.",
+                    actionTitle: searchText.isEmpty ? "Voir les cartes à publier" : "Tout afficher"
                 ) {
+                    guard searchText.isEmpty else { searchText = ""; return }
                     KardsMotion.animate(KardsMotion.quick) { section = .toPublish }
                 }
             } else {
-                VStack(spacing: KardsMetrics.s2) {
+                LazyVStack(spacing: KardsMetrics.s2) {
                     ForEach(onlineItems) { item in
-                        dressingRow(item)
+                        dressingRow(item).kardsFlat()
                     }
                 }
             }
+        }
+        .alert(item: $priceProposal) { proposal in
+            Alert(title: Text("Modifier les prix dans KARDS ?"),
+                  message: Text("\(proposal.label) · \(proposal.changes.count) à modifier. Pense à mettre Vinted à jour."),
+                  primaryButton: .default(Text("Appliquer")) { applyPrices(proposal) },
+                  secondaryButton: .cancel(Text("Annuler")))
+        }
+        .confirmationDialog("Marquer l’annonce comme retirée ?", isPresented: Binding(
+            get: { withdrawalItem != nil }, set: { if !$0 { withdrawalItem = nil } }
+        ), titleVisibility: .visible, presenting: withdrawalItem) { item in
+            Button("Marquer comme retirée", role: .destructive) { withdraw(item) }
+            Button("Annuler", role: .cancel) {}
+        } message: { item in
+            Text("Seul le suivi de \(item.name) dans KARDS change. Retire aussi l’annonce sur Vinted.")
         }
     }
 
     private var bulkRepricingBar: some View {
         let targets = onlineItems.filter { selectedForBulk.isEmpty || selectedForBulk.contains($0.id) }
         return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-            Text(selectedForBulk.isEmpty ? "Appliquer à tout le dressing (\(targets.count))" : "\(selectedForBulk.count) sélectionnée(s)")
+            Text(selectedForBulk.isEmpty ? "Toutes les annonces affichées · \(targets.count)" : "Sélection · \(targets.count)")
                 .kardsText(.caption).fontWeight(.semibold).foregroundStyle(k.textMuted)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: KardsMetrics.s2) {
                     KardsChip("Arrondir x,90 €", isSelected: false) {
-                        applyBulkPriceChange(targets: targets, label: "Prix arrondis en x,90 €") { it in
+                        proposePrices(targets: targets, label: "Arrondi à x,90 €") { it in
                             VintedScriptProvider.psychologicalPrice(from: it.effectiveVintedPriceEUR)
                         }
                     }
                     KardsChip("Cote +10 %", isSelected: false) {
-                        applyBulkPriceChange(targets: targets, label: "Aligné sur cote +10 %") { it in
+                        proposePrices(targets: targets, label: "Cote +10 %") { it in
                             let base = it.marketQuoteUnit > 0 ? it.marketQuoteUnit : it.effectiveVintedPriceEUR
                             return VintedScriptProvider.psychologicalPrice(from: base, addNegotiationBuffer: true)
                         }
                     }
                     KardsChip("−10 % sécurisé", isSelected: false) {
-                        applyBulkPriceChange(targets: targets, label: "Baisse −10 % appliquée") { it in
+                        proposePrices(targets: targets, label: "Baisse de 10 %") { it in
                             let floor = VintedOfferAdvisor.evaluate(
                                 offerEUR: it.effectiveVintedPriceEUR,
                                 listPriceEUR: it.effectiveVintedPriceEUR,
@@ -77,94 +97,99 @@ extension VintedHubView {
         .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
     }
 
-    private func applyBulkPriceChange(targets: [StockItem], label: String, compute: (StockItem) -> Double) {
-        let backups: [(StockItem, Double?, String)] = targets.map { ($0, $0.vintedPriceEUR, $0.vintedPriceHistoryRaw) }
-        for item in targets {
-            let newP = compute(item)
-            if newP > 0 {
-                item.recordVintedPrice(newP)
-                item.updatedAt = Date()
+    private func proposePrices(targets: [StockItem], label: String, compute: (StockItem) -> Double) {
+        let changes: [(StockItem, Double)] = targets.compactMap { item in
+            let price = (compute(item) * 100).rounded() / 100
+            guard price.isFinite, price > 0, price != item.effectiveVintedPriceEUR else { return nil }
+            return (item, price)
+        }
+        guard !changes.isEmpty else { container.showKardsToast("Aucun prix à modifier"); return }
+        priceProposal = PriceProposal(label: label, changes: changes)
+    }
+
+    private func saveDressing() -> Bool {
+        KardsPersistence.save(modelContext, onError: { container.showKardsToast($0) })
+    }
+
+    private func applyPrices(_ proposal: PriceProposal) {
+        let backups = proposal.changes.map { ($0.item, $0.item.vintedPriceEUR, $0.item.vintedPriceHistoryRaw, $0.item.updatedAt) }
+        func restore() {
+            for (item, price, history, date) in backups {
+                item.vintedPriceEUR = price
+                item.vintedPriceHistoryRaw = history
+                item.updatedAt = date
             }
         }
-        KardsPersistence.save(modelContext)
+        for (item, price) in proposal.changes {
+            item.recordVintedPrice(price)
+            item.updatedAt = Date()
+        }
+        guard saveDressing() else { restore(); return }
         Haptics.success()
-        container.showKardsToast(label) {
-            for (item, oldPrice, oldHist) in backups {
-                item.vintedPriceEUR = oldPrice
-                item.vintedPriceHistoryRaw = oldHist
-                item.updatedAt = Date()
-            }
-            KardsPersistence.save(modelContext)
+        container.showKardsToast("Prix mis à jour : \(backups.count)") {
+            restore()
+            _ = saveDressing()
+        }
+    }
+
+    private func withdraw(_ item: StockItem) {
+        let previous = (item.vintedStatusRaw, item.isListedOnVinted, item.updatedAt)
+        func restore() {
+            (item.vintedStatusRaw, item.isListedOnVinted, item.updatedAt) = previous
+        }
+        item.vintedStatus = .removed
+        item.updatedAt = Date()
+        guard saveDressing() else { restore(); return }
+        container.showKardsToast("Annonce retirée du suivi") {
+            restore()
+            _ = saveDressing()
         }
     }
 
     private func dressingRow(_ item: StockItem) -> some View {
-        let days = item.vintedAgeAnchorDate.daysSince()
         let selected = selectedForBulk.contains(item.id)
-        let isJP = item.language == .jp
-
-        return HStack(spacing: 12) {
+        return HStack(spacing: KardsMetrics.s2) {
             if isBulkMode {
                 Button {
                     if selected { selectedForBulk.remove(item.id) } else { selectedForBulk.insert(item.id) }
                     Haptics.selection()
                 } label: {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .kardsFont(18, weight: .semibold)
+                        .font(.headline)
                         .foregroundStyle(selected ? KardsTokens.vinted : k.textMuted)
+                        .frame(width: KardsMetrics.touch, height: KardsMetrics.touch)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(selected ? "Désélectionner \(item.name)" : "Sélectionner \(item.name)")
             }
 
             Button { detailItem = item } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: KardsMetrics.s2) {
                     KardsCardImage(urlString: item.imageURLString, localFilename: item.localImageFilename,
                                    name: item.name, size: .thumb)
                         .frame(width: 44)
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 5) {
-                            Text(item.name)
-                                .kardsFont(14, weight: .semibold)
-                                .foregroundStyle(k.text)
-                                .lineLimit(1)
-                            Text(item.language.shortCode)
-                                .kardsFont(9.5, weight: .bold, design: .rounded)
-                                .foregroundStyle(isJP ? KardsTokens.info : k.textMuted)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1.5)
-                                .background((isJP ? KardsTokens.info : k.textMuted).opacity(0.14), in: Capsule())
+                        .accessibilityHidden(true)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: KardsMetrics.s2) {
+                            listingTitle(item).fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 0)
+                            listingPrice(item).fixedSize(horizontal: true, vertical: false)
                         }
-                        HStack(spacing: 6) {
-                            Text("\(item.setName) · \(item.condition.code)")
-                                .kardsFont(11.5)
-                                .foregroundStyle(k.textMuted)
-                                .lineLimit(1)
-                            Text("\(days) j")
-                                .kardsFont(10, weight: .bold, design: .rounded)
-                                .foregroundStyle(days >= staleDaysThreshold ? k.warn : k.textMuted)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1.5)
-                                .background((days >= staleDaysThreshold ? k.warn : k.textMuted).opacity(0.12), in: Capsule())
+                        VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+                            listingTitle(item)
+                            listingPrice(item, alignment: .leading)
                         }
                     }
-                    Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(item.effectiveVintedPriceEUR.formattedEUR())
-                            .font(.system(.callout, design: .rounded, weight: .bold).monospacedDigit())
-                            .foregroundStyle(k.text)
-                        if item.vintedStatus == .reserved {
-                            Text("Réservé")
-                                .kardsFont(10, weight: .bold)
-                                .foregroundStyle(k.warn)
-                        }
-                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .kardsFlat()
             }
             .buttonStyle(.plain)
 
             Button { openQuickSale(for: item) } label: {
                 Image(systemName: "eurosign")
-                    .kardsFont(13, weight: .bold)
+                    .font(.subheadline.bold())
                     .foregroundStyle(k.gain)
                     .frame(width: 34, height: 34)
                     .background(k.gain.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -185,19 +210,33 @@ extension VintedHubView {
                 item.updatedAt = Date()
                 KardsPersistence.save(modelContext)
             },
-            .init("Retirer de Vinted", icon: "xmark.circle", isDestructive: true) {
-                let prev = item.vintedStatusRaw
-                item.vintedStatus = .removed
-                item.updatedAt = Date()
-                KardsPersistence.save(modelContext)
-                container.showKardsToast("\(item.name) retiré") {
-                    item.vintedStatusRaw = prev
-                    item.isListedOnVinted = true
-                    KardsPersistence.save(modelContext)
-                }
+            .init("Marquer comme retirée", icon: "xmark.circle", isDestructive: true) {
+                withdrawalItem = item
             }
             ]
         )
+    }
+
+    private func listingTitle(_ item: StockItem) -> some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+            Text(item.name).font(.subheadline.weight(.semibold)).foregroundStyle(k.text)
+            Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code)")
+                .font(.caption).foregroundStyle(k.textMuted)
+        }
+    }
+
+    private func listingPrice(_ item: StockItem, alignment: HorizontalAlignment = .trailing) -> some View {
+        let days = item.vintedAgeAnchorDate.daysSince()
+        return VStack(alignment: alignment, spacing: KardsMetrics.s1) {
+            Text(item.effectiveVintedPriceEUR.formattedEUR()).currencyStyle()
+                .font(.callout.bold().monospacedDigit()).foregroundStyle(k.text)
+            if item.vintedStatus == .reserved {
+                Text("Réservé").font(.caption).foregroundStyle(k.warn)
+            } else {
+                Text(days == 0 ? "Aujourd’hui" : "\(days) j")
+                    .font(.caption).foregroundStyle(days >= staleDaysThreshold ? k.warn : k.textMuted)
+            }
+        }
     }
 
     // MARK: - 2. File « À publier » en un geste
@@ -207,9 +246,9 @@ extension VintedHubView {
         VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             KardsSection("À publier (\(toPublishItems.count))") {
                 if toPublishItems.count >= 2 {
-                    KardsSectionLink(title: "Série (5)") {
+                    KardsSectionLink(title: "Série (\(min(5, toPublishItems.count)))") {
                         VintedPublishFlow.shared.startBatch(items: toPublishItems)
-                        container.showKardsToast("Texte + photo prêts, Vinted ouvert")
+                        container.showKardsToast("Texte copié. Vérifie tes photos sur Vinted.")
                     }
                 }
             }
@@ -219,12 +258,12 @@ extension VintedHubView {
                     message: "Scanne ou ajoute de nouvelles cartes pour les préparer ici."
                 )
             } else {
-                VStack(spacing: KardsMetrics.s2) {
+                LazyVStack(spacing: KardsMetrics.s2) {
                     ForEach(toPublishItems) { item in
-                        publishRow(item)
+                        publishRow(item).kardsFlat()
                     }
                 }
-                Label("Le formulaire et les photos sont préremplis. Tu touches toi-même « Publier ».", systemImage: "lock.fill")
+                Label("Vérifie le texte et les photos avant de toucher « Publier » sur Vinted.", systemImage: "lock.fill")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(KardsTokens.textSecondary)
                     .padding(KardsMetrics.s3)
@@ -251,12 +290,12 @@ extension VintedHubView {
                         Text(item.name)
                             .kardsFont(14, weight: .semibold)
                             .foregroundStyle(k.text)
-                            .lineLimit(1)
+                            .lineLimit(2)
                         HStack(spacing: 6) {
                             Text("\(item.condition.code) · \(suggested.formattedEUR())")
                                 .font(.system(.caption, weight: .medium).monospacedDigit())
                                 .foregroundStyle(k.textMuted)
-                                .lineLimit(1)
+                                .lineLimit(2)
                             Label(photoCount > 0 ? "\(photoCount)" : "+ Photo", systemImage: "camera.fill")
                                 .kardsFont(10, weight: .bold, design: .rounded)
                                 .foregroundStyle(photoCount > 0 ? vintedTeal : k.warn)
@@ -276,15 +315,15 @@ extension VintedHubView {
                 bridgeItem = item
             } label: {
                 Text("Publier")
-                    .kardsFont(12, weight: .bold)
-                    .foregroundStyle(.white)
+                    .font(.caption.bold())
+                    .foregroundStyle(KardsTokens.onAccentColor(for: container.activeWorkspace))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
-                    .background(
-                        LinearGradient(colors: [vintedTeal, KardsTokens.vinted.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Capsule()
-                    )
+                    .background(k.accent(container.activeWorkspace), in: Capsule())
+                    .frame(minHeight: KardsMetrics.touch)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Préparer la publication de \(item.name) sur Vinted")
             .buttonStyle(KardsPressStyle())
         }
         .kardsCard(padding: 11, radius: 18)
@@ -329,9 +368,9 @@ extension VintedHubView {
                     message: "Les annonces en ligne depuis plus de \(staleDaysThreshold) jours apparaîtront ici."
                 )
             } else {
-                VStack(spacing: KardsMetrics.s2) {
+                LazyVStack(spacing: KardsMetrics.s2) {
                     ForEach(staleItems) { item in
-                        relistRow(item)
+                        relistRow(item).kardsFlat()
                     }
                 }
             }
@@ -355,9 +394,9 @@ extension VintedHubView {
                                name: item.name, size: .thumb)
                     .frame(width: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(1)
+                    Text(item.name).kardsText(.bodyStrong).foregroundStyle(k.text).lineLimit(2)
                     Text("En ligne depuis \(days) j · \(item.effectiveVintedPriceEUR.formattedEUR()) (plancher \(floor.formattedEUR()))")
-                        .kardsText(.caption).foregroundStyle(k.warn).lineLimit(1)
+                        .kardsText(.caption).foregroundStyle(k.warn).lineLimit(2)
                 }
                 Spacer()
             }

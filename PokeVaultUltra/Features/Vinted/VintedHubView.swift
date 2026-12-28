@@ -30,6 +30,8 @@ struct VintedHubView: View {
     @State var staleDaysThreshold: Int = 21
     @State var selectedForBulk: Set<UUID> = []
     @State var isBulkMode: Bool = false
+    @State var withdrawalItem: StockItem?
+    @State var priceProposal: PriceProposal?
 
     // Offer & Bundle state
     @State var offerItemId: UUID? = nil
@@ -123,42 +125,22 @@ struct VintedHubView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            KardsScreen("Vinted", spacing: KardsMetrics.s5) {
-                WorkspaceScopeBar()
-                KardsSuiteBannerCard(
-                    todayActions: suiteStore.todayActionCount(),
-                    dailyCap: suiteStore.activeDailyCap,
-                    lifecycleCount: cache.lifecycleCount,
-                    onOpenBridge: { platform in
-                        generalBridgePlatform = platform
-                        showGeneralBridge = true
-                    },
-                    onOpenTool: { tool in
-                        activeSuiteTool = tool
-                    }
-                )
-                heroBlock
+        KardsScreen(spacing: KardsMetrics.s3) {
                 if !doubleSaleItems.isEmpty {
                     doubleSaleBanner
                 }
                 sectionChips
                 if section == .dressing || section == .toPublish || section == .relist {
-                    KardsSearchField(placeholder: "Chercher dans ton dressing", text: $searchText)
+                    HStack(spacing: KardsMetrics.s2) {
+                        KardsSearchField(placeholder: "Chercher une annonce", text: $searchText)
+                        hostedToolsMenu
+                    }
+                } else {
+                    hostedToolsMenu
                 }
                 sectionBody
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showEmailImport = true } label: { Image(systemName: "envelope.badge") }
-                        .accessibilityLabel("Importer un e-mail de vente Vinted")
-                    Button { showThermalCropper = true } label: { Image(systemName: "printer") }
-                        .accessibilityLabel("Bordereaux 100 × 150 mm")
-                    Button { showGeneralBridge = true } label: { Image(systemName: "safari") }
-                        .accessibilityLabel("Ouvrir l'assistant Vinted")
-                }
-            }
+            .kardsFlat()
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     if let id = VintedPublishFlow.shared.pendingConfirmItemId,
@@ -200,6 +182,7 @@ struct VintedHubView: View {
                     publishConfirmItem = nil
                 }
             }
+            .kardsFlat()
             .sheet(item: $bridgeItem) { VintedBridgeView(item: $0) }
             .sheet(isPresented: $showGeneralBridge) { VintedBridgeView(item: nil, initialPlatform: generalBridgePlatform) }
             .sheet(item: $activeSuiteTool) { tool in
@@ -214,54 +197,43 @@ struct VintedHubView: View {
             }
             .sheet(isPresented: $showThermalCropper) { ThermalLabelCropperView() }
             .fullScreenCover(isPresented: $showPhotoStudio) { VintedPhotoStudioView() }
-            .sheet(isPresented: $showEmailImport) { emailImportSheet }
-            .sheet(isPresented: $showQuickVintedSale) { quickVintedSaleSheet }
+            .kardsFlat()
+            .sheet(isPresented: $showEmailImport) { emailImportSheet.kardsFlat() }
+            .sheet(isPresented: $showQuickVintedSale) { quickVintedSaleSheet.kardsFlat() }
             .sheet(item: $editingReply) { reply in replyEditorSheet(reply: reply, isNew: false) }
             .sheet(isPresented: $showNewReplySheet) {
                 replyEditorSheet(reply: VintedReply(title: "", category: "Négociation", body: ""), isNew: true)
             }
-        }
+            .kardsFlat()
     }
 
-    private var heroBlock: some View {
-        let s = snapshot
-        return VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-            KardsHeroNumber(
-                label: "Dressing Vinted en ligne",
-                value: s.onlineValueEUR.formattedEUR(),
-                caption: "\(s.onlineCount) en ligne · \(s.toPublishCount) à publier"
-            ) {
-                if s.monthRevenueEUR > 0 {
-                    KardsDelta(
-                        text: "\(s.monthProfitEUR.formattedSignedEUR()) ce mois",
-                        direction: s.monthProfitEUR > 0 ? 1 : (s.monthProfitEUR < 0 ? -1 : 0)
-                    )
-                    .accessibilityLabel("\(s.monthProfitEUR.formattedSignedEUR()) de marge ce mois")
+    private var hostedToolsMenu: some View {
+        Menu {
+            Section {
+                Button { generalBridgePlatform = .vinted; showGeneralBridge = true } label: {
+                    Label("Ouvrir l'assistant Vinted", systemImage: "safari")
+                }
+                Button { generalBridgePlatform = .cardmarket; showGeneralBridge = true } label: {
+                    Label("Ouvrir l'assistant Cardmarket", systemImage: "cart")
+                }
+                Button { showEmailImport = true } label: {
+                    Label("Importer un e-mail de vente", systemImage: "envelope.badge")
                 }
             }
-
-            HStack(spacing: KardsMetrics.s2) {
-                kpiTile("À publier", value: "\(s.toPublishCount)", tint: k.text) { section = .toPublish }
-                kpiTile("Relances", value: "\(s.staleCount)", tint: s.staleCount > 0 ? k.warn : k.text) { section = .relist }
-                kpiTile("À expédier", value: "\(s.toShipCount)", tint: s.toShipCount > 0 ? k.warn : k.text) { section = .shipping }
+            Section("\(suiteStore.todayActionCount()) / \(suiteStore.activeDailyCap) actions aujourd’hui · \(cache.lifecycleCount) relances") {
+                ForEach(KardsSuiteTool.allCases) { tool in
+                    Button { activeSuiteTool = tool } label: { Label(tool.rawValue, systemImage: tool.icon) }
+                }
             }
-        }
-    }
-
-    private func kpiTile(_ label: String, value: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            KardsMotion.animate(KardsMotion.quick) { action() }
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value).kardsText(.amountM).foregroundStyle(tint)
-                Text(label).kardsText(.caption).foregroundStyle(k.textMuted).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .kardsCard(padding: KardsMetrics.s3, radius: KardsMetrics.rM)
+            Image(systemName: "slider.horizontal.3")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(k.text)
+                .frame(width: KardsMetrics.touch, height: KardsMetrics.touch)
+                .background(k.surfaceRaised, in: Circle())
         }
-        .buttonStyle(KardsPressStyle(scale: 0.98))
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Outils Vinted")
+        .accessibilityHint("Assistant Vinted, import d'e-mail, modèles, prix en masse")
     }
 
     private var doubleSaleBanner: some View {
@@ -300,7 +272,7 @@ struct VintedHubView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: KardsMetrics.s2) {
                 ForEach(VintedHubSection.allCases) { sec in
-                    KardsChip(sec.rawValue, isSelected: section == sec) {
+                    KardsChip(chipTitle(sec), isSelected: section == sec) {
                         KardsMotion.animate(KardsMotion.quick) { section = sec }
                     }
                 }
@@ -310,15 +282,28 @@ struct VintedHubView: View {
         .padding(.horizontal, -KardsMetrics.s5)
     }
 
+    /// The count replaces the row of tiles that repeated the chips.
+    private func chipTitle(_ sec: VintedHubSection) -> String {
+        let s = snapshot
+        switch sec {
+        case .dressing: return "En ligne · \(s.onlineCount)"
+        case .toPublish: return "À publier · \(s.toPublishCount)"
+        case .relist: return "Relances · \(s.staleCount)"
+        case .deals: return "Offres et lots"
+        case .shipping: return "À expédier · \(s.toShipCount)"
+        case .stats: return "Statistiques"
+        }
+    }
+
     @ViewBuilder
     private var sectionBody: some View {
         switch section {
-        case .dressing: dressingSection
-        case .toPublish: publishSection
-        case .relist: relistSection
-        case .deals: dealsSection
-        case .shipping: shippingSection
-        case .stats: statsSection
+        case .dressing: dressingSection.kardsFlat()
+        case .toPublish: publishSection.kardsFlat()
+        case .relist: relistSection.kardsFlat()
+        case .deals: dealsSection.kardsFlat()
+        case .shipping: shippingSection.kardsFlat()
+        case .stats: statsSection.kardsFlat()
         }
     }
 
