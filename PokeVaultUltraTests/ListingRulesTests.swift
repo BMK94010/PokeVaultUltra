@@ -38,18 +38,19 @@ final class ListingRulesTests: XCTestCase {
     }
 
     func testNeedsListingRule() {
-        XCTAssertTrue(item().needsListing)
-        XCTAssertTrue(item(value: StockItem.listingValueThreshold).needsListing)
-        XCTAssertFalse(item(value: 3).needsListing)
-        XCTAssertFalse(item(quantity: 0).needsListing)
-        XCTAssertFalse(item(personal: true).needsListing)
-        XCTAssertFalse(item { $0.isListedOnLeboncoin = true }.needsListing)
-        XCTAssertFalse(item { $0.isListedInShop = true }.needsListing)
+        XCTAssertFalse(item().needsListing)
+        XCTAssertTrue(item(value: 3) { $0.localImageFilename = "recto.jpg" }.needsListing)
+        XCTAssertTrue(item(value: 0) { $0.localImageFilename = "recto.jpg" }.needsListing)
+        XCTAssertFalse(item(quantity: 0) { $0.localImageFilename = "recto.jpg" }.needsListing)
+        XCTAssertFalse(item(personal: true) { $0.localImageFilename = "recto.jpg" }.needsListing)
+        XCTAssertFalse(item { $0.localImageFilename = "recto.jpg"; $0.isListedOnLeboncoin = true }.needsListing)
+        XCTAssertFalse(item { $0.localImageFilename = "recto.jpg"; $0.isListedInShop = true }.needsListing)
     }
 
     func testBinderFilterAndFeedShareTheRule() {
-        let items = [item(), item(value: 3), item { $0.isListedOnLeboncoin = true }, item(personal: true)]
-        XCTAssertEqual(items.filter(NexusBinderFilter.toList.includes).count, 1)
+        let ready = item(value: 3) { $0.localImageFilename = "recto.jpg" }
+        let items = [item(), ready, item { $0.isListedOnLeboncoin = true }, item(personal: true)]
+        XCTAssertEqual(items.filter(NexusBinderFilter.toList.includes).map(\.id), [ready.id])
         XCTAssertEqual(items.filter(NexusBinderFilter.listed.includes).count, 1)
         let tasks = NexusFeedEngine.tasks(items: items, parcels: [], sales: [], failedPhotos: 0,
                                           lastGmailSync: nil, workspace: .all)

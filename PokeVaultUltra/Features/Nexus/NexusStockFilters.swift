@@ -34,7 +34,8 @@ enum NexusBinderFilter: String, CaseIterable, Identifiable {
         }
     }
     /// True when the result depends on the user's own photos.
-    var usesPhotos: Bool { self == .withPhoto || self == .noPhoto }
+    var usesPhotos: Bool { self == .withPhoto || self == .noPhoto || self == .toList }
+    var isQuickFilter: Bool { self == .all || self == .withPhoto || self == .noPhoto }
 
     func includes(_ item: StockItem) -> Bool { includes(item, gallery: .shared) }
 
@@ -46,7 +47,7 @@ enum NexusBinderFilter: String, CaseIterable, Identifiable {
         case .sealed: return item.itemType == .sealedProduct
         case .graded: return item.itemType == .gradedCard
         case .listed: return item.isListedForSale
-        case .toList: return item.needsListing
+        case .toList: return item.isPhotographedForListing(in: gallery)
         case .withPhoto: return gallery.primaryPhoto(for: item) != nil
         case .noPhoto: return gallery.primaryPhoto(for: item) == nil
         case .dormant:

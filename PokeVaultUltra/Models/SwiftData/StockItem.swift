@@ -222,18 +222,19 @@ final class StockItem {
         return result
     }
 
-    /// Seuil de valeur unitaire sous lequel un objet n'est pas proposé « à mettre en vente ».
-    static let listingValueThreshold: Double = 5
-
     /// En ligne sur au moins une plateforme (Vinted, Cardmarket, Leboncoin ou boutique).
     var isListedForSale: Bool {
         isListedOnVinted || isListedOnCardmarket || isListedOnLeboncoin || isListedInShop
     }
 
-    /// Définition unique de « à mettre en vente » : en stock, hors collection perso, hors ligne, valeur ≥ seuil.
-    var needsListing: Bool {
-        quantity > 0 && !isPersonal && !isListedForSale && effectiveValuationUnit >= Self.listingValueThreshold
+    func isPhotographedForListing(in gallery: VaultPhotoGalleryStore) -> Bool {
+        quantity > 0 && itemType != .sealedProduct && !isListedForSale &&
+            vintedStatus != .sold && vintedStatus?.isActiveOnVinted != true &&
+            gallery.primaryPhoto(for: self) != nil
     }
+
+    /// Les suggestions automatiques excluent la collection perso. Les sélecteurs manuels suivent l’espace actif.
+    var needsListing: Bool { !isPersonal && isPhotographedForListing(in: .shared) }
 
     var isDormant: Bool {
         quantity > 0 && purchaseDate.daysSince() >= 30

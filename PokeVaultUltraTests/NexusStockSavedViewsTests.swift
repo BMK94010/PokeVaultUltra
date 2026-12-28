@@ -45,7 +45,13 @@ final class NexusStockSavedViewsTests: XCTestCase {
 
         XCTAssertEqual(items.filter { NexusBinderFilter.withPhoto.includes($0, gallery: gallery) }.map(\.name), ["B", "C"])
         XCTAssertEqual(items.filter { NexusBinderFilter.noPhoto.includes($0, gallery: gallery) }.map(\.name), ["A"])
+        XCTAssertTrue(NexusBinderFilter.toList.usesPhotos)
+        XCTAssertFalse(NexusBinderFilter.toList.isQuickFilter)
+        XCTAssertEqual(items.filter { NexusBinderFilter.toList.includes($0, gallery: gallery) }.map(\.name), ["B", "C"])
+        mainPhoto.vintedStatus = .online
+        XCTAssertEqual(items.filter { NexusBinderFilter.toList.includes($0, gallery: gallery) }.map(\.name), ["C"])
         XCTAssertTrue(gallery.delete(photoId: entry.id))
+        XCTAssertFalse(NexusBinderFilter.toList.includes(galleryPhoto, gallery: gallery))
         XCTAssertTrue(NexusBinderFilter.noPhoto.includes(galleryPhoto, gallery: gallery))
         XCTAssertEqual(NexusBinderFilter(rawValue: "withPhoto")?.label, "Avec photos")
         XCTAssertEqual(NexusBinderFilter(rawValue: "noPhoto"), .noPhoto)

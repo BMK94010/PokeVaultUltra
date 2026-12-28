@@ -107,7 +107,8 @@ struct NexusBinderStockView: View {
             filters.kardsFlat()
             if visible.isEmpty, hiddenCount > 0 {
                 KardsEmptyState(title: "\(hiddenCount) objet\(hiddenCount > 1 ? "s" : "") masqué\(hiddenCount > 1 ? "s" : "")",
-                                message: "Essaie un autre filtre, une autre recherche ou un autre espace.",
+                                message: filter == .toList ? "Aucune carte hors vente avec tes photos dans cette sélection." :
+                                    "Essaie un autre filtre, une autre recherche ou un autre espace.",
                                 actionTitle: "Tout afficher") { showEverything() }
             } else if visible.isEmpty {
                 KardsEmptyState(title: "Rien ici", message: "Aucune carte ne correspond. Scanne-en une avec la caméra.",
@@ -417,7 +418,7 @@ struct NexusBinderStockView: View {
                 ForEach(NexusBinderFilter.allCases) { Text($0.label).tag($0.rawValue) }
             }
         } label: {
-            Image(systemName: filter == .all || filter.usesPhotos ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+            Image(systemName: filter.isQuickFilter ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 .kardsText(.title2)
                 .frame(width: KardsMetrics.touch, height: KardsMetrics.touch)
                 .background(KardsTokens.surfaceRaised, in: Circle())
@@ -430,7 +431,7 @@ struct NexusBinderStockView: View {
         VStack(alignment: .leading, spacing: KardsMetrics.s1) {
             KardsSegmented(items: [NexusBinderFilter.all, .withPhoto, .noPhoto],
                            selection: Binding(get: { filter }, set: { filter = $0 })) { $0.label }
-            if !filter.usesPhotos && filter != .all {
+            if !filter.isQuickFilter {
                 KardsChip(filter.label, icon: "xmark", isSelected: true) { filter = .all }
                     .accessibilityLabel("Retirer le filtre \(filter.label)")
             }
