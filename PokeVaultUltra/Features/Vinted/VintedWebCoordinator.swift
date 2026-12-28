@@ -20,6 +20,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
     @Published private(set) var darkPage = false
     private(set) var revision = UUID().uuidString
     let actions = PassthroughSubject<String, Never>()
+    let drafts = VintedDraftMonitor()
     let marketEvents = PassthroughSubject<[String: Any], Never>()
     let webView: WKWebView
     private let world = WKContentWorld.world(name: "KARDS")
@@ -69,6 +70,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
 
     @discardableResult func open(_ address: String) -> WKNavigation? {
         guard let target = URL(string: address), VintedWebPage.platform(target) != nil else { return nil }
+        drafts.reset()
         requestedURL = target
         loading = true
         revision = UUID().uuidString
@@ -103,6 +105,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
 
     func update(_ context: VintedWebContext) {
         guard self.context != context else { return }
+        if self.context?.itemID != context.itemID { drafts.reset() }
         self.context = context
         configurePage()
     }
@@ -136,7 +139,9 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
 
     private func configurePage() {
         revision = UUID().uuidString
+        if let url, !VintedDraftMonitor.accepts(url) { drafts.reset() }
         guard let context, let url, VintedWebPage.platform(url) == .vinted else { return }
+        if page == .create, !loading { drafts.configure(revision: revision, itemID: context.itemID) }
         let data: [String: Any] = [
             "page": page.rawValue, "path": url.path(percentEncoded: true),
             "revision": revision, "hasItem": context.itemID != nil,
@@ -176,15 +181,22 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
     func restoreControls() { configurePage() }
 
     func cancelPendingActions() {
+        drafts.reset()
         revision = UUID().uuidString
         webView.callAsyncJavaScript("window.__kardsPage?.update({path:location.pathname,page:'other'})", in: nil, in: world)
     }
 
     func perform(_ action: String, data: [String: String] = [:], revision expected: String) async throws -> Any? {
         guard valid(expected), page.allows(action) else { throw CancellationError() }
-        let result = try await webView.callAsyncJavaScript(
-            "return window.__kardsPage?.run(revision, action, data)",
-            arguments: ["revision": expected, "action": action, "data": data], contentWorld: world)
+        func invoke() async throws -> Any? {
+            try await webView.callAsyncJavaScript(
+                "return window.__kardsPage?.run(revision, action, data)",
+                arguments: ["revision": expected, "action": action, "data": data], contentWorld: world)
+        }
+        if action == "draft" {
+            return try await drafts.save(revision: expected, browser: self, click: invoke)
+        }
+        let result = try await invoke()
         guard valid(expected) else { throw CancellationError() }
         return result
     }
@@ -223,6 +235,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        drafts.navigationStarted()
         failure = nil
         loading = true
         revision = UUID().uuidString
@@ -266,7 +279,11 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
                   let body = message.body as? [String: Any],
                   let url = owner.webView.url, message.frameInfo.securityOrigin.host == url.host,
                   message.frameInfo.securityOrigin.protocol == "https" else { return }
-            if message.name == "kardsPage", body["action"] as? String == "ready", VintedWebPage.platform(url) == .vinted {
+            if message.name == "kardsPage", let action = body["action"] as? String,
+               ["autoDraft", "manualDraft"].contains(action), let revision = body["revision"] as? String,
+               VintedDraftMonitor.accepts(url) {
+                owner.drafts.clicked(revision: revision, manualTitle: body["title"] as? String)
+            } else if message.name == "kardsPage", body["action"] as? String == "ready", VintedWebPage.platform(url) == .vinted {
                 owner.locationChanged()
                 owner.configurePage()
             } else if message.name == "kardsBridge", VintedWebPage.platform(url) == .cardmarket {

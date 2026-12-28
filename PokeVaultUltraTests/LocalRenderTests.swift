@@ -71,7 +71,7 @@ import WebKit
                     _ = try await browser.takeSnapshot(configuration: nil)
                 }
             }
-            try await Task.sleep(for: .milliseconds(["Tab","Stock","Web","Fiches"].contains(where: label.hasPrefix) ? 1100 : 325))
+            try await Task.sleep(for: .milliseconds(["Tab","Stock","Web","Fiches","Dressing"].contains(where: label.hasPrefix) ? 1100 : 325))
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
@@ -88,6 +88,22 @@ import WebKit
         }
         store.mainContext.insert(Parcel(trackingNumber: "FR234", carrier: "Mondial Relay", status: .toPrepare, recipientName: "Alex", saleSummary: "Carte 151"))
         try store.mainContext.save()
+
+        if only?.contains("Dressing") == true {
+            let card = StockItem(name: "Évoli", setName: "151", quantity: 1, marketQuoteUnit: 3)
+            card.isPersonal = app.activeWorkspace == .perso
+            store.mainContext.insert(card)
+            try store.mainContext.save()
+            let queue = VintedPublicationQueue.shared
+            queue.flagUnconfirmed(card.id, true)
+            defer { queue.flagUnconfirmed(card.id, false) }
+            app.selectedTab = .vinted
+            try await capture("DressingAvant", RootNavigationView())
+            try await capture("DressingVerification", VintedDraftRecoverySheet {})
+            XCTAssertTrue(queue.markOnline(card, link: nil, scope: app.activeWorkspace, context: store.mainContext))
+            try await capture("DressingApres", RootNavigationView())
+            return
+        }
 
         prefs.set("Photos Vinted", forKey: "kards.studio.space")
         for (label, tab) in [("TabAccueil", MainTab.dashboard), ("TabStock", .stocks), ("TabScan", .scanner), ("TabVendre", .vinted), ("TabPhotos", .social)] {

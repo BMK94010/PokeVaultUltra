@@ -46,6 +46,7 @@ struct VintedHubView: View {
     @State var bridgeItem: StockItem? = nil
     @State var showGeneralBridge = false
     @State var showPublicationQueue = false
+    @State private var showDraftRecovery = false
     @State var generalBridgePlatform: KardsResalePlatform = .vinted
     @State var activeSuiteTool: KardsSuiteTool? = nil
     @State var suiteStore = KardsSuiteStore.shared
@@ -149,6 +150,17 @@ struct VintedHubView: View {
                         hostedToolsMenu
                     }
                 }
+                if section == .dressing, !VintedPublicationQueue.shared.unconfirmed.isEmpty,
+                   allItems.contains(where: {
+                       VintedPublicationQueue.shared.unconfirmed.contains($0.id) &&
+                       VintedPublicationQueue.canRecover($0, in: container.activeWorkspace)
+                   }) {
+                    KardsButton("Brouillons à vérifier", icon: "doc.badge.clock", kind: .secondary) {
+                        showDraftRecovery = true
+                    }
+                    .accessibilityLabel("Brouillons Vinted à vérifier")
+                    .accessibilityHint("Retrouver les fiches dont le brouillon reste à confirmer.")
+                }
                 sectionBody
             }
             .kardsFlat()
@@ -197,6 +209,13 @@ struct VintedHubView: View {
             .sheet(item: $bridgeItem) { VintedBridgeView(item: $0) }
             .sheet(isPresented: $showGeneralBridge) { VintedBridgeView(item: nil, initialPlatform: generalBridgePlatform) }
             .sheet(isPresented: $showPublicationQueue) { VintedBridgeView(item: nil, resumeQueue: true) }
+            .sheet(isPresented: $showDraftRecovery) {
+                VintedDraftRecoverySheet {
+                    searchText = ""
+                    section = .dressing
+                    rebuildCache()
+                }
+            }
             .sheet(item: $activeSuiteTool) { tool in
                 KardsSuiteToolSheet(tool: tool, items: allItems, sales: allSales, parcels: allParcels)
             }
@@ -228,6 +247,8 @@ struct VintedHubView: View {
                 Button { generalBridgePlatform = .vinted; showGeneralBridge = true } label: {
                     Label("Ouvrir l'assistant Vinted", systemImage: "safari")
                 }
+                Button("Retrouver un brouillon", systemImage: "doc.badge.clock") { showDraftRecovery = true }
+                    .accessibilityLabel("Retrouver un brouillon Vinted dans le stock")
                 Button { generalBridgePlatform = .cardmarket; showGeneralBridge = true } label: {
                     Label("Ouvrir l'assistant Cardmarket", systemImage: "cart")
                 }

@@ -32,6 +32,11 @@ final class VintedPublicationQueue {
         scope.holds(item) && !item.isListedOnVinted && !item.vintedExcludedFromQueue && item.vintedStatus != .sold
     }
 
+    static func canRecover(_ item: StockItem, in scope: WorkspaceScope) -> Bool {
+        scope.holds(item) && !item.isListedOnVinted && item.vintedStatus != .sold &&
+            item.vintedStatus?.isActiveOnVinted != true
+    }
+
     func remaining(_ scope: WorkspaceScope, items: [StockItem]) -> [UUID] {
         let saved = queues[scope] ?? []
         guard !saved.isEmpty else { return [] }

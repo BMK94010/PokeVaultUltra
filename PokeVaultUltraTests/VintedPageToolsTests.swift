@@ -52,6 +52,68 @@ extension VintedIntegratedPageTests {
     }
 
     #if DEBUG
+    func testManualDraftReachesDressingAfterRedirectWithAutoDraftDisabled() async throws {
+        let store = try ModelContainer(for: StockItem.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let app = AppContainer()
+        let key = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        defaults.set(false, forKey: "pv.vinted.autoDraft.v1")
+        let queue = VintedPublicationQueue(defaults: defaults)
+        let card = StockItem(name: "Évoli", setName: "151", marketQuoteUnit: 3)
+        card.isPersonal = app.activeWorkspace == .perso
+        store.mainContext.insert(card)
+        try store.mainContext.save()
+        let html = """
+        <meta charset="utf-8"><main><form>
+        <input name="title"><button type="button">Mettre en ligne</button>
+        <button id="private" type="button" onclick="history.pushState({}, '', '/member/42');
+            document.querySelector('aside').innerText='Ton brouillon a été sauvegardé !'">
+        Sauvegarder le brouillon</button></form><aside role="status"></aside></main>
+        """
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        let url = try XCTUnwrap(URL(string: KardsResalePlatform.vinted.newListingURL))
+        var view: VintedBridgeView?
+        let content = VintedBridgeView(item: card, fixture: (html, url), fixtureQueue: queue, fixtureReady: { view = $0 })
+        window.rootViewController = UIHostingController(rootView: content.environment(app).modelContainer(store).defaultAppStorage(defaults))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; view = nil }
+        for _ in 0..<100 {
+            if let view, !view.browser.loading, view.browser.url == url { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let host = try XCTUnwrap(view)
+        XCTAssertFalse(host.autoDraft)
+        try await waitForTools(host.browser)
+        _ = try await host.browser.perform("title", data: ["title": host.draft(for: card).title], revision: host.browser.revision)
+        let web = host.browser.webView
+        // DOM .click() is untrusted; invoke the isolated listener as for a native tap.
+        _ = try await web.callAsyncJavaScript("""
+        window.__kardsPage.trackManualDraft(document.querySelector('form button'));
+        return true;
+        """, arguments: [:], contentWorld: .world(name: "KARDS"))
+        XCTAssertTrue(queue.unconfirmed.isEmpty)
+        _ = try await web.callAsyncJavaScript("""
+        const button = document.getElementById('private');
+        window.__kardsPage.trackManualDraft(button);
+        button.click();
+        return true;
+        """, arguments: [:], contentWorld: .world(name: "KARDS"))
+        for _ in 0..<100 {
+            if card.isListedOnVinted { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(card.vintedStatus, .online, host.message ?? "")
+        XCTAssertNil(card.vintedListingURL)
+        XCTAssertTrue(queue.unconfirmed.isEmpty)
+        let context = ModelContext(store)
+        let persisted = try context.fetch(FetchDescriptor<StockItem>())
+        let online = VintedDressingStats.onlineItems(items: persisted, workspace: app.activeWorkspace)
+        XCTAssertEqual(online.map(\.id), [card.id])
+        XCTAssertTrue(VintedDressingStats.toPublishItems(items: persisted, workspace: app.activeWorkspace).isEmpty)
+        XCTAssertFalse(NexusBinderFilter.toList.includes(card))
+    }
+
     func testBatchLoadsFreshFormsAndSavesTwoPrivateDraftsWithImages() async throws {
         let store = try ModelContainer(for: StockItem.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let app = AppContainer()
@@ -81,7 +143,9 @@ extension VintedIntegratedPageTests {
           const img=document.createElement('img'); img.src=window.URL.createObjectURL(this.files[0]); this.parentNode.append(img)">
         </div><button type="submit">Mettre en ligne</button>
         <button type="button" onclick="if(document.querySelector('img')?.naturalWidth && !document.title) {
-        document.title=document.querySelector('input').value; document.querySelector('aside').innerText='Brouillon enregistré';}">Sauvegarder le brouillon</button>
+        document.title=document.querySelector('input').value; history.pushState({}, '', '/member/42');
+        setTimeout(() => document.querySelector('aside').innerText='Ton article a été enregistré dans tes brouillons.', 250);
+        }">Sauvegarder le brouillon</button>
         </form><aside role="status"></aside></main>
         """
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -105,6 +169,10 @@ extension VintedIntegratedPageTests {
         XCTAssertEqual(cards.map(\.isListedOnVinted), [true, true, false], host.message ?? "")
         XCTAssertEqual(queue.remaining(app.activeWorkspace, items: cards), [cards[2].id])
         XCTAssertTrue(queue.unconfirmed.isEmpty)
+        XCTAssertEqual(host.page, .dressing)
+        let persisted = try ModelContext(store).fetch(FetchDescriptor<StockItem>())
+        let online = VintedDressingStats.onlineItems(items: persisted, workspace: app.activeWorkspace)
+        XCTAssertEqual(Set(online.map(\.id)), Set(steps.map(\.id)))
         let title = try await host.browser.webView.evaluateJavaScript("document.title")
         XCTAssertEqual(title as? String, steps.last?.draft.title)
     }
@@ -231,5 +299,33 @@ extension VintedIntegratedPageTests {
         for invalid in ["0", "nan", "-1", "1,123", "1e3", "1,2.3"] {
             XCTAssertNil(VintedDraftStep.amount(invalid))
         }
+    }
+
+    func testDraftRecoveryRestoresOnlyVerifiedCardToDressing() throws {
+        let key = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        let store = try ModelContainer(for: StockItem.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let card = StockItem(name: "Évoli")
+        let other = StockItem(name: "Mew")
+        let items = [card, other]
+        for item in items { store.mainContext.insert(item) }
+        try store.mainContext.save()
+        let queue = VintedPublicationQueue(defaults: defaults)
+        XCTAssertTrue(queue.start(items, scope: .pro))
+        queue.flagUnconfirmed(card.id, true)
+        let restored = VintedPublicationQueue(defaults: defaults)
+        XCTAssertFalse(VintedPublicationQueue.canRecover(card, in: .perso))
+        XCTAssertTrue(VintedPublicationQueue.canRecover(card, in: .pro))
+        XCTAssertTrue(restored.markOnline(card, link: nil, scope: .pro, context: store.mainContext))
+        XCTAssertFalse(VintedPublicationQueue.canRecover(card, in: .pro))
+        XCTAssertEqual(restored.remaining(.pro, items: items), [other.id])
+        XCTAssertTrue(restored.unconfirmed.isEmpty)
+        XCTAssertEqual(VintedDressingStats.onlineItems(items: items, workspace: .pro).map(\.id), [card.id])
+        other.vintedStatus = .sold
+        XCTAssertFalse(VintedPublicationQueue.canRecover(other, in: .pro))
+        other.vintedStatus = .removed
+        other.quantity = 0
+        XCTAssertFalse(VintedPublicationQueue.canRecover(other, in: .pro))
     }
 }

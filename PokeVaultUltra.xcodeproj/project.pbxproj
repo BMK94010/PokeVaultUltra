@@ -45,6 +45,7 @@
 		1A07463D6710C9293B0ABAFC /* VintedOrderLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 985AA7FB91E177D89E6CA4ED /* VintedOrderLinkView.swift */; };
 		1A3647EA2938041D9A9BC0E8 /* StockFilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE86DBB042430DB4749851BF /* StockFilterSheet.swift */; };
 		1B414661B3ABF05DC1BB9D63 /* V21EnginesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671287D3CBD82676DC13C6DC /* V21EnginesTests.swift */; };
+		1CF7CFAA9BCAD355BDB2F829 /* VintedDraftRecoverySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 802DF15EA75EE6F993557450 /* VintedDraftRecoverySheet.swift */; };
 		1D002EB77A80B918084E9CE0 /* PrivacyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 313484242447F73DE67049A5 /* PrivacyManager.swift */; };
 		1E565B4144ADC8C441A94407 /* GradingCompany.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BE9ED1537FFF0B440F56585 /* GradingCompany.swift */; };
 		1E9902BA44EAA6546BEA6E06 /* UndoBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74922F186DE7B9B4189E3B5A /* UndoBannerView.swift */; };
@@ -231,6 +232,7 @@
 		9634D4FF9D7ABA402E98DC41 /* OpeningSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6193AAF426EE82B06A7CE624 /* OpeningSession.swift */; };
 		96C2D1DDBC305750A2B708C0 /* KardsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F22845F83DE2771B3EA112E /* KardsCalendarView.swift */; };
 		98929375096CD1926D2F3719 /* KardsTodayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4792D7C3BBE64F6E29DCF1 /* KardsTodayCard.swift */; };
+		989DE755ED075F18B5E72806 /* VintedWebCoordinator+Drafts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222E415640499487E7D545FC /* VintedWebCoordinator+Drafts.swift */; };
 		992A82E3F5E80767754EEDC6 /* InteractiveVideoEditorView+Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1922A2D93BB00CCA90A8E3C0 /* InteractiveVideoEditorView+Export.swift */; };
 		9994AEB272FB18D1F13F63F0 /* MultiBoosterEpisodeSplitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C183F3A8E9C1612342208B74 /* MultiBoosterEpisodeSplitSheet.swift */; };
 		9B0E133D9DA75AEA73364B79 /* NexusOrdersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D892B7D0FE7029619B2F16 /* NexusOrdersView.swift */; };
@@ -519,6 +521,7 @@
 		205B8066478E82F8F374D01F /* SocialStudioHubView+Growth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SocialStudioHubView+Growth.swift"; sourceTree = "<group>"; };
 		20920E461508CA411D0EE49A /* RarityHapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RarityHapticEngine.swift; sourceTree = "<group>"; };
 		2160FED545F612D053ED0496 /* VintedWebPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedWebPage.swift; sourceTree = "<group>"; };
+		222E415640499487E7D545FC /* VintedWebCoordinator+Drafts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VintedWebCoordinator+Drafts.swift"; sourceTree = "<group>"; };
 		22D22319A2D01601FA634231 /* ProIntelligenceSuiteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProIntelligenceSuiteView.swift; sourceTree = "<group>"; };
 		2388C4EC751E17F2A914B65F /* MasterSetTrackerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterSetTrackerView.swift; sourceTree = "<group>"; };
 		24F1C32994FB4CBF32BE908D /* LabelPrinterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelPrinterView.swift; sourceTree = "<group>"; };
@@ -650,6 +653,7 @@
 		7F61AB0869FF7C9B155B342D /* KardsSuiteModelsAndStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsSuiteModelsAndStore.swift; sourceTree = "<group>"; };
 		7FFB3E7148A8E9D8B3554FC9 /* TCGdexDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCGdexDTO.swift; sourceTree = "<group>"; };
 		801AD502308DC06476B881AE /* SupplyItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplyItem.swift; sourceTree = "<group>"; };
+		802DF15EA75EE6F993557450 /* VintedDraftRecoverySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedDraftRecoverySheet.swift; sourceTree = "<group>"; };
 		8071B6F5A2D7250C547E4C1F /* RepricingEngineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepricingEngineView.swift; sourceTree = "<group>"; };
 		80DB51DBE0F6F512DF6DB39F /* MoreHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreHubView.swift; sourceTree = "<group>"; };
 		8136F2549FF885610C2F9316 /* ParcelsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParcelsListView.swift; sourceTree = "<group>"; };
@@ -1262,6 +1266,7 @@
 				266163C324063A13F1461D9F /* VintedBridgeView+Panels.swift */,
 				5FE62C2EDAB9FF9721D04D6E /* VintedBridgeView+Profiles.swift */,
 				5C25D04D4FB1D53B20650F95 /* VintedBridgeView+Series.swift */,
+				802DF15EA75EE6F993557450 /* VintedDraftRecoverySheet.swift */,
 				DC431FD6D5E2D44A8228BBF8 /* VintedHubCache.swift */,
 				D551C79F0D39941B9EC6ECAA /* VintedHubView.swift */,
 				EF8CA40248E4DE3685894F82 /* VintedHubView+Deals.swift */,
@@ -1270,6 +1275,7 @@
 				961D9D34B0614DCF7FC19819 /* VintedListingGeneratorSheet.swift */,
 				985AA7FB91E177D89E6CA4ED /* VintedOrderLinkView.swift */,
 				CD85FD53996EBF90E2F6E34E /* VintedWebCoordinator.swift */,
+				222E415640499487E7D545FC /* VintedWebCoordinator+Drafts.swift */,
 			);
 			path = Vinted;
 			sourceTree = "<group>";
@@ -2221,6 +2227,7 @@
 				F08CDCACE130B9332E247420 /* VintedBridgeView.swift in Sources */,
 				EA23D60A7AF58C9AB9CE4402 /* VintedDailyArchive.swift in Sources */,
 				A677EE369F7C984D6CE9F284 /* VintedDailyFolderRow.swift in Sources */,
+				1CF7CFAA9BCAD355BDB2F829 /* VintedDraftRecoverySheet.swift in Sources */,
 				4CBE9E8EB8123AB2DB8BA44C /* VintedEngines.swift in Sources */,
 				70AE8805E3C16DC7A2A030B7 /* VintedGmailLabels.swift in Sources */,
 				E88B083C7D98D058A5AFBA4A /* VintedHubCache.swift in Sources */,
@@ -2239,6 +2246,7 @@
 				A025C99EFCF9E14727817365 /* VintedPublicationQueue.swift in Sources */,
 				FF35DBD3DE55555E09E3FC68 /* VintedScriptProvider.swift in Sources */,
 				809B17A3D9556700EAAEDF85 /* VintedTemplatesAndReplies.swift in Sources */,
+				989DE755ED075F18B5E72806 /* VintedWebCoordinator+Drafts.swift in Sources */,
 				3E23322D83BDE33663D31070 /* VintedWebCoordinator.swift in Sources */,
 				F4CF9034F03FE445821AD434 /* VintedWebPage.swift in Sources */,
 				A811C1773BDE3B79D7F86098 /* VisionOCRService.swift in Sources */,
@@ -2369,7 +2377,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -2391,7 +2399,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 22.3.2;
+				MARKETING_VERSION = 22.3.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -2475,7 +2483,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 85;
+				CURRENT_PROJECT_VERSION = 86;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -2491,7 +2499,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 22.3.2;
+				MARKETING_VERSION = 22.3.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -156,9 +156,32 @@
     !el.closest('[hidden],[inert],[aria-hidden="true"]');
   const normalized = text => text.trim().replace(/\s+/g, " ").toLowerCase();
   const draftLabel = /^(?:enregistrer|sauvegarder)(?: (?:comme|en)(?: tant que)?| le| dans (?:mes|les)) brouillons?$|^save (?:as )?draft$/;
-  const savedLabel = /^(?:(?:ton |votre |le )?brouillon (?:a (?:bien )?été )?(?:enregistré|sauvegardé)|(?:annonce )?(?:enregistrée?|sauvegardée?) (?:en|comme) brouillon|draft saved)\s*[.!]?$/;
-  const savedNotice = () => [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live],[data-testid*="toast"],[data-testid*="notification"]')]
-    .some(el => visible(el) && savedLabel.test(normalized(el.innerText)));
+  function savedLabel(text) {
+    const label = normalized(text).replace(/\s+(?:fermer|voir (?:mes |le )?brouillons?)$/, "")
+      .replace(/(?: avec succès)?\s*[.!]?$/, "");
+    return label === "draft saved" ||
+      /^(?:ton |votre |le )?brouillon (?:a (?:bien )?été |est )?(?:bien )?(?:enregistré|sauvegardé|créé)$/.test(label) ||
+      /^(?:(?:ton |votre |l['’])?(?:article|annonce) (?:a (?:bien )?été |est )?)?(?:bien )?(?:enregistrée?|sauvegardée?) (?:(?:en|comme|en tant que) brouillon|dans (?:tes|vos|les) brouillons)$/.test(label);
+  }
+  const savedNotice = () => [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live],[data-testid*="toast"],[data-testid*="notification"],[data-testid*="snackbar"],[role="dialog"] h2')]
+    .some(el => visible(el) && el.checkVisibility?.({opacityProperty:true}) !== false &&
+      !el.closest("[data-kards-tools]") && savedLabel(el.innerText));
+  const privateButton = el => visible(el) && draftLabel.test(normalized(el.innerText)) &&
+    !el.closest("[data-kards-tools],a") && !el.hasAttribute("formaction") &&
+    (!el.ariaLabel || draftLabel.test(normalized(el.ariaLabel))) &&
+    !/publish|submit|publier|mettre en ligne/i.test([el.name, el.id, el.title, el.dataset.testid].join(" "));
+  function trackManualDraft(button) {
+    if (!active() || context.page !== "create" || !context.hasItem || attemptedDraft ||
+        !button || !privateButton(button) || savedNotice()) return;
+    const title = field("title");
+    if (!title || (button.form && button.form !== title.form)) return;
+    window.webkit.messageHandlers.kardsPage.postMessage({
+      action:"manualDraft", revision:context.revision, title:title.value.trim().slice(0, 200)
+    });
+  }
+  document.addEventListener("click", event => {
+    if (event.isTrusted) trackManualDraft(event.target.closest?.('button,[role="button"]'));
+  }, true);
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   let attemptedDraft = false;
   const previewSelector = '[data-testid*="photo"] img[src],img[data-testid*="photo"][src],[data-testid*="upload"] img[src]';
@@ -190,10 +213,7 @@
       if (!current() || attemptedDraft || savedNotice()) return "incomplete";
       const buttons = [...root.querySelectorAll('button')].filter(el =>
         (el.type === "button" || (!el.form && !el.hasAttribute("type") && !el.hasAttribute("form"))) &&
-        visible(el) && draftLabel.test(normalized(el.innerText)) && !el.closest("[data-kards-tools],a") &&
-        (!el.form || el.form === title.form) && !el.hasAttribute("formaction") &&
-        (!el.ariaLabel || draftLabel.test(normalized(el.ariaLabel))) &&
-        !/publish|submit|publier|mettre en ligne/i.test([el.name, el.id, el.title, el.dataset.testid].join(" ")));
+        privateButton(el) && (!el.form || el.form === title.form));
       if (buttons.length !== 1) return "unavailable";
       const button = buttons[0];
       if (button.matches(':disabled,[aria-disabled="true"]') ||
@@ -204,18 +224,16 @@
         if ([...previews].filter(img => visible(img) && img.complete && img.naturalWidth).length !== Number(data.photos)) continue;
       }
       attemptedDraft = true;
+      window.webkit.messageHandlers.kardsPage.postMessage({action:"autoDraft", revision});
       button.click();
-      for (let j = 0; j < 40; j++) {
-        if (!active() || context.revision !== revision) break;
-        if (savedNotice()) return "saved";
-        await delay(150);
-      }
-      return "unconfirmed";
+      return "clicked";
     }
     return "notReady";
   }
 
   window.__kardsPage = {
+    savedNotice,
+    trackManualDraft,
     tint(theme) {
       if (!active()) return;
       context.theme = theme;

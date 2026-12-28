@@ -101,7 +101,7 @@ struct VintedBridgeView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 VintedWebViewRepresentable(webView: browser.webView)
-                    .allowsHitTesting(batchTask == nil)
+                    .allowsHitTesting(!busy && batchTask == nil)
                 if let failure = browser.failure {
                     KardsButton("\(failure) Réessayer", icon: "arrow.clockwise", kind: .secondary) { browser.retry() }
                 } else if let message {
@@ -166,6 +166,9 @@ struct VintedBridgeView: View {
                 }
             }
             .onReceive(browser.actions, perform: handle)
+            .onReceive(browser.drafts.manual) { attempt, title in
+                trackManualDraft(attempt, title: title)
+            }
             .onReceive(browser.marketEvents, perform: marketEvent)
             .sheet(item: $panel) { current in panelView(current).kardsFlat() }
             .alert(item: $confirmation) { prompt in

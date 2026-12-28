@@ -74,7 +74,7 @@ final class VintedIntegratedPageTests: XCTestCase {
         return browser
     }
 
-    private func waitForTools(_ browser: VintedWebCoordinator) async throws {
+    func waitForTools(_ browser: VintedWebCoordinator) async throws {
         for _ in 0..<100 {
             if !browser.loading, browser.url != nil {
                 let count = try await browser.webView.evaluateJavaScript("document.querySelectorAll('[data-kards-tools=main]').length")
@@ -289,9 +289,57 @@ final class VintedIntegratedPageTests: XCTestCase {
         XCTAssertFalse(VintedWebPage.edit.allows("draft"))
     }
 
+    func testDraftSurvivesVintedRouteChangeOnlyWithExplicitSuccess() async throws {
+        let browser = try await draftBrowser("""
+        <button type="button" onclick="history.pushState({}, '', '/member/42');
+          setTimeout(()=>document.getElementById('notice').innerText='Ton article a bien été enregistré en tant que brouillon !',350)">
+          Sauvegarder le brouillon</button>
+        """)
+        let original = browser.revision
+        let result = try await browser.perform("draft", data: draftData, revision: original)
+        XCTAssertEqual(result as? String, "saved")
+        XCTAssertEqual(VintedWebPage.identify(browser.url), .dressing)
+        XCTAssertFalse(browser.valid(original))
+        XCTAssertFalse(VintedDraftMonitor.accepts(try XCTUnwrap(URL(string: "https://example.org/member/42"))))
+    }
+
+    func testDraftCanBeConfirmedInNextDocument() async throws {
+        let browser = try await draftBrowser("""
+        <button type="button" onclick="document.title='clicked'">Sauvegarder le brouillon</button>
+        """)
+        let revision = browser.revision
+        let task = Task { try await browser.perform("draft", data: draftData, revision: revision) as? String }
+        for _ in 0..<50 {
+            if try await browser.webView.evaluateJavaScript("document.title") as? String == "clicked" { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        browser.webView.loadHTMLString("""
+        <meta charset="utf-8"><aside data-testid="snackbar">Brouillon sauvegardé avec succès.</aside>
+        """, baseURL: URL(string: "https://www.vinted.fr/items/drafts"))
+        let result = try await task.value
+        XCTAssertEqual(result, "saved")
+    }
+
+    func testLateDraftNoticeCannotMarkAnotherSelection() async throws {
+        let browser = try await draftBrowser("""
+        <button type="button" onclick="document.title='clicked'">Sauvegarder le brouillon</button>
+        """)
+        let revision = browser.revision
+        let task = Task { try await browser.perform("draft", data: draftData, revision: revision) as? String }
+        for _ in 0..<50 {
+            if try await browser.webView.evaluateJavaScript("document.title") as? String == "clicked" { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        browser.update(VintedWebContext(itemID: UUID(), photos: 1, remaining: 0))
+        _ = try await browser.webView.evaluateJavaScript("document.getElementById('notice').innerText='Brouillon enregistré'")
+        let result = try await task.value
+        XCTAssertEqual(result, "unconfirmed")
+    }
+
     func testDraftNeverAssumesSuccessOnErrorOrIncompleteForm() async throws {
         let browser = try await draftBrowser("""
-        <button type="button" onclick="document.getElementById('notice').innerText='Brouillon non enregistré'">Enregistrer comme brouillon</button>
+        <button type="button" onclick="history.pushState({}, '', '/member/42');
+          document.getElementById('notice').innerText='Brouillon non enregistré'">Enregistrer comme brouillon</button>
         """)
         var different = draftData
         different["title"] = "Autre carte"

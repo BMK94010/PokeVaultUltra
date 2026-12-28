@@ -172,11 +172,39 @@ extension VintedBridgeView {
             default: return "Brouillon non confirmé par Vinted. Vérifie avant de continuer."
             }
         }
-        guard canSaveDraft, selection?.id == current.id, finish(current, link: nil) else {
+        guard !Task.isCancelled, canSaveDraft, selection?.id == current.id, finish(current, link: nil) else {
             queue.flagUnconfirmed(current.id, true)
             return "Brouillon enregistré sur Vinted, mais fiche non mise à jour dans KARDS."
         }
         return "Brouillon privé sur Vinted · En ligne dans KARDS."
+    }
+
+    func trackManualDraft(_ attempt: VintedDraftMonitor.Attempt, title: String) {
+        guard !busy, let card = selection, card.id == attempt.itemID,
+              VintedPublicationQueue.canRecover(card, in: scope) else { return }
+        let expected = draft(for: card).title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let workspace = scope
+        draftPending = card.id
+        queue.flagUnconfirmed(card.id, true)
+        guard !expected.isEmpty, title == expected, (card.vintedListingURL ?? "").isEmpty else {
+            message = "Titre ou lien différent. Vérifie le brouillon avant de confirmer cette fiche."
+            return
+        }
+        busy = true
+        message = "Vérification du brouillon sur Vinted…"
+        Task { @MainActor in
+            defer { busy = false }
+            let saved = await browser.drafts.confirmed(attempt, browser: browser)
+            guard selection?.id == attempt.itemID, scope == workspace,
+                  let current = allItems.first(where: { $0.id == attempt.itemID }),
+                  queue.unconfirmed.contains(attempt.itemID), VintedPublicationQueue.canRecover(current, in: scope),
+                  (current.vintedListingURL ?? "").isEmpty else { return }
+            guard saved else {
+                message = "Brouillon non confirmé. Vérifie sur Vinted, puis touche « Vérifier »."
+                return
+            }
+            if !finish(current, link: nil) { message = "Brouillon enregistré. Vérifie la fiche dans KARDS." }
+        }
     }
 
     func insertReply() {
