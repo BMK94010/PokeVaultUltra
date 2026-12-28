@@ -45,6 +45,9 @@ enum KardsTokens {
 
     /// Brand colors of the selling and video spaces, identical on every theme.
     static var vinted: Color { Color(kardsHex: 0x09B1BA) }
+    static func vintedInk(onDarkPage dark: Bool) -> Color {
+        Color(kardsHex: dark ? 0x85E3E1 : 0x00656D)
+    }
     static var studio: Color { Color(kardsHex: 0xA78BFA) }
 
     /// Neutral tint that stays visible on every surface: white on dark surfaces, black on the light one.

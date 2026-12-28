@@ -65,6 +65,9 @@ import WebKit
                 XCTAssertTrue(ready, label)
                 // DOM readiness can precede WebKit's composited frame on the compact simulator.
                 if let browser = findBrowser(host.view) {
+                    if label == "WebChamps" {
+                        _ = try await browser.evaluateJavaScript("document.querySelector('[data-kards-tools=main] [aria-expanded]').click()")
+                    }
                     _ = try await browser.takeSnapshot(configuration: nil)
                 }
             }
@@ -154,6 +157,13 @@ import WebKit
                 let url = try XCTUnwrap(URL(string: "https://www.vinted.fr/\(path)"))
                 let card = name == "Vide" ? nil : (name == "Annonce" ? unlisted : first)
                 try await capture("Web\(name)", VintedBridgeView(item: card, fixture: (html, url)))
+                if name == "Annonce" {
+                    try await capture("WebChamps", VintedBridgeView(item: card, fixture: (html, url)))
+                }
+                if name == "Messages" {
+                    let dark = "<style>html{color-scheme:dark;background:#15171a;color:white}</style>" + html
+                    try await capture("WebSombre", VintedBridgeView(item: card, fixture: (dark, url)))
+                }
             }
         }
         #endif

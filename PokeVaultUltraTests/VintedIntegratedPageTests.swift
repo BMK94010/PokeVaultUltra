@@ -85,6 +85,31 @@ final class VintedIntegratedPageTests: XCTestCase {
         XCTFail("Aucune barre de page pour \(browser.url?.path ?? "navigation")")
     }
 
+    func testCompactToolbarGroupsFieldsAndNeverSubmits() async throws {
+        let browser = try await loaded("items/new", html: """
+        <form style="width:300px" onsubmit="event.preventDefault();document.title='submitted'">
+        <h2>Vends ton article</h2><input name="title"><textarea name="description"></textarea>
+        <input name="price"><input type="file" accept="image/*"><button>Mettre en ligne</button></form>
+        """)
+        let checks = try await browser.webView.evaluateJavaScript("""
+        (() => {
+          const bar = document.querySelector('[data-kards-tools=main]');
+          const toggle = bar.querySelector('button[aria-expanded]');
+          const visible = () => [...bar.querySelectorAll('button')].filter(el => el.getClientRects().length);
+          const compact = visible().length === 2 && toggle.ariaExpanded === 'false' &&
+            !document.querySelector('form > [data-kards-tools]:not([data-kards-tools=main])');
+          toggle.click();
+          const expanded = toggle.ariaExpanded === 'true' &&
+            ['Titre','Description','Prix','Photos (2)','Profils'].every(label => visible().some(el => el.textContent === label));
+          const accessible = visible().every(el => el.offsetHeight >= 44 && el.offsetWidth >= 44 &&
+            el.ariaLabel && el.type === 'button' && el.getBoundingClientRect().right <= bar.getBoundingClientRect().right);
+          toggle.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape',bubbles:true}));
+          return [compact, expanded, accessible, visible().length === 2, document.title !== 'submitted', !window.__kardsTools];
+        })()
+        """)
+        XCTAssertEqual(checks as? [Bool], Array(repeating: true, count: 6))
+    }
+
     func testWebKitFillsRealInputsAndImagesWithoutSubmitting() async throws {
         let browser = try await loaded("items/new", html: """
         <form onsubmit="event.preventDefault();document.title='submitted'">

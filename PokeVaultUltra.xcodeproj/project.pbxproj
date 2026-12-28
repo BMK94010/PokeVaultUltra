@@ -11,6 +11,7 @@
 		00F8587B9BF36BB7344CD76E /* LiveVideoRecorderAndOBSView+Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90429D1944248C9BCE8E8665 /* LiveVideoRecorderAndOBSView+Camera.swift */; };
 		019E62D34993C6B2088CF9F6 /* BrocanteHunterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE503722F0F47D4288BDEB12 /* BrocanteHunterView.swift */; };
 		01AA226D133E325C80EF0C9B /* KardsFoundations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26CFF9ED087BD099DB210E26 /* KardsFoundations.swift */; };
+		01C2486E7870940C402F70E6 /* kards_vinted_tools.js in Resources */ = {isa = PBXBuildFile; fileRef = 0812D0A7E02A91AD10F8694C /* kards_vinted_tools.js */; };
 		02E583F2A7183C66CC6B65CD /* KardsCatalogViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 499AD7FEDA79D6D3B6389133 /* KardsCatalogViews.swift */; };
 		02ECC2592D6910CA55FF45D3 /* KardsData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DF4AF35C82F5881F27D4A6D /* KardsData.swift */; };
 		0301D56F6AF48B6397020F8B /* EditItemSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF3348AB4F7FDC2C4FD5D9F /* EditItemSheet.swift */; };
@@ -33,6 +34,7 @@
 		0CD6A3D4A03F5C4B290C7974 /* DockBadgeCounters.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E3C951157D5D1647443164 /* DockBadgeCounters.swift */; };
 		0D2FDF3550948F7A949B8D2D /* KardsWave2ProSuitesView+KardsSystemStudioControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B84511F27C0B01D92BF26B /* KardsWave2ProSuitesView+KardsSystemStudioControlView.swift */; };
 		0DD4A0DB8A9C7FD43B247E6B /* KardsFeatureCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DFA9135C9A60473CF574567 /* KardsFeatureCatalog.swift */; };
+		0E0BDE0608C2D1F9BC536E29 /* VintedBridgeView+Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3B61CE9423EE02F4887A493 /* VintedBridgeView+Controls.swift */; };
 		126722FAFD37E893F503C74F /* LotComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53377FDFD780F11E08E899F2 /* LotComposerView.swift */; };
 		12CEFB9E8C9831E9D7DAED3F /* PriorityBlocksCatalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 18871370A00754A339616BC0 /* PriorityBlocksCatalog.json */; };
 		1556830BCBDEB964A842B076 /* VintedPageToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 174DC0D9961873CA067FD2ED /* VintedPageToolsTests.swift */; };
@@ -462,6 +464,7 @@
 		06AD8F868AF557A9D79BC980 /* StockGridCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockGridCell.swift; sourceTree = "<group>"; };
 		079AA4804EEFAC34F9935478 /* SocialAPIConnectionsAndAnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialAPIConnectionsAndAnalyticsView.swift; sourceTree = "<group>"; };
 		07FE4757353582A1B7834FD8 /* ItemDetailView+Photos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ItemDetailView+Photos.swift"; sourceTree = "<group>"; };
+		0812D0A7E02A91AD10F8694C /* kards_vinted_tools.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = kards_vinted_tools.js; sourceTree = "<group>"; };
 		08B1CDB2A934159CA17C7F58 /* SaleChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaleChannel.swift; sourceTree = "<group>"; };
 		096CC1FA0A3595AB8E3CEC48 /* PrintQueueBatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintQueueBatchTests.swift; sourceTree = "<group>"; };
 		098B8BC024636DC7482A2552 /* WishlistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistView.swift; sourceTree = "<group>"; };
@@ -815,6 +818,7 @@
 		F1E3E749B9F67BBAB5F2457A /* KardsLiveSearchIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsLiveSearchIndex.swift; sourceTree = "<group>"; };
 		F1F1EFEF00B1557E19555B5E /* SocialStudioHubView+Hero.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SocialStudioHubView+Hero.swift"; sourceTree = "<group>"; };
 		F30591FE2A338B81C0195E83 /* PokePokaSyncDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PokePokaSyncDTO.swift; sourceTree = "<group>"; };
+		F3B61CE9423EE02F4887A493 /* VintedBridgeView+Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VintedBridgeView+Controls.swift"; sourceTree = "<group>"; };
 		F441C6B7F7DB438EAEB5FF20 /* KardsVaultExperiencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsVaultExperiencesView.swift; sourceTree = "<group>"; };
 		F4EFB96C946EA9C34F7FF638 /* InteractiveVideoEditorView+HitEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InteractiveVideoEditorView+HitEditor.swift"; sourceTree = "<group>"; };
 		F55FBB8EA38B399AF66D9E9A /* StockCSVService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockCSVService.swift; sourceTree = "<group>"; };
@@ -926,6 +930,7 @@
 			children = (
 				360FF1277076D1EE7A53F1E2 /* kards_overlay.js */,
 				70216C7F0D385E21ED7E964F /* kards_vinted_page.js */,
+				0812D0A7E02A91AD10F8694C /* kards_vinted_tools.js */,
 			);
 			path = SharedWebScripts;
 			sourceTree = "<group>";
@@ -1252,6 +1257,7 @@
 				972A5E0CC1E3ABC7ABF460ED /* StudioPhotoView.swift */,
 				012C7D97C90E601B052F6662 /* VintedBridgeView.swift */,
 				B026B7AE316B9C94AC7C6C4B /* VintedBridgeView+Actions.swift */,
+				F3B61CE9423EE02F4887A493 /* VintedBridgeView+Controls.swift */,
 				C97CD262947AA9BCCCD3941B /* VintedBridgeView+Market.swift */,
 				266163C324063A13F1461D9F /* VintedBridgeView+Panels.swift */,
 				5FE62C2EDAB9FF9721D04D6E /* VintedBridgeView+Profiles.swift */,
@@ -1862,6 +1868,7 @@
 				E72B0A5308F4448CFD601481 /* kards_catalog_manifest.json in Resources */,
 				65D7C5A934B83169E4CEB465 /* kards_overlay.js in Resources */,
 				E58FB8915915BC2FCDF1CD1A /* kards_vinted_page.js in Resources */,
+				01C2486E7870940C402F70E6 /* kards_vinted_tools.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2206,6 +2213,7 @@
 				2E8E6771739810B33ACE0108 /* VideoTimelineAutoDetector.swift in Sources */,
 				60458CD15B9531C4839BA2CD /* View+ShakeGesture.swift in Sources */,
 				777DA33590E4476368E1AA65 /* VintedBridgeView+Actions.swift in Sources */,
+				0E0BDE0608C2D1F9BC536E29 /* VintedBridgeView+Controls.swift in Sources */,
 				19DE6C7AD8227CBC9AE89FCF /* VintedBridgeView+Market.swift in Sources */,
 				F2EBB9589A35EB5ECD1C9B29 /* VintedBridgeView+Panels.swift in Sources */,
 				B7171196BF6443C882E063AF /* VintedBridgeView+Profiles.swift in Sources */,
@@ -2361,7 +2369,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 83;
+				CURRENT_PROJECT_VERSION = 84;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -2383,7 +2391,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 22.3.0;
+				MARKETING_VERSION = 22.3.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -2467,7 +2475,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 83;
+				CURRENT_PROJECT_VERSION = 84;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -2483,7 +2491,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 22.3.0;
+				MARKETING_VERSION = 22.3.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

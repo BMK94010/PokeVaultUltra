@@ -6,6 +6,8 @@ struct VintedBridgeView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) var modelContext
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.dynamicTypeSize) var typeSize
+    @Environment(\.accessibilityReduceTransparency) private var opaqueControls
     @Environment(AppContainer.self) var container
     @Query(sort: \StockItem.updatedAt, order: .reverse) var allItems: [StockItem]
     @ObservedObject var gallery = VaultPhotoGalleryStore.shared
@@ -89,10 +91,14 @@ struct VintedBridgeView: View {
                          inSeries: inSeries, autoDraft: canSaveDraft)
     }
 
+    private var usesPageStyle: Bool { (platform ?? initialPlatform) == .vinted }
+    var chrome: KardsPalette { usesPageStyle ? browser.pagePalette : KardsTokens.palette }
+    private var backdrop: Color { usesPageStyle ? browser.pageSurface : chrome.canvas }
+    var ink: Color { usesPageStyle ? KardsTokens.vintedInk(onDarkPage: browser.darkPage) : KardsTokens.accent() }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if browser.loading || busy { ProgressView().accessibilityLabel("Chargement") }
                 VintedWebViewRepresentable(webView: browser.webView)
                     .allowsHitTesting(batchTask == nil)
                 if let failure = browser.failure {
@@ -107,16 +113,42 @@ struct VintedBridgeView: View {
                     .accessibilityHint("Masquer le message")
                     .padding(.horizontal, KardsMetrics.s3)
                 }
-                if batchTask != nil { batchControls.kardsFlat() }
-                else { controls.kardsFlat() }
+                Group {
+                    if batchTask != nil { batchControls.kardsFlat() }
+                    else if page != .create || selection != nil || browser.canGoBack || browser.canGoForward {
+                        controls.kardsFlat()
+                    }
+                }
+                .background(opaqueControls ? AnyShapeStyle(backdrop) : AnyShapeStyle(.thinMaterial))
+                .overlay(alignment: .top) { Rectangle().fill(chrome.line).frame(height: 1) }
             }
-            .background(KardsTokens.canvas)
+            .kardsFlat()
+            .background(backdrop.ignoresSafeArea())
+            .foregroundStyle(chrome.text)
+            .environment(\.kards, chrome)
+            .environment(\.colorScheme, chrome.isLight ? .light : .dark)
+            .tint(ink)
             .navigationTitle(platform?.label ?? "Navigateur")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").foregroundStyle(ink).frame(minWidth: 44, minHeight: 44)
+                    }.accessibilityLabel("Fermer le navigateur")
+                }
+                if browser.loading || busy {
+                    ToolbarItem(placement: .principal) {
+                        HStack {
+                            ProgressView().controlSize(.small).accessibilityLabel("Chargement")
+                            Text(platform?.label ?? "Navigateur").font(.headline)
+                        }
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) { tools }
             }
+            .toolbarBackground(backdrop, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(chrome.isLight ? .light : .dark, for: .navigationBar)
             .kardsFlat()
             .onAppear(perform: start)
             .onDisappear { batchTask?.cancel(); browser.cancelPendingActions() }
@@ -143,52 +175,12 @@ struct VintedBridgeView: View {
         }
     }
 
-    private var controls: some View {
-        HStack(spacing: KardsMetrics.s1) {
-            KardsIconButton("chevron.left", label: "Page précédente") { browser.webView.goBack() }
-                .disabled(!browser.canGoBack)
-            Button { handle("pick") } label: {
-                VStack(alignment: .leading, spacing: KardsMetrics.s1) {
-                    Text(selection?.name ?? "Choisir une fiche").font(.subheadline.bold()).lineLimit(2)
-                    if let selection {
-                        Text(inSeries ? "\(pending.count) à publier" : selection.resolvedSKU)
-                            .font(.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
-                    }
-                }.frame(maxWidth: .infinity, minHeight: KardsMetrics.touch, alignment: .leading)
-            }
-            .accessibilityHint("Choisir une fiche du stock")
-            if platform == .cardmarket, let selection {
-                KardsButton("Remplir", compact: true) { fillMarket(selection) }
-            } else if platform == .vinted, let selection {
-                if draftPending == selection.id || queue.unconfirmed.contains(selection.id) {
-                    KardsButton("Brouillon ?", compact: true) { askToFinish(selection, link: nil, draft: true) }
-                        .accessibilityLabel("Confirmer que Vinted a enregistré le brouillon de \(selection.name)")
-                } else if page == .create && (inSeries || canSaveDraft) {
-                    KardsButton(inSeries ? "Série" : "Remplir", compact: true) { handle(inSeries ? "series" : "all") }
-                        .accessibilityLabel(inSeries ? "Préparer la série" : "Remplir et enregistrer en brouillon privé")
-                } else if page == .listing {
-                    KardsButton(inSeries ? "Lier et suivre" : "Lier", compact: true) { handle("link") }
-                } else if !selection.isListedOnVinted && (inSeries || page == .create) {
-                    KardsButton("Publiée ?", compact: true) { askToFinish(selection, link: nil) }
-                        .accessibilityLabel("Confirmer la publication de \(selection.name)")
-                } else {
-                    KardsIconButton("plus", label: "Nouvelle annonce") { handle("new") }
-                }
-            } else if platform == .vinted && page == .create {
-                KardsButton("Série", compact: true) { handle("series") }
-            } else {
-                KardsIconButton("chevron.right", label: "Page suivante") { browser.webView.goForward() }
-                    .disabled(!browser.canGoForward)
-            }
-        }
-        .disabled(busy || browser.loading)
-        .padding(.horizontal, KardsMetrics.s2)
-        .padding(.vertical, KardsMetrics.s1)
-    }
-
     private var tools: some View {
         Menu {
             if platform == .vinted {
+                if selection == nil {
+                    Button("Choisir une fiche", systemImage: "rectangle.stack") { handle("pick") }
+                }
                 Button("Brouillons en série (\(pending.count))", systemImage: "square.stack") { handle("series") }
                 if page == .create || page == .edit {
                     Button(canSaveDraft && page == .create ? "Remplir et enregistrer en brouillon" : "Remplir les champs vides",
@@ -245,7 +237,7 @@ struct VintedBridgeView: View {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis.circle").frame(width: KardsMetrics.touch, height: KardsMetrics.touch)
+            Image(systemName: "ellipsis").foregroundStyle(ink).frame(minWidth: 44, minHeight: 44)
         }.accessibilityLabel("Pages et actions KARDS").disabled(busy)
     }
 

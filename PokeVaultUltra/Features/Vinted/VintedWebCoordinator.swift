@@ -17,12 +17,14 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
     @Published private(set) var failure: String?
     @Published private(set) var canGoBack = false
     @Published private(set) var canGoForward = false
+    @Published private(set) var darkPage = false
     private(set) var revision = UUID().uuidString
     let actions = PassthroughSubject<String, Never>()
     let marketEvents = PassthroughSubject<[String: Any], Never>()
     let webView: WKWebView
     private let world = WKContentWorld.world(name: "KARDS")
     private var observation: NSKeyValueObservation?
+    private var backgroundObservation: NSKeyValueObservation?
     private var context: VintedWebContext?
     private var marketJSON = "{}"
     private var requestedURL: URL?
@@ -42,7 +44,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
         controller.add(relay, contentWorld: world, name: "kardsPage")
         controller.add(relay, contentWorld: world, name: "kardsBridge")
         do {
-            let file = try Self.resource("kards_vinted_page")
+            let file = try Self.resource("kards_vinted_tools") + "\n" + Self.resource("kards_vinted_page")
             controller.addUserScript(WKUserScript(source: file, injectionTime: .atDocumentEnd,
                                                   forMainFrameOnly: true, in: world))
         } catch {
@@ -52,6 +54,9 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
         webView.allowsBackForwardNavigationGestures = true
         observation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.locationChanged() }
+        }
+        backgroundObservation = webView.observe(\.underPageBackgroundColor, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.updateAppearance() }
         }
     }
 
@@ -136,9 +141,30 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
             "page": page.rawValue, "path": url.path(percentEncoded: true),
             "revision": revision, "hasItem": context.itemID != nil,
             "count": context.photos, "remaining": context.remaining, "inSeries": context.inSeries,
-            "autoDraft": context.autoDraft, "accent": css(KardsTokens.accent()), "onAccent": css(KardsTokens.onAccent)
+            "autoDraft": context.autoDraft, "theme": pageTheme
         ]
         webView.callAsyncJavaScript("window.__kardsPage?.update(info)", arguments: ["info": data], in: nil, in: world)
+    }
+
+    var pagePalette: KardsPalette { (darkPage ? KardsSurfaceTheme.onyx : .givre).palette }
+    var pageSurface: Color { darkPage ? pagePalette.surface : pagePalette.surfaceFloating }
+
+    private var pageTheme: [String: String] {
+        let accent = css(KardsTokens.vintedInk(onDarkPage: darkPage))
+        let base = css(pageSurface)
+        return ["base": base, "ink": css(pagePalette.textMuted), "accent": accent,
+                "line": "color-mix(in srgb, \(accent) 16%, \(base))",
+                "tint": "color-mix(in srgb, \(css(KardsTokens.vinted)) 11%, \(base))"]
+    }
+
+    private func updateAppearance() {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, alpha: CGFloat = 0
+        guard webView.underPageBackgroundColor.getRed(&r, green: &g, blue: &b, alpha: &alpha) else { return }
+        let dark = alpha > 0.5 && (r * 0.2126 + g * 0.7152 + b * 0.0722) < 0.5
+        guard darkPage != dark else { return }
+        darkPage = dark
+        guard VintedWebPage.platform(url) == .vinted else { return }
+        webView.callAsyncJavaScript("window.__kardsPage?.tint(theme)", arguments: ["theme": pageTheme], in: nil, in: world)
     }
 
     private func css(_ color: Color) -> String {
@@ -207,6 +233,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
         loading = false
         failure = nil
         requestedURL = nil
+        updateAppearance()
         locationChanged()
         configurePage()
         if VintedWebPage.platform(url) == .cardmarket { installMarket() }

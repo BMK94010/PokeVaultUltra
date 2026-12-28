@@ -13,111 +13,43 @@
   };
   const field = key => [...document.querySelectorAll(fields[key])].find(el =>
     !el.disabled && !el.readOnly && (key === "photos" || (el.type !== "hidden" && el.getClientRects().length)));
-  let context, timer, installed = new Map();
+  let context, timer, installed;
   const formRoot = () => field("title")?.form || field("title")?.closest('main,[role="main"],[data-testid="item-upload-form"]');
   const active = () => context && context.path === location.pathname && context.page !== "other";
-  const panel = () => {
-    const bar = document.createElement("div");
-    bar.setAttribute("role", "group");
-    bar.setAttribute("aria-label", "Outils KARDS");
-    bar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0;max-width:100%;font: -apple-system-body;font-family:system-ui,sans-serif;color-scheme:light dark;box-sizing:border-box";
-    return bar;
-  };
-  function add(bar, action, label, primary = false) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.setAttribute("aria-label", `KARDS · ${label.replace(/^K · /, "Remplir : ")}`);
-    button.style.cssText = `appearance:none;min-height:44px;min-width:44px;max-width:100%;padding:6px 12px;
-      font:inherit;font-weight:600;line-height:1.2;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
-      border-radius:16px;border:1px solid color-mix(in srgb, CanvasText 20%, Canvas);background:${primary ? "CanvasText" : "color-mix(in srgb, CanvasText 6%, Canvas)"};
-      color:${primary ? "Canvas" : "CanvasText"}`;
-    if (primary) {
-      button.style.background = context.accent;
-      button.style.color = context.onAccent;
-    }
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!event.isTrusted || !active() || !bar.isConnected) return;
-      window.webkit.messageHandlers.kardsPage.postMessage({ action, path: context.path, revision: context.revision });
-    });
-    bar.append(button);
-  }
-
   function render() {
-    const desired = new Map();
-    const mount = (key, anchor, build, inside = false) => {
-      if (!anchor || !anchor.isConnected) return;
-      const old = installed.get(key);
-      if (old && old.anchor === anchor && old.bar.isConnected) {
-        desired.set(key, old);
-        return;
+    if (!active() || !document.body) {
+      installed?.bar.remove();
+      installed = null;
+      return;
+    }
+    const {page, hasItem, count, revision} = context;
+    const form = page === "create" || page === "edit";
+    const main = document.querySelector('main,[role="main"]') || document.body;
+    const heading = [...main.querySelectorAll('h1,h2,[role="heading"]')].find(el => visible(el) &&
+      !el.closest('a,button,label,[role="button"]') &&
+      (!form || /vends ton article|vendre un article|modifier .*article|modifier .*annonce/i.test(el.innerText)));
+    const conversation = page === "messages" ? field("reply")?.closest("form") : null;
+    const target = conversation || heading || (form && field("title")?.form) || main;
+    const details = [];
+    if (form && hasItem) {
+      for (const [key, label] of Object.entries({title:"Titre", description:"Description", price:"Prix", photos:`Photos (${count})`})) {
+        if (field(key) && (key !== "photos" || count)) details.push([key, label]);
       }
-      const bar = panel();
-      bar.dataset.kardsTools = key;
-      build(bar);
-      if (inside) anchor.prepend(bar);
-      else anchor.before(bar);
-      desired.set(key, {bar, anchor});
-    };
-    if (active() && document.body) {
-      const {page, hasItem, count, remaining, inSeries} = context;
-      const form = page === "create" || page === "edit";
-      const main = document.querySelector('main,[role="main"]') || document.body;
-      const heading = [...main.querySelectorAll('h1,h2,[role="heading"]')].find(el => visible(el) &&
-        (!form || /vends ton article|vendre un article|modifier .*article|modifier .*annonce/i.test(el.innerText)));
-      const anchor = form ? field("title")?.closest("form") : null;
-      const conversation = page === "messages" ? field("reply") : null;
-      const target = conversation?.closest("form") || heading || anchor || main;
-      mount("main", target, bar => {
-        bar.style.cssText += ";padding:8px;border-radius:20px;background:Canvas;color:CanvasText;border:1px solid color-mix(in srgb, CanvasText 20%, Canvas)";
-        const badge = document.createElement("strong");
-        badge.textContent = "KARDS";
-        badge.style.cssText = "font: -apple-system-caption1;font-weight:bold;letter-spacing:1px;padding:4px";
-        bar.append(badge);
-        if (form && hasItem) {
-          add(bar, "all", page === "edit" ? "Champs vides" : context.autoDraft ? "Remplir + brouillon" : "Tout remplir", true);
-          add(bar, "options", "Profils");
-          if (page === "create" && inSeries && remaining > 1) add(bar, "skip", "Passer");
-        }
-        if (page === "listing" && hasItem) {
-          add(bar, "link", "Lier au stock", true);
-          add(bar, "metrics", "Vues et favoris");
-        }
-        if (page === "listing") add(bar, "copyLink", "Copier le lien");
-        if (page === "messages") {
-          add(bar, "reply", "Réponses rapides", true);
-          add(bar, "offer", "Étudier l’offre");
-        }
-        if (page === "orders") add(bar, "sales", "Ventes et colis", true);
-        if (page === "search" || page === "dressing") add(bar, "compare", page === "search" ? "Comparer les prix" : "Relier au stock", true);
-        if (hasItem && ["home","listing","dressing"].includes(page)) add(bar, "searchItem", "Prix similaires");
-        if (page === "home") { add(bar, "inbox", "Messages"); add(bar, "orders", "Commandes"); }
-        add(bar, "pick", hasItem ? "Changer de fiche" : "Choisir une fiche", !hasItem && form);
-        if (page === "home" || page === "dressing") add(bar, "new", "Nouvelle annonce", page === "home");
-        if (remaining > 0 || page === "create" || page === "home") add(bar, "series", remaining ? `Série (${remaining})` : "Ma série");
-        if (remaining > 0 && !inSeries && (!form || !hasItem)) add(bar, "resume", `Reprendre (${remaining})`);
-      }, target === main);
-
-      if (form && hasItem) {
-        const labels = {title: "Titre", description: "Description", price: "Prix", photos: `Photos (${count})`};
-        for (const [key, label] of Object.entries(labels)) {
-          const input = field(key);
-          if (!input || (key === "photos" && !count)) continue;
-          const group = input.closest('fieldset,[data-testid$="-field"],[data-testid$="-input-wrapper"]');
-          const parent = input.closest("label,button") || input.parentElement;
-          const before = group || (parent && !["FORM", "MAIN", "BODY"].includes(parent.tagName) && parent.getClientRects().length ? parent : input);
-          mount(key, before, bar => add(bar, key, `K · ${label}`));
-        }
-        for (const [key, label] of Object.entries(shared)) {
-          const input = choice(key)?.input;
-          if (input) mount(key, input.closest("fieldset,label") || input, bar => add(bar, key, `K · ${label}`));
-        }
+      for (const [key, label] of Object.entries(shared)) {
+        if (choice(key)) details.push([key, label[0].toUpperCase() + label.slice(1)]);
       }
     }
-    for (const [key, old] of installed) if (desired.get(key) !== old) old.bar.remove();
-    installed = desired;
+    const signature = JSON.stringify(details);
+    if (installed?.bar.isConnected && installed.target === target && installed.signature === signature) return;
+    installed?.bar.remove();
+    const bar = window.__kardsTools.create(context, details, action => {
+      if (!active() || context.revision !== revision || installed?.bar !== bar) return;
+      window.webkit.messageHandlers.kardsPage.postMessage({action, path: context.path, revision});
+    });
+    window.__kardsTools.tint(bar, context.theme);
+    if (target === main) main.prepend(bar);
+    else target.before(bar);
+    installed = {bar, target, signature};
   }
 
   function setValue(el, value) {
@@ -284,11 +216,16 @@
   }
 
   window.__kardsPage = {
+    tint(theme) {
+      if (!active()) return;
+      context.theme = theme;
+      if (installed) window.__kardsTools.tint(installed.bar, theme);
+    },
     update(next) {
       if (next.path !== location.pathname) return;
       context = next;
-      for (const old of installed.values()) old.bar.remove();
-      installed.clear();
+      installed?.bar.remove();
+      installed = null;
       render();
     },
     run(revision, action, data) {
