@@ -212,26 +212,36 @@ enum KardsFeatureCatalog {
         tools.first { $0.id == id }
     }
 
+    private static let toolIndex = tools.map {
+        ($0, KardsSearchText(title: $0.title, subtitle: $0.subtitle, keywords: $0.keywords))
+    }
+    private static let actionIndex = KardsQuickAction.allCases.map {
+        ($0, KardsSearchText(title: $0.title, subtitle: $0.subtitle, keywords: $0.keywords))
+    }
+    private static let settingsIndex = KardsSettingsSection.allCases.map {
+        ($0, KardsSearchText(title: $0.title, subtitle: $0.subtitle, keywords: $0.keywords))
+    }
+
     /// Tools matching every word of the query, best match first.
     static func search(_ query: String) -> [KardsPortalToolItem] {
-        ranked(tools, query: query) { KardsSearchText(title: $0.title, subtitle: $0.subtitle, keywords: $0.keywords) }
+        ranked(toolIndex, query: query)
     }
 
     static func searchActions(_ query: String) -> [KardsQuickAction] {
-        ranked(KardsQuickAction.allCases, query: query) { KardsSearchText(title: $0.title, subtitle: $0.subtitle, keywords: $0.keywords) }
+        ranked(actionIndex, query: query)
     }
 
     static func searchSettings(_ query: String) -> [KardsSettingsSection] {
-        ranked(KardsSettingsSection.allCases, query: query) { KardsSearchText(title: $0.title, subtitle: $0.subtitle, keywords: $0.keywords) }
+        ranked(settingsIndex, query: query)
     }
 
-    private static func ranked<T>(_ entries: [T], query: String, text: (T) -> KardsSearchText) -> [T] {
+    private static func ranked<T>(_ entries: [(T, KardsSearchText)], query: String) -> [T] {
         let words = query.normalizedForSearch.split(separator: " ").map(String.init)
         guard !words.isEmpty else { return [] }
         return entries.enumerated()
             .compactMap { index, entry -> (Int, Int, T)? in
-                guard let score = text(entry).score(for: words) else { return nil }
-                return (score, index, entry)
+                guard let score = entry.1.score(for: words) else { return nil }
+                return (score, index, entry.0)
             }
             .sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
             .map(\.2)
@@ -243,11 +253,13 @@ struct KardsSearchText {
     private let title: [String]
     private let keywords: [String]
     private let subtitle: [String]
+    private let all: [String]
 
     init(title: String, subtitle: String, keywords: [String]) {
         self.title = Self.words(title)
         self.keywords = keywords.flatMap(Self.words)
         self.subtitle = Self.words(subtitle)
+        self.all = self.title + self.keywords + self.subtitle
     }
 
     private static func words(_ text: String) -> [String] {
@@ -269,20 +281,25 @@ struct KardsSearchText {
         if title.contains(where: { $0.hasPrefix(word) }) { return 100 }
         if keywords.contains(where: { $0.hasPrefix(word) }) { return 60 }
         if subtitle.contains(where: { $0.hasPrefix(word) }) { return 40 }
-        let all = title + keywords + subtitle
         if let synonyms = KardsFeatureCatalog.synonyms[word],
            synonyms.contains(where: { synonym in all.contains { $0.hasPrefix(synonym) } }) { return 30 }
         if word.count >= 4, all.contains(where: { Self.isOneTypoAway(word, from: $0) }) { return 20 }
         return nil
     }
 
-    /// One wrong, missing or extra letter, compared with the start of the candidate.
+    /// Both inputs are normalized ASCII. Only the first mismatch can consume an edit.
     static func isOneTypoAway(_ word: String, from candidate: String) -> Bool {
-        guard candidate.count >= word.count - 1 else { return false }
-        return (word.count - 1...word.count + 1).contains { length in
-            guard length <= candidate.count else { return false }
-            return word.levenshteinDistance(to: String(candidate.prefix(length))) <= 1
+        var query = word.utf8[...]
+        var prefix = candidate.utf8[...]
+        guard prefix.count >= query.count - 1 else { return false }
+        while let letter = query.first, prefix.first == letter {
+            query.removeFirst()
+            prefix.removeFirst()
         }
+        if query.count <= 1 { return true }
+        let tail = query.dropFirst()
+        let rest = prefix.dropFirst()
+        return prefix.starts(with: tail) || rest.starts(with: tail) || rest.starts(with: query)
     }
 }
 
@@ -300,7 +317,7 @@ enum KardsDataSearch {
     /// Ids whose text contains every word of the query, in index order.
     static func ids(in index: [Entry], query: String, limit: Int) -> [UUID] {
         let words = query.normalizedForSearch.split(separator: " ").map(String.init)
-        guard !words.isEmpty else { return [] }
+        guard !words.isEmpty, limit > 0 else { return [] }
         var hits: [UUID] = []
         for entry in index where words.allSatisfy({ entry.haystack.contains($0) }) {
             hits.append(entry.id)

@@ -1,12 +1,24 @@
 import Foundation
 
+private let searchLocale = Locale(identifier: "fr_FR")
+
 extension String {
     /// Normalizes a string for fuzzy search (lowercase, diacritic-insensitive, trimmed).
     var normalizedForSearch: String {
-        folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
-            .replacingOccurrences(of: "[^a-z0-9/\\s-]", with: " ", options: .regularExpression)
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let folded = folding(options: [.diacriticInsensitive, .caseInsensitive], locale: searchLocale)
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(folded.utf8.count)
+        var separator = false
+        for byte in folded.utf8 {
+            switch byte {
+            case 97...122, 48...57, 47, 45: // a-z, 0-9, slash and hyphen
+                if separator { bytes.append(32); separator = false }
+                bytes.append(byte)
+            default:
+                separator = !bytes.isEmpty
+            }
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     /// Cleans noisy OCR text from card titles and numbers.

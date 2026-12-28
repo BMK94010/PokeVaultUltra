@@ -50,6 +50,26 @@ final class KardsFeatureCatalogTests: XCTestCase {
         XCTAssertTrue(KardsFeatureCatalog.search("zzzzzz").isEmpty)
     }
 
+    func testSingleEditMatchesCandidatePrefixesOnly() {
+        for word in ["bord", "brde", "borxde", "borde", "borda", "bordereauxx"] {
+            XCTAssertTrue(KardsSearchText.isOneTypoAway(word, from: "bordereaux"), word)
+        }
+        for word in ["bxxd", "ordx", "bordereauxxx"] {
+            XCTAssertFalse(KardsSearchText.isOneTypoAway(word, from: "bordereaux"), word)
+        }
+        XCTAssertTrue(KardsSearchText.isOneTypoAway("bord", from: "bor"))
+        XCTAssertFalse(KardsSearchText.isOneTypoAway("bord", from: "bo"))
+    }
+
+    func testCardIndexPreservesReferencesAndSearchOrder() {
+        let fields = ["  Écarlate…\n\t& Violet", "15/165", " B1-T12 ", "カード", "Cafe\u{301} ! "]
+        let cards = (0..<3).map { _ in KardsDataSearch.entry(UUID(), fields) }
+        XCTAssertEqual(cards[0].haystack, "ecarlate violet 15/165 b1-t12 cafe")
+        XCTAssertEqual(KardsDataSearch.ids(in: cards, query: "café 15/165 B1-t12", limit: 2), cards.prefix(2).map(\.id))
+        XCTAssertTrue(KardsDataSearch.ids(in: cards, query: "violet", limit: 0).isEmpty)
+        XCTAssertTrue(KardsDataSearch.ids(in: cards, query: "...", limit: 2).isEmpty)
+    }
+
     func testSynonymsReachTheRightTool() {
         XCTAssertTrue(KardsFeatureCatalog.search("compta").contains { $0.destination == .fiscal })
         XCTAssertTrue(KardsFeatureCatalog.search("y41bt").contains { $0.destination == .thermalCropper })
@@ -71,13 +91,17 @@ final class KardsFeatureCatalogTests: XCTestCase {
     }
 
     func testDataSearchOnAThousandCardsStaysUnderHundredMilliseconds() {
+        let setup = ContinuousClock.now
         let index = (0..<1000).map { number in
             KardsDataSearch.entry(UUID(), ["Dracaufeu \(number)", "Écarlate et Violet 151", "\(number)/165", "B1-T\(number % 20)"])
         }
-        let start = Date()
+        let start = ContinuousClock.now
         let hits = KardsDataSearch.ids(in: index, query: "dracaufeu b1-t12", limit: 8)
-        _ = KardsFeatureCatalog.search("bord")
-        XCTAssertLessThan(Date().timeIntervalSince(start), 0.1)
+        let tools = KardsFeatureCatalog.search("bord")
+        let elapsed = start.duration(to: .now)
+        print("Index 1000: \(setup.duration(to: start)), search: \(elapsed)")
+        XCTAssertLessThan(elapsed, .milliseconds(100))
+        XCTAssertEqual(tools.first?.destination, .thermalCropper)
         XCTAssertEqual(hits.count, 8)
     }
 }
