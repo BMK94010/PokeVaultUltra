@@ -7,74 +7,36 @@ struct AuthGateView: View {
     var body: some View {
         ZStack {
             KardsBackdrop()
-            VStack(spacing: 28) {
-                Spacer()
-
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(KardsTokens.accent().opacity(0.22))
-                            .frame(width: 96, height: 96)
-                        Image(systemName: "shield.lefthalf.filled.badge.checkmark")
-                            .kardsFont(44, weight: .semibold)
-                            .foregroundStyle(KardsTokens.accent())
-                    }
-
-                    Text("KARDS")
-                        .kardsFont(32, weight: .bold, design: .rounded)
-                        .foregroundStyle(KardsTokens.text)
-
-                    Text("Collection, Scanner Vision & Panel Vendeur\n100 % local • 0 €/mois • Offline-first")
-                        .font(KardsFont.body)
-                        .foregroundStyle(KardsTokens.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
-
-                VStack(spacing: 12) {
-                    Button {
-                        Task { await container.authManager.continueLocally() }
-                    } label: {
-                        HStack {
-                            Image(systemName: "iphone.gen3")
-                            Text("Démarrer en mode 100 % local")
-                                .font(.headline)
+            ScrollView {
+                VStack(spacing: KardsMetrics.s5) {
+                    Image(systemName: "rectangle.stack.badge.plus")
+                        .font(.largeTitle.weight(.semibold))
+                        .foregroundStyle(KardsTokens.accent())
+                        .frame(width: 88, height: 88)
+                        .background(KardsTokens.accent().opacity(0.16), in: Circle())
+                        .accessibilityHidden(true)
+                    Text("KARDS").kardsText(.display).foregroundStyle(KardsTokens.text)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Scanne tes cartes, prépare tes annonces Vinted et suis tes ventes.")
+                        .kardsText(.body).foregroundStyle(KardsTokens.textSecondary)
+                    VStack(spacing: KardsMetrics.s3) {
+                        KardsButton("Démarrer sans compte", icon: "iphone.gen3") {
+                            Task { await container.authManager.continueLocally() }
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .foregroundStyle(KardsTokens.onAccent)
-                        .background(KardsTokens.accent())
-                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
-                    }
-
-                    Button {
-                        showPokepokaSheet = true
-                    } label: {
-                        HStack {
-                            Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                            Text("Connecter / Importer depuis PokéPoka")
-                                .font(.subheadline.weight(.semibold))
+                        KardsButton("Connecter PokéPoka", icon: "arrow.triangle.2.circlepath", kind: .secondary) {
+                            showPokepokaSheet = true
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .foregroundStyle(KardsTokens.text)
-                        .background(KardsTokens.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
-                                .stroke(KardsTokens.hairline, lineWidth: 1)
-                        )
+                        .accessibilityHint("Permet d’importer tes cartes depuis PokéPoka")
                     }
+                    Text("En mode local, ton stock reste sur cet iPhone. Tu peux l’exporter depuis les réglages.")
+                        .kardsText(.caption).foregroundStyle(KardsTokens.textSecondary)
                 }
-                .padding(.horizontal, 24)
-
-                Text("Vos données restent chiffrées sur votre iPhone.\nExport JSON & CSV disponible à tout moment.")
-                    .font(KardsFont.caption)
-                    .foregroundStyle(KardsTokens.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-
-                Spacer()
+                .multilineTextAlignment(.center)
+                .padding(KardsMetrics.s6)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
+            .defaultScrollAnchor(.center)
         }
         .sheet(isPresented: $showPokepokaSheet) {
             PokePokaSyncSheet()
