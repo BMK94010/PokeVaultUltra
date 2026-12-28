@@ -31,7 +31,7 @@ struct KardsSearchView: View {
     var body: some View {
         NavigationStack {
             KardsScreen("Recherche", spacing: KardsMetrics.s5) {
-                KardsSearchField(placeholder: "Carte, outil, colis, client, réglage…", text: $query)
+                KardsSearchField(placeholder: "Carte, outil, colis…", text: $query)
                     .focused($searchFocused)
 
                 if query.normalizedForSearch.isEmpty {

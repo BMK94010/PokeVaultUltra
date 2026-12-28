@@ -24,7 +24,7 @@ enum PredictiveChipAction: Identifiable, Equatable, Sendable {
         switch self {
         case .prepareParcels(let c): return "Préparer \(c) colis"
         case .editLatestVideo: return "Monter vidéo 9:16"
-        case .raiseUnderpricedCards(let c): return "Arbitrage +\(c) cartes"
+        case .raiseUnderpricedCards(let c): return "Réviser \(c) prix"
         case .openDevinScanner(let ch): return "Devin \(ch.rawValue)"
         case .openBrocanteStealth: return "Mode Brocante"
         }
