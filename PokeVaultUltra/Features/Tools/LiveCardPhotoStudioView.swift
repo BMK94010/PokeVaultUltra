@@ -18,34 +18,63 @@ final class VaultPhotoGalleryStore: ObservableObject {
     static let shared = VaultPhotoGalleryStore()
 
     @Published private(set) var photos: [VaultGalleryPhoto] = []
+    private var byItem: [UUID: [VaultGalleryPhoto]] = [:]
+    private let indexURL: URL
+    private var canWrite = false
 
-    private var indexURL: URL {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        return docs.appendingPathComponent("pokevault_photo_gallery.json")
-    }
-
-    init() {
+    init(indexURL: URL = URL.documentsDirectory.appendingPathComponent("pokevault_photo_gallery.json")) {
+        self.indexURL = indexURL
         load()
     }
 
     func load() {
-        guard let data = try? Data(contentsOf: indexURL),
-              let decoded = try? JSONDecoder().decode([VaultGalleryPhoto].self, from: data) else {
-            photos = []
-            return
+        do {
+            let data = try Data(contentsOf: indexURL)
+            let decoded = try JSONDecoder().decode([VaultGalleryPhoto].self, from: data)
+            updateIndex(decoded.sorted { $0.capturedAt > $1.capturedAt })
+            canWrite = true
+        } catch CocoaError.fileReadNoSuchFile {
+            updateIndex([])
+            canWrite = true
+        } catch {
+            canWrite = false
+            NSLog("Galerie illisible, écriture suspendue : %@", error.localizedDescription)
         }
-        photos = decoded.sorted { $0.capturedAt > $1.capturedAt }
     }
 
-    private func persist() {
-        if let data = try? JSONEncoder().encode(photos) {
-            try? data.write(to: indexURL, options: .atomic)
+    private func updateIndex(_ entries: [VaultGalleryPhoto]) {
+        var groups: [UUID: [VaultGalleryPhoto]] = [:]
+        for entry in entries.reversed() {
+            if let id = entry.linkedStockItemId { groups[id, default: []].append(entry) }
+        }
+        byItem = groups
+        photos = entries
+    }
+
+    @discardableResult
+    private func persist(_ entries: [VaultGalleryPhoto]) -> Bool {
+        guard canWrite else { return false }
+        do {
+            try JSONEncoder().encode(entries).write(to: indexURL, options: .atomic)
+            updateIndex(entries)
+            return true
+        } catch {
+            NSLog("Galerie non enregistrée : %@", error.localizedDescription)
+            return false
         }
     }
 
     @MainActor
     @discardableResult
     func addPhoto(_ image: UIImage, linkedItem: StockItem? = nil, note: String = "") async -> VaultGalleryPhoto? {
+        guard let entry = await prepareEntry(image, linkedItem: linkedItem, note: note),
+              persist([entry] + photos) else { return nil }
+        return entry
+    }
+
+    @MainActor
+    private func prepareEntry(_ image: UIImage, linkedItem: StockItem?, note: String) async -> VaultGalleryPhoto? {
+        guard canWrite else { return nil }
         let autoCrop = QoLPreferences.autoCrop63x88Enabled
         let handle = QoLPreferences.watermarkEnabled ? QoLPreferences.watermarkHandle : ""
         let processed = await Task.detached(priority: .userInitiated) {
@@ -53,10 +82,14 @@ final class VaultPhotoGalleryStore: ObservableObject {
         }.value
         let id = UUID()
         let filename = "gallery_\(id.uuidString).jpg"
-        guard let saved = try? await ImageCacheManager.shared.saveLocalImage(processed, filename: filename) else {
+        let saved: String
+        do {
+            saved = try await ImageCacheManager.shared.saveLocalImage(processed, filename: filename)
+        } catch {
+            NSLog("Photo non enregistrée : %@", error.localizedDescription)
             return nil
         }
-        let entry = VaultGalleryPhoto(
+        return VaultGalleryPhoto(
             id: id,
             filename: saved,
             capturedAt: Date(),
@@ -64,9 +97,6 @@ final class VaultPhotoGalleryStore: ObservableObject {
             linkedCardName: linkedItem?.name,
             note: note
         )
-        photos.insert(entry, at: 0)
-        persist()
-        return entry
     }
 
     /// Bitmap work (resize, crop, watermark) meant to run off the main thread.
@@ -81,45 +111,49 @@ final class VaultPhotoGalleryStore: ObservableObject {
         return processed
     }
 
-    func link(photoId: UUID, to item: StockItem, context: ModelContext) {
-        guard let idx = photos.firstIndex(where: { $0.id == photoId }) else { return }
-        photos[idx].linkedStockItemId = item.id
-        photos[idx].linkedCardName = item.name
+    @discardableResult
+    func link(photoId: UUID, to item: StockItem, context: ModelContext) -> Bool {
+        guard let idx = photos.firstIndex(where: { $0.id == photoId }) else { return false }
+        if photos[idx].linkedStockItemId != item.id || photos[idx].linkedCardName != item.name {
+            var updated = photos
+            updated[idx].linkedStockItemId = item.id
+            updated[idx].linkedCardName = item.name
+            guard persist(updated) else { return false }
+        }
         item.localImageFilename = photos[idx].filename
         item.updatedAt = Date()
-        KardsPersistence.save(context)
-        persist()
+        return KardsPersistence.save(context)
     }
 
     /// Saves a front and a back photo. With an item, both are attached and the front becomes its main photo.
     @MainActor
     @discardableResult
     func addPair(front: UIImage, back: UIImage, to item: StockItem?, context: ModelContext) async -> Bool {
-        guard let savedFront = await addPhoto(front, linkedItem: item, note: "Devant") else { return false }
-        let savedBack = await addPhoto(back, linkedItem: item, note: "Dos")
+        guard let savedFront = await prepareEntry(front, linkedItem: item, note: "Devant"),
+              let savedBack = await prepareEntry(back, linkedItem: item, note: "Dos"),
+              persist([savedBack, savedFront] + photos) else { return false }
         if let item {
-            link(photoId: savedFront.id, to: item, context: context)
+            return link(photoId: savedFront.id, to: item, context: context)
         }
-        return savedBack != nil
+        return true
     }
 
     func unlink(photoId: UUID) {
         guard let idx = photos.firstIndex(where: { $0.id == photoId }) else { return }
-        photos[idx].linkedStockItemId = nil
-        photos[idx].linkedCardName = nil
-        persist()
+        var updated = photos
+        updated[idx].linkedStockItemId = nil
+        updated[idx].linkedCardName = nil
+        persist(updated)
     }
 
-    func delete(photoId: UUID) {
-        photos.removeAll { $0.id == photoId }
-        persist()
+    @discardableResult
+    func delete(photoId: UUID) -> Bool {
+        persist(photos.filter { $0.id != photoId })
     }
 
     /// All gallery photos explicitly linked to a given StockItem, ordered oldest-first (recto -> verso -> détails).
     func photos(for itemId: UUID) -> [VaultGalleryPhoto] {
-        photos
-            .filter { $0.linkedStockItemId == itemId }
-            .sorted { $0.capturedAt < $1.capturedAt }
+        byItem[itemId] ?? []
     }
 
     /// Ordered, deduplicated local image filenames for a StockItem (main photo first, then every associated gallery photo).

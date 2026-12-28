@@ -32,6 +32,14 @@ actor ImageCacheManager {
         try? fileManager.createDirectory(at: localPhotosDirectory, withIntermediateDirectories: true)
     }
 
+    func shareablePhotos(_ filenames: [String]) -> [URL] {
+        filenames.compactMap { name in
+            guard !name.isEmpty, !name.contains("/"), name != ".", name != ".." else { return nil }
+            let url = localPhotosDirectory.appendingPathComponent(name)
+            return fileManager.isReadableFile(atPath: url.path) ? url : nil
+        }
+    }
+
     /// `maxPixelSize`: longest side actually displayed, in pixels. Nil keeps the full resolution.
     nonisolated func cachedImageSync(urlString: String?, localFilename: String?, maxPixelSize: CGFloat? = nil) -> UIImage? {
         let bucket = Self.bucket(forPixelSize: maxPixelSize)
@@ -122,6 +130,12 @@ actor ImageCacheManager {
     }
 
     static let photoMaxDimension: CGFloat = 1600
+
+    static func importPhoto(_ data: Data, maxDimension: CGFloat = photoMaxDimension) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) {
+            downsampledImage(from: data, maxDimension: maxDimension)
+        }.value
+    }
     static let photoJPEGQuality: CGFloat = 0.8
 
     /// Rotates a stored photo a quarter turn clockwise and rewrites its file.
@@ -149,20 +163,6 @@ actor ImageCacheManager {
         let primary = CGImageSourceGetPrimaryImageIndex(source)
         guard let cg = CGImageSourceCreateThumbnailAtIndex(source, primary, thumbnailOptions) else { return nil }
         return UIImage(cgImage: cg, scale: 1, orientation: .up)
-    }
-
-    /// Photos > 2 Mo are re-encoded at 2048 px max so the library stays light.
-    nonisolated static func downscaledJPEG(_ image: UIImage, maxDimension: CGFloat, quality: CGFloat) -> Data? {
-        let longest = max(image.size.width, image.size.height)
-        guard longest > 0 else { return nil }
-        let scale = min(1, maxDimension / longest)
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
-        return resized.jpegData(compressionQuality: quality)
     }
 
     /// Disk space used by the user's own photos (PokeVaultLocalPhotos).

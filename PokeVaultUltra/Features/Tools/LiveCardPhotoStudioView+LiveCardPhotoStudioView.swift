@@ -7,7 +7,8 @@ import UIKit
 struct LiveCardPhotoStudioView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \StockItem.updatedAt, order: .reverse) private var stockItems: [StockItem]
+    @Query(filter: #Predicate<StockItem> { $0.quantity > 0 }, sort: \StockItem.updatedAt, order: .reverse)
+    private var stockItems: [StockItem]
 
     @ObservedObject private var gallery = VaultPhotoGalleryStore.shared
 
@@ -28,7 +29,7 @@ struct LiveCardPhotoStudioView: View {
     @State private var rectoVersoStep: Int = 0 // 0 = off, 1 = capturing recto, 2 = capturing verso
     @State private var isMultiSelectMode: Bool = false
     @State private var selectedPhotoIds: Set<UUID> = []
-    @State private var multiShareImages: [UIImage] = []
+    @State private var multiShareImages: [URL] = []
     @State private var showMultiShare = false
 
     private var filteredPhotos: [VaultGalleryPhoto] {
@@ -45,66 +46,59 @@ struct LiveCardPhotoStudioView: View {
         GridItem(.flexible(), spacing: 8)
     ]
 
+    private func tile(_ title: String, icon: String, primary: Bool = false) -> some View {
+        VStack(spacing: KardsMetrics.s1) {
+            Image(systemName: icon).font(.headline).accessibilityHidden(true)
+            Text(title).font(.caption.bold())
+        }
+        .padding(.vertical, KardsMetrics.s2)
+        .frame(maxWidth: .infinity, minHeight: KardsMetrics.touch)
+        .foregroundStyle(primary ? KardsTokens.onAccentColor(for: .all) : KardsTokens.text)
+        .background(primary ? KardsTokens.accent(.all) : KardsTokens.surfaceRaised,
+                    in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
+    }
+
+    private var captureBar: some View {
+        HStack(spacing: KardsMetrics.s2) {
+            Button {
+                rectoVersoStep = 0
+                showCamera = true
+            } label: { tile("Photo", icon: "camera.fill", primary: true) }
+            .accessibilityLabel("Prendre une photo")
+            PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .images) {
+                tile("Importer", icon: "photo.on.rectangle.angled")
+            }
+            .disabled(!pickerItems.isEmpty)
+            Button {
+                rectoVersoStep = 1
+                showCamera = true
+            } label: { tile("Recto / dos", icon: "rectangle.portrait.on.rectangle.portrait.angled.fill") }
+            .accessibilityLabel("Photographier le recto et le verso")
+        }
+    }
+
     var body: some View {
+        let photos = filteredPhotos
+        let unlinked = gallery.photos.lazy.filter { $0.linkedStockItemId == nil }.count
         NavigationStack {
             VStack(spacing: 12) {
-                // Top capture bar: Live Camera + Multi-Import Gallery
-                HStack(spacing: 10) {
-                    Button {
-                        showCamera = true
-                        Haptics.impact(.medium)
-                    } label: {
-                        Label("Photo Live", systemImage: "camera.fill")
-                            .font(KardsFont.cardTitle)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
-                            .foregroundStyle(.white)
-                    }
-
-                    PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .images) {
-                        Label("Importer", systemImage: "photo.on.rectangle.angled")
-                            .font(KardsFont.cardTitle)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
-                            .foregroundStyle(KardsTokens.text)
-                    }
-
-                    // #19 Guided Recto -> Verso burst button
-                    Button {
-                        rectoVersoStep = 1
-                        showCamera = true
-                        Haptics.impact(.medium)
-                    } label: {
-                        Label("R/V", systemImage: "rectangle.portrait.on.rectangle.portrait.angled.fill")
-                            .font(KardsFont.cardTitle)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 12)
-                            .background(KardsTokens.info, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
-                            .foregroundStyle(.white)
-                    }
-                }
+                captureBar
                 .padding(.horizontal, 16)
 
                 if isMultiSelectMode && !selectedPhotoIds.isEmpty {
                     HStack {
-                        Text("\(selectedPhotoIds.count) sélectionnée(s)").font(KardsFont.caption.bold())
+                        Text("Sélection : \(selectedPhotoIds.count)").font(KardsFont.caption.bold())
                         Spacer()
-                        Button("Partager / Enregistrer Photos") {
+                        Button("Partager") {
+                            let files = gallery.photos.filter { selectedPhotoIds.contains($0.id) }.map(\.filename)
                             Task {
-                                var imgs: [UIImage] = []
-                                for p in gallery.photos where selectedPhotoIds.contains(p.id) {
-                                    if let img = await ImageCacheManager.shared.loadLocalImage(filename: p.filename) {
-                                        imgs.append(img)
-                                    }
-                                }
-                                multiShareImages = imgs
-                                showMultiShare = !imgs.isEmpty
+                                multiShareImages = await ImageCacheManager.shared.shareablePhotos(files)
+                                showMultiShare = !multiShareImages.isEmpty
+                                if files.count != multiShareImages.count { statusBanner = "Certaines photos sont introuvables." }
                             }
                         }
                         .buttonStyle(KardsProminentStyle())
-                        .controlSize(.small)
+                        .frame(minHeight: KardsMetrics.touch)
                     }
                     .padding(.horizontal, 16)
                 }
@@ -119,13 +113,13 @@ struct LiveCardPhotoStudioView: View {
                     .padding(.horizontal, 16)
                 }
 
-                // Filter segmented control + counters
-                Picker("Filtre", selection: $filter) {
-                    Text("Toutes (\(gallery.photos.count))").tag(GalleryFilter.all)
-                    Text("À associer (\(gallery.photos.filter { $0.linkedStockItemId == nil }.count))").tag(GalleryFilter.unlinked)
-                    Text("Associées (\(gallery.photos.filter { $0.linkedStockItemId != nil }.count))").tag(GalleryFilter.linked)
+                KardsSegmented(items: GalleryFilter.allCases, selection: $filter) { option in
+                    switch option {
+                    case .all: return "Toutes · \(gallery.photos.count)"
+                    case .unlinked: return "À associer · \(unlinked)"
+                    case .linked: return "Associées · \(gallery.photos.count - unlinked)"
+                    }
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
 
                 if let msg = statusBanner {
@@ -135,15 +129,15 @@ struct LiveCardPhotoStudioView: View {
                         .padding(.horizontal, 16)
                 }
 
-                if filteredPhotos.isEmpty {
+                if photos.isEmpty {
                     VStack(spacing: 12) {
                         Spacer()
                         Image(systemName: "photo.stack")
                             .kardsFont(46)
                             .foregroundStyle(KardsTokens.textSecondary.opacity(0.6))
-                        Text("Galerie Photo dédiée vide")
+                        Text("Aucune photo")
                             .font(KardsFont.cardTitle)
-                        Text("Prends tes photos en direct (ou importe un lot) puis tape sur une photo pour l'associer en 1 clic à une carte de ton stock.")
+                        Text("Prends ou importe des photos, puis touche une photo pour l’associer à une carte.")
                             .font(KardsFont.caption)
                             .foregroundStyle(KardsTokens.textSecondary)
                             .multilineTextAlignment(.center)
@@ -153,7 +147,7 @@ struct LiveCardPhotoStudioView: View {
                 } else {
                     ScrollView {
                         LazyVGrid(columns: columns, spacing: 8) {
-                            ForEach(filteredPhotos) { photo in
+                            ForEach(photos) { photo in
                                 Button {
                                     if isMultiSelectMode {
                                         if selectedPhotoIds.contains(photo.id) {
@@ -196,6 +190,16 @@ struct LiveCardPhotoStudioView: View {
                                     }
                                 }
                                 .buttonStyle(.plain)
+                                .overlay(alignment: .topTrailing) {
+                                    if isMultiSelectMode {
+                                        Image(systemName: selectedPhotoIds.contains(photo.id) ? "checkmark.circle.fill" : "circle")
+                                            .font(.title2).padding(KardsMetrics.s1)
+                                            .background(KardsTokens.surfaceRaised, in: Circle())
+                                            .padding(KardsMetrics.s1)
+                                    }
+                                }
+                                .accessibilityLabel(photo.linkedCardName ?? "Photo à associer")
+                                .accessibilityAddTraits(selectedPhotoIds.contains(photo.id) ? .isSelected : [])
                             }
                         }
                         .padding(.horizontal, 16)
@@ -204,14 +208,15 @@ struct LiveCardPhotoStudioView: View {
                 }
             }
             .padding(.top, 8)
-            .navigationTitle("Studio photo")
+            .background(KardsBackdrop())
+            .navigationTitle("Galerie")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(isMultiSelectMode ? "OK" : "Sélect.") {
+                    Button(isMultiSelectMode ? "OK" : "Choisir") {
                         isMultiSelectMode.toggle()
                         if !isMultiSelectMode { selectedPhotoIds.removeAll() }
                     }
@@ -225,8 +230,10 @@ struct LiveCardPhotoStudioView: View {
                     Task { @MainActor in
                         let note = rectoVersoStep == 1 ? "Recto" : (rectoVersoStep == 2 ? "Verso" : "")
                         if let saved = await gallery.addPhoto(img, linkedItem: preselectedItem, note: note) {
-                            if let pre = preselectedItem, rectoVersoStep != 2 {
-                                gallery.link(photoId: saved.id, to: pre, context: modelContext)
+                            if let pre = preselectedItem, rectoVersoStep != 2,
+                               !gallery.link(photoId: saved.id, to: pre, context: modelContext) {
+                                statusBanner = "Photo conservée. Impossible de mettre à jour la fiche."
+                                return
                             }
                             if rectoVersoStep == 1 {
                                 rectoVersoStep = 2
@@ -238,11 +245,12 @@ struct LiveCardPhotoStudioView: View {
                                 rectoVersoStep = 0
                                 statusBanner = "Recto + Verso enregistrés dans ta galerie dédiée !"
                             } else {
-                                statusBanner = preselectedItem != nil
-                                    ? "Photo enregistrée et associée à « \(preselectedItem!.name) » !"
-                                    : "Photo ajoutée à ta galerie dédiée — tape dessus pour l'associer."
+                                statusBanner = preselectedItem.map { "Photo associée à « \($0.name) »." }
+                                    ?? "Photo ajoutée. Touche-la pour l’associer."
                             }
                             Haptics.notification(.success)
+                        } else {
+                            statusBanner = "Photo non enregistrée. Vérifie l’espace disponible."
                         }
                     }
                 }
@@ -253,18 +261,26 @@ struct LiveCardPhotoStudioView: View {
                 Task { @MainActor in
                     var imported = 0
                     for item in items {
-                        if let data = try? await item.loadTransferable(type: Data.self),
-                           let img = UIImage(data: data),
+                        statusBanner = "Import : \(imported) sur \(items.count)…"
+                        let data: Data?
+                        do { data = try await item.loadTransferable(type: Data.self) } catch { continue }
+                        if let data,
+                           let img = await ImageCacheManager.importPhoto(data),
                            let saved = await gallery.addPhoto(img, linkedItem: preselectedItem) {
-                            if let pre = preselectedItem {
-                                gallery.link(photoId: saved.id, to: pre, context: modelContext)
+                            if let pre = preselectedItem, imported == 0,
+                               !gallery.link(photoId: saved.id, to: pre, context: modelContext) {
+                                statusBanner = "Photo conservée. Impossible de mettre à jour la fiche."
+                                pickerItems = []
+                                return
                             }
                             imported += 1
                         }
                     }
                     pickerItems = []
-                    if imported > 0 {
-                        statusBanner = "\(imported) photo(s) importée(s) dans ta galerie dédiée."
+                    if imported == 0 {
+                        statusBanner = "Aucune photo importée. Vérifie les fichiers et réessaie."
+                    } else {
+                        statusBanner = "\(imported) photo\(imported > 1 ? "s" : "") sur \(items.count) dans la galerie."
                         Haptics.notification(.success)
                     }
                 }
@@ -272,15 +288,15 @@ struct LiveCardPhotoStudioView: View {
             .sheet(item: $selectedPhotoForLinking) { photo in
                 PhotoCardLinkerSheet(
                     photo: photo,
-                    stockItems: stockItems.filter { $0.quantity > 0 },
+                    stockItems: stockItems,
                     onLink: { item in
-                        gallery.link(photoId: photo.id, to: item, context: modelContext)
-                        statusBanner = "Photo associée à « \(item.name) » !"
+                        let saved = gallery.link(photoId: photo.id, to: item, context: modelContext)
+                        statusBanner = saved ? "Photo associée à « \(item.name) » !" : "Impossible de mettre à jour la fiche."
                         selectedPhotoForLinking = nil
-                        Haptics.notification(.success)
+                        Haptics.notification(saved ? .success : .error)
                     },
                     onDelete: {
-                        gallery.delete(photoId: photo.id)
+                        if !gallery.delete(photoId: photo.id) { statusBanner = "Impossible de modifier la galerie." }
                         selectedPhotoForLinking = nil
                         Haptics.selection()
                     }

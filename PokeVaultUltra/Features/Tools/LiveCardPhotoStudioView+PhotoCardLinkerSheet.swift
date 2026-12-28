@@ -12,6 +12,7 @@ struct PhotoCardLinkerSheet: View {
     let onDelete: () -> Void
 
     @State private var searchText = ""
+    @State private var confirmRemoval = false
 
     private var matchingItems: [StockItem] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,7 +82,7 @@ struct PhotoCardLinkerSheet: View {
                 .searchable(text: $searchText, prompt: "Chercher une carte (nom, set, n°)…")
                 .autocorrectionDisabled()
             }
-            .navigationTitle("Associer la photo")
+            .navigationTitle("Associer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -89,11 +90,15 @@ struct PhotoCardLinkerSheet: View {
                 }
                 ToolbarItem(placement: .destructiveAction) {
                     Button(role: .destructive) {
-                        onDelete()
+                        confirmRemoval = true
                     } label: {
-                        Image(systemName: "trash")
+                        Image(systemName: "trash").frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel("Supprimer")
+                    .accessibilityLabel("Retirer la photo de la galerie")
+                    .confirmationDialog("Retirer la photo de la galerie ?", isPresented: $confirmRemoval, titleVisibility: .visible) {
+                        Button("Retirer", role: .destructive, action: onDelete)
+                        Button("Annuler", role: .cancel) {}
+                    }
                 }
             }
         }
