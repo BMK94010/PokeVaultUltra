@@ -10,7 +10,7 @@ extension ScannerHubView {
             Button { cameraManager.toggleTorch() } label: {
                 Group {
                     if cameraManager.torchLevelStep == 1 {
-                        Text("30%").font(.caption.bold())
+                        Text("30 %").font(.caption.bold())
                     } else {
                         Image(systemName: cameraManager.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
                     }
@@ -22,14 +22,14 @@ extension ScannerHubView {
             .accessibilityValue(cameraManager.isTorchOn ? "Allumée" : "Éteinte")
 
             Button { cameraManager.toggleZoom() } label: {
-                let label = cameraManager.zoomFactor >= 1.9 ? "2×" : (cameraManager.zoomFactor >= 1.4 ? "1.5×" : "1×")
+                let label = cameraManager.zoomFactor >= 1.9 ? "2×" : (cameraManager.zoomFactor >= 1.4 ? "1,5×" : "1×")
                 Text(label)
                     .font(.caption.bold())
                     .scannerControlStyle(active: cameraManager.zoomFactor > 1.1)
             }
 
             .accessibilityLabel("Changer le zoom")
-            .accessibilityValue(String(format: "%.1f fois", cameraManager.zoomFactor))
+            .accessibilityValue(String(format: "%.1f fois", locale: Locale(identifier: "fr_FR"), cameraManager.zoomFactor))
 
             PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 24, matching: .images) {
                 Image(systemName: "photo.on.rectangle")
