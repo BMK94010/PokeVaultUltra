@@ -19,6 +19,7 @@ struct VintedPhotoStudioView: View {
     @State private var showGallery = false
     @State private var isSaving = false
     @State private var status: String?
+    @State private var photoError: String?
 
     private typealias Side = VintedPhotoPairFlow.Side
 
@@ -35,7 +36,7 @@ struct VintedPhotoStudioView: View {
                         .foregroundStyle(.white)
                         .accessibilityAddTraits(.updatesFrequently)
                 }
-                controls
+                controls.disabled(isSaving || pickerItem != nil || camera.isCapturing)
             }
             .padding(.horizontal, KardsMetrics.s4)
             .padding(.bottom, KardsMetrics.s3)
@@ -43,15 +44,21 @@ struct VintedPhotoStudioView: View {
         .preferredColorScheme(.dark)
         .onAppear { camera.start() }
         .onDisappear { camera.stop() }
-        .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            Task { @MainActor in
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    add(image)
-                }
-                pickerItem = nil
+        .task(id: pickerItem) {
+            guard let pickerItem else { return }
+            defer { if !Task.isCancelled { self.pickerItem = nil } }
+            do {
+                guard let data = try await pickerItem.loadTransferable(type: Data.self),
+                      let image = await ImageCacheManager.importPhoto(data) else { throw CocoaError(.fileReadCorruptFile) }
+                guard !Task.isCancelled else { return }
+                add(image)
+            } catch {
+                if !Task.isCancelled { photoError = "Impossible de lire la photo. Essaie une autre image." }
             }
         }
+        .alert("Photo non traitée", isPresented: Binding(get: { photoError != nil }, set: { if !$0 { photoError = nil } })) {
+            Button("OK") { photoError = nil }
+        } message: { Text(photoError ?? "") }
         .sheet(isPresented: $showLinker) {
             if let front = flow.front, let back = flow.back {
                 VintedPhotoPairLinkSheet(front: front, back: back, isSaving: isSaving) { item in
@@ -176,11 +183,11 @@ struct VintedPhotoStudioView: View {
             shutter
             Spacer()
 
-            HStack(spacing: KardsMetrics.s2) {
+            HStack(spacing: KardsMetrics.s1) {
                 thumbnail(.front, flow.front)
                 thumbnail(.back, flow.back)
             }
-            .frame(width: 76)
+            .frame(width: 92)
         }
     }
 
@@ -188,7 +195,11 @@ struct VintedPhotoStudioView: View {
     private var shutter: some View {
         if flow.isComplete {
             Button {
-                showLinker = true
+                if let preselectedItem, let front = flow.front, let back = flow.back {
+                    save(front: front, back: back, to: preselectedItem)
+                } else {
+                    showLinker = true
+                }
             } label: {
                 Label("Associer", systemImage: "link")
                     .font(KardsFont.cardTitle)
@@ -232,7 +243,7 @@ struct VintedPhotoStudioView: View {
             }
             .frame(width: 34, height: 48)
             .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
-            .frame(minHeight: 60)
+            .frame(minWidth: 44, minHeight: 60)
             .contentShape(Rectangle())
         }
         .disabled(image == nil)
@@ -270,7 +281,7 @@ struct VintedPhotoStudioView: View {
             isSaving = false
             showLinker = false
             guard saved else {
-                status = "Enregistrement impossible, réessaie."
+                photoError = "Enregistrement impossible, réessaie."
                 return
             }
             flow.reset()

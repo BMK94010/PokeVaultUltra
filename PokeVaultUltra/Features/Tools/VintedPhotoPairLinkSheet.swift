@@ -19,10 +19,10 @@ struct VintedPhotoPairLinkSheet: View {
     private static let maxRows = 60
 
     private var visibleItems: [StockItem] {
-        let pool = onlyWithoutPhoto ? items.filter { ($0.localImageFilename ?? "").isEmpty } : items
-        guard !query.normalizedForSearch.isEmpty else { return Array(pool.prefix(Self.maxRows)) }
-        let ids = Set(KardsDataSearch.ids(in: index, query: query, limit: items.count))
-        return Array(pool.filter { ids.contains($0.id) }.prefix(Self.maxRows))
+        let ids = query.normalizedForSearch.isEmpty ? nil : Set(KardsDataSearch.ids(in: index, query: query, limit: items.count))
+        return Array(items.lazy.filter { item in
+            (!onlyWithoutPhoto || (item.localImageFilename ?? "").isEmpty) && (ids?.contains(item.id) ?? true)
+        }.prefix(Self.maxRows))
     }
 
     var body: some View {
@@ -49,18 +49,19 @@ struct VintedPhotoPairLinkSheet: View {
                     Spacer(minLength: 0)
                 }
 
-                if visibleItems.isEmpty {
+                let rows = visibleItems
+                if rows.isEmpty {
                     KardsEmptyState(title: items.isEmpty ? "Aucune carte en stock" : "Aucune carte trouvée",
                                     message: items.isEmpty
                                         ? "Scanne d'abord la carte, ou garde les photos dans la galerie pour les associer plus tard."
                                         : "Vérifie l'orthographe ou retire le filtre « Sans photo ».")
                 } else {
                     VStack(spacing: 0) {
-                        ForEach(visibleItems) { item in
+                        ForEach(rows) { item in
                             Button { onLink(item) } label: { row(item) }
                                 .buttonStyle(.plain)
                                 .disabled(isSaving)
-                            if item.id != visibleItems.last?.id { Divider().overlay(k.line) }
+                            if item.id != rows.last?.id { Divider().overlay(k.line) }
                         }
                     }
                     .kardsCard()
@@ -72,7 +73,7 @@ struct VintedPhotoPairLinkSheet: View {
                 )
             }
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
+            .onChange(of: items, initial: true) { _, items in
                 index = items.map { KardsDataSearch.entry($0.id, [$0.name, $0.setName, $0.cardNumber, $0.storageLocation]) }
             }
         }
