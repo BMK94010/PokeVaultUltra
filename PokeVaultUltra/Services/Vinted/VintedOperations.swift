@@ -50,6 +50,8 @@ enum VintedShippingPlanner {
 
     static func scheduleShipReminder(for parcel: Parcel) {
         guard let shipBy = parcel.shipByDate else { return }
+        let summary = parcel.saleSummary
+        let identifier = "vinted-ship-\(parcel.id.uuidString)"
         let center = UNUserNotificationCenter.current()
         center.getNotificationSettings { settings in
             let schedule = {
@@ -60,10 +62,10 @@ enum VintedShippingPlanner {
                 comps.minute = 0
                 let content = UNMutableNotificationContent()
                 content.title = "Colis Vinted à déposer demain"
-                content.body = parcel.saleSummary.isEmpty ? "Pense à déposer ton colis Vinted avant la date limite." : parcel.saleSummary
+                content.body = summary.isEmpty ? "Pense à déposer ton colis Vinted avant la date limite." : summary
                 content.sound = .default
                 let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-                let req = UNNotificationRequest(identifier: "vinted-ship-\(parcel.id.uuidString)", content: content, trigger: trigger)
+                let req = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
                 center.add(req)
             }
             if settings.authorizationStatus == .authorized {

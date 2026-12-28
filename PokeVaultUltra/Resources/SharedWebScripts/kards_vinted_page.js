@@ -5,15 +5,16 @@
       location.username || location.password || window.__kardsPage) return;
 
   const fields = {
-    title: 'input[name="title"],input#title,input[data-testid*="title"],input[placeholder*="Titre" i]',
-    description: 'textarea[name="description"],textarea#description,textarea[data-testid*="description"],textarea[placeholder*="décris" i]',
-    price: 'input[name="price"],input#price,input[data-testid*="price"],input[placeholder*="prix" i]',
-    photos: 'input[type="file"][accept*="image"],input[type="file"][name*="photo"]',
+    title: 'input[name="title"],input#title,input[data-testid*="title"],input[placeholder*="Titre" i],input[placeholder*="ce que tu vends" i]',
+    description: 'textarea[name="description"],textarea#description,textarea[data-testid*="description"],textarea[placeholder*="décris" i],textarea[placeholder*="détails aux membres"]',
+    price: 'input[name="price"],input#price,input[data-testid*="price"],input[placeholder*="prix" i],input[placeholder^="0,00"]',
+    photos: 'input[type="file"][accept*="image"],input[type="file"][accept*="jpg" i],input[type="file"][accept*="png" i],input[type="file"][name*="photo"]',
     reply: 'textarea[name="message"],textarea[data-testid*="message"],textarea[placeholder*="message" i],[contenteditable="true"][role="textbox"]'
   };
   const field = key => [...document.querySelectorAll(fields[key])].find(el =>
     !el.disabled && !el.readOnly && (key === "photos" || (el.type !== "hidden" && el.getClientRects().length)));
   let context, timer, installed = new Map();
+  const formRoot = () => field("title")?.form || field("title")?.closest('main,[role="main"],[data-testid="item-upload-form"]');
   const active = () => context && context.path === location.pathname && context.page !== "other";
   const panel = () => {
     const bar = document.createElement("div");
@@ -64,9 +65,11 @@
       const {page, hasItem, count, remaining, inSeries} = context;
       const form = page === "create" || page === "edit";
       const main = document.querySelector('main,[role="main"]') || document.body;
+      const heading = [...main.querySelectorAll('h1,h2,[role="heading"]')].find(el => visible(el) &&
+        (!form || /vends ton article|vendre un article|modifier .*article|modifier .*annonce/i.test(el.innerText)));
       const anchor = form ? field("title")?.closest("form") : null;
       const conversation = page === "messages" ? field("reply") : null;
-      const target = conversation?.closest("form") || anchor || main;
+      const target = conversation?.closest("form") || heading || anchor || main;
       mount("main", target, bar => {
         bar.style.cssText += ";padding:8px;border-radius:20px;background:Canvas;color:CanvasText;border:1px solid color-mix(in srgb, CanvasText 20%, Canvas)";
         const badge = document.createElement("strong");
@@ -75,20 +78,25 @@
         bar.append(badge);
         if (form && hasItem) {
           add(bar, "all", page === "edit" ? "Champs vides" : context.autoDraft ? "Remplir + brouillon" : "Tout remplir", true);
-          add(bar, "options", "Réglages");
+          add(bar, "options", "Profils");
           if (page === "create" && inSeries && remaining > 1) add(bar, "skip", "Passer");
         }
         if (page === "listing" && hasItem) {
           add(bar, "link", "Lier au stock", true);
           add(bar, "metrics", "Vues et favoris");
         }
-        if (page === "messages") add(bar, "reply", "Réponses rapides", true);
-        if (page === "orders") add(bar, "sales", "Vérifier les ventes", true);
-        if (page === "search" || page === "dressing") add(bar, "compare", "Comparer au stock", true);
-        if (form || page === "listing" || page === "home" || page === "search" || page === "dressing") {
-          add(bar, "pick", hasItem ? "Changer de fiche" : "Choisir une fiche", !hasItem && form);
+        if (page === "listing") add(bar, "copyLink", "Copier le lien");
+        if (page === "messages") {
+          add(bar, "reply", "Réponses rapides", true);
+          add(bar, "offer", "Étudier l’offre");
         }
+        if (page === "orders") add(bar, "sales", "Ventes et colis", true);
+        if (page === "search" || page === "dressing") add(bar, "compare", page === "search" ? "Comparer les prix" : "Relier au stock", true);
+        if (hasItem && ["home","listing","dressing"].includes(page)) add(bar, "searchItem", "Prix similaires");
+        if (page === "home") { add(bar, "inbox", "Messages"); add(bar, "orders", "Commandes"); }
+        add(bar, "pick", hasItem ? "Changer de fiche" : "Choisir une fiche", !hasItem && form);
         if (page === "home" || page === "dressing") add(bar, "new", "Nouvelle annonce", page === "home");
+        if (remaining > 0 || page === "create" || page === "home") add(bar, "series", remaining ? `Série (${remaining})` : "Ma série");
         if (remaining > 0 && !inSeries && (!form || !hasItem)) add(bar, "resume", `Reprendre (${remaining})`);
       }, target === main);
 
@@ -101,6 +109,10 @@
           const parent = input.closest("label,button") || input.parentElement;
           const before = group || (parent && !["FORM", "MAIN", "BODY"].includes(parent.tagName) && parent.getClientRects().length ? parent : input);
           mount(key, before, bar => add(bar, key, `K · ${label}`));
+        }
+        for (const [key, label] of Object.entries(shared)) {
+          const input = choice(key)?.input;
+          if (input) mount(key, input.closest("fieldset,label") || input, bar => add(bar, key, `K · ${label}`));
         }
       }
     }
@@ -120,6 +132,48 @@
     return (el.isContentEditable ? el.textContent : el.value) === value;
   }
 
+  const shared = { category: "catégorie", brand: "marque", status: "état", package_size: "colis" };
+  function choice(name) {
+    const root = formRoot();
+    if (!root) return null;
+    const names = name === "status" ? ["status","condition"] : [name];
+    const keys = names.flatMap(k => [k, k + "_id"]);
+    const selects = [...root.querySelectorAll("select")].filter(el => visible(el) && (keys.includes(el.name) || keys.includes(el.id)));
+    const radios = [...root.querySelectorAll('input[type="radio"]')].filter(el => keys.includes(el.name) && visible(el));
+    if (selects.length === 1 && !radios.length) {
+      const input = selects[0];
+      const options = [...input.options].filter(o => o.value && !o.disabled && !o.closest("optgroup[disabled]"));
+      return {input, label: input.value ? input.selectedOptions[0]?.text.trim() : "", apply(expected) {
+        const matches = options.filter(o => normalized(o.text) === normalized(expected));
+        return !input.disabled && matches.length === 1 && setValue(input, matches[0].value);
+      }};
+    }
+    if (!selects.length && !radios.length) {
+      const custom = [...root.querySelectorAll('[role="combobox"],input[readonly]')].filter(el =>
+        visible(el) && (keys.includes(el.name) || keys.includes(el.id)));
+      if (custom.length !== 1) return null;
+      const input = custom[0];
+      const label = (input.ariaValueText || (input.readOnly && input.value) || "").trim();
+      return {input, label, apply: () => false};
+    }
+    if (selects.length || !radios.length || new Set(radios.map(r => r.name)).size !== 1) return null;
+    const label = el => (el?.labels?.[0]?.innerText || el?.ariaLabel || "").trim();
+    return {input: radios[0], label: label(radios.find(r => r.checked)), apply(expected) {
+      const matches = radios.filter(r => !r.disabled && normalized(label(r)) === normalized(expected));
+      if (matches.length !== 1) return false;
+      const radio = matches[0];
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "checked").set.call(radio, true);
+      radio.dispatchEvent(new Event("input", {bubbles:true}));
+      radio.dispatchEvent(new Event("change", {bubbles:true}));
+      return radio.checked;
+    }};
+  }
+  const sharedMatches = data => Object.keys(shared).every(key => {
+    const control = choice(key);
+    return data[key]?.trim() ? normalized(control?.label || "") === normalized(data[key]) :
+      !control || !!control.label || key === "brand";
+  });
+
   function fill(action, data) {
     const labels = {title: "titre", description: "description", price: "prix"};
     const missing = [], kept = [], done = [];
@@ -131,14 +185,16 @@
       const value = key === "price" && input.type === "number" ? data[key].replace(",", ".") : data[key];
       (setValue(input, value) ? done : missing).push(label);
     }
-    if (action === "all") {
-      for (const [name, label] of [["category","catégorie"],["brand","marque"],["package_size","colis"]]) {
+    if (action === "all" || Object.hasOwn(shared, action)) {
+      for (const [name, label] of Object.entries(shared)) {
+        if (action !== "all" && action !== name) continue;
         const expected = data[name]?.trim();
+        if (!expected && action === name) return `Choisis ${label} sur Vinted ou renseigne le profil KARDS.`;
         if (!expected) continue;
-        const select = document.querySelector(`select[name="${name}"],select#${name},select[name="${name}_id"]`);
-        if (select?.value) { kept.push(label); continue; }
-        const match = select && [...select.options].find(o => !o.disabled && o.text.trim().toLowerCase() === expected.toLowerCase());
-        (match && !select.disabled && setValue(select, match.value) ? done : missing).push(match ? label : `${label} : ${expected}`);
+        const control = choice(name);
+        if (control?.label) { kept.push(label); continue; }
+        if (control?.apply(expected)) done.push(label);
+        else missing.push(`${label} : ${expected}`);
       }
     }
     return [done.length && `Rempli : ${done.join(", ")}.`, kept.length && `Conservé : ${kept.join(", ")}.`,
@@ -150,15 +206,16 @@
     const selector = orders ? 'a[href*="/transaction/"],a[href*="/orders/"],a[href*="/order/"],a[href*="/transactions/"]' : 'a[href*="/items/"]';
     for (const a of document.querySelectorAll(selector)) {
       if (result.size >= 100) break;
-      if (!a.getClientRects().length || a.origin !== location.origin) continue;
-      const id = a.pathname.match(orders ? /^\/(?:transactions?|orders?)\/(\d+)\/?$/ : /^\/items\/(\d+)(?:-|\/?$)/)?.[1];
+      if (!visible(a) || a.origin !== location.origin || a.username || a.password) continue;
+      const id = a.pathname.match(orders ? /^\/(?:transactions?|orders?)\/([1-9]\d*)\/?$/ : /^\/items\/([1-9]\d*)(?:-[^/]+)?\/?$/)?.[1];
       if (!id || result.has(id)) continue;
       const card = a.closest('article,li,[data-testid="grid-item"],[data-testid="order-item"]') || a;
       const text = (card.innerText || a.title || "").trim();
-      const price = text.match(/(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d{1,2})?)\s*€/);
+      const priceText = card.querySelector('[data-testid$="--price-text"],[data-testid="item-price"]')?.innerText || text;
+      const price = priceText.match(/(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d{1,2})?)\s*€/);
       const title = (card.querySelector('h2,h3,[data-testid$="--title"]')?.innerText ||
         text.split("\n")[0] || a.title).slice(0, 120);
-      if (title && price) result.set(id, {id, title, price: Number(price[1].replace(/\s/g, "").replace(",", "."))});
+      if (title && price && Number(id) > 0) result.set(id, {id, title, price: Number(price[1].replace(/\s/g, "").replace(",", "."))});
     }
     return [...result.values()];
   }
@@ -172,31 +229,47 @@
     .some(el => visible(el) && savedLabel.test(normalized(el.innerText)));
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   let attemptedDraft = false;
+  const previewSelector = '[data-testid*="photo"] img[src],img[data-testid*="photo"][src],[data-testid*="upload"] img[src]';
+  function blankForm() {
+    if (context.page !== "create" || !context.autoDraft || attemptedDraft || savedNotice()) return "occupied";
+    const root = formRoot();
+    if (!root || !root.contains(field("photos"))) return "waiting";
+    for (const key of ["title","description","price"]) {
+      const input = field(key);
+      if (!input || !root.contains(input) || !visible(input)) return "waiting";
+      if (input.value.trim() || [...document.querySelectorAll(fields[key])].filter(visible).length !== 1) return "occupied";
+    }
+    if (field("photos").files?.length || root.querySelector(previewSelector)) return "occupied";
+    return "ready";
+  }
 
   async function saveDraft(revision, data) {
     if (!context.autoDraft || context.page !== "create" || attemptedDraft) return "unavailable";
     const title = field("title");
-    const root = title?.form || title?.closest('main,[role="main"]');
+    const root = formRoot();
     if (!root || !data.title?.trim() || !data.description?.trim() || !data.price) return "incomplete";
     const current = () => active() && context.revision === revision && title === field("title") &&
       title.value.trim() === data.title.trim() && root.contains(field("description")) && root.contains(field("price")) &&
-      field("description").value.trim() && Number(field("price").value.replace(",", ".").replace(/[€\s]/g, "")) > 0;
+      field("description").value.trim() && Number(field("price").value.replace(",", ".").replace(/[€\s]/g, "")) > 0 &&
+      (data.series !== "1" || (field("description").value.trim() === data.description.trim() &&
+        Number(field("price").value.replace(",", ".").replace(/[€\s]/g, "")) === Number(data.price)));
     for (let i = 0; i < 32; i++) {
       await delay(250);
       if (!current() || attemptedDraft || savedNotice()) return "incomplete";
-      const buttons = [...root.querySelectorAll('button[type="button"]')].filter(el =>
+      const buttons = [...root.querySelectorAll('button')].filter(el =>
+        (el.type === "button" || (!el.form && !el.hasAttribute("type") && !el.hasAttribute("form"))) &&
         visible(el) && draftLabel.test(normalized(el.innerText)) && !el.closest("[data-kards-tools],a") &&
         (!el.form || el.form === title.form) && !el.hasAttribute("formaction") &&
         (!el.ariaLabel || draftLabel.test(normalized(el.ariaLabel))) &&
-        !/publish|submit|publier/i.test([el.name, el.id, el.title, el.dataset.testid].join(" ")));
+        !/publish|submit|publier|mettre en ligne/i.test([el.name, el.id, el.title, el.dataset.testid].join(" ")));
       if (buttons.length !== 1) return "unavailable";
       const button = buttons[0];
       if (button.matches(':disabled,[aria-disabled="true"]') ||
           root.querySelector('[aria-busy="true"],[role="progressbar"],[data-testid*="uploading"]')) continue;
-      if (root.querySelector('[aria-invalid="true"]')) return "incomplete";
+      if (!sharedMatches(data) || root.querySelector('[aria-invalid="true"],:required:invalid')) return "incomplete";
       if (Number(data.photos) > 0) {
-        const previews = root.querySelectorAll('[data-testid*="photo"] img[src],img[data-testid*="photo"][src],[data-testid*="upload"] img[src]');
-        if ([...previews].filter(img => visible(img) && img.complete && img.naturalWidth).length < Number(data.photos)) continue;
+        const previews = root.querySelectorAll(previewSelector);
+        if ([...previews].filter(img => visible(img) && img.complete && img.naturalWidth).length !== Number(data.photos)) continue;
       }
       attemptedDraft = true;
       button.click();
@@ -221,6 +294,12 @@
     run(revision, action, data) {
       if (!active() || revision !== context.revision) return null;
       const page = context.page;
+      if (page === "messages" && action === "offer") {
+        const elements = [...document.querySelectorAll('[data-testid*="offer-price"],[data-testid*="offer-amount"]')].filter(visible);
+        if (elements.length !== 1) return "";
+        const match = elements[0].innerText.trim().match(/^(\d{1,7}(?:[.,]\d{1,2})?)\s*€$/);
+        return match ? match[1].replace(".", ",") : "";
+      }
       if (page === "messages" && action === "reply") {
         const input = field("reply");
         if (!input || (input.value || input.textContent || "").trim()) return false;
@@ -236,11 +315,22 @@
           favorites: count(text.match(/(\d+(?:[ \u00a0\u202f]\d{3})*)\s*favoris?\b/i))
         });
       }
-      if (!["create","edit"].includes(page) || !context.hasItem) return null;
+      if (!["create","edit"].includes(page)) return null;
+      if (action === "readDefaults") {
+        const values = {};
+        for (const name of Object.keys(shared)) {
+          const value = choice(name)?.label;
+          if (value && value.length <= 100) values[name] = value;
+        }
+        return JSON.stringify(values);
+      }
+      if (!context.hasItem) return null;
+      if (action === "blank") return blankForm();
+      if (action === "all" && data.series === "1" && blankForm() !== "ready") return null;
       if (action === "draft") return saveDraft(revision, data);
       if (action === "photoCheck") {
         const title = field("title")?.value.trim();
-        return !!title && title === data.title.trim() && !document.querySelector('[data-testid*="photo"] img[src]');
+        return !!title && title === data.title.trim() && !document.querySelector(previewSelector);
       }
       if (action === "photoInput") {
         const input = field("photos");

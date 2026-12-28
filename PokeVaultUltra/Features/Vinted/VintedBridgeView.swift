@@ -5,6 +5,7 @@ import WebKit
 struct VintedBridgeView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) var modelContext
+    @Environment(\.scenePhase) var scenePhase
     @Environment(AppContainer.self) var container
     @Query(sort: \StockItem.updatedAt, order: .reverse) var allItems: [StockItem]
     @ObservedObject var gallery = VaultPhotoGalleryStore.shared
@@ -15,6 +16,8 @@ struct VintedBridgeView: View {
     var editedDraft: VintedWebDraft?
     #if DEBUG
     var fixture: (html: String, url: URL)?
+    var fixtureQueue: VintedPublicationQueue?
+    var fixtureReady: ((VintedBridgeView) -> Void)?
     #endif
 
     @State var selection: StockItem?
@@ -28,17 +31,31 @@ struct VintedBridgeView: View {
     @State var replyRevision = ""
     @State var query = ""
     @State var reply = ""
+    @State var offerText = ""
+    @State var offerRound = 1
+    @State var comparisonRevision = ""
+    @State var compared = Set<String>()
     @State var useShortText = false
     @State var markup = false
     @AppStorage("pv.vinted.category.v1") var category = ""
     @AppStorage("pv.vinted.brand.v1") var brand = ""
     @AppStorage("pv.vinted.package.v1") var packageSize = ""
+    @AppStorage("pv.vinted.condition.v1") var itemCondition = ""
+    @AppStorage("pv.vinted.profiles.v1") var profilesData = Data()
+    @State var profileName = ""
+    @State var profileNotice = ""
     @AppStorage("pv.vinted.autoDraft.v1") var autoDraft = true
     @State var draftPending: UUID?
+    @State var corrections: [UUID: VintedWebDraft] = [:]
+    @State var batchTask: Task<Void, Never>?
+    @State var batchProgress = ""
+    @State var pauseRequested = false
 
     enum Panel: String, Identifiable {
         case stock = "Choisir une fiche", replies = "Réponses rapides", settings = "Réglages de la série"
         case sales = "Ventes à vérifier", compare = "Comparer au stock"
+        case series = "Brouillons en série"
+        case offer = "Étudier l’offre"
         var id: String { rawValue }
     }
 
@@ -51,14 +68,21 @@ struct VintedBridgeView: View {
     }
 
     var scope: WorkspaceScope { container.activeWorkspace }
-    var queue: VintedPublicationQueue { .shared }
+    var queue: VintedPublicationQueue {
+        #if DEBUG
+        if let fixtureQueue { return fixtureQueue }
+        #endif
+        return .shared
+    }
     var pending: [UUID] { queue.remaining(scope, items: allItems) }
     var page: VintedWebPage { VintedWebPage.identify(browser.url) }
     var platform: KardsResalePlatform? { VintedWebPage.platform(browser.url) }
     var photos: [String] { selection.map { gallery.photoFilenames(for: $0) } ?? [] }
     var canSaveDraft: Bool {
-        guard autoDraft, let selection, scope.holds(selection) else { return false }
-        return !selection.isListedOnVinted && selection.vintedStatus != .sold
+        guard autoDraft, let selection, scope.holds(selection), (1...10).contains(photos.count),
+              (selection.vintedListingURL ?? "").isEmpty else { return false }
+        return !selection.isListedOnVinted && selection.vintedStatus != .sold &&
+            (!queue.unconfirmed.contains(selection.id) || (busy && draftPending == selection.id))
     }
     var context: VintedWebContext {
         VintedWebContext(itemID: selection?.id, photos: min(photos.count, 10), remaining: pending.count,
@@ -70,6 +94,7 @@ struct VintedBridgeView: View {
             VStack(spacing: 0) {
                 if browser.loading || busy { ProgressView().accessibilityLabel("Chargement") }
                 VintedWebViewRepresentable(webView: browser.webView)
+                    .allowsHitTesting(batchTask == nil)
                 if let failure = browser.failure {
                     KardsButton("\(failure) Réessayer", icon: "arrow.clockwise", kind: .secondary) { browser.retry() }
                 } else if let message {
@@ -82,7 +107,8 @@ struct VintedBridgeView: View {
                     .accessibilityHint("Masquer le message")
                     .padding(.horizontal, KardsMetrics.s3)
                 }
-                controls.kardsFlat()
+                if batchTask != nil { batchControls.kardsFlat() }
+                else { controls.kardsFlat() }
             }
             .background(KardsTokens.canvas)
             .navigationTitle(platform?.label ?? "Navigateur")
@@ -93,10 +119,18 @@ struct VintedBridgeView: View {
             }
             .kardsFlat()
             .onAppear(perform: start)
-            .onDisappear { browser.cancelPendingActions() }
+            .onDisappear { batchTask?.cancel(); browser.cancelPendingActions() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active && batchTask != nil {
+                    batchTask?.cancel()
+                    browser.cancelPendingActions()
+                }
+            }
             .onChange(of: context, initial: true) { _, value in browser.update(value) }
             .onChange(of: browser.url) { _, _ in
-                message = draftPending != nil ? "Vérifie le brouillon sur Vinted avant de confirmer dans KARDS." : nil
+                if batchTask == nil {
+                    message = draftPending != nil ? "Vérifie le brouillon sur Vinted avant de confirmer dans KARDS." : nil
+                }
             }
             .onReceive(browser.actions, perform: handle)
             .onReceive(browser.marketEvents, perform: marketEvent)
@@ -126,9 +160,12 @@ struct VintedBridgeView: View {
             if platform == .cardmarket, let selection {
                 KardsButton("Remplir", compact: true) { fillMarket(selection) }
             } else if platform == .vinted, let selection {
-                if draftPending == selection.id || (page == .create && canSaveDraft) {
+                if draftPending == selection.id || queue.unconfirmed.contains(selection.id) {
                     KardsButton("Brouillon ?", compact: true) { askToFinish(selection, link: nil, draft: true) }
                         .accessibilityLabel("Confirmer que Vinted a enregistré le brouillon de \(selection.name)")
+                } else if page == .create && (inSeries || canSaveDraft) {
+                    KardsButton(inSeries ? "Série" : "Remplir", compact: true) { handle(inSeries ? "series" : "all") }
+                        .accessibilityLabel(inSeries ? "Préparer la série" : "Remplir et enregistrer en brouillon privé")
                 } else if page == .listing {
                     KardsButton(inSeries ? "Lier et suivre" : "Lier", compact: true) { handle("link") }
                 } else if !selection.isListedOnVinted && (inSeries || page == .create) {
@@ -137,6 +174,8 @@ struct VintedBridgeView: View {
                 } else {
                     KardsIconButton("plus", label: "Nouvelle annonce") { handle("new") }
                 }
+            } else if platform == .vinted && page == .create {
+                KardsButton("Série", compact: true) { handle("series") }
             } else {
                 KardsIconButton("chevron.right", label: "Page suivante") { browser.webView.goForward() }
                     .disabled(!browser.canGoForward)
@@ -150,16 +189,21 @@ struct VintedBridgeView: View {
     private var tools: some View {
         Menu {
             if platform == .vinted {
+                Button("Brouillons en série (\(pending.count))", systemImage: "square.stack") { handle("series") }
                 if page == .create || page == .edit {
                     Button(canSaveDraft && page == .create ? "Remplir et enregistrer en brouillon" : "Remplir les champs vides",
                            systemImage: "wand.and.stars") { handle("all") }
                     if !photos.isEmpty { Button("Ajouter les photos", systemImage: "photo") { handle("photos") } }
                 }
-                if page == .messages { Button("Réponses rapides") { handle("reply") } }
-                if page == .orders { Button("Vérifier les ventes") { handle("sales") } }
+                if page == .messages {
+                    Button("Réponses rapides") { handle("reply") }
+                    Button("Étudier l’offre") { handle("offer") }
+                }
+                if page == .orders { Button("Ventes et colis") { handle("sales") } }
+                if page == .search || page == .dressing { Button("Comparer au stock") { handle("compare") } }
                 if page == .listing { Button("Lier cette annonce") { handle("link") } }
                 Button("Réglages de la série", systemImage: "slider.horizontal.3") { handle("options") }
-                if let selection, canSaveDraft {
+                if let selection, !selection.isListedOnVinted, selection.vintedStatus != .sold, scope.holds(selection) {
                     Button("Confirmer un brouillon enregistré") { askToFinish(selection, link: nil, draft: true) }
                     Button("Confirmer une publication publique") { askToFinish(selection, link: nil) }
                 }
@@ -168,8 +212,10 @@ struct VintedBridgeView: View {
                         Button("Passer à la suivante", systemImage: "forward.end") { handle("skip") }
                     }
                     Button("Retirer de la série", systemImage: "minus.circle") {
-                        queue.finish(selection.id)
-                        next()
+                        confirmation = Confirmation(title: "Retirer de cette série ?", details: selection.name, button: "Retirer") {
+                            queue.save(pending.filter { $0 != selection.id }, scope)
+                            next()
+                        }
                     }
                 }
             }
@@ -209,7 +255,9 @@ struct VintedBridgeView: View {
         selection = item
         #if DEBUG
         if let fixture {
+            browser.draftFixture = fixture.html
             browser.webView.loadHTMLString(fixture.html, baseURL: fixture.url)
+            fixtureReady?(self)
             return
         }
         #endif
@@ -239,14 +287,14 @@ struct VintedBridgeView: View {
             return
         }
         inSeries = true
-        draftPending = nil
+        draftPending = queue.unconfirmed.contains(id) ? id : nil
         selection = first
-        message = nil
+        message = draftPending == nil ? nil : "Vérifie d’abord si Vinted a enregistré ce brouillon."
         browser.update(context)
         browser.open(KardsResalePlatform.vinted.newListingURL)
     }
 
-    private func search(_ item: StockItem) {
+    func search(_ item: StockItem) {
         var url = URLComponents(string: "https://www.vinted.fr/catalog")
         url?.queryItems = [URLQueryItem(name: "search_text", value: [item.name, item.cardNumber].compactMap { $0 }.joined(separator: " "))]
         if let address = url?.string { browser.open(address) }

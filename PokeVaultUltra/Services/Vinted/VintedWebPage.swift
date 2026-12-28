@@ -53,11 +53,14 @@ enum VintedWebPage: String, CaseIterable {
     func allows(_ action: String) -> Bool {
         guard self != .other else { return false }
         switch action {
-        case "pick", "new", "resume": return true
-        case "skip", "draft": return self == .create
-        case "all", "title", "description", "price", "photos", "options", "photoCheck": return self == .create || self == .edit
-        case "link", "metrics": return self == .listing
-        case "reply": return self == .messages
+        case "pick", "new", "resume", "series": return true
+        case "skip", "draft", "blank": return self == .create
+        case "all", "title", "description", "price", "photos", "options", "photoCheck", "readDefaults",
+             "category", "brand", "status", "package_size": return self == .create || self == .edit
+        case "link", "metrics", "copyLink": return self == .listing
+        case "inbox", "orders": return self == .home
+        case "searchItem": return [.home, .listing, .dressing].contains(self)
+        case "reply", "offer": return self == .messages
         case "sales": return self == .orders
         case "compare": return self == .search || self == .dressing
         default: return false

@@ -26,6 +26,10 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
     private var context: VintedWebContext?
     private var marketJSON = "{}"
     private var requestedURL: URL?
+    private var lastFinished: WKNavigation?
+    #if DEBUG
+    var draftFixture: String?
+    #endif
     private var page: VintedWebPage { VintedWebPage.identify(url) }
 
     override init() {
@@ -58,12 +62,33 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
         return try String(contentsOf: file, encoding: .utf8)
     }
 
-    func open(_ address: String) {
-        guard let target = URL(string: address), VintedWebPage.platform(target) != nil else { return }
+    @discardableResult func open(_ address: String) -> WKNavigation? {
+        guard let target = URL(string: address), VintedWebPage.platform(target) != nil else { return nil }
         requestedURL = target
         loading = true
         revision = UUID().uuidString
-        webView.load(URLRequest(url: target))
+        #if DEBUG
+        if let draftFixture, address == KardsResalePlatform.vinted.newListingURL {
+            return webView.loadHTMLString(draftFixture, baseURL: target)
+        }
+        #endif
+        return webView.load(URLRequest(url: target))
+    }
+
+    func newDraftForm() async throws -> String? {
+        let address = KardsResalePlatform.vinted.newListingURL
+        guard let navigation = open(address) else { return nil }
+        for _ in 0..<100 {
+            try await Task.sleep(for: .milliseconds(200))
+            if failure != nil { return nil }
+            if loading { continue }
+            guard lastFinished === navigation, url?.absoluteString == address else { return nil }
+            let expected = revision
+            let state = try await perform("blank", revision: expected) as? String
+            if state == "ready" { return expected }
+            if state == "occupied" { return nil }
+        }
+        return nil
     }
 
     func retry() {
@@ -122,6 +147,8 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
         return "rgb(\(Int(r * 255)),\(Int(g * 255)),\(Int(b * 255)))"
     }
 
+    func restoreControls() { configurePage() }
+
     func cancelPendingActions() {
         revision = UUID().uuidString
         webView.callAsyncJavaScript("window.__kardsPage?.update({path:location.pathname,page:'other'})", in: nil, in: world)
@@ -176,6 +203,7 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        lastFinished = navigation
         loading = false
         failure = nil
         requestedURL = nil

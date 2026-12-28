@@ -64,7 +64,7 @@ final class VintedIntegratedPageTests: XCTestCase {
         XCTAssertTrue(records.first?.isPersonal == true)
     }
 
-    private func loaded(_ path: String, html: String) async throws -> VintedWebCoordinator {
+    func loaded(_ path: String, html: String) async throws -> VintedWebCoordinator {
         let browser = VintedWebCoordinator()
         browser.webView.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
         browser.update(VintedWebContext(itemID: UUID(), photos: 2, remaining: 7))

@@ -6,6 +6,23 @@ extension VintedBridgeView {
     func handle(_ action: String) {
         guard !busy else { return }
         switch action {
+        case "series": panel = .series
+        case "orders": browser.open("https://www.vinted.fr/my_orders")
+        case "inbox": browser.open("https://www.vinted.fr/inbox")
+        case "searchItem": if let selection { search(selection) }
+        case "copyLink":
+            guard let url = VintedWebPage.canonicalListing(browser.url) else { return }
+            UIPasteboard.general.url = url
+            message = "Lien de l’annonce copié."
+        case "offer":
+            guard let selection, scope.holds(selection) else { handle("pick"); return }
+            run { revision in
+                offerText = try await browser.perform("offer", revision: revision) as? String ?? ""
+                offerRound = 1
+                replyRevision = revision
+                panel = .offer
+                return nil
+            }
         case "pick": query = ""; panel = .stock
         case "new": browser.open(KardsResalePlatform.vinted.newListingURL)
         case "resume": next()
@@ -37,6 +54,8 @@ extension VintedBridgeView {
                 }
                 if action == "metrics" { return try captureStats(Data(text.utf8)) }
                 rows = try JSONDecoder().decode([VintedWebRow].self, from: Data(text.utf8))
+                comparisonRevision = revision
+                compared = []
                 panel = action == "sales" ? .sales : .compare
                 return nil
             }
@@ -66,6 +85,7 @@ extension VintedBridgeView {
     }
 
     func draft(for current: StockItem) -> VintedWebDraft {
+        if let correction = corrections[current.id] { return correction }
         if current.id == item?.id, let editedDraft { return editedDraft }
         let base = current.effectiveVintedPriceEUR
         let price = markup ? VintedScriptProvider.psychologicalPrice(from: base, addNegotiationBuffer: true) : base
@@ -82,15 +102,19 @@ extension VintedBridgeView {
         return VintedWebDraft(title: text.title, description: text.description, price: price)
     }
 
-    private func fill(_ action: String, item: StockItem, revision: String) async throws -> String {
+    func fill(_ action: String, item: StockItem, revision: String, step: VintedDraftStep? = nil) async throws -> String {
+        guard selection?.id == item.id, scope.holds(item) else { return "Fiche indisponible." }
+        if action == "all", page == .create, queue.unconfirmed.contains(item.id) {
+            return "Brouillon en attente. Vérifie sur Vinted, puis ouvre « Ma série »."
+        }
         let draft = draft(for: item)
         var status = ""
         if action != "photos" {
-            let data = [
+            let data = formDefaults.merging([
                 "title": draft.title, "description": draft.description,
                 "price": draft.price > 0 ? String(format: "%.2f", draft.price).replacingOccurrences(of: ".", with: ",") : "",
-                "category": category, "brand": brand, "package_size": packageSize
-            ]
+                "series": step == nil ? "0" : "1"
+            ]) { _, value in value }
             guard let result = try await browser.perform(action, data: data, revision: revision) as? String else {
                 return "Formulaire non reconnu. Ouvre une annonce ou utilise la copie manuelle."
             }
@@ -99,20 +123,20 @@ extension VintedBridgeView {
             guard try await browser.perform("photoCheck", data: data, revision: revision) as? Bool == true else {
                 return status + " Vérifie le titre et les photos avant de les ajouter."
             }
-            if photos.isEmpty && canSaveDraft {
-                return try await saveDraft(item, draft: draft, revision: revision, status: status)
-            }
         }
         let names = Array(photos.prefix(10))
         guard !names.isEmpty else { return status + " Aucune photo liée." }
         let json = try await ImageCacheManager.shared.vintedFiles(names)
         guard let json else { return status + " Photo manquante ou illisible. Vérifie la fiche." }
+        guard selection?.id == item.id, names == Array(photos.prefix(10)), step == nil || step == draftStep(item) else {
+            return "Fiche ou photos modifiées. Vérifie avant de reprendre."
+        }
         let result = try await browser.sendPhotos(json, revision: revision)
         switch VintedPhotoInjection.outcome(from: result, expected: names.count) {
         case .ready(let count):
             status += " Photos transmises : \(count)/\(photos.count)."
             if action == "all", canSaveDraft, count == photos.count {
-                return try await saveDraft(item, draft: draft, revision: revision, status: status)
+                return try await saveDraft(item, draft: draft, revision: revision, status: status, step: step)
             }
             return status + " Vérifie l’aperçu."
         case .partial(let count): return status + " Photos détectées : \(count)/\(photos.count). Vérifie l’aperçu."
@@ -121,23 +145,32 @@ extension VintedBridgeView {
         }
     }
 
-    private func saveDraft(_ current: StockItem, draft: VintedWebDraft, revision: String, status: String) async throws -> String {
+    private func saveDraft(_ current: StockItem, draft: VintedWebDraft, revision: String, status: String,
+                           step: VintedDraftStep? = nil) async throws -> String {
         guard browser.valid(revision), page == .create, selection?.id == current.id,
-              canSaveDraft, draft.price.isFinite, draft.price > 0 else { return status }
+              canSaveDraft, draft.price.isFinite, draft.price > 0, step == nil || step == draftStep(current) else { return status }
         draftPending = current.id
+        queue.flagUnconfirmed(current.id, true)
         message = "Enregistrement du brouillon sur Vinted…"
-        let result = try await browser.perform("draft", data: [
-            "title": draft.title, "description": draft.description, "price": String(draft.price), "photos": String(photos.count)
-        ], revision: revision) as? String
+        let payload = formDefaults.merging([
+            "title": draft.title, "description": draft.description, "price": String(format: "%.2f", draft.price),
+            "photos": String(photos.count), "series": step == nil ? "0" : "1"
+        ]) { _, value in value }
+        let result = try await browser.perform("draft", data: payload, revision: revision) as? String
         guard result == "saved" else {
+            if ["incomplete", "unavailable", "notReady"].contains(result ?? "") {
+                queue.flagUnconfirmed(current.id, false)
+                draftPending = nil
+            }
             switch result {
             case "unavailable": return status + " Action brouillon indisponible. Vérifie sur Vinted."
-            case "incomplete": return "Vérifie les champs avant d’enregistrer le brouillon sur Vinted."
+            case "incomplete": return status + " Vérifie les champs et le profil avant d’enregistrer le brouillon."
             case "notReady": return "Photos ou formulaire en attente. Vérifie le brouillon sur Vinted."
             default: return "Brouillon non confirmé par Vinted. Vérifie avant de continuer."
             }
         }
         guard canSaveDraft, selection?.id == current.id, finish(current, link: nil) else {
+            queue.flagUnconfirmed(current.id, true)
             return "Brouillon enregistré sur Vinted, mais fiche non mise à jour dans KARDS."
         }
         return "Brouillon privé sur Vinted · En ligne dans KARDS."
@@ -182,6 +215,7 @@ extension VintedBridgeView {
         guard queue.markOnline(current, link: link, scope: scope, context: modelContext) else { return false }
         draftPending = nil
         if !wasOnline { KardsSuiteStore.shared.recordDailyAction() }
+        if batchTask != nil { return true }
         if inSeries { next() }
         else { message = "\(current.name) en ligne dans KARDS." }
         return true

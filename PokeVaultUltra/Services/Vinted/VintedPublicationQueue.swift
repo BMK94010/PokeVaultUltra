@@ -8,6 +8,8 @@ final class VintedPublicationQueue {
     static let shared = VintedPublicationQueue()
     private let defaults: UserDefaults
     private var queues: [WorkspaceScope: [UUID]] = [:]
+    private static let uncheckedKey = "pv.vinted.unconfirmed.v1"
+    private(set) var unconfirmed: Set<UUID>
 
     private static func key(_ scope: WorkspaceScope) -> String {
         "pv.vinted.publication.\(scope.rawValue).v1"
@@ -15,9 +17,15 @@ final class VintedPublicationQueue {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        unconfirmed = Set(defaults.stringArray(forKey: Self.uncheckedKey)?.compactMap(UUID.init(uuidString:)) ?? [])
         for scope in WorkspaceScope.allCases {
             queues[scope] = defaults.stringArray(forKey: Self.key(scope))?.compactMap(UUID.init(uuidString:)) ?? []
         }
+    }
+
+    func flagUnconfirmed(_ id: UUID, _ value: Bool) {
+        if value { unconfirmed.insert(id) } else { unconfirmed.remove(id) }
+        defaults.set(unconfirmed.map(\.uuidString), forKey: Self.uncheckedKey)
     }
 
     static func eligible(_ item: StockItem, in scope: WorkspaceScope) -> Bool {
@@ -66,6 +74,7 @@ final class VintedPublicationQueue {
              item.vintedListedAt, item.vintedLastRefreshAt, item.updatedAt) = old
             return false
         }
+        flagUnconfirmed(item.id, false)
         finish(item.id)
         return true
     }
@@ -73,5 +82,32 @@ final class VintedPublicationQueue {
     func save(_ ids: [UUID], _ scope: WorkspaceScope) {
         queues[scope] = ids
         defaults.set(ids.map(\.uuidString), forKey: Self.key(scope))
+    }
+}
+
+struct VintedDraftStep: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let draft: VintedWebDraft
+    let files: [String]
+    let needsCheck: Bool
+    let hasLink: Bool
+
+    var issue: String? {
+        if needsCheck { return "Brouillon à vérifier sur Vinted" }
+        if hasLink { return "Annonce déjà liée" }
+        if !draft.price.isFinite || draft.price < 0.01 { return "Prix à renseigner" }
+        if draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            draft.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Texte à compléter" }
+        if files.isEmpty { return "Photo à ajouter" }
+        if files.count > 10 { return "Plus de 10 photos" }
+        return nil
+    }
+
+    static func amount(_ text: String) -> Double? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        guard value.range(of: #"^[0-9]{1,7}(\.[0-9]{1,2})?$"#, options: .regularExpression) != nil,
+              let price = Double(value), price > 0 else { return nil }
+        return price
     }
 }

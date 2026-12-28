@@ -13,10 +13,14 @@ extension VintedBridgeView {
             List {
                 switch current {
                 case .stock: stockPicker
+                case .series: seriesPanel
                 case .settings: settings
                 case .replies: replies
+                case .offer: offerPanel
                 case .compare: comparison
-                case .sales: VintedWebSalesView(rows: rows, scope: scope)
+                case .sales: VintedWebSalesView(rows: rows, scope: scope, items: allItems.filter {
+                    scope.holds($0) && $0.vintedStatus != .sold
+                })
                 }
             }
             .kardsListStyle()
@@ -94,13 +98,7 @@ extension VintedBridgeView {
                     .font(.footnote)
             }
         }
-        Section {
-            TextField("Catégorie", text: $category)
-            TextField("Marque", text: $brand)
-            TextField("Format du colis", text: $packageSize)
-        } header: { Text("Valeurs communes") } footer: {
-            Text("Reprends les libellés exacts de Vinted. KARDS remplit les listes compatibles et te signale les choix à faire à la main. Laisse vide pour ignorer.")
-        }
+        profileSettings
     }
 
     private func copyButton(_ label: String, _ value: String) -> some View {
@@ -130,33 +128,15 @@ extension VintedBridgeView {
         }
     }
 
-    @ViewBuilder private var comparison: some View {
-        if rows.isEmpty { Text("Aucun prix reconnu. Affiche les articles et réessaie.") }
-        if let selection { Text("Ta fiche : \(selection.name) · \(selection.effectiveVintedPriceEUR.formattedEUR())") }
-        Section("Annonces visibles · prix demandés, pas vendus") {
-            ForEach(rows) { row in
-                Button {
-                    panel = nil
-                    browser.open("https://www.vinted.fr/items/\(row.id)")
-                } label: {
-                    VStack(alignment: .leading) {
-                        Text(row.title)
-                        Text(row.price.formattedEUR()).font(.headline)
-                        if let selection {
-                            Text("Écart : \((row.price - selection.effectiveVintedPriceEUR).formattedSignedEUR())").font(.caption)
-                        }
-                    }.frame(minHeight: KardsMetrics.touch)
-                }
-            }
-        }
-    }
 }
 
 struct VintedWebSalesView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
+    @Environment(AppContainer.self) private var container
     let rows: [VintedWebRow]
     let scope: WorkspaceScope
+    let items: [StockItem]
+    @State private var recorded = Set<String>()
     @State private var picked = Set<String>()
     @State private var personal = false
     @State private var notice: String?
@@ -167,24 +147,41 @@ struct VintedWebSalesView: View {
             if rows.isEmpty {
                 Text("Aucune commande avec référence et prix visibles. Ouvre tes ventes et réessaie.")
             } else {
-                Text("Coche uniquement tes ventes finalisées. Vérifie le prix et la référence : l’import enregistre une vente datée d’aujourd’hui, sans modifier le stock ni créer de colis.")
+                Text("Pour une vente à expédier, choisis « Stock et colis ». Pour l’historique, coche les ventes finalisées : l’import simple ne change pas le stock.")
                 if scope == .all { Toggle("Collection personnelle", isOn: $personal) }
                 ForEach(rows) { row in
-                    Button {
-                        if !picked.insert(row.id).inserted { picked.remove(row.id) }
-                    } label: {
-                        Label("\(row.title) · \(row.price.formattedEUR())\nN° \(row.id)",
-                              systemImage: picked.contains(row.id) ? "checkmark.circle.fill" : "circle")
-                            .frame(minHeight: KardsMetrics.touch)
-                    }.accessibilityValue(picked.contains(row.id) ? "Sélectionnée" : "Non sélectionnée")
+                    if recorded.contains(row.id) {
+                        Label("\(row.title) · N° \(row.id) déjà enregistrée", systemImage: "checkmark.circle")
+                    } else {
+                        Button {
+                            if !picked.insert(row.id).inserted { picked.remove(row.id) }
+                        } label: {
+                            Label("\(row.title) · \(container.privacyManager.isBlurred ? "Montant masqué" : row.price.formattedEUR())\nN° \(row.id)",
+                                  systemImage: picked.contains(row.id) ? "checkmark.circle.fill" : "circle")
+                                .frame(minHeight: KardsMetrics.touch)
+                        }.accessibilityValue(picked.contains(row.id) ? "Sélectionnée" : "Non sélectionnée")
+                        NavigationLink {
+                            VintedOrderLinkView(row: row, items: items, scope: scope) {
+                                recorded.insert(row.id)
+                                picked.remove(row.id)
+                                notice = "Vente enregistrée · colis à préparer."
+                            }
+                        } label: {
+                            Label("Stock et colis · N° \(row.id)", systemImage: "shippingbox")
+                                .frame(minHeight: KardsMetrics.touch)
+                        }
+                    }
                 }
-                KardsButton("Importer (\(picked.count))") { ask = true }.disabled(picked.isEmpty)
+                KardsButton("Importer sans colis (\(picked.count))") { ask = true }.disabled(picked.isEmpty)
                     .confirmationDialog("Confirmer les ventes vérifiées ?", isPresented: $ask, titleVisibility: .visible) {
                         Button("Enregistrer les ventes") { save() }
                         Button("Annuler", role: .cancel) {}
                     }
             }
             if let notice { Text(notice) }
+        }.onAppear {
+            do { recorded.formUnion(try modelContext.fetch(FetchDescriptor<SaleRecord>()).compactMap(\.vintedOrderRef)) }
+            catch { notice = "Impossible de lire les ventes existantes." }
         }
     }
 
@@ -193,6 +190,7 @@ struct VintedWebSalesView: View {
             let count = try Self.store(rows.filter { picked.contains($0.id) },
                                        personal: scope == .perso || (scope == .all && personal), context: modelContext)
             notice = "Ventes ajoutées : \(count). Doublons ignorés : \(picked.count - count)."
+            recorded.formUnion(picked)
             picked.removeAll()
         } catch { notice = "Échec de l’import. Aucune nouvelle vente enregistrée." }
     }
@@ -200,7 +198,7 @@ struct VintedWebSalesView: View {
     @MainActor static func store(_ rows: [VintedWebRow], personal: Bool, context: ModelContext) throws -> Int {
         let batch = ModelContext(context.container)
         batch.autosaveEnabled = false
-        let descriptor = FetchDescriptor<SaleRecord>(predicate: #Predicate { $0.vintedOrderRef != nil })
+        let descriptor = FetchDescriptor<SaleRecord>()
         var seen = Set(try batch.fetch(descriptor).compactMap(\.vintedOrderRef))
         var count = 0
         for row in rows where row.price.isFinite && row.price > 0 && !row.id.isEmpty && row.id.allSatisfy(\.isNumber) {

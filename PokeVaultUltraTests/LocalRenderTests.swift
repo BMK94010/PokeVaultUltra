@@ -137,9 +137,9 @@ import WebKit
             store.mainContext.insert(unlisted)
             for (name, path, content) in [
                 ("Accueil","","<h2>Accueil</h2>"),
-                ("Annonce","items/new","<form><h2>Vendre un article</h2><div><input name='title' placeholder='Titre'></div><div><textarea name='description' placeholder='Description'></textarea></div><div><input name='price' placeholder='Prix'></div><button type='button'>Enregistrer en brouillon</button><button>Publier</button></form>"),
+                ("Annonce","items/new","<form><h2>Vends ton article</h2><div><input placeholder='Dis aux membres ce que tu vends'></div><div><textarea placeholder='Donne plus de détails aux membres'></textarea></div><select name='category_id'><option value=''>Sélectionne une catégorie</option></select><div><input placeholder='0,00 €'></div><button type='button'>Sauvegarder le brouillon</button><button>Mettre en ligne</button></form>"),
                 ("Edition","items/123/edit","<form><h2>Modifier l’annonce</h2><div><input name='title' value='Dracaufeu ex'></div><div><textarea name='description'>Carte française</textarea></div><div><input name='price' value='39,95'></div><button>Enregistrer</button></form>"),
-                ("Vide","items/new","<form><input name='title' placeholder='Titre'></form>"),
+                ("Vide","items/new","<h1>Vends ton article</h1><form><input placeholder='Dis aux membres ce que tu vends'></form>"),
                 ("Messages","inbox/123","<h2>Conversation</h2><form><textarea name='message' placeholder='Message'></textarea><button>Envoyer</button></form>"),
                 ("Fiche","items/123-carte","<h2>Dracaufeu ex</h2>22 vues · 3 favoris"),
                 ("Commandes","my_orders","<h2>Mes ventes</h2><a href='/transaction/123'>Dracaufeu ex<br>39,95 €</a>"),
@@ -148,7 +148,7 @@ import WebKit
             ] {
                 let html = """
                 <meta name="viewport" content="width=device-width"><meta charset="utf-8">
-                <style>body{font: -apple-system-body;padding:12px}input,textarea,button{font:inherit;padding:10px}div{margin-bottom:12px}</style>
+                <style>body{font: -apple-system-body;padding:12px}input,textarea,select,button{font:inherit;padding:10px;max-width:100%;box-sizing:border-box}input,textarea{width:100%}div{margin-bottom:12px}</style>
                 <small>Simulation locale · données de test</small><main>\(content)</main>
                 """
                 let url = try XCTUnwrap(URL(string: "https://www.vinted.fr/\(path)"))
