@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import PhotosUI
 import UniformTypeIdentifiers
 import UIKit
@@ -23,6 +24,8 @@ struct SocialStudioHubView: View {
     }
 
     @AppStorage("kards.studio.space") private var spaceRaw = StudioSpace.photos.rawValue
+    @State var pendingPostDeletion: ScheduledSocialPost?
+    @State var pendingVideoDeletion: SavedSocialVideo?
     @State var selectedSection: StudioSection = .studio
     @State private var showPhotoGallery = false
     @State private var showPhotoRetouch = false
@@ -64,14 +67,11 @@ struct SocialStudioHubView: View {
     private var photosSpace: some View {
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                Text("Photos Vinted")
-                    .kardsText(.display)
-                    .foregroundStyle(KardsTokens.text)
-                Text("Photographie le devant puis le dos, puis choisis la carte : les deux photos sont rangées sur sa fiche.")
-                    .font(KardsFont.caption)
-                    .foregroundStyle(KardsTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                KardsButton("Prendre devant puis dos", icon: "camera.fill") {
+                Text("Deux photos par carte")
+                    .kardsText(.title2).foregroundStyle(KardsTokens.text)
+                Text("Photographie le recto et le verso, puis choisis la fiche.")
+                    .kardsText(.callout).foregroundStyle(KardsTokens.textSecondary)
+                KardsButton("Photographier une carte", icon: "camera.fill") {
                     showVintedPhotoStudio = true
                 }
             }
@@ -84,6 +84,7 @@ struct SocialStudioHubView: View {
             photoRow("Recadrer une photo", subtitle: "Formats 1:1 et 4:5 pour l'annonce", icon: "crop") {
                 showPhotoRetouch = true
             }
+            StudioMissingPhotos(workspace: container.activeWorkspace)
         }
     }
 
@@ -103,7 +104,19 @@ struct SocialStudioHubView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: KardsMetrics.s4) {
+                    HStack {
+                        Text("Studio").kardsText(.display).foregroundStyle(KardsTokens.text)
+                        Spacer(minLength: 0)
+                        KardsSearchButton()
+                        Menu {
+                            Button { showSocialAPIHub = true } label: { Label("Comptes et statistiques", systemImage: "chart.bar.xaxis") }
+                            Button { showProCameraSheet = true } label: { Label("Réglages vidéo", systemImage: "slider.horizontal.3") }
+                        } label: {
+                            Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                                .background(KardsTokens.surfaceRaised, in: Circle())
+                        }.accessibilityLabel("Comptes et réglages vidéo")
+                    }
                     KardsSegmented(
                         items: StudioSpace.allCases,
                         selection: Binding(
@@ -115,9 +128,8 @@ struct SocialStudioHubView: View {
 
                     switch StudioSpace(rawValue: spaceRaw) ?? .photos {
                     case .photos:
-                        photosSpace
+                        photosSpace.kardsFlat()
                     case .videos:
-                        heroCreatorCard
 
                         KardsSegmented(
                             items: StudioSection.allCases,
@@ -125,13 +137,15 @@ struct SocialStudioHubView: View {
                             title: { $0.rawValue }
                         )
 
+                        if pickedPhotoItem != nil { ProgressView("Import de la vidéo…") }
                         switch selectedSection {
                         case .studio:
-                            studioAndAISection
-                            growthToolboxSection
+                            heroCreatorCard.kardsFlat()
+                            KardsDisclosure("Montage automatique", isOpen: false) { studioAndAISection.kardsFlat() }
+                            KardsDisclosure("Idées et objectifs", isOpen: false) { growthToolboxSection.kardsFlat() }
                         case .planner:
-                            plannerSection
-                            cloudLibrarySection
+                            plannerSection.kardsFlat()
+                            KardsDisclosure("Mes vidéos", isOpen: true) { cloudLibrarySection.kardsFlat() }
                         }
                     }
                 }
@@ -141,35 +155,15 @@ struct SocialStudioHubView: View {
             }
             .scrollIndicators(.hidden)
             .background(KardsAmbientBackground(tint: KardsTokens.studio))
-            .navigationTitle("Studio")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        container.showQuickCommand = true
-                        Haptics.selection()
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.subheadline.bold())
-                    }
-                    .accessibilityLabel("Rechercher partout")
-                    Button {
-                        showSocialAPIHub = true
-                        Haptics.selection()
-                    } label: {
-                        Image(systemName: "chart.bar.xaxis")
-                            .font(.subheadline.bold())
-                    }
-                    .accessibilityLabel("Statistiques")
-                    Button {
-                        showProCameraSheet = true
-                        Haptics.selection()
-                    } label: {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.subheadline.bold())
-                    }
-                    .accessibilityLabel("Réglages")
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .kardsFlat()
+            .confirmationDialog("Supprimer la publication programmée ?", isPresented: Binding(get: { pendingPostDeletion != nil }, set: { if !$0 { pendingPostDeletion = nil } }), titleVisibility: .visible, presenting: pendingPostDeletion) { post in
+                Button("Supprimer", role: .destructive) { store.deleteScheduledPost(post) }
+                Button("Annuler", role: .cancel) {}
+            }
+            .confirmationDialog("Supprimer la vidéo ?", isPresented: Binding(get: { pendingVideoDeletion != nil }, set: { if !$0 { pendingVideoDeletion = nil } }), titleVisibility: .visible, presenting: pendingVideoDeletion) { video in
+                Button("Supprimer", role: .destructive) { store.deleteVideo(video) }
+                Button("Annuler", role: .cancel) {}
             }
             .overlay(alignment: .top) {
                 if let toast = toastMessage {
@@ -184,6 +178,7 @@ struct SocialStudioHubView: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .kardsFlat()
             .fullScreenCover(isPresented: $showVintedPhotoStudio) { VintedPhotoStudioView() }
             .sheet(isPresented: $showPhotoGallery) { LiveCardPhotoStudioView() }
             .sheet(isPresented: $showPhotoRetouch) { StudioPhotoView() }
@@ -202,12 +197,14 @@ struct SocialStudioHubView: View {
                     }
                 ))
             }
+            .kardsFlat()
             .sheet(isPresented: $showScheduleSheet) {
-                schedulePostSheet
+                schedulePostSheet.kardsFlat()
             }
             .sheet(item: $shareURL) { item in
                 ShareSheet(activityItems: [item.url])
             }
+            .kardsFlat()
             .sheet(item: $activeCopilotTool) { tool in
                 SocialCopilotToolDetailView(tool: tool)
             }
@@ -224,6 +221,43 @@ struct SocialStudioHubView: View {
             }
         }
     }
+}
 
-    // MARK: - 1. v9.0 Obsidian Director's Deck (2-Giant-Bento Hero)
+private struct StudioMissingPhotos: View {
+    @Query private var cards: [StockItem]
+    @State private var selected: StockItem?
+
+    init(workspace: WorkspaceScope) {
+        let all = workspace == .all
+        let personal = workspace == .perso
+        let card = ItemType.singleCard.rawValue
+        var descriptor = FetchDescriptor<StockItem>(predicate: #Predicate {
+            $0.quantity > 0 && $0.itemTypeRaw == card && (all || $0.isPersonal == personal) &&
+            ($0.localImageFilename == nil || $0.localImageFilename == "")
+        }, sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
+        descriptor.fetchLimit = 6
+        _cards = Query(descriptor)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            KardsSection("À photographier", subtitle: "Cartes récentes sans photo")
+            KardsWorkspaceSwitch()
+            if cards.isEmpty {
+                Text("Aucune carte sans photo dans cet espace.").kardsText(.callout)
+                    .foregroundStyle(KardsTokens.textSecondary)
+            }
+            ForEach(cards) { item in
+                Button { selected = item } label: {
+                    KardsRow(item.name, subtitle: item.setName, leading: {
+                        NexusHoloCard(item: item, cornerScale: 0.4, intensity: 0).frame(width: 40)
+                    }, trailing: { Image(systemName: "camera.fill").foregroundStyle(KardsTokens.accent()) })
+                        .kardsCard(padding: KardsMetrics.s3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Photographier \(item.name), \(item.setName)")
+            }
+        }
+        .fullScreenCover(item: $selected) { VintedPhotoStudioView(preselectedItem: $0) }
+    }
 }

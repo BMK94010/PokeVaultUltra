@@ -9,7 +9,7 @@ extension SocialStudioHubView {
             // Best Posting Slots Quick-Schedule
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("Meilleurs Créneaux FR (TikTok & Shorts)", systemImage: "clock.badge.checkmark.fill")
+                    Label("Horaires suggérés en France", systemImage: "clock.badge.checkmark.fill")
                         .font(.headline)
                     Spacer()
                 }
@@ -31,7 +31,8 @@ extension SocialStudioHubView {
                         }
                         .font(.footnote.bold())
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                         .background(KardsTokens.accent().opacity(0.18), in: Capsule())
                     }
                 }
@@ -42,19 +43,19 @@ extension SocialStudioHubView {
             // Scheduled Queue
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("Publications Programmées", systemImage: "calendar")
+                    Label("Publications prévues", systemImage: "calendar")
                         .font(.headline)
                     Spacer()
                     Button {
                         showScheduleSheet = true
                     } label: {
-                        Label("Ajouter", systemImage: "plus.circle.fill")
+                        Label("Ajouter", systemImage: "plus.circle.fill").frame(minHeight: 44)
                             .font(.footnote.bold())
                     }
                 }
 
                 if store.scheduledPosts.isEmpty {
-                    Text("Aucune vidéo programmée. Planifie un TikTok ou un YouTube Short pour recevoir une notification iOS à l'heure exacte et publier en 1 tap.")
+                    Text("Aucune publication prévue. Choisis un horaire pour recevoir un rappel.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 6)
@@ -68,6 +69,7 @@ extension SocialStudioHubView {
                                 } label: {
                                     Image(systemName: post.isPublished ? "checkmark.circle.fill" : "circle")
                                         .font(.title3)
+                                        .frame(width: 44, height: 44)
                                         .foregroundStyle(post.isPublished ? KardsTokens.gain : .secondary)
                                 }
                                 .accessibilityLabel(post.isPublished ? "Marquer non publié" : "Marquer publié")
@@ -81,7 +83,7 @@ extension SocialStudioHubView {
                                             .foregroundStyle(KardsTokens.warning)
                                         ForEach(post.platforms) { p in
                                             Text(p.rawValue)
-                                                .kardsFont(10, weight: .bold)
+                                                .font(.caption.bold())
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(Color.secondary.opacity(0.16), in: Capsule())
@@ -90,13 +92,13 @@ extension SocialStudioHubView {
                                 }
                                 Spacer()
                                 Button(role: .destructive) {
-                                    store.deleteScheduledPost(post)
+                                    pendingPostDeletion = post
                                 } label: {
                                     Image(systemName: "trash")
                                         .font(.footnote)
-                                        .foregroundStyle(.red.opacity(0.8))
+                                        .foregroundStyle(KardsTokens.loss).frame(width: 44, height: 44)
                                 }
-                                .accessibilityLabel("Supprimer")
+                                .accessibilityLabel("Supprimer la publication \(post.title)")
                             }
 
                             if !post.isPublished, let vidId = post.videoId,
@@ -115,7 +117,7 @@ extension SocialStudioHubView {
                                                 showToast(msg)
                                             }
                                         } label: {
-                                            Label("Poster sur \(plat.rawValue)", systemImage: plat.icon)
+                                            Label("Publier sur \(plat.rawValue)", systemImage: plat.icon).frame(minHeight: 44)
                                                 .font(.caption.bold())
                                                 .foregroundStyle(KardsTokens.onAccent)
                                                 .padding(.horizontal, 10)
@@ -142,15 +144,16 @@ extension SocialStudioHubView {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Label("Cloud Vidéos (0 €)", systemImage: "icloud.and.arrow.up.fill")
+                    Label("Vidéothèque", systemImage: "icloud.and.arrow.up.fill")
                         .font(.headline)
                     Spacer()
                     PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
-                        Label("Importer MP4", systemImage: "plus")
+                        Label("Importer", systemImage: "plus").frame(minHeight: 44)
                             .font(.footnote.bold())
                     }
+                    .disabled(pickedPhotoItem != nil)
                 }
-                Text("Toutes tes vidéos 9:16 sont archivées ici avec leur bilan. Envoie-les sur le Cloud en 1 tap (lien partageable 0 € ou export Fichiers / iCloud Drive / Google Drive).")
+                Text("Retrouve tes vidéos et leur bilan. Partage un lien ou exporte le fichier.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
@@ -230,17 +233,17 @@ extension SocialStudioHubView {
                                     showInteractiveEditor = true
                                     Haptics.selection()
                                 } label: {
-                                    Label("Monter & Jauge +XX €", systemImage: "wand.and.stars")
+                                    Label("Monter la vidéo", systemImage: "wand.and.stars")
                                         .font(.caption.bold())
                                         .foregroundStyle(KardsTokens.onAccent)
                                         .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
+                                        .frame(minHeight: 44)
                                         .background(KardsTokens.accent(), in: Capsule())
                                 }
                                 .padding(.top, 4)
                             }
                             Spacer()
-                            Text(String(format: "%+.2f €", vid.netProfitEUR))
+                            Text(vid.netProfitEUR.formattedSignedEUR()).currencyStyle()
                                 .font(.footnote.bold())
                                 .foregroundStyle(vid.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                                 .padding(.horizontal, 8)
@@ -257,52 +260,53 @@ extension SocialStudioHubView {
                                     .lineLimit(1)
                                     .foregroundStyle(.secondary)
                                 Spacer()
-                                Button("Copier lien") {
+                                Button("Copier le lien") {
                                     UIPasteboard.general.string = urlStr
                                     Haptics.notification(.success)
-                                    showToast("Lien Cloud copié !")
+                                    showToast("Lien copié !")
                                 }
+                                .frame(minHeight: 44)
                                 .font(.caption.bold())
                             }
                         }
 
-                        HStack(spacing: 8) {
+                        KardsAdaptiveStack {
                             Button {
                                 Task { await store.uploadToCloud(video: vid) }
                             } label: {
                                 if store.isUploadingVideoId == vid.id {
                                     ProgressView().controlSize(.small)
                                 } else {
-                                    Label(vid.cloudShareURL == nil ? "Envoyer Cloud" : "Re-sync", systemImage: "icloud.and.arrow.up")
+                                    Label(vid.cloudShareURL == nil ? "Sauvegarder" : "Synchroniser", systemImage: "icloud.and.arrow.up")
                                 }
                             }
                             .font(.footnote.bold())
                             .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
+                            .frame(minHeight: 44)
                             .background(KardsTokens.info.opacity(0.18), in: Capsule())
 
                             Button {
                                 shareURL = ShareableURL(url: vid.localURL)
                             } label: {
-                                Label("Fichiers / Partager", systemImage: "square.and.arrow.up")
+                                Label("Partager", systemImage: "square.and.arrow.up")
                             }
                             .font(.footnote.bold())
                             .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
+                            .frame(minHeight: 44)
                             .background(Color.secondary.opacity(0.16), in: Capsule())
 
                             Spacer()
 
                             Button(role: .destructive) {
-                                store.deleteVideo(vid)
+                                pendingVideoDeletion = vid
                                 Haptics.selection()
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.footnote)
                                     .foregroundStyle(KardsTokens.loss)
-                                    .padding(7)
+                                    .frame(width: 44, height: 44)
                             }
-                            .accessibilityLabel("Supprimer")
+                            .accessibilityLabel("Supprimer la vidéo \(vid.boosterTitle)")
                         }
                         .buttonStyle(.plain)
                     }

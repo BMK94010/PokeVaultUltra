@@ -18,7 +18,8 @@ struct StudioBoosterConfigCard: View {
                 .font(.headline)
                 .foregroundStyle(KardsTokens.text)
             HStack(spacing: KardsMetrics.s2) {
-                TextField("Nom du booster", text: $title)
+                TextField("Nom du booster", text: $title, axis: .vertical)
+                    .lineLimit(1...3)
                     .textInputAutocapitalization(.sentences)
                     .submitLabel(.done)
                     .padding(.horizontal, 12)
@@ -26,7 +27,7 @@ struct StudioBoosterConfigCard: View {
                     .background(KardsTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityLabel("Nom du booster")
                 HStack(spacing: 4) {
-                    TextField("5.50", text: $priceText)
+                    TextField("5,50", text: Binding(get: { priceText.replacingOccurrences(of: ".", with: ",") }, set: { priceText = $0 }))
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
@@ -38,7 +39,7 @@ struct StudioBoosterConfigCard: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Prix du booster en euros")
             }
-            Text("Affichés sur la caméra 9:16. Tu peux encore changer le prix pendant l'enregistrement.")
+            Text("Tu peux modifier le prix pendant la vidéo.")
                 .font(.footnote)
                 .foregroundStyle(KardsTokens.textSecondary)
         }

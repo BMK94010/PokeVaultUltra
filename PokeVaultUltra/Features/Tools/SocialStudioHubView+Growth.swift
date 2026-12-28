@@ -6,59 +6,28 @@ import UIKit
 extension SocialStudioHubView {
     var growthToolboxSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // 10-Tool Creator Copilot Grid (TikTok & YouTube Shorts · ASMR Sans Voix)
-            VStack(alignment: .leading, spacing: 10) {
-                Label("10 Outils Copilote TikTok & Shorts", systemImage: "sparkles")
-                    .font(.headline)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(SocialCopilotTool.allCases) { tool in
-                        Button {
-                            activeCopilotTool = tool
-                            Haptics.selection()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Image(systemName: tool.icon)
-                                    .font(.title3)
-                                    .foregroundStyle(KardsTokens.accent())
-                                Text(tool.rawValue)
-                                    .font(.footnote.bold())
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(1)
-                                Text(tool.subtitle)
-                                    .kardsFont(10)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(11)
-                            .background(KardsTokens.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: KardsMetrics.rM)
-                                    .strokeBorder(Color.secondary.opacity(0.16), lineWidth: 1)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
+            ForEach(SocialCopilotTool.allCases.filter { $0 != .live2h && $0 != .liveClips }) { tool in
+                Button { activeCopilotTool = tool } label: {
+                    KardsRow(tool.rawValue, showsChevron: true, leading: { KardsIconBadge(icon: tool.icon) })
+                        .kardsCard(padding: KardsMetrics.s3)
                 }
+                .buttonStyle(.plain)
             }
-            .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
-
             // Weekly Goal Card
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Label("Objectif Hebdo (TikTok + Shorts)", systemImage: "target")
+                    Label("Objectif de la semaine", systemImage: "target")
                         .font(.headline)
                     Spacer()
-                    Stepper("\(store.weeklyGoalPosts)/sem", value: $store.weeklyGoalPosts, in: 1...21)
+                    Stepper("Vidéos par semaine", value: $store.weeklyGoalPosts, in: 1...21)
                         .labelsHidden()
+                        .accessibilityValue("\(store.weeklyGoalPosts)")
                         .onChange(of: store.weeklyGoalPosts) { _, _ in store.saveAll() }
                 }
                 let progress = min(1.0, Double(store.publishedThisWeekCount) / Double(max(1, store.weeklyGoalPosts)))
                 ProgressView(value: progress)
                     .tint(KardsTokens.gain)
-                Text("\(store.publishedThisWeekCount) / \(store.weeklyGoalPosts) vidéos publiées cette semaine · Streak actuel : \(store.currentStreakDays) jour(s)")
+                Text("\(store.publishedThisWeekCount) / \(store.weeklyGoalPosts) vidéos publiées cette semaine")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -67,14 +36,14 @@ extension SocialStudioHubView {
 
             // Viral Hooks Bank
             VStack(alignment: .leading, spacing: 10) {
-                Label("Banque de Hooks Viraux Pokémon (1-Tap)", systemImage: "bolt.fill")
+                Label("Accroches à copier", systemImage: "bolt.fill")
                     .font(.headline)
                 ForEach(ViralSocialCopyGenerator.viralHooks, id: \.hook) { item in
                     Button {
                         hookText = item.hook
                         UIPasteboard.general.string = item.hook
                         Haptics.selection()
-                        showToast("Hook copié & chargé dans le Montage IA !")
+                        showToast("Accroche copiée et ajoutée au montage.")
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -173,7 +142,7 @@ extension SocialStudioHubView {
                         var plats: [SocialPlatform] = []
                         if scheduleTikTok { plats.append(.tiktok) }
                         if scheduleYouTube { plats.append(.youtubeShorts) }
-                        if plats.isEmpty { plats = [.tiktok] }
+                        guard !plats.isEmpty else { return }
                         let post = ScheduledSocialPost(
                             videoId: scheduleVideoId,
                             title: scheduleTitle.isEmpty ? "Ouverture Booster" : scheduleTitle,
@@ -185,8 +154,9 @@ extension SocialStudioHubView {
                         store.schedulePost(post)
                         showScheduleSheet = false
                         Haptics.notification(.success)
-                        showToast("Publication programmée + rappel iOS activé !")
+                        showToast("Publication planifiée. Le rappel dépend des autorisations iOS.")
                     }
+                    .disabled(!scheduleTikTok && !scheduleYouTube)
                 }
             }
         }
@@ -222,12 +192,10 @@ extension SocialStudioHubView {
                 soundEnabled: true,
                 updatedAt: Date()
             )
-            if let saved = store.importVideo(from: editedURL, state: synthState, isEditedWithAI: true) {
-                selectedVideoForEdit = saved
-            }
-            _ = await VideoHUDBurnInExporter.saveVideoToPhotosLibrary(url: editedURL)
-            Haptics.notification(.success)
-            showToast("Montage Auto IA terminé & enregistré dans Photos + Cloud !")
+            let saved = await store.importVideo(from: editedURL, state: synthState, isEditedWithAI: true)
+            if let saved { selectedVideoForEdit = saved }
+            let photos = await VideoHUDBurnInExporter.saveVideoToPhotosLibrary(url: editedURL)
+            reportVideoSave(studio: saved != nil, photos: photos)
         } catch {
             showToast("Erreur montage IA : \(error.localizedDescription)")
         }
@@ -236,19 +204,20 @@ extension SocialStudioHubView {
     func importPickedVideo(_ item: PhotosPickerItem) async {
         defer { pickedPhotoItem = nil }
         do {
-            if let data = try await item.loadTransferable(type: Data.self) {
-                let tmp = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("import_\(Int(Date().timeIntervalSince1970)).mp4")
-                try data.write(to: tmp)
-                if let saved = store.importVideo(from: tmp, state: nil, isEditedWithAI: false) {
-                    selectedVideoForEdit = saved
-                    Haptics.notification(.success)
-                    showToast("Vidéo importée dans ton Studio Réseaux !")
-                }
+            guard let file = try await item.loadTransferable(type: StudioVideoFile.self) else {
+                throw CocoaError(.fileReadCorruptFile)
             }
+            selectedVideoForEdit = try store.register(file, state: nil, isEditedWithAI: false)
+            Haptics.notification(.success)
+            showToast("Vidéo ajoutée à la vidéothèque.")
         } catch {
             showToast("Import vidéo impossible")
         }
+    }
+
+    func reportVideoSave(studio: Bool, photos: Bool) {
+        Haptics.notification(studio || photos ? .success : .error)
+        showToast(SocialVideoCloudStore.saveMessage(studio: studio, photos: photos))
     }
 
     func nextDate(hour: Int, minute: Int) -> Date {
@@ -261,29 +230,6 @@ extension SocialStudioHubView {
             return cal.date(byAdding: .day, value: 1, to: candidate) ?? candidate
         }
         return candidate
-    }
-
-    func pipelineStepChip(number: String, title: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            HStack(spacing: 5) {
-                Text(number)
-                    .font(.caption.weight(.black))
-                    .foregroundStyle(KardsTokens.onAccent)
-                    .frame(width: 18, height: 18)
-                    .background(active ? KardsTokens.loss : KardsTokens.accent(), in: Circle())
-                Text(title)
-                    .font(.caption.bold())
-                    .foregroundStyle(KardsTokens.text)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-            .background(KardsTokens.surfaceElevated, in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     func showToast(_ msg: String) {
