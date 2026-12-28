@@ -7,6 +7,7 @@ struct KardsTodayCard: View {
     @Environment(\.kards) private var k
     @Query private var parcels: [Parcel]
     @Query private var sales: [SaleRecord]
+    @ObservedObject private var gallery = VaultPhotoGalleryStore.shared
     @Query private var listed: [StockItem]
     @Bindable private var queue = KardsPrintQueue.shared
     @State private var activeTool: KardsPortalDestination?
@@ -39,7 +40,7 @@ struct KardsTodayCard: View {
             parcels: parcels.map { .init(status: $0.status, shippedAt: $0.shippedAt) },
             pendingLabels: queue.pending.count,
             sales: sales.map { .init(date: $0.date, hasParcel: $0.parcelId != nil) },
-            listings: listed.map { .init(hasPhoto: $0.localImageFilename != nil, listedAt: $0.vintedListedAt) }
+            listings: listed.map { .init(hasPhoto: gallery.primaryPhoto(for: $0) != nil, listedAt: $0.vintedListedAt) }
         )
     }
 
@@ -67,14 +68,14 @@ struct KardsTodayCard: View {
                     }
                 }
             }
-            .kardsCard(padding: KardsMetrics.s3)
+            .kardsCard(.hero, padding: KardsMetrics.s4, tint: KardsTokens.accent())
         }
         .sheet(item: $activeTool) { KardsFeatureScreen(destination: $0) }
     }
 
     private func row(_ task: TodayTask) -> some View {
         Button { perform(task) } label: {
-            HStack(spacing: KardsMetrics.s3) {
+            KardsAdaptiveStack {
                 KardsIconBadge(icon: task.icon, tint: tint(task.kind))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(task.title).kardsText(.body).fontWeight(.semibold).foregroundStyle(k.text)
@@ -91,7 +92,8 @@ struct KardsTodayCard: View {
                     .background(KardsTokens.accent(container.activeWorkspace).opacity(0.14), in: Capsule())
                     .fixedSize()
             }
-            .frame(minHeight: 52)
+            .padding(.vertical, KardsMetrics.s2)
+            .frame(minHeight: KardsMetrics.touch)
             .contentShape(Rectangle())
         }
         .buttonStyle(KardsPressStyle(scale: 0.99))
@@ -113,7 +115,10 @@ struct KardsTodayCard: View {
     private func perform(_ task: TodayTask) {
         Haptics.selection()
         switch task.kind {
-        case .parcelsToPack, .lateParcels, .salesWithoutParcel:
+        case .parcelsToPack, .lateParcels:
+            container.selectedTab = .vinted
+            container.pendingShortcut = "colis"
+        case .salesWithoutParcel:
             KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .sales }
         case .labelsToPrint:
             if queue.printPending() == 0 { activeTool = .bluetoothPrinter }

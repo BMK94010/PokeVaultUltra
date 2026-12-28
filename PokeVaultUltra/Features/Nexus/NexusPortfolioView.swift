@@ -84,7 +84,8 @@ private struct NexusPortfolioContent: View {
         VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             HStack(spacing: KardsMetrics.s2) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("KARDS").kardsText(.micro).foregroundStyle(KardsTokens.textTertiary)
+                    Text(Date.now.formatted(.dateTime.locale(Locale(identifier: "fr_FR")).weekday(.wide).day().month(.wide)))
+                        .kardsText(.micro).foregroundStyle(KardsTokens.accent())
                     Text("Accueil").kardsText(.display).foregroundStyle(KardsTokens.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 }
@@ -96,7 +97,8 @@ private struct NexusPortfolioContent: View {
             }
             HStack(spacing: KardsMetrics.s2) {
                 KardsWorkspaceSwitch()
-                Button("Bilan") { showQG = true }.kardsText(.callout).frame(minWidth: 44, minHeight: 44)
+                Button { showQG = true } label: { Label("Bilan", systemImage: "chart.bar.fill") }
+                    .kardsText(.callout).frame(minWidth: KardsMetrics.minTapTarget, minHeight: KardsMetrics.touch)
                     .accessibilityLabel("Bilan détaillé")
                 Spacer(minLength: 0)
                 KardsIconButton(privacy.isBlurred ? "eye.slash" : "eye",
@@ -110,12 +112,13 @@ private struct NexusPortfolioContent: View {
         let start = curve.first?.value ?? value
         let delta = value - start
         return VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+            KardsMicroLabel(text: "Valeur du stock")
             Text(value.formattedEUR())
-                .kardsText(.hero)
+                .kardsText(.amountL).lineLimit(1).minimumScaleFactor(0.65)
                 .foregroundStyle(KardsTokens.text)
                 .contentTransition(.numericText())
                 .blur(radius: privacy.isBlurred ? 12 : 0)
-            HStack(spacing: KardsMetrics.s2) {
+            KardsAdaptiveStack(spacing: KardsMetrics.s2) {
                 KardsPill(text: "\(NexusFormat.signedEUR(delta)) · \(range.label)", tint: NexusFormat.tint(delta))
                 if cost > 0 {
                     KardsPill(text: "Plus-value \(NexusFormat.signedPercent(pnl / cost * 100))", tint: NexusFormat.tint(pnl), showDot: false)
@@ -124,7 +127,9 @@ private struct NexusPortfolioContent: View {
             .blur(radius: privacy.isBlurred ? 8 : 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Valeur du portefeuille \(value.formattedEUR()), variation \(NexusFormat.signedEUR(delta)) sur \(range.label)")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kardsCard(.hero, tint: KardsTokens.info)
+        .accessibilityLabel(privacy.isBlurred ? "Valeur masquée" : "Valeur du stock \(value.formattedEUR()), variation \(NexusFormat.signedEUR(delta)) sur \(range.label)")
     }
 
     @ViewBuilder
@@ -146,7 +151,8 @@ private struct NexusPortfolioContent: View {
             .chartYScale(domain: .automatic(includesZero: false))
             .frame(height: 150)
             .blur(radius: privacy.isBlurred ? 10 : 0)
-            .accessibilityLabel("Courbe de valeur du portefeuille")
+            .accessibilityLabel("Courbe de valeur du stock")
+            .accessibilityHidden(privacy.isBlurred)
         } else {
             Text("La courbe apparaît après deux actualisations des cotes.")
                 .kardsText(.caption)
