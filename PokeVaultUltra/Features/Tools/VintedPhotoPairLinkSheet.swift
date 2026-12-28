@@ -14,6 +14,7 @@ struct VintedPhotoPairLinkSheet: View {
     private var items: [StockItem]
     @State private var query = ""
     @State private var index: [KardsDataSearch.Entry] = []
+    @ObservedObject private var gallery = VaultPhotoGalleryStore.shared
     @State private var onlyWithoutPhoto = false
 
     private static let maxRows = 60
@@ -21,7 +22,7 @@ struct VintedPhotoPairLinkSheet: View {
     private var visibleItems: [StockItem] {
         let ids = query.normalizedForSearch.isEmpty ? nil : Set(KardsDataSearch.ids(in: index, query: query, limit: items.count))
         return Array(items.lazy.filter { item in
-            (!onlyWithoutPhoto || (item.localImageFilename ?? "").isEmpty) && (ids?.contains(item.id) ?? true)
+            (!onlyWithoutPhoto || gallery.primaryPhoto(for: item) == nil) && (ids?.contains(item.id) ?? true)
         }.prefix(Self.maxRows))
     }
 
@@ -94,9 +95,10 @@ struct VintedPhotoPairLinkSheet: View {
     }
 
     private func row(_ item: StockItem) -> some View {
-        let hasPhoto = !(item.localImageFilename ?? "").isEmpty
+        let filename = gallery.primaryPhoto(for: item)
+        let hasPhoto = filename != nil
         return HStack(spacing: KardsMetrics.s3) {
-            AsyncCachedImage(urlString: item.imageURLString, localFilename: item.localImageFilename, fallbackText: item.name, maxPointSize: 56)
+            AsyncCachedImage(urlString: item.imageURLString, localFilename: filename, fallbackText: "", maxPointSize: 56)
                 .frame(width: 40, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
