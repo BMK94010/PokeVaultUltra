@@ -7,17 +7,34 @@ struct MoreHubView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var activeTool: KardsPortalDestination?
     @State private var isEditingFavorites = false
+    @State private var search = ""
+
+    private let mainDestinations: Set<KardsPortalDestination> = [
+        .scannerTab, .salesTab, .clients, .parcels, .socialHub, .videoEditor,
+        .liveRecorderOBS, .socialConnections, .photoStudio
+    ]
 
     var body: some View {
         NavigationStack {
             KardsScreen("Outils", spacing: KardsMetrics.s5) {
-                searchButton
-                favoritesSection
-                recentsSection
-
-                ForEach(KardsPortalUniverse.allCases) { universe in
-                    let tools = KardsFeatureCatalog.tools.filter { $0.universe == universe }
-                    if !tools.isEmpty { universeSection(universe, tools: tools) }
+                KardsSearchField(placeholder: "Chercher un outil", text: $search)
+                if search.isEmpty {
+                    favoritesSection
+                    recentsSection
+                    ForEach(KardsPortalUniverse.allCases) { universe in
+                        let tools = KardsFeatureCatalog.tools.filter {
+                            $0.universe == universe && !mainDestinations.contains($0.destination)
+                                && !container.pinnedPortalToolIds.contains($0.id) && !container.recentToolIds.contains($0.id)
+                        }
+                        if !tools.isEmpty { universeSection(universe, tools: tools) }
+                    }
+                } else {
+                    let tools = KardsFeatureCatalog.search(search)
+                    if tools.isEmpty {
+                        KardsEmptyState(title: "Aucun outil trouvé", message: "Essaie un autre nom.", actionTitle: "Tout afficher") { search = "" }
+                    } else {
+                        toolRows(tools)
+                    }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -43,16 +60,7 @@ struct MoreHubView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .kardsCard(padding: KardsMetrics.s3)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(favorites) { tool in
-                        Button { open(tool.destination) } label: {
-                            quickHubCard(title: tool.title, subtitle: tool.subtitle, icon: tool.icon, tint: tint(for: tool.destination))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(tool.title), \(tool.subtitle)")
-                        .favoriteMenu(tool, container: container)
-                    }
-                }
+                toolRows(favorites)
             }
         }
     }
@@ -60,7 +68,7 @@ struct MoreHubView: View {
     @ViewBuilder
     private var recentsSection: some View {
         let favoriteIds = Set(container.pinnedPortalToolIds)
-        let recents = KardsToolShortcuts.tools(for: container.recentToolIds).filter { !favoriteIds.contains($0.id) }
+        let recents = KardsToolShortcuts.tools(for: container.recentToolIds).filter { !favoriteIds.contains($0.id) && !mainDestinations.contains($0.destination) }
         if !recents.isEmpty {
             VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                 KardsSection("Récents")
@@ -102,9 +110,9 @@ struct MoreHubView: View {
         VStack(spacing: 0) {
             ForEach(Array(tools.enumerated()), id: \.element.id) { index, tool in
                 Button { open(tool.destination) } label: {
-                    KardsRow(tool.title, subtitle: tool.subtitle, showsChevron: true) {
+                    KardsRow(tool.title, subtitle: tool.subtitle, showsChevron: true, leading: {
                         KardsIconBadge(icon: tool.icon, tint: tint(for: tool.destination))
-                    }
+                    })
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -116,27 +124,6 @@ struct MoreHubView: View {
             }
         }
         .kardsCard(padding: KardsMetrics.s3)
-    }
-
-    /// Looks like a search field and opens the universal search.
-    private var searchButton: some View {
-        Button {
-            Haptics.selection()
-            container.showQuickCommand = true
-        } label: {
-            HStack(spacing: KardsMetrics.s3) {
-                Image(systemName: "magnifyingglass").foregroundStyle(k.textMuted)
-                Text("Rechercher un outil ou un réglage")
-                    .kardsText(.body)
-                    .foregroundStyle(k.textMuted)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: 44)
-            .kardsCard(padding: KardsMetrics.s3)
-        }
-        .buttonStyle(KardsPressStyle(scale: 0.99))
-        .accessibilityLabel("Rechercher partout dans KARDS")
     }
 
     private func tint(for destination: KardsPortalDestination) -> Color {
@@ -154,64 +141,10 @@ struct MoreHubView: View {
         Haptics.selection()
         container.recordToolUse(destination)
         switch destination {
-        case .scannerTab: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
-        case .salesTab: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .sales }
-        case .socialHub: KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social }
+        case .scannerTab: dismiss(); KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .scanner }
+        case .salesTab: dismiss(); KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .sales }
+        case .socialHub: dismiss(); KardsMotion.animate(KardsMotion.snappy) { container.selectedTab = .social }
         default: activeTool = destination
         }
-    }
-
-    private var v21Banner: some View {
-        HStack(spacing: KardsMetrics.s3) {
-            KardsIconBadge(icon: "sparkles", tint: KardsTokens.studio)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Nouveautés")
-                    .font(.headline)
-                    .foregroundStyle(KardsTokens.text)
-                Text("Ouvertures · Révision des prix · Master sets · Photo IA · Fiscalité")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(KardsTokens.textSecondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(KardsMetrics.s4)
-        .background(
-            LinearGradient(colors: [KardsTokens.studio.opacity(0.22), KardsTokens.surface],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous)
-                .strokeBorder(KardsTokens.studio.opacity(0.35), lineWidth: 1)
-        )
-        .accessibilityElement(children: .combine)
-    }
-
-    private func quickHubCard(title: String, subtitle: String, icon: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body.weight(.bold))
-                .foregroundStyle(tint)
-                .frame(width: 34, height: 34)
-                .accessibilityHidden(true)
-                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(KardsTokens.text)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                Text(subtitle)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(KardsTokens.textSecondary)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-        .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.35))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
     }
 }
