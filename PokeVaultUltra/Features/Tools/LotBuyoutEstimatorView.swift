@@ -79,10 +79,10 @@ struct LotBuyoutEstimatorView: View {
                     .foregroundStyle(KardsTokens.accent())
             }
 
-            HStack(spacing: 8) {
-                tierPill(label: "60 % (Agressif)", percent: 0.60, tint: KardsTokens.gain)
-                tierPill(label: "65 % (Cible)", percent: 0.65, tint: KardsTokens.accent())
-                tierPill(label: "70 % (Max)", percent: 0.70, tint: KardsTokens.warning)
+            KardsAdaptiveStack(spacing: KardsMetrics.s2) {
+                tierPill(label: "60 %", percent: 0.60, tint: KardsTokens.gain)
+                tierPill(label: "65 % · cible", percent: 0.65, tint: KardsTokens.accent())
+                tierPill(label: "70 %", percent: 0.70, tint: KardsTokens.warning)
             }
         }
         .kardsCard()
@@ -90,11 +90,10 @@ struct LotBuyoutEstimatorView: View {
 
     private var searchCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Ajouter une carte (5 blocs ME · EV · SL · XY · NB)")
+            Text("Ajouter au lot")
                 .font(KardsFont.caption)
                 .foregroundStyle(KardsTokens.textSecondary)
-            TextField("Rechercher (ex: Dracaufeu, Pikachu 151…)", text: $searchQuery)
-                .textFieldStyle(.roundedBorder)
+            KardsSearchField(placeholder: "Nom ou numéro", text: $searchQuery)
                 .onChange(of: searchQuery) { _, q in
                     searchResults = PriorityBlocksCatalog.shared.search(query: q, limit: 6)
                 }
@@ -124,11 +123,9 @@ struct LotBuyoutEstimatorView: View {
             Divider().overlay(KardsTokens.hairline)
 
             HStack(spacing: 8) {
-                TextField("Ajout libre", text: $manualName)
-                    .textFieldStyle(.roundedBorder)
-                TextField("Cote €", text: $manualQuoteText)
+                KardsField(placeholder: "Nom libre", text: $manualName)
+                KardsField(placeholder: "Cote €", text: $manualQuoteText)
                     .keyboardType(.decimalPad)
-                    .textFieldStyle(.roundedBorder)
                     .frame(width: 82)
                 Button {
                     let price = Double(manualQuoteText.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -203,14 +200,14 @@ struct LotBuyoutEstimatorView: View {
         let tier = offerTier(percent: percent)
         return VStack(spacing: 3) {
             Text(label)
-                .kardsFont(10, weight: .semibold)
+                .kardsText(.caption).fontWeight(.semibold)
                 .foregroundStyle(KardsTokens.textSecondary)
             Text(tier.buyPrice.formattedEUR())
                 .font(.subheadline.bold())
                 .monospacedDigit()
                 .foregroundStyle(tint)
-            Text("Net +\(tier.netAfterURSSAF.formattedEUR())")
-                .kardsFont(9, weight: .medium)
+            Text("Net \(tier.netAfterURSSAF.formattedSignedEUR())")
+                .kardsText(.caption)
                 .monospacedDigit()
                 .foregroundStyle(KardsTokens.textSecondary)
         }
