@@ -47,8 +47,8 @@ struct NexusOrdersView: View {
         let month = monthSales.filter { ws.matches(isPersonal: $0.isPersonal) }
         let inTransit = parcels.filter { $0.status != .delivered }.count
         let hidden = listing.hidden + hiddenSales
-        VStack(spacing: KardsMetrics.s3) {
-            VStack(alignment: .leading, spacing: KardsMetrics.s3) {
+        VStack(spacing: KardsMetrics.s1) {
+            VStack(alignment: .leading, spacing: KardsMetrics.s1) {
                 HStack(alignment: .center, spacing: KardsMetrics.s3) {
                     Text("Vendre").kardsText(.display).foregroundStyle(KardsTokens.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
@@ -67,15 +67,24 @@ struct NexusOrdersView: View {
                     }
                     .accessibilityLabel("Achats, fournitures, fiscalité, impression")
                 }
-                KardsWorkspaceSwitch()
-                if section == .parcels {
-                    NexusParcelPipeline(parcels: parcels)
-                } else {
-                    HStack(spacing: KardsMetrics.s2) {
-                        stat("Annonces", "\(listing.count)", listing.value.formattedEUR(), KardsTokens.vinted)
-                        stat("Ce mois", "\(month.count)", month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR(), KardsTokens.gain)
-                        stat("Colis", "\(inTransit)", "en cours", KardsTokens.warning)
+                HStack {
+                    KardsWorkspaceSwitch()
+                    Spacer(minLength: 0)
+                    Menu {
+                        Button { section = .listings } label: {
+                            Label("Annonces : \(listing.count)" + (privacy.isBlurred ? "" : " · \(listing.value.formattedEUR())"), systemImage: "tag")
+                        }
+                        Button { section = .sales } label: {
+                            Label("Ventes du mois : \(month.count)" + (privacy.isBlurred ? "" : " · \(month.reduce(0) { $0 + $1.grossAmountEUR }.formattedEUR())"), systemImage: "eurosign.circle")
+                        }
+                        Button { section = .parcels } label: {
+                            Label("Colis en cours : \(inTransit)", systemImage: "shippingbox")
+                        }
+                    } label: {
+                        Label("Bilan", systemImage: "chart.bar.fill")
+                            .kardsText(.callout).frame(minHeight: KardsMetrics.touch)
                     }
+                    .accessibilityLabel("Bilan des annonces, ventes et colis")
                 }
                 KardsSegmented(items: sections, selection: $section) { $0.label }
                 if hidden > 0 {
@@ -122,7 +131,7 @@ struct NexusOrdersView: View {
             case .printing: KardsFeatureScreen(destination: .thermalCropper)
             }
         }
-        .onAppear { section = container.selectedTab == .sales ? .sales : section }
+        .onAppear { if container.selectedTab == .sales { section = .sales } }
         .onChange(of: container.selectedTab) { _, tab in if tab == .sales { section = .sales } }
         .onChange(of: proFiscal) { _, _ in fallBackIfHidden() }
         .onChange(of: persoFiscal) { _, _ in fallBackIfHidden() }
@@ -158,17 +167,7 @@ struct NexusOrdersView: View {
         if !sections.contains(section) { section = .listings }
     }
 
-    private func stat(_ label: String, _ value: String, _ detail: String, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).kardsText(.micro).foregroundStyle(tint)
-            Text(value).kardsText(.amountM).foregroundStyle(KardsTokens.text)
-            Text(detail).kardsText(.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
-                .blur(radius: privacy.isBlurred ? 6 : 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .kardsCard(padding: KardsMetrics.s3)
-        .accessibilityElement(children: .combine)
-    }
+
 }
 
 private struct HiddenSalesKey: Equatable {
