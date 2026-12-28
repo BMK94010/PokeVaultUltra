@@ -13,16 +13,9 @@ extension ItemDetailView {
                 : .init("Remettre en stock", icon: "plus") { addOneToStock() },
             shortcuts: [
                 .init("Photo", icon: "camera.fill") { showDirectCamera = true },
-                .init("Étiquette", icon: "qrcode") { openLabel() }
+                .init("Annonce", icon: "tag.fill") { showVintedListing = true }
             ],
             more: [
-                .init("Vendre", [
-                    .init("Publier sur Vinted", icon: "tag.fill", detail: "Assistant de publication") { showVintedBridge = true },
-                    .init("Ouvrir dans Vinted", icon: "arrow.up.forward.app") {
-                        QoLClipboardHelper.launchDirectInVintedApp(item: item)
-                    },
-                    .init("Générer l'annonce", icon: "doc.text", detail: "Titre, description et prix") { showVintedListing = true }
-                ]),
                 .init("Vidéo", [
                     .init("Faire une vidéo", icon: "video.fill", detail: "Caméra 9:16, légende TikTok copiée") { startVideo() }
                 ]),
@@ -31,6 +24,7 @@ extension ItemDetailView {
                     .init("Retourner et comparer", icon: "rectangle.on.rectangle.angled") { showFlipCompare = true }
                 ]),
                 .init("Fiche", [
+                    .init("Imprimer une étiquette", icon: "qrcode") { openLabel() },
                     .init("Modifier la fiche", icon: "pencil") { showEdit = true },
                     .init("Ajouter 1 au stock", icon: "plus.circle", detail: "Quantité actuelle : \(item.quantity)") { addOneToStock() },
                     .init("Partager la fiche en image", icon: "square.and.arrow.up") { exportShowcaseImage() }

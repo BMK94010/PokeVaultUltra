@@ -77,10 +77,10 @@ struct KardsDetailActionBar: View {
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.body.weight(.semibold)).accessibilityHidden(true)
-                Text(title).kardsText(.micro).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(k.text)
-            .frame(width: 60)
+            .frame(minWidth: 50, idealWidth: 66)
             .frame(minHeight: KardsTokens.minTouch + 4)
             .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
             .contentShape(Rectangle())

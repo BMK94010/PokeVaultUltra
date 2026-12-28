@@ -12,12 +12,12 @@ struct ItemDetailView: View {
     @State var showEdit = false
     @State var showQuickSale = false
     @State var showVintedListing = false
-    @State var showVintedBridge = false
     @State var showPhotoStudio = false
     @State var showDirectCamera = false
     @State var photoRotationTick = 0
     @State var pickedPhotoItems: [PhotosPickerItem] = []
     @State var photoToast: String?
+    @State var photoToRemove: VaultGalleryPhoto?
     @State var showFlipCompare = false
     @State var showVideoRecorder = false
     @State var showLabelPhotosSheet = false
@@ -36,28 +36,26 @@ struct ItemDetailView: View {
             if item.quantity == 0 && !item.activeListedPlatforms.isEmpty {
                 doubleSaleWarning
             }
-            heroImage
             identity
+            heroImage
             KardsStageLine(stage: itemStage).kardsCard(padding: KardsMetrics.s3)
-            vintedPhotosSection
+            vintedPhotosSection.kardsFlat()
             if item.itemType != .sealedProduct {
                 KardsItemQuotePanel(item: item)
             }
             figures
             priceHistory
-            if item.itemType == .singleCard {
-                KardsDisclosure("Rentabilité du grading", isOpen: false) { gradingSimulator }
-            }
         } actionBar: {
             detailActionBar
         }
+        .kardsFlat()
         .task(id: item.id) {
             ambient = await KardsAmbient.tint(urlString: item.imageURLString, localFilename: item.localImageFilename)
         }
         .task(id: item.quantity) { refreshSaleStage() }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in refreshSaleStage() }
         .sheet(isPresented: $showFlipCompare) { KardsCardFlipAndCompareView(item: item) }
-        .navigationTitle(item.name)
+        .navigationTitle("Fiche")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -70,10 +68,10 @@ struct ItemDetailView: View {
                 estimatedGradedPrice = (item.effectiveValuationUnit * 2.5).rounded()
             }
         }
+        .kardsFlat()
         .sheet(isPresented: $showEdit) { EditItemSheet(existingItem: item) }
         .sheet(isPresented: $showQuickSale) { QuickSaleSheet(item: item) }
         .sheet(isPresented: $showVintedListing) { VintedListingGeneratorSheet(item: item) }
-        .sheet(isPresented: $showVintedBridge) { VintedBridgeView(item: item) }
         .fullScreenCover(isPresented: $showVideoRecorder) { LiveVideoRecorderAndOBSView() }
         .sheet(isPresented: $showPhotoStudio) { LiveCardPhotoStudioView(preselectedItem: item) }
         .fullScreenCover(isPresented: $showDirectCamera) {
@@ -88,19 +86,14 @@ struct ItemDetailView: View {
             Task { @MainActor in
                 var added = 0
                 for pickerItem in newItems {
-                    guard let data = try? await pickerItem.loadTransferable(type: Data.self) else { continue }
-                    let decoded = await Task.detached(priority: .userInitiated) {
-                        ImageCacheManager.downsampledImage(from: data, maxDimension: ImageCacheManager.photoMaxDimension)
-                    }.value
-                    if let uiImage = decoded {
-                        await attachCapturedPhoto(uiImage)
-                        added += 1
-                    }
+                    do {
+                        guard let data = try await pickerItem.loadTransferable(type: Data.self),
+                              let image = await ImageCacheManager.importPhoto(data) else { continue }
+                        if await attachCapturedPhoto(image) { added += 1 }
+                    } catch { continue }
                 }
                 pickedPhotoItems = []
-                if added > 0 {
-                    photoToast = "\(added) photo\(added > 1 ? "s" : "") associée\(added > 1 ? "s" : "") pour Vinted"
-                }
+                photoToast = added == 0 ? "Aucune photo importée. Réessaie." : "Photos associées : \(added) sur \(newItems.count)"
             }
         }
         .sheet(isPresented: $showLabelPhotosSheet) {

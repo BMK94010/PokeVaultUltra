@@ -16,7 +16,7 @@ extension ItemDetailView {
                     Text("Photos Vinted (\(filenames.count))")
                         .kardsFont(15, weight: .bold)
                         .foregroundStyle(k.text)
-                    Text("Ajoutées à l'annonce quand tu la prépares")
+                    Text("La première photo sert de couverture")
                         .kardsFont(11)
                         .foregroundStyle(k.textMuted)
                 }
@@ -28,7 +28,11 @@ extension ItemDetailView {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(KardsTokens.accent().opacity(0.14), in: Capsule())
+                        .frame(minWidth: KardsMetrics.touch, minHeight: KardsMetrics.touch)
+                        .contentShape(Rectangle())
                 }
+                .disabled(!pickedPhotoItems.isEmpty)
+                .accessibilityLabel("Importer des photos pour \(item.name)")
             }
 
             if let photoToast {
@@ -100,12 +104,7 @@ extension ItemDetailView {
                             }
                             if let entry = linkedPhotos.first(where: { $0.filename == filename }) {
                                 Button("Retirer cette photo", systemImage: "trash", role: .destructive) {
-                                    photoGallery.delete(photoId: entry.id)
-                                    if item.localImageFilename == filename {
-                                        item.localImageFilename = photoGallery.photos(for: item.id).first?.filename
-                                        KardsPersistence.save(modelContext)
-                                    }
-                                    Haptics.selection()
+                                    photoToRemove = entry
                                 }
                             }
                         }
@@ -114,10 +113,26 @@ extension ItemDetailView {
             }
         }
         .kardsCard(padding: 14, radius: 20, tint: filenames.isEmpty ? nil : vintedTeal.opacity(0.3))
+        .confirmationDialog("Retirer cette photo de la fiche et de la galerie ?", isPresented: Binding(
+            get: { photoToRemove != nil }, set: { if !$0 { photoToRemove = nil } }
+        ), titleVisibility: .visible, presenting: photoToRemove) { entry in
+            Button("Retirer", role: .destructive) {
+                guard photoGallery.delete(photoId: entry.id) else {
+                    photoToast = "Impossible de mettre à jour la galerie."
+                    return
+                }
+                if item.localImageFilename == entry.filename {
+                    item.localImageFilename = photoGallery.photos(for: item.id).first?.filename
+                    KardsPersistence.save(modelContext, onError: { photoToast = $0 })
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        }
     }
 
     @MainActor
-    func attachCapturedPhoto(_ image: UIImage) async {
+    @discardableResult
+    func attachCapturedPhoto(_ image: UIImage) async -> Bool {
         if let entry = await photoGallery.addPhoto(image, linkedItem: item, note: "Vinted") {
             if (item.localImageFilename ?? "").isEmpty {
                 item.localImageFilename = entry.filename
@@ -127,6 +142,9 @@ extension ItemDetailView {
             Haptics.success()
             let total = photoGallery.photoFilenames(for: item).count
             photoToast = "Photo enregistrée (\(total) prête\(total > 1 ? "s" : "") pour Vinted)"
+            return true
         }
+        photoToast = "Enregistrement impossible. Réessaie."
+        return false
     }
 }
