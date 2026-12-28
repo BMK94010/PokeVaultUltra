@@ -49,6 +49,8 @@ struct NexusBinderStockView: View {
     @State private var showLabelPrinter = false
     @State private var confirmDelete = false
     @State private var columns = 3
+    @State private var adding = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("kards.stock.layout") private var layoutRaw = NexusStockLayout.grid.rawValue
     /// Cards drawn so far: the stock loads by pages of 60 instead of all at once.
     @State private var shown = NexusStockLayout.pageSize
@@ -89,9 +91,27 @@ struct NexusBinderStockView: View {
 
     var body: some View {
         let total = visible.reduce(0) { $0 + $1.totalMarketValue }
-        KardsScreen(spacing: KardsMetrics.s4) {
+        KardsScreen(spacing: KardsMetrics.s2) {
             header(count: visible.reduce(0) { $0 + $1.quantity }, total: total)
-            KardsWorkspaceSwitch()
+            HStack {
+                KardsWorkspaceSwitch()
+                Spacer(minLength: 0)
+                Menu {
+                    Picker("Affichage", selection: $layoutRaw) {
+                        ForEach(NexusStockLayout.allCases) { option in Text(option.label).tag(option.rawValue) }
+                    }
+                    if layout == .grid {
+                        Picker("Colonnes", selection: $columns) {
+                            Text("2 colonnes").tag(2)
+                            Text("3 colonnes").tag(3)
+                        }
+                    }
+                } label: {
+                    Label(layout.label, systemImage: "square.grid.2x2")
+                        .kardsText(.callout).frame(minHeight: KardsMetrics.touch)
+                }
+                .accessibilityLabel("Affichage : \(layout.label)")
+            }
             KardsSearchField(placeholder: "Nom, extension, numéro", text: $query)
             filters
             if visible.isEmpty, hiddenCount > 0 {
@@ -103,10 +123,8 @@ struct NexusBinderStockView: View {
                                 actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
             } else {
                 if isSelecting { selectionBar(visible) }
-                KardsSegmented(items: NexusStockLayout.allCases,
-                               selection: Binding(get: { layout }, set: { layoutRaw = $0.rawValue })) { $0.label }
                 switch layout {
-                case .grid: grid(Array(visible.prefix(shown)), columns: columns)
+                case .grid: grid(Array(visible.prefix(shown)), columns: typeSize.isAccessibilitySize ? 1 : columns)
                 case .list: list(Array(visible.prefix(shown)))
                 case .pages: pages(visible)
                 }
@@ -130,7 +148,13 @@ struct NexusBinderStockView: View {
             do { try await Task.sleep(for: Self.searchDebounce) } catch { return }
             appliedQuery = query
         }
-        .sheet(item: $selected, onDismiss: refreshVisible) { NexusCardSheet(item: $0) }
+        .sheet(item: $selected, onDismiss: refreshVisible) { item in
+            NavigationStack {
+                ItemDetailView(item: item)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { selected = nil } } }
+            }
+        }
+        .sheet(isPresented: $adding, onDismiss: refreshVisible) { EditItemSheet(existingItem: nil) }
         .sheet(item: $sellingItem, onDismiss: refreshVisible) { QuickSaleSheet(item: $0) }
         .sheet(isPresented: $showLotComposer, onDismiss: refreshVisible) { LotComposerView(items: items.filter { picked.contains($0.id) }) }
         .sheet(isPresented: $showLabelPrinter) { LabelPrinterView(items: items.filter { picked.contains($0.id) }) }
@@ -151,8 +175,8 @@ struct NexusBinderStockView: View {
                     tile(item).overlay(alignment: .topLeading) { if isSelecting { checkmark(item).padding(6) } }
                 }
                     .buttonStyle(KardsPressStyle(scale: 0.95))
-                    .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
-                    .accessibilityHint(isSelecting ? "Ajouter ou retirer de la sélection" : "Retourner la carte")
+                    .accessibilityLabel(privacy.isBlurred ? item.name : "\(item.name), \(item.totalMarketValue.formattedEUR())")
+                    .accessibilityHint(isSelecting ? "Ajouter ou retirer de la sélection" : "Ouvrir la fiche")
                     .accessibilityAddTraits(isSelecting && picked.contains(item.id) ? .isSelected : [])
             }
         }
@@ -181,7 +205,7 @@ struct NexusBinderStockView: View {
                     .kardsCard(padding: KardsMetrics.s3)
                 }
                 .buttonStyle(KardsPressStyle(scale: 0.98))
-                .accessibilityLabel("\(item.name), \(item.totalMarketValue.formattedEUR())")
+                .accessibilityLabel(privacy.isBlurred ? item.name : "\(item.name), \(item.totalMarketValue.formattedEUR())")
                 .accessibilityAddTraits(isSelecting && picked.contains(item.id) ? .isSelected : [])
             }
         }
@@ -310,13 +334,11 @@ struct NexusBinderStockView: View {
                 Text("\(count) objet\(count > 1 ? "s" : "") · \(total.formattedEUR())")
                     .kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)
-                    .blur(radius: privacy.isBlurred ? 6 : 0)
+                    .currencyStyle()
             }
             Spacer()
-            KardsSearchButton()
-            KardsIconButton(columns == 3 ? "square.grid.2x2" : "square.grid.3x3", label: "Changer la taille des cartes") {
-                KardsMotion.animate(KardsMotion.snappy) { columns = columns == 3 ? 2 : 3 }
-            }
+            KardsButton("Ajouter", icon: "plus", compact: true) { adding = true }
+                .accessibilityLabel("Ajouter un objet au stock")
             KardsIconButton(isSelecting ? "checkmark" : "checklist", label: isSelecting ? "Terminer la sélection" : "Sélectionner plusieurs cartes") {
                 KardsMotion.animate(KardsMotion.quick) {
                     isSelecting.toggle()
@@ -415,7 +437,7 @@ struct NexusBinderStockView: View {
                             .padding(6)
                     }
                 }
-            Text(item.name).kardsText(.caption).foregroundStyle(KardsTokens.text).lineLimit(1)
+            Text(item.name).kardsText(.caption).foregroundStyle(KardsTokens.text).lineLimit(2, reservesSpace: true)
             HStack(spacing: 4) {
                 Text(item.effectiveValuationUnit.formattedEUR())
                     .kardsText(.amountS)
@@ -496,20 +518,5 @@ enum NexusBinderSort: String, CaseIterable, Identifiable {
         case .name: return a.name.localizedCompare(b.name) == .orderedAscending
         case .gain: return a.unrealizedProfitTotal > b.unrealizedProfitTotal
         }
-    }
-}
-
-/// Full-screen host with a close button, used to reach the historical screens from the new shell.
-struct NexusClosableHost<Content: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        content()
-            .overlay(alignment: .topTrailing) {
-                KardsIconButton("xmark", label: "Fermer", kind: .floating) { dismiss() }
-                    .padding(.trailing, KardsMetrics.s4)
-                    .padding(.top, KardsMetrics.s1)
-            }
     }
 }

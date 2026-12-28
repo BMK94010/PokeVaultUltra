@@ -38,11 +38,13 @@ struct AsyncCachedImage: View {
                     Image(systemName: "rectangle.portrait.slash")
                         .font(.body.weight(.medium))
                         .foregroundStyle(KardsTokens.textTertiary)
-                    Text(fallbackText)
-                        .font(.caption2)
-                        .foregroundStyle(KardsTokens.textSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
+                    if !fallbackText.isEmpty {
+                        Text(fallbackText)
+                            .font(.caption2)
+                            .foregroundStyle(KardsTokens.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 .padding(6)
             }

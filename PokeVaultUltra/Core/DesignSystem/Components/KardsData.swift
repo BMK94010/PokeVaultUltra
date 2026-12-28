@@ -209,7 +209,7 @@ struct KardsCardImage: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
-        AsyncCachedImage(urlString: urlString, localFilename: localFilename, fallbackText: name, contentMode: .fit,
+        AsyncCachedImage(urlString: urlString, localFilename: localFilename, fallbackText: size == .thumb ? "" : name, contentMode: .fit,
                          maxPointSize: maxPointSize)
             .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
             .clipShape(shape)
@@ -218,24 +218,6 @@ struct KardsCardImage: View {
             .opacity(dimmed ? 0.45 : 1)
             .shadow(color: size == .hero ? Color.black.opacity(k.isLight ? 0.18 : 0.45) : .clear, radius: 24, y: 12)
             .accessibilityLabel(name)
-    }
-}
-
-/// Initials of a client.
-struct KardsAvatar: View {
-    let name: String
-    var diameter: CGFloat = 40
-    @Environment(\.kards) private var k
-
-    var body: some View {
-        let initials = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
-        Text(initials.isEmpty ? "?" : initials)
-            .font(.system(size: diameter * 0.38, weight: .semibold, design: .rounded))
-            .foregroundStyle(k.text)
-            .frame(width: diameter, height: diameter)
-            .background(k.surfaceRaised, in: Circle())
-            .overlay(Circle().strokeBorder(k.line, lineWidth: 1))
-            .accessibilityHidden(true)
     }
 }
 
