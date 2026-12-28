@@ -63,8 +63,12 @@ import WebKit
                     if ready { break }
                 }
                 XCTAssertTrue(ready, label)
+                // DOM readiness can precede WebKit's composited frame on the compact simulator.
+                if let browser = findBrowser(host.view) {
+                    _ = try await browser.takeSnapshot(configuration: nil)
+                }
             }
-            try await Task.sleep(for: .milliseconds(["Tab","Stock"].contains(where: label.hasPrefix) ? 1100 : 325))
+            try await Task.sleep(for: .milliseconds(["Tab","Stock","Web"].contains(where: label.hasPrefix) ? 1100 : 325))
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
