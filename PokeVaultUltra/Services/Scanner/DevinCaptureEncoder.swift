@@ -1,5 +1,3 @@
-import CoreImage
-import CoreVideo
 import UIKit
 
 /// Off-main-actor image work of the « File Devin » pipeline: one downscale and one JPEG per capture.
@@ -41,17 +39,6 @@ enum DevinCaptureEncoder {
             image.draw(in: CGRect(origin: .zero, size: target))
         }
         return resized.jpegData(compressionQuality: quality)
-    }
-
-    /// Upright, downscaled camera frame encoded once.
-    static func uprightJPEG(from pixelBuffer: CVPixelBuffer, context: CIContext) async -> Data? {
-        let upright = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
-        let longest = max(upright.extent.width, upright.extent.height)
-        guard longest > 0 else { return nil }
-        let scale = min(1, maxDimension / longest)
-        let scaled = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        guard let cgImage = context.createCGImage(scaled, from: scaled.extent) else { return nil }
-        return UIImage(cgImage: cgImage).jpegData(compressionQuality: quality)
     }
 
     /// Encodes the photo once, then writes the same bytes to the queue folder and, for a new photo, to the history.

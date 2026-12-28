@@ -120,31 +120,6 @@ enum VintedListingTemplates {
         """
     }
 
-    static func renderCustom(_ template: VintedCustomTemplate, item: StockItem, priceEUR: Double) -> (title: String, description: String) {
-        let map: [String: String] = [
-            "{nom}": item.name,
-            "{numero}": item.cardNumber ?? "",
-            "{serie}": item.setName,
-            "{langue}": item.language.shortCode,
-            "{etat}": item.condition.label,
-            "{variante}": item.variant.label,
-            "{prix}": priceEUR.formattedEUR(),
-            "{societe}": item.gradingCompany?.label ?? "",
-            "{note}": item.gradeValue ?? "",
-            "{certificat}": item.certNumber ?? "",
-            "{quantite}": "\(item.quantity)",
-            "{emplacement}": item.storageLocation
-        ]
-        func sub(_ raw: String) -> String {
-            var out = raw
-            for (k, v) in map { out = out.replacingOccurrences(of: k, with: v) }
-            out = out.replacingOccurrences(of: " -  - ", with: " - ")
-            out = out.replacingOccurrences(of: "  ", with: " ")
-            return out.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return (String(sub(template.titlePattern).prefix(100)), sub(template.bodyPattern))
-    }
-
     private static func normalizedTag(_ s: String) -> String {
         s.normalizedForSearch.replacingOccurrences(of: " ", with: "")
             .filter { $0.isLetter || $0.isNumber }
@@ -255,11 +230,6 @@ final class VintedReplyLibrary {
 
     func delete(id: UUID) {
         replies.removeAll { $0.id == id }
-        save()
-    }
-
-    func resetDefaults() {
-        replies = Self.defaultReplies
         save()
     }
 

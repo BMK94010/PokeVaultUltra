@@ -53,14 +53,6 @@ enum KardsTokens {
     }
 
     // Layout
-    enum Space {
-        static let xs: CGFloat = KardsMetrics.s1
-        static let s: CGFloat = KardsMetrics.s2
-        static let m: CGFloat = KardsMetrics.s3
-        static let l: CGFloat = KardsMetrics.s4
-        static let xl: CGFloat = KardsMetrics.s6
-        static let xxl: CGFloat = KardsMetrics.s8
-    }
     static let screenMargin: CGFloat = KardsMetrics.s5
     static let cardRadius: CGFloat = KardsMetrics.rL
     static let controlRadius: CGFloat = KardsMetrics.rS

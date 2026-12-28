@@ -336,11 +336,6 @@ actor KardsCatalogEngine {
             """, binds: [String(dex), card.illustrator, card.language.rawValue])
     }
 
-    func topMovers(language: CardLanguage, limit: Int = 30) -> [KardsCatalogCard] {
-        select("WHERE c.language = ? AND c.price_market > 0 ORDER BY c.price_market DESC LIMIT \(limit)",
-               binds: [language.rawValue])
-    }
-
     /// Catalog quote for a stock item, matched by API id first, then by number and name.
     func quote(apiCardId: String?, name: String, cardNumber: String?, language: CardLanguage) -> KardsQuote? {
         if let apiCardId, !apiCardId.isEmpty, let hit = card(id: apiCardId, language: language) {

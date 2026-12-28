@@ -568,17 +568,6 @@ final class DevinCardExpertService: ObservableObject {
         localCache = decoded
     }
 
-    /// Reuses a previous Devin result when the OCR already shows the same name and number.
-    func cachedCard(matchingOCR hint: String) -> SuperAICardAnalysis? {
-        let text = hint.lowercased()
-        guard text.count >= 4 else { return nil }
-        return localCache.values.first { card in
-            let number = card.cardNumber.lowercased().trimmingCharacters(in: .whitespaces)
-            let name = card.cardName.lowercased().trimmingCharacters(in: .whitespaces)
-            return number.count >= 2 && name.count >= 3 && text.contains(number) && text.contains(name)
-        }
-    }
-
     private func saveCache() {
         if let d = try? JSONEncoder().encode(localCache) {
             try? d.write(to: cacheFileURL, options: .atomic)

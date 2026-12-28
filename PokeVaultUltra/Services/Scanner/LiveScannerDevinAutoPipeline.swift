@@ -1,6 +1,4 @@
 import Foundation
-import CoreVideo
-import CoreImage
 import UIKit
 import SwiftData
 import Network
@@ -9,7 +7,6 @@ import Network
 
 @MainActor
 final class LiveScannerDevinAutoPipeline: ObservableObject {
-    @Published var isAutoDevinEnabled: Bool = true
     @Published var isProcessing: Bool = false
     @Published var statusText: String = ""
     @Published var latestResult: SuperAICardAnalysis? = nil
@@ -76,63 +73,6 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
         return base.appendingPathComponent("KardsDevinQueue", isDirectory: true)
     }
     private static var queueIndexURL: URL { queueDirectory.appendingPathComponent("queue.json") }
-
-    private var lastTriggerTime: Date = .distantPast
-    private var consecutiveLockedFrames: Int = 0
-    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
-    private let cooldownSeconds: TimeInterval = 9.0
-
-    func handleLiveFrame(
-        pixelBuffer: CVPixelBuffer,
-        hasLockedQuad: Bool,
-        ocrHint: String,
-        isSealed: Bool,
-        tcgdex: TCGdexService
-    ) {
-        guard isAutoDevinEnabled,
-              DevinCardExpertService.shared.hasSavedDevinKey,
-              !isProcessing,
-              photoQueue.isEmpty else { return }
-
-        guard hasLockedQuad else {
-            consecutiveLockedFrames = 0
-            return
-        }
-
-        consecutiveLockedFrames += 1
-        // Require 3 steady frames with locked 4-corner card + cooldown so we never spam credits
-        guard consecutiveLockedFrames >= 3,
-              Date().timeIntervalSince(lastTriggerTime) >= cooldownSeconds else { return }
-
-        consecutiveLockedFrames = 0
-        lastTriggerTime = Date()
-        captureAndAnalyze(pixelBuffer, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
-    }
-
-    func triggerManualCapture(
-        pixelBuffer: CVPixelBuffer?,
-        ocrHint: String,
-        isSealed: Bool,
-        tcgdex: TCGdexService
-    ) {
-        guard let pixelBuffer, !isProcessing else { return }
-        lastTriggerTime = Date()
-        captureAndAnalyze(pixelBuffer, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
-    }
-
-    private func captureAndAnalyze(_ pixelBuffer: CVPixelBuffer, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService) {
-        isProcessing = true
-        let context = ciContext
-        Task { [weak self] in
-            let jpeg = await DevinCaptureEncoder.uprightJPEG(from: pixelBuffer, context: context)
-            guard let self else { return }
-            guard let jpeg else {
-                self.isProcessing = false
-                return
-            }
-            self.triggerDevinAnalysis(jpeg: jpeg, ocrHint: ocrHint, isSealed: isSealed, tcgdex: tcgdex)
-        }
-    }
 
     /// Sends the photo to the Devin session with /queue; each result is added to the stock in order.
     func enqueueToDevin(image: UIImage, ocrHint: String, isSealed: Bool, tcgdex: TCGdexService, historyID: UUID? = nil, bypassCache: Bool = false) {
@@ -304,8 +244,8 @@ final class LiveScannerDevinAutoPipeline: ObservableObject {
                     self.resultSerial += 1
                     self.isProcessing = false
                     self.statusText = DevinCardExpertService.shared.lastCacheHit
-                        ? "Cache 0 crédit : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"
-                        : "Devin : \(res.cardName) · \(String(format: "%.2f €", res.estimatedMarketEUR))"
+                        ? "Cache 0 crédit : \(res.cardName) · \(res.estimatedMarketEUR.formattedEUR())"
+                        : "Devin : \(res.cardName) · \(res.estimatedMarketEUR.formattedEUR())"
                     Haptics.success()
                     self.markSent(historyID, status: .done, cardName: res.cardName)
                     self.finishQueuedJob(queued)

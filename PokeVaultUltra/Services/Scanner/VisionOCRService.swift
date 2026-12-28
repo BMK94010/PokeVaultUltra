@@ -41,11 +41,6 @@ struct SmartScanResult: Sendable {
     let rectifiedCard: CGImage?
 }
 
-struct DetectedBarcodeResult: Sendable, Equatable {
-    let payload: String
-    let symbology: String
-}
-
 enum VisionOCRService {
     /// Extracts card name (top region), repaired card number (bottom region), HP/PV, set code, and language.
     static func parseCardLines(
@@ -212,15 +207,6 @@ enum VisionOCRService {
         }
     }
 
-    /// Backwards-compatible wrapper for existing callers.
-    static func recognizeAndDetectCard(
-        in cgImage: CGImage,
-        fastMode: Bool = true
-    ) async -> (aligned: Bool, extraction: OCRCardExtraction) {
-        let smart = await recognizeCardSmart(in: cgImage, fastMode: fastMode)
-        return (smart.aligned, smart.extraction)
-    }
-
     static func recognizeCard(in cgImage: CGImage) async -> OCRCardExtraction {
         await recognizeCardSmart(in: cgImage, fastMode: false).extraction
     }
@@ -235,27 +221,6 @@ enum VisionOCRService {
             request.minimumAspectRatio = 0.55
             request.maximumAspectRatio = 0.85
             request.minimumConfidence = 0.65
-
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-            do {
-                try handler.perform([request])
-            } catch {
-                continuation.resume(returning: [])
-            }
-        }
-    }
-
-    static func detectBarcodes(in cgImage: CGImage) async -> [DetectedBarcodeResult] {
-        await withCheckedContinuation { continuation in
-            let request = VNDetectBarcodesRequest { req, _ in
-                let obs = (req.results as? [VNBarcodeObservation]) ?? []
-                let mapped = obs.compactMap { item -> DetectedBarcodeResult? in
-                    guard let payload = item.payloadStringValue, !payload.isEmpty else { return nil }
-                    return DetectedBarcodeResult(payload: payload, symbology: item.symbology.rawValue)
-                }
-                continuation.resume(returning: mapped)
-            }
-            request.symbologies = [.ean13, .ean8, .upce, .code128, .qr, .pdf417]
 
             let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
             do {

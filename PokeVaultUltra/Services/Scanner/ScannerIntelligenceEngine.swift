@@ -510,8 +510,4 @@ enum ScannerCorrectionMemory {
         let dict = UserDefaults.standard.dictionary(forKey: storageKey) as? [String: String]
         return dict?[signature]
     }
-
-    static func clearAll() {
-        UserDefaults.standard.removeObject(forKey: storageKey)
-    }
 }

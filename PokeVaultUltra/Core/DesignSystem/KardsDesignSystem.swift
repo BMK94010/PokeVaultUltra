@@ -117,10 +117,6 @@ enum KardsSoundHaptics {
         }
         if soundEnabled { AudioServicesPlaySystemSound(1025) }
     }
-
-    @MainActor static func softWarn() {
-        Haptics.notification(.warning)
-    }
 }
 
 // MARK: - KARDS Geometric Monogram & < 0.6s Cinematic Boot Overlay
@@ -209,7 +205,7 @@ struct KardsCinematicSplashOverlay: View {
     }
 }
 
-// MARK: - Optical Fading Hairline & Sculpted Micro-LED Pill
+// MARK: - Optical Fading Hairline
 
 struct KardsOpticalDivider: View {
     let theme: KardsSurfaceTheme
@@ -224,44 +220,6 @@ struct KardsOpticalDivider: View {
                 )
             )
             .frame(height: 1)
-    }
-}
-
-struct KardsMicroLEDPill: View {
-    let label: String
-    let color: Color
-    let theme: KardsSurfaceTheme
-    var pulsing: Bool = false
-    @State private var pulse = false
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ZStack {
-                if pulsing {
-                    Circle()
-                        .fill(color.opacity(0.35))
-                        .frame(width: 11, height: 11)
-                        .scaleEffect(pulse ? 1.35 : 0.8)
-                        .opacity(pulse ? 0.15 : 0.7)
-                }
-                Circle()
-                    .fill(color)
-                    .frame(width: 6, height: 6)
-            }
-            Text(label)
-                .kardsFont(10.5, weight: .semibold, design: .monospaced)
-                .foregroundStyle(theme.textPrimary)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(theme.surfaceElevated, in: Capsule())
-        .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.7))
-        .onAppear {
-            guard pulsing else { return }
-            KardsMotion.animate(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
-                pulse = true
-            }
-        }
     }
 }
 
