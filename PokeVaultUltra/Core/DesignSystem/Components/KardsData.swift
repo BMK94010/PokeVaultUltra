@@ -100,7 +100,7 @@ struct KardsStatTile: View {
                 Text(label)
                     .kardsText(.caption)
                     .foregroundStyle(k.textMuted)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text(value)
                 .kardsText(.amountM)
@@ -242,30 +242,30 @@ struct KardsRow<Leading: View, Trailing: View>: View {
         self.trailing = trailing
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: KardsMetrics.s3) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: KardsMetrics.s2))
+            : AnyLayout(HStackLayout(spacing: KardsMetrics.s3))
+        layout {
             leading()
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .kardsText(.body)
-                    .foregroundStyle(k.text)
-                    .lineLimit(2)
+            VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+                Text(title).kardsText(.bodyStrong).foregroundStyle(k.text)
                 if let subtitle {
-                    Text(subtitle)
-                        .kardsText(.caption)
-                        .foregroundStyle(k.textMuted)
-                        .lineLimit(2)
+                    Text(subtitle).kardsText(.caption).foregroundStyle(k.textMuted)
                 }
             }
-            Spacer(minLength: KardsMetrics.s2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
-            if showsChevron {
+            if showsChevron && !typeSize.isAccessibilitySize {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(k.textFaint)
                     .accessibilityHidden(true)
             }
         }
+        .multilineTextAlignment(.leading)
         .frame(minHeight: KardsMetrics.rowHeight)
         .contentShape(Rectangle())
     }
@@ -280,11 +280,11 @@ struct KardsIconBadge: View {
 
     var body: some View {
         Image(systemName: icon)
-            .font(.system(size: side * 0.45, weight: .medium))
+            .font(.body.weight(.semibold))
             .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(tint ?? k.text)
+            .foregroundStyle(tint ?? KardsTokens.accent())
             .frame(width: side, height: side)
-            .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: side * 0.3, style: .continuous))
+            .background((tint ?? KardsTokens.accent()).opacity(0.13), in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
             .accessibilityHidden(true)
     }
 }

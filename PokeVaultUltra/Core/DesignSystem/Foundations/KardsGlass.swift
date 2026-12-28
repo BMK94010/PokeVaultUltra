@@ -56,6 +56,8 @@ struct KardsGlassLights: View {
     @Environment(\.kards) private var k
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// Drawn in screen coordinates, so a backdrop nested in a smaller area lines up with the one behind it.
     var body: some View {
         GeometryReader { geo in
@@ -64,7 +66,7 @@ struct KardsGlassLights: View {
             let side = min(screen.width, screen.height)
             ZStack {
                 LinearGradient(colors: [k.canvas, k.canvasRaised], startPoint: .top, endPoint: .bottom)
-                if !reduceTransparency, k.lights.count >= 3 {
+                if !reduceTransparency, contrast != .increased, k.lights.count >= 3 {
                     light(k.lights[0], side * 0.9).position(x: screen.width * 0.15, y: screen.height * 0.12)
                     light(k.lights[1], side * 1.0).position(x: screen.width * 0.95, y: screen.height * 0.45)
                     light(k.lights[2], side * 0.9).position(x: screen.width * 0.2, y: screen.height * 0.88)
@@ -80,7 +82,9 @@ struct KardsGlassLights: View {
     }
 
     private func light(_ color: Color, _ size: CGFloat) -> some View {
-        Circle().fill(color.opacity(k.isLight ? 0.7 : 0.6)).frame(width: size, height: size).blur(radius: size * 0.32)
+        RadialGradient(colors: [color.opacity(k.isLight ? 0.68 : 0.54), .clear],
+                       center: .center, startRadius: 0, endRadius: size)
+            .frame(width: size * 2, height: size * 2)
     }
 }
 
@@ -93,11 +97,12 @@ struct KardsGlassFill<S: InsettableShape>: View {
     var body: some View {
         ZStack {
             shape.fill(.ultraThinMaterial).environment(\.colorScheme, k.isLight ? .light : .dark)
-            shape.fill(Color.white.opacity(k.isLight ? (raised ? 0.55 : 0.42) : (raised ? 0.10 : 0.05)))
+            shape.fill(LinearGradient(colors: [k.surfaceRaised.opacity(raised ? 0.82 : 0.66), k.surface.opacity(0.62)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
             shape.strokeBorder(
                 LinearGradient(
-                    colors: [Color.white.opacity(k.isLight ? 0.95 : 0.42), Color.white.opacity(k.isLight ? 0.35 : 0.06)],
-                    startPoint: .top, endPoint: .bottom
+                    colors: [Color.white.opacity(k.isLight ? 0.95 : 0.34), k.line, k.lineStrong],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
                 ),
                 lineWidth: 1
             )
@@ -115,7 +120,7 @@ struct KardsListRowBackground: View {
         if k.isGlass && !reduceTransparency && contrast != .increased {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, k.isLight ? .light : .dark)
-                Rectangle().fill(Color.white.opacity(k.isLight ? 0.42 : 0.05))
+                Rectangle().fill(k.surface.opacity(0.65))
             }
         } else {
             k.surface

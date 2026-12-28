@@ -12,9 +12,14 @@ struct KardsEmptyState: View {
         VStack(spacing: KardsMetrics.s4) {
             ZStack {
                 ForEach(0..<3, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(k.surface)
-                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(k.lineStrong, lineWidth: 1))
+                    RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous)
+                        .fill(index == 2 ? KardsTokens.accent().opacity(0.17) : k.surface)
+                        .overlay {
+                            if index == 2 {
+                                Image(systemName: "sparkles").kardsText(.title1).foregroundStyle(KardsTokens.accent())
+                            }
+                        }
+                        .overlay(RoundedRectangle(cornerRadius: KardsMetrics.rXS, style: .continuous).strokeBorder(k.lineStrong, lineWidth: 1))
                         .frame(width: 56, height: 78)
                         .rotationEffect(.degrees(Double(index - 1) * 10))
                         .offset(x: CGFloat(index - 1) * 18, y: index == 1 ? -4 : 2)
@@ -25,7 +30,7 @@ struct KardsEmptyState: View {
 
             VStack(spacing: KardsMetrics.s2) {
                 Text(title)
-                    .kardsText(.serifTitle)
+                    .kardsText(.title2)
                     .foregroundStyle(k.text)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -42,7 +47,7 @@ struct KardsEmptyState: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, KardsMetrics.s8)
+        .padding(.vertical, KardsMetrics.s4)
         .padding(.horizontal, KardsMetrics.s5)
     }
 }

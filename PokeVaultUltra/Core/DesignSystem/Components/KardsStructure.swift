@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Card
 
-/// Level-1 content card: flat surface, hairline, no shadow.
+/// Shared surface with an opaque fallback for increased contrast.
 struct KardsCardModifier: ViewModifier {
     enum Style { case plain, hero, raised }
     var style: Style = .plain
@@ -14,7 +14,7 @@ struct KardsCardModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let corner = radius ?? (style == .hero ? KardsMetrics.rXL : KardsMetrics.rL)
+        let corner = radius ?? (style == .hero ? KardsMetrics.rL : KardsMetrics.rM)
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         let fill: Color = style == .raised ? k.surfaceRaised : k.surface
         let topBorder: Color = tint?.opacity(0.55) ?? (k.isLight ? k.lineStrong : Color.white.opacity(0.14))
@@ -58,7 +58,7 @@ struct KardsCardModifier: ViewModifier {
                     )
                 }
             }
-            .shadow(color: .black.opacity(reduceTransparency ? 0 : (k.isLight ? 0.06 : 0.28)), radius: style == .hero ? 18 : 10, y: 6)
+            .shadow(color: .black.opacity(reduceTransparency ? 0 : (k.isLight ? 0.05 : 0.16)), radius: style == .hero ? 16 : 6, y: 4)
     }
 }
 
@@ -105,6 +105,7 @@ struct KardsScreen<Content: View, Bar: View>: View {
             .padding(.bottom, KardsMetrics.dockClearance)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollDismissesKeyboard(.interactively)
         .scrollIndicators(.hidden)
         .background(KardsAmbientBackground(tint: ambient))
         .overlay(alignment: .top) {
@@ -163,8 +164,7 @@ struct KardsSection<Trailing: View>: View {
                 Text(title)
                     .kardsText(.title1)
                     .foregroundStyle(k.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)
@@ -239,7 +239,7 @@ struct KardsActionBar<Leading: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: KardsMetrics.s3) {
+        KardsAdaptiveStack {
             leading()
             if let secondary {
                 KardsButton(secondary.title, icon: secondary.icon, kind: .secondary, action: secondary.handler)
@@ -337,6 +337,8 @@ extension View {
     /// Forms and lists sit on the canvas of the active surface instead of the system grouped background.
     func kardsListStyle() -> some View {
         self
+            .scrollDismissesKeyboard(.interactively)
+            .environment(\.defaultMinListRowHeight, KardsMetrics.touch)
             .scrollContentBackground(.hidden)
             .background(KardsBackdrop())
     }

@@ -52,12 +52,17 @@ struct KardsButton: View {
                     .kardsText(compact ? .callout : .bodyStrong)
                     .fontWeight(.semibold)
                     .multilineTextAlignment(.center)
+                    .padding(.vertical, compact ? KardsMetrics.s1 : KardsMetrics.s2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(foreground)
             .padding(.horizontal, compact ? KardsMetrics.s4 : KardsMetrics.s5)
             .frame(maxWidth: compact ? nil : .infinity, minHeight: height)
-            .background(background, in: Capsule())
+            .background {
+                let shape = RoundedRectangle(cornerRadius: compact ? KardsMetrics.rM : KardsMetrics.rL, style: .continuous)
+                shape.fill(background.gradient)
+                    .overlay(shape.strokeBorder(kind == .ghost ? .clear : k.lineStrong, lineWidth: 1))
+            }
             .frame(minHeight: KardsMetrics.minTapTarget)
             .contentShape(Rectangle())
         }
@@ -175,8 +180,10 @@ struct KardsChip: View {
         let color = tint ?? KardsTokens.accent()
         let active = isSelected || (action == nil && tint != nil)
         return HStack(spacing: 6) {
-            if let icon {
-                Image(systemName: icon).font(.footnote.weight(.semibold))
+            if isSelected && icon == nil {
+                Image(systemName: "checkmark").font(.caption.bold()).accessibilityHidden(true)
+            } else if let icon {
+                Image(systemName: icon).font(.footnote.weight(.semibold)).accessibilityHidden(true)
             }
             Text(text)
                 .kardsText(.callout)
@@ -224,38 +231,63 @@ struct KardsSegmented<Item: Hashable & Identifiable>: View {
     @Namespace private var thumb
     @Environment(\.kards) private var k
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 2) {
+        if typeSize.isAccessibilitySize {
+            Menu {
+                Picker("Choisir", selection: $selection) {
+                    ForEach(items) { item in Text(title(item)).tag(item) }
+                }
+            } label: {
+                Label(title(selection), systemImage: "chevron.up.chevron.down")
+                    .kardsText(.callout).foregroundStyle(k.text)
+                    .padding(KardsMetrics.s2)
+                    .frame(maxWidth: .infinity, minHeight: KardsMetrics.touch)
+                    .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
+            }
+            .accessibilityLabel(title(selection))
+            .accessibilityHint("Changer de sélection")
+        } else {
+            segments
+        }
+    }
+
+    private var segments: some View {
+        let shape = RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
+        return HStack(spacing: 2) {
             ForEach(items) { item in
-                let isSelected = selection == item
+                let selected = selection == item
                 Button {
-                    guard !isSelected else { return }
+                    guard !selected else { return }
                     Haptics.selection()
                     KardsMotion.animate(KardsMotion.snappy) { selection = item }
                 } label: {
                     Text(title(item))
-                        .kardsText(.callout)
-                        .fontWeight(isSelected ? .semibold : .regular)
+                        .kardsText(items.count > 3 ? .caption : .callout)
+                        .fontWeight(selected ? .bold : .medium)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(isSelected ? k.text : k.textMuted)
+                        .foregroundStyle(selected ? KardsTokens.onAccent : k.textMuted)
+                        .padding(.vertical, KardsMetrics.s1)
                         .frame(maxWidth: .infinity, minHeight: KardsMetrics.minTapTarget)
                         .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(k.surfaceFloating)
-                                    .overlay(Capsule().strokeBorder(k.line, lineWidth: 1))
+                            if selected {
+                                RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+                                    .fill(KardsTokens.accent().gradient)
                                     .matchedGeometryEffect(id: "thumb", in: thumb)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityLabel(title(item))
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(k.surfaceRaised, in: Capsule())
+        .padding(KardsMetrics.s1)
+        .background(k.surface, in: shape)
+        .overlay(shape.strokeBorder(k.line, lineWidth: 1))
     }
 }
 
@@ -326,11 +358,12 @@ struct KardsField: View {
                 if isSecure {
                     SecureField(placeholder, text: $text)
                 } else {
-                    TextField(placeholder, text: $text)
+                    TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(k.textMuted))
                 }
             }
             .font(.body)
             .foregroundStyle(k.text)
+            .accessibilityLabel(placeholder)
             .focused($isFocused)
 
             if !text.isEmpty {
@@ -350,9 +383,9 @@ struct KardsField: View {
         }
         .padding(.horizontal, KardsMetrics.s3)
         .frame(minHeight: KardsMetrics.touch)
-        .background(k.surfaceRaised, in: RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous))
+        .background(k.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: KardsMetrics.rS, style: .continuous)
+            RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous)
                 .strokeBorder(isFocused ? KardsTokens.accent() : k.line, lineWidth: isFocused ? 1.5 : 1)
         )
         .kardsAnimation(KardsMotion.quick, value: isFocused)
