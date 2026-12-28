@@ -47,6 +47,7 @@ struct NexusBinderStockView: View {
     @State private var sellingItem: StockItem?
     @State private var showLotComposer = false
     @State private var showLabelPrinter = false
+    @State private var publishing = false
     @State private var confirmDelete = false
     @State private var columns = 3
     @State private var adding = false
@@ -151,6 +152,9 @@ struct NexusBinderStockView: View {
         .sheet(item: $sellingItem, onDismiss: refreshVisible) { QuickSaleSheet(item: $0) }
         .sheet(isPresented: $showLotComposer, onDismiss: refreshVisible) { LotComposerView(items: items.filter { picked.contains($0.id) }) }
         .sheet(isPresented: $showLabelPrinter) { LabelPrinterView(items: items.filter { picked.contains($0.id) }) }
+        .sheet(isPresented: $publishing, onDismiss: refreshVisible) {
+            VintedBridgeView(item: nil, resumeQueue: true)
+        }
         .confirmationDialog("Supprimer \(picked.count) article\(picked.count > 1 ? "s" : "") ?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { deletePicked() }
@@ -261,7 +265,7 @@ struct NexusBinderStockView: View {
             HStack(spacing: KardsMetrics.s2) {
                 KardsButton("Annonces", icon: "tag.fill") { publishPicked() }
                     .accessibilityLabel("Préparer les annonces Vinted de la sélection")
-                    .accessibilityHint("Copie la première annonce et ouvre Vinted, cinq cartes au plus")
+                    .accessibilityHint("Ouvre la sélection dans la file Vinted intégrée")
                 KardsButton("Vendu", icon: "eurosign", kind: .secondary) {
                     let chosen = items.filter { picked.contains($0.id) }
                     if chosen.count == 1 { sellingItem = chosen[0] } else { showLotComposer = true }
@@ -285,19 +289,13 @@ struct NexusBinderStockView: View {
         .kardsCard(padding: KardsMetrics.s3)
     }
 
-    /// Vinted has no publishing API: the listings are prepared one after the other, the user pastes each one.
     private func publishPicked() {
-        let chosen = items.filter { picked.contains($0.id) && !$0.isListedOnVinted }
-        guard !chosen.isEmpty else {
-            container.toastMessage = "Ces cartes sont déjà en ligne sur Vinted"
+        let chosen = items.filter { picked.contains($0.id) }
+        guard VintedPublicationQueue.shared.start(chosen, scope: container.activeWorkspace) else {
+            container.toastMessage = "Aucune fiche à publier : déjà en ligne, vendue ou exclue."
             return
         }
-        let batch = Array(chosen.prefix(5))
-        VintedPublishFlow.shared.startBatch(items: batch)
-        KardsPersistence.save(modelContext)
-        container.toastMessage = chosen.count > 5
-            ? "Annonce 1 sur 5 copiée. Les \(chosen.count - 5) autres restent à publier dans Vendre."
-            : "Annonce 1 sur \(batch.count) copiée : colle-la dans Vinted, la suite est dans Vendre."
+        publishing = true
         picked = []
         isSelecting = false
         refreshVisible()
@@ -365,7 +363,11 @@ struct NexusBinderStockView: View {
     /// Sort, layout and saved views in one menu: the row of chips is left to the filters.
     private var optionsMenu: some View {
         let views = savedViews
+        let pending = VintedPublicationQueue.shared.remaining(container.activeWorkspace, items: items).count
         return Menu {
+            if pending > 0 {
+                Button("Reprendre sur Vinted (\(pending))", systemImage: "play") { publishing = true }
+            }
             Picker("Trier", selection: $sortRaw) {
                 ForEach(NexusBinderSort.allCases) { Text($0.label).tag($0.rawValue) }
             }
