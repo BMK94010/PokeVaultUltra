@@ -7,13 +7,30 @@ import UIKit
 
 final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFileOutputRecordingDelegate, AVCaptureVideoDataOutputSampleBufferDelegate {
     @Published var isRunning = false
+    @Published var cameraError: String?
     @Published var isRecording = false
     @Published var isTorchOn = false
-    @Published var isAutoScanEnabled = true
+    @Published var isAutoScanEnabled = true {
+        didSet {
+            let enabled = isAutoScanEnabled
+            videoDataQueue.async { self.scanFrames = enabled }
+        }
+    }
+    private var scanFrames = true
     @Published var recordingSeconds: Int = 0
     @Published var lastRecordedURL: URL? = nil
     @Published var statusText: String = "Prêt · Montre une carte pour mettre à jour la cote auto"
-    @Published var proSettings: ProCameraSettings = ProCameraSettings.load()
+    @Published private(set) var proSettings: ProCameraSettings
+    private var frameSettings: ProCameraSettings
+    private let streamServer: OBSLocalHTTPServer
+
+    @MainActor override init() {
+        let settings = ProCameraSettings.load()
+        proSettings = settings
+        frameSettings = settings
+        streamServer = .shared
+        super.init()
+    }
 
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "com.pokevault.livevideo.session")
@@ -30,25 +47,21 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
     private let srgbColorSpace = CGColorSpaceCreateDeviceRGB()
 
     /// Called on MainActor when a CGImage frame is ready for live OCR/card matching
-    var onSampleFrameForAutoQuote: ((CGImage) -> Void)?
+    @MainActor var onSampleFrameForAutoQuote: (@MainActor (CGImage) async -> Void)?
     /// Called on MainActor when raw video file finishes recording
     var onRecordingFinished: ((URL) -> Void)?
     /// Starts recording as soon as the session runs (dock Studio button: one tap = record).
     var recordOnStart = false
 
-    func startSession() {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            configureAndStart()
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                if granted {
-                    self?.configureAndStart()
-                }
-            }
-        default:
-            break
+    @MainActor func startSession() async {
+        cameraError = nil
+        let granted = await AVCaptureDevice.requestAccess(for: .video)
+        guard !Task.isCancelled else { return }
+        guard granted else {
+            cameraError = "Autorise la caméra dans les réglages de l’iPhone, puis rouvre la caméra."
+            return
         }
+        configureAndStart()
     }
 
     private func configureAndStart() {
@@ -81,19 +94,25 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
                 }
 
                 self.session.commitConfiguration()
-                self.isConfigured = true
+                self.isConfigured = self.movieOutput.connection(with: .video) != nil
+                guard self.isConfigured else {
+                    DispatchQueue.main.async { self.cameraError = "Caméra indisponible. Ferme cet écran et réessaie." }
+                    return
+                }
             }
 
             if !self.session.isRunning {
                 self.session.startRunning()
             }
-            self.applyProSettingsInternal(self.proSettings)
+            self.applyProSettingsInternal(ProCameraSettings.load())
             if self.recordOnStart && self.session.isRunning {
                 self.recordOnStart = false
                 self.startRecording()
             }
+            let running = self.session.isRunning
             DispatchQueue.main.async {
-                self.isRunning = self.session.isRunning
+                self.isRunning = running
+                if !running { self.cameraError = "La caméra n’a pas démarré. Ferme cet écran et réessaie." }
             }
         }
     }
@@ -117,6 +136,7 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
 
     func updateProSettings(_ newSettings: ProCameraSettings) {
         proSettings = newSettings
+        videoDataQueue.async { [weak self] in self?.frameSettings = newSettings }
         newSettings.save()
         sessionQueue.async { [weak self] in
             self?.applyProSettingsInternal(newSettings)
@@ -211,8 +231,7 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
                 conn.videoRotationAngle = 90
             }
             let outURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent("PokeVault_Raw_\(Int(Date().timeIntervalSince1970)).mov")
-            try? FileManager.default.removeItem(at: outURL)
+                .appendingPathComponent("PokeVault_Raw_\(UUID().uuidString).mov")
             self.movieOutput.startRecording(to: outURL, recordingDelegate: self)
             DispatchQueue.main.async {
                 self.isRecording = true
@@ -254,6 +273,10 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
 
     // MARK: - AVCaptureVideoDataOutputSampleBufferDelegate (Live Auto Card Recognition)
 
+    private func finishAnalysis() {
+        videoDataQueue.async { [weak self] in self?.isAnalyzingFrame = false }
+    }
+
     func captureOutput(
         _ output: AVCaptureOutput,
         didOutput sampleBuffer: CMSampleBuffer,
@@ -263,12 +286,12 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
         let now = Date()
 
         // 1. Live 9:16 HD MJPEG Camera Stream directly to OBS Studio (~25 FPS over USB or Wi-Fi)
-        if OBSLocalHTTPServer.shared.hasActiveVideoClients,
+        if streamServer.hasActiveVideoClients,
            now.timeIntervalSince(lastStreamFrameDate) >= 0.04 {
             lastStreamFrameDate = now
             var oriented = CIImage(cvPixelBuffer: pixelBuffer).oriented(.right)
             // Apply real-time CoreImage color look if selected
-            switch proSettings.colorLook {
+            switch frameSettings.colorLook {
             case .natural:
                 break
             case .studioPokePoka:
@@ -284,23 +307,23 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
                     kCIInputBrightnessKey: 0.03
                 ])
             }
-            let targetW: CGFloat = proSettings.obsStream1080p ? 1080.0 : 720.0
+            let targetW: CGFloat = frameSettings.obsStream1080p ? 1080.0 : 720.0
             let scale = min(1.0, targetW / max(1.0, oriented.extent.width))
             let resized = scale < 0.99
                 ? oriented.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
                 : oriented
-            let q = max(0.45, min(0.92, proSettings.obsJPEGQuality))
+            let q = max(0.45, min(0.92, frameSettings.obsJPEGQuality))
             if let jpeg = ciContext.jpegRepresentation(
                 of: resized,
                 colorSpace: srgbColorSpace,
                 options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: q]
             ) {
-                OBSLocalHTTPServer.shared.pushLiveCameraJPEG(jpeg)
+                streamServer.pushLiveCameraJPEG(jpeg)
             }
         }
 
         // 2. Live Auto Card Quote Recognition (~1 FPS, zero conflict with streaming!)
-        guard isAutoScanEnabled, !isAnalyzingFrame else { return }
+        guard scanFrames, !isAnalyzingFrame else { return }
         guard now.timeIntervalSince(lastFrameAnalysisDate) >= 0.95 else { return }
 
         lastFrameAnalysisDate = now
@@ -312,13 +335,11 @@ final class LiveBoosterCameraController: NSObject, ObservableObject, AVCaptureFi
             return
         }
 
-        DispatchQueue.main.async { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self else { return }
-            self.onSampleFrameForAutoQuote?(cgImage)
-            // Release lock after a brief guard window; caller also throttles async work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
-                self.isAnalyzingFrame = false
-            }
+            defer { self.finishAnalysis() }
+            guard isAutoScanEnabled else { return }
+            await onSampleFrameForAutoQuote?(cgImage)
         }
     }
 }

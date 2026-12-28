@@ -107,6 +107,7 @@ extension LiveVideoRecorderAndOBSView {
                 .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
+            .kardsFlat()
             .navigationTitle("Connexion OBS")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -141,6 +142,7 @@ extension LiveVideoRecorderAndOBSView {
                 .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
+            .kardsFlat()
             .navigationTitle("Nouveau hit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

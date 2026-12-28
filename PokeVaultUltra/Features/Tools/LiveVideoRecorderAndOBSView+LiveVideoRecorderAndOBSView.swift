@@ -60,7 +60,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                     Image(systemName: "xmark")
                                         .kardsFont(13, weight: .bold)
                                         .foregroundStyle(.white)
-                                        .frame(width: 36, height: 36)
+                                        .frame(width: 44, height: 44)
                                         .background(.ultraThinMaterial, in: Circle())
                                         .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
@@ -72,7 +72,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                     Image(systemName: camera.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
                                         .kardsFont(13, weight: .bold)
                                         .foregroundStyle(camera.isTorchOn ? KardsTokens.onAccentColor(for: .perso) : .white)
-                                        .frame(width: 36, height: 36)
+                                        .frame(width: 44, height: 44)
                                         .background(camera.isTorchOn ? KardsTokens.accent(.perso) : Color.black.opacity(0.45), in: Circle())
                                         .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
@@ -85,7 +85,7 @@ struct LiveVideoRecorderAndOBSView: View {
                                     Image(systemName: "slider.horizontal.3")
                                         .kardsFont(13, weight: .bold)
                                         .foregroundStyle(.white)
-                                        .frame(width: 36, height: 36)
+                                        .frame(width: 44, height: 44)
                                         .background(.ultraThinMaterial, in: Circle())
                                         .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
                                 }
@@ -98,7 +98,8 @@ struct LiveVideoRecorderAndOBSView: View {
                                         .fill(KardsTokens.loss)
                                         .frame(width: 8, height: 8)
                                         .shadow(color: KardsTokens.loss, radius: 5)
-                                    Text("REC · \(formatDuration(camera.recordingSeconds))")
+                                    Text(formatDuration(camera.recordingSeconds))
+                                        .accessibilityLabel("Enregistrement : \(formatDuration(camera.recordingSeconds))")
                                         .font(.system(.caption, design: .rounded, weight: .bold).monospacedDigit())
                                         .foregroundStyle(.white)
                                 }
@@ -109,15 +110,25 @@ struct LiveVideoRecorderAndOBSView: View {
                             }
                         }
 
-                        Spacer()
+                        Spacer(minLength: KardsMetrics.s1)
 
                         // SMALL COMPACT TOP-RIGHT HUD (Cotes & Rentabilité Booster)
-                        compactTopRightHUD
+                        compactTopRightHUD.kardsFlat()
                     }
                     .padding(.horizontal, 12)
                     .padding(.top, 10)
+                    .kardsFlat()
 
                     Spacer()
+
+                    if let error = camera.cameraError {
+                        Text(error)
+                            .font(KardsFont.cardTitle)
+                            .multilineTextAlignment(.center)
+                            .padding(KardsMetrics.s3)
+                            .kardsCard()
+                            .padding(.horizontal)
+                    }
 
                     if let toast = toastMessage {
                         Text(toast)
@@ -141,23 +152,25 @@ struct LiveVideoRecorderAndOBSView: View {
                     }
 
                     // Bottom Control Dock: Booster Start Price + Auto-Scan + Quick Hits + Record Button
-                    bottomControlDock
+                    bottomControlDock.kardsFlat()
                 }
             }
+            .kardsFlat()
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 obsServer.updateState(currentState)
                 camera.onSampleFrameForAutoQuote = { cgImage in
-                    Task { await analyzeLiveFrameForCardQuote(cgImage) }
+                    await analyzeLiveFrameForCardQuote(cgImage)
                 }
                 camera.onRecordingFinished = { rawURL in
                     Task { await burnInHUDAndSave(rawURL: rawURL) }
                 }
                 camera.recordOnStart = autoStartRecording
-                camera.startSession()
             }
+            .task { await camera.startSession() }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
+                camera.onSampleFrameForAutoQuote = nil
                 camera.stopSession()
             }
             .onChange(of: boosterPriceText) { _, _ in obsServer.updateState(currentState) }
@@ -165,8 +178,9 @@ struct LiveVideoRecorderAndOBSView: View {
             .onChange(of: boostersCount) { _, _ in obsServer.updateState(currentState) }
             .onChange(of: hits) { _, _ in obsServer.updateState(currentState) }
             .onChange(of: soundEnabled) { _, _ in obsServer.updateState(currentState) }
+            .kardsFlat()
             .sheet(isPresented: $showOBSConfigSheet) {
-                obsBridgeSetupSheet
+                obsBridgeSetupSheet.kardsFlat()
             }
             .sheet(isPresented: $showProCameraSettingsSheet) {
                 ProCameraSettingsSheet(
@@ -177,7 +191,7 @@ struct LiveVideoRecorderAndOBSView: View {
                 )
             }
             .sheet(isPresented: $showManualHitSheet) {
-                manualHitInputSheet
+                manualHitInputSheet.kardsFlat()
             }
             .sheet(isPresented: $showShareExportedVideo) {
                 if let url = exportedMP4URL {
