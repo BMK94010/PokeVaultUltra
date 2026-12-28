@@ -52,19 +52,19 @@ struct AuthenticityInspectorView: View {
                 Group {
                 Section {
                     Picker("Type de contrôle", selection: $mode) {
-                        Text("Carte Raw (CMJN / Faux)").tag(0)
-                        Text("Scellé (Anti-Reseal)").tag(1)
+                        Text("Carte").tag(0)
+                        Text("Scellé").tag(1)
                     }
                     .pickerStyle(.segmented)
                 }
 
-                Section("Score d'Authenticité") {
+                Section("Contrôle visuel") {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(combinedScore >= 85 ? "AUTHENTIQUE PROBABLE" : (combinedScore >= 60 ? "À VÉRIFIER EN DÉTAIL" : "ALERTE CONTREFAÇON / RESEAL"))
                                 .font(KardsFont.cardTitle)
                                 .foregroundStyle(combinedScore >= 85 ? KardsTokens.gain : (combinedScore >= 60 ? KardsTokens.warning : KardsTokens.loss))
-                            Text("Score combiné checklist + analyse photo locale (0 €)")
+                            Text("Estimation indicative, pas une certification.")
                                 .font(KardsFont.caption)
                                 .foregroundStyle(KardsTokens.textSecondary)
                         }
@@ -75,9 +75,9 @@ struct AuthenticityInspectorView: View {
                     }
                 }
 
-                Section("Analyse Photo Optique (Bordure · Contraste · Saturation)") {
+                Section("Bordure, contraste et saturation") {
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                        Label("Analyser une photo macro (Recto / Dos / Soudure)", systemImage: "camera.macro")
+                        Label("Analyser un gros plan", systemImage: "camera.macro")
                             .font(KardsFont.cardTitle)
                             .foregroundStyle(KardsTokens.accent())
                     }
@@ -105,7 +105,7 @@ struct AuthenticityInspectorView: View {
                     }
                 }
 
-                Section(mode == 0 ? "Checklist Carte Raw (FR / KR / JP)" : "Checklist Scellé Anti-Reseal (Display / ETB)") {
+                Section(mode == 0 ? "Carte non gradée · FR et JP" : "Emballage du scellé") {
                     if mode == 0 {
                         ForEach(rawLabels.indices, id: \.self) { i in
                             Toggle(rawLabels[i], isOn: $rawChecks[i])
