@@ -73,7 +73,7 @@ struct KardsBusinessCommercialHubView: View {
                                     .kardsFont(12, weight: .bold)
                                     .foregroundStyle(ratio > 0.85 ? KardsTokens.loss : accent)
                             }
-                            Text(String(format: "%.0f € / %.0f €", annualProCA, tvaCeiling))
+                            Text("\(annualProCA.formattedEUR(fractionDigits: 0)) / \(tvaCeiling.formattedEUR(fractionDigits: 0))")
                                 .font(.title3.bold().monospacedDigit())
                                 .foregroundStyle(theme.textPrimary)
                             ProgressView(value: ratio)
@@ -99,7 +99,7 @@ struct KardsBusinessCommercialHubView: View {
                                     .foregroundStyle(theme.textSecondary)
                                 Spacer()
                                 let netDay = salonCashSales - salonCashBuys
-                                Text(String(format: "%+.0f €", netDay))
+                                Text(netDay.formattedSignedEUR(fractionDigits: 0))
                                     .font(.headline.bold().monospacedDigit())
                                     .foregroundStyle(netDay >= 0 ? KardsTokens.gain : KardsTokens.loss)
                             }
@@ -153,7 +153,7 @@ struct KardsBusinessCommercialHubView: View {
             Text(String(format: "Frais %.0f%%", feePct * 100))
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(theme.textSecondary)
-            Text(String(format: "%+.2f €", net))
+            Text(net.formattedSignedEUR())
                 .kardsFont(13.5, weight: .bold)
                 .foregroundStyle(net >= 0 ? accent : KardsTokens.loss)
                 .frame(width: 78, alignment: .trailing)
@@ -168,7 +168,7 @@ struct KardsBusinessCommercialHubView: View {
                     .frame(width: 28, height: 28)
                     .background(theme.surfaceElevated, in: Circle())
                 Spacer()
-                Text(String(format: "%.0f €", value.wrappedValue))
+                Text(value.wrappedValue.formattedEUR(fractionDigits: 0))
                     .font(.subheadline.bold().monospacedDigit())
                     .foregroundStyle(theme.textPrimary)
                 Spacer()
@@ -252,7 +252,7 @@ struct KardsCollectorVaultHubView: View {
                                     HStack {
                                         Text(card.name).font(.subheadline.weight(.medium)).foregroundStyle(theme.textPrimary).lineLimit(1)
                                         Spacer()
-                                        Text(String(format: "%.0f €", card.marketQuoteUnit))
+                                        Text(card.marketQuoteUnit.formattedEUR(fractionDigits: 0))
                                             .font(.footnote.bold().monospacedDigit())
                                             .foregroundStyle(KardsTokens.warning)
                                     }
@@ -271,7 +271,7 @@ struct KardsCollectorVaultHubView: View {
                                     HStack {
                                         Text(entry.set).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(1)
                                         Spacer()
-                                        Text("\(entry.count) cartes · \(String(format: "%.0f €", entry.value))")
+                                        Text("\(entry.count) cartes · \(entry.value.formattedEUR(fractionDigits: 0))")
                                             .font(.footnote.monospacedDigit())
                                             .foregroundStyle(accent)
                                     }

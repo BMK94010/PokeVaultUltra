@@ -164,7 +164,7 @@ private extension KardsStockTriageSwipeView {
                         Text("\(item.setName) · \(item.language.shortCode) · \(item.condition.code)")
                             .font(.footnote)
                             .foregroundStyle(theme.textSecondary)
-                        Text(String(format: "Cote %.2f €  ·  PRU %.2f €", item.marketQuoteUnit, item.purchasePriceUnit))
+                        Text("Cote \(item.marketQuoteUnit.formattedEUR())  ·  Achat \(item.purchasePriceUnit.formattedEUR())")
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .kardsFont(13, weight: .bold)
@@ -299,14 +299,14 @@ struct KardsTerminalWallView: View {
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                                    Text(String(format: "%.1f€", item.purchasePriceUnit))
+                                    Text(item.purchasePriceUnit.formattedEUR())
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.75)
                                         .kardsFont(12)
                                         .foregroundStyle(theme.textSecondary)
                                         .frame(width: 60, alignment: .trailing)
 
-                                    Text(String(format: "%.1f€", item.marketQuoteUnit))
+                                    Text(item.marketQuoteUnit.formattedEUR())
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.75)
                                         .kardsFont(12.5, weight: .bold)

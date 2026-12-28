@@ -25,8 +25,8 @@ struct MasterSetRadarView: View {
         let wishlistBudget = wishlist.reduce(0) { $0 + $1.targetPriceEUR }
         KardsScreen("Master Sets & doublons") {
             HStack(spacing: KardsMetrics.s3) {
-                KardsStatTile(label: "Doublons vendables", value: euro(duplicatesValue), tint: KardsTokens.gain, icon: "square.on.square")
-                KardsStatTile(label: "Budget wishlist", value: euro(wishlistBudget), tint: KardsTokens.warning, icon: "star.fill")
+                KardsStatTile(label: "Doublons vendables", value: duplicatesValue.formattedEUR(), tint: KardsTokens.gain, icon: "square.on.square")
+                KardsStatTile(label: "Budget wishlist", value: wishlistBudget.formattedEUR(), tint: KardsTokens.warning, icon: "star.fill")
             }
             if wishlistBudget > 0 {
                 Text("Tes doublons couvrent \(min(100, Int(duplicatesValue / wishlistBudget * 100))) % de ta wishlist.")
@@ -99,7 +99,7 @@ struct MasterSetRadarView: View {
         return HStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(duplicate.item.name).kardsText(.bodyStrong).foregroundStyle(KardsTokens.text).lineLimit(1)
-                Text("\(duplicate.sellableQuantity) à vendre · \(euro(duplicate.sellableValueEUR))")
+                Text("\(duplicate.sellableQuantity) à vendre · \(duplicate.sellableValueEUR.formattedEUR())")
                     .kardsText(.caption)
                     .foregroundStyle(KardsTokens.textSecondary)
             }
@@ -133,7 +133,4 @@ struct MasterSetRadarView: View {
         }
     }
 
-    private func euro(_ value: Double) -> String {
-        value.formatted(.currency(code: "EUR"))
-    }
 }

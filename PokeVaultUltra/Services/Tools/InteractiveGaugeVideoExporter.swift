@@ -308,7 +308,7 @@ final class InteractiveGaugeVideoExporter {
         // 4. Outro Banner (last 2.2s above TikTok safe zone)
         if project.showOutroOverlay && videoDuration > 3.0 {
             let finalSnap = project.snapshot(at: videoDuration)
-            let netStr = String(format: "%+.2f €", finalSnap.netResultEUR).replacingOccurrences(of: ".", with: ",")
+            let netStr = finalSnap.netResultEUR.formattedSignedEUR()
             let outroText = "\(project.outroText)  ·  Bilan \(netStr)"
             let outroLayer = makeOutroLayer(
                 text: outroText,
@@ -374,7 +374,7 @@ final class InteractiveGaugeVideoExporter {
 
         // Cost subtitle
         let costLabel = CATextLayer()
-        let costStr = String(format: "%.2f €", project.totalBoosterCostEUR).replacingOccurrences(of: ".", with: ",")
+        let costStr = project.totalBoosterCostEUR.formattedEUR()
         costLabel.string = project.boostersCount > 1
             ? "Coût (\(project.boostersCount) boosters) : \(costStr)"
             : "Coût booster : \(costStr)"
@@ -477,7 +477,7 @@ final class InteractiveGaugeVideoExporter {
 
             // Total Cotes
             let totalLayer = CATextLayer()
-            let totalStr = String(format: "%.2f €", snap.totalValueEUR).replacingOccurrences(of: ".", with: ",")
+            let totalStr = snap.totalValueEUR.formattedEUR()
             totalLayer.string = totalStr
             totalLayer.font = UIFont.systemFont(ofSize: 44, weight: .heavy)
             totalLayer.fontSize = 44
@@ -490,7 +490,7 @@ final class InteractiveGaugeVideoExporter {
 
             // Net + ROI
             let netLayer = CATextLayer()
-            let netStr = String(format: "%+.2f €", snap.netResultEUR).replacingOccurrences(of: ".", with: ",")
+            let netStr = snap.netResultEUR.formattedSignedEUR()
             let roiStr = snap.boosterCostEUR > 0 ? String(format: " (%+.0f%%)", snap.roiPercent) : ""
             netLayer.string = (snap.isProfitable ? "RENTABLE · " : "Net : ") + netStr + roiStr
             netLayer.font = UIFont.systemFont(ofSize: 18, weight: .bold)

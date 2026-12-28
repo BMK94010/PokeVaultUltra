@@ -88,7 +88,7 @@ struct KardsConsignmentManagerView: View {
                         let totalComm = entries.filter(\.isSold).reduce(0) { $0 + $1.myCommissionEUR }
                         HStack(spacing: 12) {
                             kpiTile("EN COURS", value: "\(active.count)", accent: accent, theme: theme)
-                            kpiTile("COMMISSIONS ENCAISSÉES", value: String(format: "%.2f €", totalComm), accent: KardsTokens.gain, theme: theme)
+                            kpiTile("COMMISSIONS ENCAISSÉES", value: totalComm.formattedEUR(), accent: KardsTokens.gain, theme: theme)
                         }
 
                         // List
@@ -98,7 +98,7 @@ struct KardsConsignmentManagerView: View {
                                     Text(entry.cardName)
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.textPrimary)
-                                    Text("\(entry.ownerName) · Com. \(Int(entry.commissionPercent))% · Reversement \(String(format: "%.2f €", entry.ownerPayoutEUR))")
+                                    Text("\(entry.ownerName) · Com. \(Int(entry.commissionPercent))% · Reversement \(entry.ownerPayoutEUR.formattedEUR())")
                                         .font(.footnote)
                                         .foregroundStyle(theme.textSecondary)
                                 }
@@ -197,7 +197,7 @@ struct KardsFinancialPDFAndBackupView: View {
                             Text("BILAN COMPTABLE PDF (BANQUE / URSSAF)")
                                 .kardsFont(11, weight: .bold)
                                 .foregroundStyle(accent)
-                            Text("CA Brut Pro : \(String(format: "%.2f €", totalCA)) · URSSAF : \(String(format: "%.2f €", totalURSSAF)) · Stock Pro : \(String(format: "%.2f €", stockVal))")
+                            Text("CA Brut Pro : \(totalCA.formattedEUR()) · URSSAF : \(totalURSSAF.formattedEUR()) · Stock Pro : \(stockVal.formattedEUR())")
                                 .font(.subheadline)
                                 .foregroundStyle(theme.textSecondary)
 

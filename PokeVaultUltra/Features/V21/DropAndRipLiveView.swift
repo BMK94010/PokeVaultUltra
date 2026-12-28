@@ -80,11 +80,11 @@ struct DropAndRipLiveView: View {
             }
             Text(productName).kardsText(.title2).foregroundStyle(KardsTokens.text).lineLimit(1)
             VStack(spacing: KardsMetrics.s1) {
-                Text(totalEUR.formatted(.currency(code: "EUR")))
+                Text(totalEUR.formattedEUR())
                     .kardsText(.amountL)
                     .foregroundStyle(netEUR >= 0 ? KardsTokens.gain : KardsTokens.text)
                     .contentTransition(.numericText())
-                Text("payé \(costEUR.formatted(.currency(code: "EUR"))) · \(netEUR >= 0 ? "+" : "")\(Int(roiPercent)) %")
+                Text("payé \(costEUR.formattedEUR()) · \(netEUR >= 0 ? "+" : "")\(Int(roiPercent)) %")
                     .kardsText(.bodyStrong)
                     .foregroundStyle(netEUR >= 0 ? KardsTokens.gain : KardsTokens.loss)
                 KardsProgress(value: costEUR > 0 ? totalEUR / costEUR : 0, tint: netEUR >= 0 ? KardsTokens.gain : KardsTokens.warning)
@@ -92,7 +92,7 @@ struct DropAndRipLiveView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Total tiré"))
-            .accessibilityValue(Text("\(totalEUR.formatted(.currency(code: "EUR"))), rentabilité \(Int(roiPercent)) %"))
+            .accessibilityValue(Text("\(totalEUR.formattedEUR()), rentabilité \(Int(roiPercent)) %"))
 
             ScrollView {
                 VStack(spacing: KardsMetrics.s2) {
@@ -100,7 +100,7 @@ struct DropAndRipLiveView: View {
                         HStack {
                             Text(hit.name).kardsText(.body).foregroundStyle(KardsTokens.text).lineLimit(1)
                             Spacer()
-                            Text(hit.priceEUR.formatted(.currency(code: "EUR")))
+                            Text(hit.priceEUR.formattedEUR())
                                 .kardsText(.bodyStrong)
                                 .foregroundStyle(hit.priceEUR >= 50 ? KardsTokens.warning : KardsTokens.gain)
                         }
@@ -167,11 +167,11 @@ struct DropAndRipLiveView: View {
         hitName = ""
         hitPrice = 0
         if price >= 50 { Haptics.hitJackpot() } else { Haptics.light() }
-        KardsAnnouncer.announce("\(name), total \(totalEUR.formatted(.currency(code: "EUR")))")
+        KardsAnnouncer.announce("\(name), total \(totalEUR.formattedEUR())")
     }
 
     private func finish() {
-        let summary = hits.map { "\($0.name) \($0.priceEUR.formatted(.currency(code: "EUR")))" }.joined(separator: ", ")
+        let summary = hits.map { "\($0.name) \($0.priceEUR.formattedEUR())" }.joined(separator: ", ")
         let session = OpeningSession(
             productName: productName,
             sealedCostEUR: costEUR,
@@ -183,7 +183,7 @@ struct DropAndRipLiveView: View {
         modelContext.insert(session)
         do {
             try modelContext.save()
-            savedMessage = "Ouverture enregistrée dans le journal (\(netEUR >= 0 ? "+" : "")\(netEUR.formatted(.currency(code: "EUR"))))."
+            savedMessage = "Ouverture enregistrée dans le journal (\(netEUR >= 0 ? "+" : "")\(netEUR.formattedEUR()))."
             Haptics.success()
         } catch {
             savedMessage = "Enregistrement impossible : \(error.localizedDescription)"

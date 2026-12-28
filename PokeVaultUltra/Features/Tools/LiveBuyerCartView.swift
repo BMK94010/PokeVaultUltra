@@ -30,13 +30,13 @@ struct LiveBuyerCart: Codable, Identifiable, Equatable, Sendable {
     }
 
     func formattedRecap() -> String {
-        let lines = items.map { "• \($0.cardTitle) : \(String(format: "%.2f €", $0.priceEUR).replacingOccurrences(of: ".", with: ","))" }
-        let shipStr = shippingEUR == 0 ? "OFFERT (>= 100 €)" : String(format: "%.2f € (Shop2Shop)", shippingEUR).replacingOccurrences(of: ".", with: ",")
-        let totalStr = String(format: "%.2f €", grandTotalEUR).replacingOccurrences(of: ".", with: ",")
+        let lines = items.map { "• \($0.cardTitle) : \($0.priceEUR.formattedEUR())" }
+        let shipStr = shippingEUR == 0 ? "OFFERT (>= 100 €)" : "\(shippingEUR.formattedEUR()) (Shop2Shop)"
+        let totalStr = grandTotalEUR.formattedEUR()
         return """
         Récap Live PokéPoka — \(buyerHandle)
         \(lines.joined(separator: "\n"))
-        Sous-total : \(String(format: "%.2f €", subtotalEUR).replacingOccurrences(of: ".", with: ","))
+        Sous-total : \(subtotalEUR.formattedEUR())
         Port : \(shipStr)
         TOTAL : \(totalStr)
         Paiement / Commande : pokepoka.com
@@ -115,7 +115,7 @@ struct LiveBuyerCartView: View {
                         KardsStatTile(label: "Acheteurs", value: "\(store.carts.count)", tint: KardsTokens.accent())
                         KardsStatTile(
                             label: "Total Live",
-                            value: String(format: "%.2f €", totalLiveRevenue).replacingOccurrences(of: ".", with: ","),
+                            value: totalLiveRevenue.formattedEUR(),
                             tint: KardsTokens.gain
                         )
                     }
@@ -161,7 +161,7 @@ struct LiveBuyerCartView: View {
                                     .font(.headline)
                                 Spacer()
                                 KardsPill(
-                                    text: cart.isPaid ? "Payé ✓" : String(format: "%.2f €", cart.grandTotalEUR).replacingOccurrences(of: ".", with: ","),
+                                    text: cart.isPaid ? "Payé ✓" : cart.grandTotalEUR.formattedEUR(),
                                     tint: cart.isPaid ? KardsTokens.gain : KardsTokens.warning
                                 )
                             }
@@ -171,7 +171,7 @@ struct LiveBuyerCartView: View {
                                         .font(.footnote)
                                         .foregroundStyle(KardsTokens.textSecondary)
                                     Spacer()
-                                    Text(String(format: "%.2f €", item.priceEUR).replacingOccurrences(of: ".", with: ","))
+                                    Text(item.priceEUR.formattedEUR())
                                         .font(.footnote.bold().monospacedDigit())
                                 }
                             }

@@ -95,7 +95,7 @@ struct Kards3DBinderView: View {
                                             )
 
                                             if !museumMode {
-                                                Text(String(format: "%.0f €", item.marketQuoteUnit))
+                                                Text(item.marketQuoteUnit.formattedEUR(fractionDigits: 0))
                                                     .lineLimit(1)
                                                     .minimumScaleFactor(0.75)
                                                     .kardsFont(9.5, weight: .bold)

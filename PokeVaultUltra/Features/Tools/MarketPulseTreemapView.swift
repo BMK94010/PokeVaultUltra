@@ -66,11 +66,11 @@ struct MarketPulseTreemapView: View {
                                         KardsPill(text: String(format: "%+.0f%%", seg.roiPercent), tint: tint, showDot: false)
                                     }
                                     KardsNumericText(
-                                        value: String(format: "%.0f €", seg.valueEUR),
+                                        value: seg.valueEUR.formattedEUR(fractionDigits: 0),
                                         font: .title3.bold(),
                                         color: tint
                                     )
-                                    Text("\(seg.itemsCount) articles · Coût \(String(format: "%.0f €", seg.investedEUR))")
+                                    Text("\(seg.itemsCount) articles · Coût \(seg.investedEUR.formattedEUR(fractionDigits: 0))")
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
@@ -83,7 +83,7 @@ struct MarketPulseTreemapView: View {
 
                     if let sel = selectedSegmentID, let seg = segments.first(where: { $0.id == sel }) {
                         VStack(alignment: .leading, spacing: 8) {
-                            KardsSection("Focus : \(seg.title)", subtitle: "Capital investi \(String(format: "%.2f €", seg.investedEUR)) → Valeur \(String(format: "%.2f €", seg.valueEUR))")
+                            KardsSection("Focus : \(seg.title)", subtitle: "Capital investi \(seg.investedEUR.formattedEUR()) → Valeur \(seg.valueEUR.formattedEUR())")
                             Text(seg.roiPercent >= 15
                                  ? "Segment très rentable : pense à relever tes prix Vinted / pokepoka.com sur les cartes en hausse."
                                  : (seg.roiPercent < 0 ? "Segment sous PRU : crée un lot déstockage -10 % ou attends le rebond." : "Segment équilibré : surveille la liquidité."))

@@ -78,16 +78,16 @@ private struct ReceiptsBookContent: View {
                     ForEach(visible.rows) { sale in
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 6) {
-                                    Text(sale.receiptNumber)
-                                        .kardsText(.mono).fontWeight(.bold)
-                                        .foregroundStyle(KardsTokens.textSecondary)
-                                    StatusBadge(text: sale.channel.label, color: sale.channel.badgeColor)
-                                }
                                 Text(sale.itemName)
                                     .kardsText(.callout).fontWeight(.semibold)
                                     .foregroundStyle(KardsTokens.text)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: 6) {
+                                    Text(sale.receiptNumber)
+                                        .kardsText(.caption)
+                                        .foregroundStyle(KardsTokens.textSecondary)
+                                    StatusBadge(text: sale.channel.label, color: sale.channel.badgeColor)
+                                }
                                 Text("\(sale.date.formattedShortFR())\(sale.buyerName.isEmpty ? "" : " · \(sale.buyerName)")")
                                     .kardsText(.caption)
                                     .foregroundStyle(KardsTokens.textSecondary)

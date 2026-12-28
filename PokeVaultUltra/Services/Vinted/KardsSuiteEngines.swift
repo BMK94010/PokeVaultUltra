@@ -44,8 +44,8 @@ enum CrosslistEngine {
             "{langue}": item.language.rawValue.uppercased(),
             "{etat}": item.condition.rawValue,
             "{grade}": [item.gradingCompany?.label, item.gradeValue].compactMap { $0 }.joined(separator: " "),
-            "{prix}": String(format: "%.2f €", priceEUR),
-            "{cote}": item.marketQuoteUnit > 0 ? String(format: "%.2f €", item.marketQuoteUnit) : "",
+            "{prix}": priceEUR.formattedEUR(),
+            "{cote}": item.marketQuoteUnit > 0 ? item.marketQuoteUnit.formattedEUR() : "",
             "{sku}": item.resolvedSKU,
             "{hashtags}": template.defaultHashtags
         ]

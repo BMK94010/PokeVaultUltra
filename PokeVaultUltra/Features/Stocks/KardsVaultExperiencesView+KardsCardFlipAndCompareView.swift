@@ -133,7 +133,7 @@ struct KardsCardFlipAndCompareView: View {
                                     Text("Emplacement : \(item.storageLocation.isEmpty ? "Non assigné" : item.storageLocation)")
                                         .font(.footnote.monospacedDigit())
                                         .foregroundStyle(theme.textPrimary)
-                                    Text(String(format: "PRU %.2f €  ·  Cote %.2f €", item.purchasePriceUnit, item.marketQuoteUnit))
+                                    Text("Achat \(item.purchasePriceUnit.formattedEUR())  ·  Cote \(item.marketQuoteUnit.formattedEUR())")
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.75)
                                         .font(.subheadline.bold().monospacedDigit())

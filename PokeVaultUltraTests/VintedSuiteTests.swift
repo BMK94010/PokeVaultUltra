@@ -38,7 +38,7 @@ final class VintedSuiteTests: XCTestCase {
         )
         let rendered = CrosslistEngine.renderTemplate(tpl, item: item, priceEUR: 24.90)
         XCTAssertLessThanOrEqual(rendered.title.count, 100)
-        XCTAssertTrue(rendered.body.contains("24.90 €"))
+        XCTAssertTrue(rendered.body.contains("24,90\u{a0}€"))
         XCTAssertTrue(rendered.body.contains(item.resolvedSKU))
     }
 

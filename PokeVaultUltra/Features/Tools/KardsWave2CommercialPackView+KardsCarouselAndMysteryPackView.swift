@@ -57,7 +57,7 @@ struct KardsCarouselAndMysteryPackView: View {
                                         HStack {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(card.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.textPrimary).lineLimit(1)
-                                                Text("\(card.setName) · \(String(format: "%.0f €", card.marketQuoteUnit))").font(.footnote).foregroundStyle(theme.textSecondary)
+                                                Text("\(card.setName) · \(card.marketQuoteUnit.formattedEUR(fractionDigits: 0))").font(.footnote).foregroundStyle(theme.textSecondary)
                                             }
                                             Spacer()
                                             if isRenderingCarousel && selectedCardId == card.id {
@@ -73,7 +73,7 @@ struct KardsCarouselAndMysteryPackView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(isRenderingCarousel)
-                                    .accessibilityLabel("\(card.name), \(card.setName), \(String(format: "%.0f €", card.marketQuoteUnit))")
+                                    .accessibilityLabel("\(card.name), \(card.setName), \(card.marketQuoteUnit.formattedEUR(fractionDigits: 0))")
                                     .accessibilityHint("Génère le carrousel TikTok de 5 images")
                                 }
 
@@ -103,24 +103,24 @@ struct KardsCarouselAndMysteryPackView: View {
                                 Stepper("Nombre de packs : \(Int(packCount))", value: $packCount, in: 5...100, step: 5)
                                 Stepper("Prix de vente : \(Int(packPriceEUR)) €", value: $packPriceEUR, in: 5...100, step: 1)
                                 Stepper("Gros Hit (Chase) : \(Int(chaseValueEUR)) €", value: $chaseValueEUR, in: 20...500, step: 10)
-                                Stepper("Valeur moyenne autres : \(String(format: "%.1f €", avgFloorEUR))", value: $avgFloorEUR, in: 2...50, step: 0.5)
+                                Stepper("Valeur moyenne autres : \(avgFloorEUR.formattedEUR())", value: $avgFloorEUR, in: 2...50, step: 0.5)
 
                                 KardsOpticalDivider(theme: theme)
 
                                 HStack {
                                     Text("Espérance moyenne / pack (EV)")
                                     Spacer()
-                                    Text(String(format: "%.2f €", evPerPack)).bold().monospacedDigit()
+                                    Text(evPerPack.formattedEUR()).bold().monospacedDigit()
                                 }
                                 HStack {
                                     Text("CA Total (\(Int(packCount)) packs)")
                                     Spacer()
-                                    Text(String(format: "%.0f €", revenue)).bold().monospacedDigit()
+                                    Text(revenue.formattedEUR(fractionDigits: 0)).bold().monospacedDigit()
                                 }
                                 HStack {
                                     Text("Bénéfice Net après URSSAF + sleeves")
                                     Spacer()
-                                    Text(String(format: "%+.2f €", net))
+                                    Text(net.formattedSignedEUR())
                                         .bold().monospacedDigit()
                                         .foregroundStyle(net >= 0 ? KardsTokens.gain : KardsTokens.loss)
                                 }
@@ -224,7 +224,7 @@ struct KardsCarouselAndMysteryPackView: View {
                 }
             case 4:
                 text("COTE MARCHÉ", CGRect(x: x, y: 560, width: width, height: 90), size: 64, weight: .black, color: .systemBlue)
-                text(String(format: "%.0f €", quote), CGRect(x: x, y: 700, width: width, height: 240), size: 200, weight: .black, color: .systemGreen, mono: true)
+                text(quote.formattedEUR(fractionDigits: 0), CGRect(x: x, y: 700, width: width, height: 240), size: 200, weight: .black, color: .systemGreen, mono: true)
                 text(name, CGRect(x: x, y: 980, width: width, height: 300), size: 52, weight: .semibold, color: .lightGray)
             default:
                 text("DISPONIBLE SUR", CGRect(x: x, y: 640, width: width, height: 90), size: 60, weight: .black, color: .systemBlue)

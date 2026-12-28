@@ -35,9 +35,9 @@ final class InteractiveTimelineTests: XCTestCase {
         XCTAssertEqual(HitAnimationTier.from(amountEUR: 50.00), .maxiHit)
         XCTAssertEqual(HitAnimationTier.from(amountEUR: 180.00), .maxiHit)
 
-        XCTAssertEqual(TimedHitEvent(timestamp: 1, amountEUR: 5.0).formattedDelta, "+5 €")
-        XCTAssertEqual(TimedHitEvent(timestamp: 1, amountEUR: 0.5).formattedDelta, "+0,50 €")
-        XCTAssertEqual(TimedHitEvent(timestamp: 1, amountEUR: 12.5).formattedDelta, "+12,50 €")
+        XCTAssertEqual(TimedHitEvent(timestamp: 1, amountEUR: 5.0).formattedDelta, "+5\u{a0}€")
+        XCTAssertEqual(TimedHitEvent(timestamp: 1, amountEUR: 0.5).formattedDelta, "+0,50\u{a0}€")
+        XCTAssertEqual(TimedHitEvent(timestamp: 1, amountEUR: 12.5).formattedDelta, "+12,50\u{a0}€")
     }
 
     func testZeroBoosterCostProducesFiniteMetrics() {

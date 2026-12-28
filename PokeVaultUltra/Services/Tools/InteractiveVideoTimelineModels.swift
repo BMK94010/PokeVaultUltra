@@ -68,9 +68,9 @@ struct TimedHitEvent: Identifiable, Codable, Equatable, Sendable {
     var formattedDelta: String {
         let rounded = (amountEUR * 100.0).rounded() / 100.0
         if abs(rounded.truncatingRemainder(dividingBy: 1.0)) < 0.001 {
-            return String(format: "+%.0f €", rounded)
+            return rounded.formattedSignedEUR(fractionDigits: 0)
         }
-        return String(format: "+%.2f €", rounded).replacingOccurrences(of: ".", with: ",")
+        return rounded.formattedSignedEUR()
     }
 }
 
@@ -146,7 +146,7 @@ struct InteractiveVideoTimelineProject: Identifiable, Codable, Equatable, Sendab
     mutating func applyBoosterPreset(_ preset: BoosterPreset) {
         boosterTitle = preset.name
         boosterCostEUR = preset.defaultPriceEUR
-        let priceStr = String(format: "%.2f €", totalBoosterCostEUR).replacingOccurrences(of: ".", with: ",")
+        let priceStr = totalBoosterCostEUR.formattedEUR()
         hookText = "\(preset.name) à \(priceStr) : rentable ?"
         updatedAt = Date()
     }

@@ -78,7 +78,7 @@ struct EditItemSheet: View {
                 }
 
                 Section("Stock & Finances") {
-                    Stepper("Quantité : \(quantity)", value: $quantity, in: 0...999)
+                    LabeledContent("Quantité") { KardsStepper(value: $quantity) }
                     TextField("Emplacement (ex: B1-T12)", text: $storageLocation)
                     HStack {
                         Text("PRU unitaire (€)")

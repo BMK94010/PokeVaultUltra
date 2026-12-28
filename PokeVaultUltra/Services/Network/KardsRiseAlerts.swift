@@ -45,7 +45,7 @@ enum KardsRiseAlerts {
         let content = UNMutableNotificationContent()
         content.title = rises.count == 1 ? "1 carte en hausse" : "\(rises.count) cartes en hausse"
         content.body = top
-            .map { "\($0.name) +\(Int($0.percent.rounded())) % (\(String(format: "%.2f", $0.newEUR)) €)" }
+            .map { "\($0.name) +\(Int($0.percent.rounded())) % (\($0.newEUR.formattedEUR()))" }
             .joined(separator: " · ")
         content.sound = .default
         let request = UNNotificationRequest(identifier: "kards.rise.\(Int(Date().timeIntervalSince1970))",

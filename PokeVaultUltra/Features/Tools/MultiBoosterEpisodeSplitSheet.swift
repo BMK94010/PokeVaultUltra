@@ -78,7 +78,7 @@ struct MultiBoosterEpisodeSplitSheet: View {
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
                                 Spacer()
-                                Text(String(format: "+%.2f €", epTotalEUR).replacingOccurrences(of: ".", with: ","))
+                                Text(epTotalEUR.formattedSignedEUR())
                                     .font(.footnote.bold().monospacedDigit())
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 9)

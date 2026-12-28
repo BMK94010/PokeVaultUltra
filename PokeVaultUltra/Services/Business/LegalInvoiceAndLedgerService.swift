@@ -46,9 +46,9 @@ enum LegalInvoiceAndLedgerService {
             let desc = "\(sale.itemName)\(sale.setName.isEmpty ? "" : " (\(sale.setName))")"
             NSString(string: desc).draw(in: CGRect(x: 42, y: 254, width: 315, height: 50), withAttributes: bodyAttr)
             NSString(string: "\(sale.quantitySold)").draw(at: CGPoint(x: 370, y: 254), withAttributes: bodyAttr)
-            NSString(string: String(format: "%.2f €", sale.grossAmountEUR)).draw(at: CGPoint(x: 455, y: 254), withAttributes: bodyAttr)
+            NSString(string: sale.grossAmountEUR.formattedEUR()).draw(at: CGPoint(x: 455, y: 254), withAttributes: bodyAttr)
 
-            NSString(string: String(format: "NET À PAYER (ACQUITTÉ) : %.2f €", sale.grossAmountEUR))
+            NSString(string: "NET À PAYER (ACQUITTÉ) : \(sale.grossAmountEUR.formattedEUR())")
                 .draw(at: CGPoint(x: 300, y: 340), withAttributes: headAttr)
 
             if profile.isVatExempt293B {

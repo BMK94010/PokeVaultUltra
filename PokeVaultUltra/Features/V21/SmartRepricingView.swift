@@ -44,7 +44,7 @@ struct SmartRepricingView: View {
             ForEach(lots) { lot in
                 VStack(alignment: .leading, spacing: KardsMetrics.s1) {
                     Text(lot.title).kardsText(.bodyStrong).foregroundStyle(KardsTokens.text)
-                    Text("\(euro(lot.sumUnitPricesEUR)) à l'unité → lot à \(euro(lot.lotPriceEUR)) · net \(euro(lot.expectedNetEUR))")
+                    Text("\(lot.sumUnitPricesEUR.formattedEUR()) à l'unité → lot à \(lot.lotPriceEUR.formattedEUR()) · net \(lot.expectedNetEUR.formattedEUR())")
                         .kardsText(.caption)
                         .foregroundStyle(KardsTokens.textSecondary)
                 }
@@ -88,23 +88,23 @@ struct SmartRepricingView: View {
                 Spacer()
                 Text(suggestion.item.language.shortCode).kardsText(.caption).foregroundStyle(KardsTokens.textSecondary)
             }
-            Text("En ligne depuis \(suggestion.daysOnline) j · \(euro(suggestion.currentPriceEUR)) → \(euro(suggestion.suggestedPriceEUR))")
+            Text("En ligne depuis \(suggestion.daysOnline) j · \(suggestion.currentPriceEUR.formattedEUR()) → \(suggestion.suggestedPriceEUR.formattedEUR())")
                 .kardsText(.callout)
                 .foregroundStyle(KardsTokens.text)
-            Text("Plancher \(euro(suggestion.floorPriceEUR)) · net estimé \(euro(suggestion.expectedNetEUR))" + (suggestion.hitFloor ? " · bloqué au plancher" : ""))
+            Text("Plancher \(suggestion.floorPriceEUR.formattedEUR()) · net estimé \(suggestion.expectedNetEUR.formattedEUR())" + (suggestion.hitFloor ? " · bloqué au plancher" : ""))
                 .kardsText(.caption)
                 .foregroundStyle(suggestion.hitFloor ? KardsTokens.warning : KardsTokens.textSecondary)
             Button {
                 apply(suggestion)
             } label: {
-                Label(applied ? "Prix enregistré, à reporter sur Vinted" : "Appliquer \(euro(suggestion.suggestedPriceEUR))",
+                Label(applied ? "Prix enregistré, à reporter sur Vinted" : "Appliquer \(suggestion.suggestedPriceEUR.formattedEUR())",
                       systemImage: applied ? "checkmark.circle.fill" : "arrow.down.circle")
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
             .tint(applied ? KardsTokens.gain : KardsTokens.accent())
             .disabled(applied)
-            .accessibilityLabel(Text(applied ? "Prix enregistré" : "Appliquer le prix suggéré de \(euro(suggestion.suggestedPriceEUR))"))
+            .accessibilityLabel(Text(applied ? "Prix enregistré" : "Appliquer le prix suggéré de \(suggestion.suggestedPriceEUR.formattedEUR())"))
         }
         .kardsCard(padding: KardsMetrics.s3)
     }
@@ -137,7 +137,4 @@ struct SmartRepricingView: View {
         )
     }
 
-    private func euro(_ value: Double) -> String {
-        value.formatted(.currency(code: "EUR"))
-    }
 }

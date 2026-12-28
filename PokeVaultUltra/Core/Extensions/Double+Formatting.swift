@@ -41,7 +41,7 @@ extension Double {
     func formattedEUR(fractionDigits: Int = 2) -> String {
         let digits = Swift.max(0, fractionDigits)
         return KardsCurrencyFormatters.eur(fractionDigits: digits).string(from: NSNumber(value: self))
-            ?? String(format: "%.\(digits)f €", self)
+            ?? String(format: "%.\(digits)f €", locale: Locale(identifier: "fr_FR"), self)
     }
 
     func formattedCleanEUR() -> String {

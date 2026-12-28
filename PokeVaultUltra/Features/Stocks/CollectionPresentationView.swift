@@ -23,7 +23,7 @@ struct CollectionPresentationView: View {
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.7))
                         if showPrices {
-                            Text(item.effectiveValuationUnit.formatted(.currency(code: "EUR")))
+                            Text(item.effectiveValuationUnit.formattedEUR())
                                 .font(.headline.monospacedDigit())
                                 .foregroundStyle(KardsTokens.gain)
                         }

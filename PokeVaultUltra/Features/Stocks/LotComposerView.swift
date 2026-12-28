@@ -14,7 +14,7 @@ struct LotComposerView: View {
 
     static func lotText(_ items: [StockItem], price: Double) -> String {
         let lines = items.map { "• \($0.name) \($0.cardNumber ?? "") (\($0.language.shortCode))" }.joined(separator: "\n")
-        return "Lot de \(items.count) cartes Pokémon\n\(lines)\n\nPrix du lot : \(price.formatted(.currency(code: "EUR")))"
+        return "Lot de \(items.count) cartes Pokémon\n\(lines)\n\nPrix du lot : \(price.formattedEUR())"
     }
 
     var body: some View {
@@ -22,10 +22,10 @@ struct LotComposerView: View {
             List {
                 Section {
                     LabeledContent("Cartes", value: "\(chosen.count)")
-                    LabeledContent("Cote cumulée", value: quoteTotal.formatted(.currency(code: "EUR")))
-                    LabeledContent("Coût d'achat", value: costTotal.formatted(.currency(code: "EUR")))
+                    LabeledContent("Cote cumulée", value: quoteTotal.formattedEUR())
+                    LabeledContent("Coût d'achat", value: costTotal.formattedEUR())
                     Stepper("Remise lot : \(Int(discount)) %", value: $discount, in: 0...50, step: 5)
-                    LabeledContent("Prix conseillé", value: chosen.isEmpty ? "—" : suggested.formatted(.currency(code: "EUR")))
+                    LabeledContent("Prix conseillé", value: chosen.isEmpty ? "—" : suggested.formattedEUR())
                         .font(.headline)
                     if !chosen.isEmpty {
                         ShareLink(item: Self.lotText(chosen, price: suggested)) {
@@ -44,7 +44,7 @@ struct LotComposerView: View {
                                     .foregroundStyle(selected.contains(item.id) ? KardsTokens.gain : KardsTokens.textSecondary)
                                 Text(item.name).lineLimit(1)
                                 Spacer()
-                                Text(item.effectiveValuationUnit.formatted(.currency(code: "EUR")))
+                                Text(item.effectiveValuationUnit.formattedEUR())
                                     .monospacedDigit()
                                     .lineLimit(1)
                             }
