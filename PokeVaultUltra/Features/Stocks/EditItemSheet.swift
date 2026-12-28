@@ -129,7 +129,7 @@ struct EditItemSheet: View {
                 .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
-            .navigationTitle(existingItem == nil ? "Ajouter au stock" : "Modifier")
+            .navigationTitle(existingItem == nil ? "Ajouter" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
                 KardsActionBar(primary: .init(existingItem == nil ? "Ajouter au stock" : "Enregistrer",
@@ -142,7 +142,10 @@ struct EditItemSheet: View {
                     Button("Annuler") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }
+                    Button { save() } label: {
+                        Image(systemName: "checkmark").frame(width: KardsMetrics.minTapTarget, height: KardsMetrics.minTapTarget)
+                    }
+                        .accessibilityLabel("Enregistrer")
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
