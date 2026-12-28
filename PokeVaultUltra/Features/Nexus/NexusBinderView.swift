@@ -78,6 +78,7 @@ struct NexusBinderStockView: View {
                     || (item.cardNumber?.localizedStandardContains(q) ?? false))
             }
             .sorted(by: sort.order)
+        if !picked.isEmpty { picked.formIntersection(visible.map(\.id)) }
         hiddenCount = visible.isEmpty ? max(0, inStockCountAllWorkspaces() - visible.count) : 0
     }
 
@@ -96,23 +97,12 @@ struct NexusBinderStockView: View {
             HStack {
                 KardsWorkspaceSwitch()
                 Spacer(minLength: 0)
-                Menu {
-                    Picker("Affichage", selection: $layoutRaw) {
-                        ForEach(NexusStockLayout.allCases) { option in Text(option.label).tag(option.rawValue) }
-                    }
-                    if layout == .grid {
-                        Picker("Colonnes", selection: $columns) {
-                            Text("2 colonnes").tag(2)
-                            Text("3 colonnes").tag(3)
-                        }
-                    }
-                } label: {
-                    Label(layout.label, systemImage: "square.grid.2x2")
-                        .kardsText(.callout).frame(minHeight: KardsMetrics.touch)
-                }
-                .accessibilityLabel("Affichage : \(layout.label)")
+                optionsMenu
             }
-            KardsSearchField(placeholder: "Nom, extension, numéro", text: $query)
+            HStack(spacing: KardsMetrics.s2) {
+                KardsSearchField(placeholder: "Nom, série, numéro", text: $query)
+                otherFilters
+            }
             filters
             if visible.isEmpty, hiddenCount > 0 {
                 KardsEmptyState(title: "\(hiddenCount) objet\(hiddenCount > 1 ? "s" : "") masqué\(hiddenCount > 1 ? "s" : "")",
@@ -124,7 +114,7 @@ struct NexusBinderStockView: View {
             } else {
                 if isSelecting { selectionBar(visible) }
                 switch layout {
-                case .grid: grid(Array(visible.prefix(shown)), columns: typeSize.isAccessibilitySize ? 1 : columns)
+                case .grid: grid(Array(visible.prefix(shown)), columns: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xxLarge ? 2 : columns))
                 case .list: list(Array(visible.prefix(shown)))
                 case .pages: pages(visible)
                 }
@@ -136,11 +126,13 @@ struct NexusBinderStockView: View {
                 }
             }
         }
+        .kardsFlat()
         .onAppear(perform: refreshVisible)
         .onChange(of: items) { _, _ in refreshVisible() }
         // In-place edits (quotes, restock in another workspace) keep `items` equal: re-sort and recount on save.
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)) { _ in refreshVisible() }
         .onChange(of: sortRaw) { _, _ in refreshVisible() }
+        .onReceive(VaultPhotoGalleryStore.shared.$photos.dropFirst().receive(on: RunLoop.main)) { _ in if filter.usesPhotos { refreshVisible() } }
         .onChange(of: filterRaw) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0; refreshVisible() }
         .onChange(of: appliedQuery) { _, _ in shown = NexusStockLayout.pageSize; binderPage = 0; refreshVisible() }
         .task(id: query) {
@@ -148,6 +140,7 @@ struct NexusBinderStockView: View {
             do { try await Task.sleep(for: Self.searchDebounce) } catch { return }
             appliedQuery = query
         }
+        .kardsFlat()
         .sheet(item: $selected, onDismiss: refreshVisible) { item in
             NavigationStack {
                 ItemDetailView(item: item)
@@ -216,7 +209,7 @@ struct NexusBinderStockView: View {
         let count = max(1, Int((Double(cards.count) / 9).rounded(.up)))
         let page = min(binderPage, count - 1)
         return VStack(spacing: KardsMetrics.s3) {
-            grid(Array(cards.dropFirst(page * 9).prefix(9)), columns: 3)
+            grid(Array(cards.dropFirst(page * 9).prefix(9)), columns: typeSize.isAccessibilitySize ? 1 : 3)
             HStack(spacing: KardsMetrics.s3) {
                 KardsIconButton("chevron.left", label: "Page précédente") {
                     KardsMotion.animate(KardsMotion.snappy) { binderPage = max(0, page - 1) }
@@ -327,7 +320,7 @@ struct NexusBinderStockView: View {
     }
 
     private func header(count: Int, total: Double) -> some View {
-        HStack(alignment: .bottom) {
+        KardsAdaptiveStack(spacing: KardsMetrics.s2) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Stock").kardsText(.display).foregroundStyle(KardsTokens.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -336,13 +329,15 @@ struct NexusBinderStockView: View {
                     .foregroundStyle(KardsTokens.textSecondary)
                     .currencyStyle()
             }
-            Spacer()
-            KardsButton("Ajouter", icon: "plus", compact: true) { adding = true }
-                .accessibilityLabel("Ajouter un objet au stock")
-            KardsIconButton(isSelecting ? "checkmark" : "checklist", label: isSelecting ? "Terminer la sélection" : "Sélectionner plusieurs cartes") {
-                KardsMotion.animate(KardsMotion.quick) {
-                    isSelecting.toggle()
-                    picked = []
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: KardsMetrics.s1) {
+                KardsButton("Ajouter", icon: "plus", compact: true) { adding = true }
+                    .accessibilityLabel("Ajouter un objet au stock")
+                KardsIconButton(isSelecting ? "checkmark" : "checklist", label: isSelecting ? "Terminer la sélection" : "Sélectionner plusieurs cartes") {
+                    KardsMotion.animate(KardsMotion.quick) {
+                        isSelecting.toggle()
+                        picked = []
+                    }
                 }
             }
         }
@@ -366,30 +361,44 @@ struct NexusBinderStockView: View {
         }
     }
 
-    private var savedViewsMenu: some View {
+    /// Sort, layout and saved views in one menu: the row of chips is left to the filters.
+    private var optionsMenu: some View {
         let views = savedViews
         return Menu {
-            ForEach(views) { view in
-                Button(view.name) { apply(view) }
+            Picker("Trier", selection: $sortRaw) {
+                ForEach(NexusBinderSort.allCases) { Text($0.label).tag($0.rawValue) }
             }
-            Divider()
-            Button { askViewName = true } label: { Label("Enregistrer la vue actuelle", systemImage: "plus") }
-            if !views.isEmpty {
-                Menu {
-                    ForEach(views) { view in
-                        Button(view.name, role: .destructive) {
-                            savedViewsRaw = NexusStockSavedViews.encode(views.filter { $0.id != view.id })
+            Picker("Affichage", selection: $layoutRaw) {
+                ForEach(NexusStockLayout.allCases) { option in Text(option.label).tag(option.rawValue) }
+            }
+            if layout == .grid {
+                Picker("Colonnes", selection: $columns) {
+                    Text("2 colonnes").tag(2)
+                    Text("3 colonnes").tag(3)
+                }
+            }
+            Section("Vues enregistrées") {
+                ForEach(views) { view in
+                    Button(view.name) { apply(view) }
+                }
+                Button { askViewName = true } label: { Label("Enregistrer la vue actuelle", systemImage: "bookmark") }
+                if !views.isEmpty {
+                    Menu {
+                        ForEach(views) { view in
+                            Button(view.name, role: .destructive) {
+                                savedViewsRaw = NexusStockSavedViews.encode(views.filter { $0.id != view.id })
+                            }
                         }
-                    }
-                } label: { Label("Supprimer une vue", systemImage: "trash") }
+                    } label: { Label("Supprimer une vue", systemImage: "trash") }
+                }
             }
         } label: {
-            Label("Vues", systemImage: "bookmark")
+            Label("Tri et vues", systemImage: "slider.horizontal.3")
                 .kardsText(.callout)
-                .frame(minHeight: 44)
+                .frame(minHeight: KardsMetrics.touch)
         }
-        .accessibilityLabel("Vues enregistrées")
-        .accessibilityHint("Ouvre ou enregistre un filtre, un tri et un affichage du Stock")
+        .accessibilityLabel("Tri, affichage et vues enregistrées")
+        .accessibilityValue("Tri par \(sort.label), affichage \(layout.label)")
         .alert("Nom de la vue", isPresented: $askViewName) {
             TextField("Par exemple : À photographier", text: $newViewName)
             Button("Enregistrer") { saveCurrentView() }
@@ -399,28 +408,30 @@ struct NexusBinderStockView: View {
         }
     }
 
+    private var otherFilters: some View {
+        Menu {
+            Picker("Filtrer", selection: $filterRaw) {
+                ForEach(NexusBinderFilter.allCases) { Text($0.label).tag($0.rawValue) }
+            }
+        } label: {
+            Image(systemName: filter == .all || filter.usesPhotos ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                .kardsText(.title2)
+                .frame(width: KardsMetrics.touch, height: KardsMetrics.touch)
+                .background(KardsTokens.surfaceRaised, in: Circle())
+        }
+        .accessibilityLabel("Tous les filtres du stock")
+        .accessibilityValue(filter.label)
+    }
+
     private var filters: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: KardsMetrics.s2) {
-                savedViewsMenu
-                Divider().frame(height: 24)
-                ForEach(NexusBinderFilter.allCases) { f in
-                    KardsChip(f.label, isSelected: filter == f) { KardsMotion.animate(KardsMotion.quick) { filter = f } }
-                }
-                Divider().frame(height: 24)
-                Menu {
-                    Picker("Trier", selection: $sortRaw) {
-                        ForEach(NexusBinderSort.allCases) { Text($0.label).tag($0.rawValue) }
-                    }
-                } label: {
-                    Label(sort.label, systemImage: "arrow.up.arrow.down")
-                        .kardsText(.callout)
-                        .frame(minHeight: 44)
-                }
-                .accessibilityLabel("Trier par \(sort.label)")
+        VStack(alignment: .leading, spacing: KardsMetrics.s1) {
+            KardsSegmented(items: [NexusBinderFilter.all, .withPhoto, .noPhoto],
+                           selection: Binding(get: { filter }, set: { filter = $0 })) { $0.label }
+            if !filter.usesPhotos && filter != .all {
+                KardsChip(filter.label, icon: "xmark", isSelected: true) { filter = .all }
+                    .accessibilityLabel("Retirer le filtre \(filter.label)")
             }
         }
-        .scrollIndicators(.hidden)
     }
 
     private func tile(_ item: StockItem) -> some View {
@@ -447,76 +458,6 @@ struct NexusBinderStockView: View {
                 }
             }
             .blur(radius: privacy.isBlurred ? 6 : 0)
-        }
-    }
-}
-
-enum NexusStockLayout: String, CaseIterable, Identifiable {
-    case grid, list, pages
-
-    static let pageSize = 60
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .grid: return "Grille"
-        case .list: return "Liste"
-        case .pages: return "Pages de 9"
-        }
-    }
-}
-
-enum NexusBinderFilter: String, CaseIterable, Identifiable {
-    case all, toList, noPhoto, listed, dormant, fr, jp, sealed, graded
-    static let dormantDays = 21
-    var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .all: return "Tout"
-        case .fr: return "FR"
-        case .jp: return "JP"
-        case .sealed: return "Scellé"
-        case .graded: return "Gradé"
-        case .listed: return "En vente"
-        case .toList: return "À mettre en vente"
-        case .noPhoto: return "Sans photo"
-        case .dormant: return "En vente depuis \(Self.dormantDays) j"
-        }
-    }
-    func includes(_ item: StockItem) -> Bool {
-        switch self {
-        case .all: return true
-        case .fr: return item.itemType == .singleCard && item.language != .jp
-        case .jp: return item.itemType == .singleCard && item.language == .jp
-        case .sealed: return item.itemType == .sealedProduct
-        case .graded: return item.itemType == .gradedCard
-        case .listed: return item.isListedForSale
-        case .toList: return item.needsListing
-        case .noPhoto: return item.localImageFilename == nil
-        case .dormant:
-            guard item.isListedOnVinted, let listed = item.vintedListedAt else { return false }
-            return listed.daysSince() >= Self.dormantDays
-        }
-    }
-}
-
-enum NexusBinderSort: String, CaseIterable, Identifiable {
-    case value, recent, name, gain
-    var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .value: return "Valeur"
-        case .recent: return "Récent"
-        case .name: return "Nom"
-        case .gain: return "Plus-value"
-        }
-    }
-    func order(_ a: StockItem, _ b: StockItem) -> Bool {
-        switch self {
-        case .value: return a.totalMarketValue > b.totalMarketValue
-        case .recent: return a.createdAt > b.createdAt
-        case .name: return a.name.localizedCompare(b.name) == .orderedAscending
-        case .gain: return a.unrealizedProfitTotal > b.unrealizedProfitTotal
         }
     }
 }

@@ -216,6 +216,7 @@
 		930C9E714F31B26FE5D3298B /* NexusFeedEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A18AB2F70B5F302EE7C3CE1 /* NexusFeedEngine.swift */; };
 		946662E34B2AFB52508E6E73 /* OnDeviceCardPhotoProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B8F389AD8EFE4E91D65333 /* OnDeviceCardPhotoProcessor.swift */; };
 		957BD7B9353DA82F312E3C84 /* StockTableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66A60924973004569EB77342 /* StockTableView.swift */; };
+		9589493A2E9526AE944EAD81 /* NexusStockFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D040723336E9FF9C66EE3B /* NexusStockFilters.swift */; };
 		95E450E106CB4B28C9AF5FDE /* EmailSaleParserService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A86990891F6BBC6169A8344 /* EmailSaleParserService.swift */; };
 		9634D4FF9D7ABA402E98DC41 /* OpeningSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6193AAF426EE82B06A7CE624 /* OpeningSession.swift */; };
 		96C2D1DDBC305750A2B708C0 /* KardsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F22845F83DE2771B3EA112E /* KardsCalendarView.swift */; };
@@ -607,6 +608,7 @@
 		6D18BCBE51E681B85D6C4113 /* KardsQuickActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsQuickActions.swift; sourceTree = "<group>"; };
 		6E23489C794CFEBEA4B6A134 /* LiveScannerDevinAutoPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveScannerDevinAutoPipeline.swift; sourceTree = "<group>"; };
 		6F85C1C07EA05B76073EDDBC /* VintedSuiteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintedSuiteTests.swift; sourceTree = "<group>"; };
+		70D040723336E9FF9C66EE3B /* NexusStockFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusStockFilters.swift; sourceTree = "<group>"; };
 		7141DC2474CD47F4707B6CC1 /* KardsVaultExperiencesView+KardsStockTriageSwipeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KardsVaultExperiencesView+KardsStockTriageSwipeView.swift"; sourceTree = "<group>"; };
 		72A330FF8D9C7686D75909F3 /* KardsFeatureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KardsFeatureScreen.swift; sourceTree = "<group>"; };
 		742B4274F5E0722113A422D2 /* WishlistPriceRadarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistPriceRadarView.swift; sourceTree = "<group>"; };
@@ -1064,6 +1066,7 @@
 				29577CE0684FED8008509890 /* NexusParcelPipeline.swift */,
 				15BBE73DB2B137AF7F0B2041 /* NexusPortfolioMath.swift */,
 				7D23752323D839F231BCC0EF /* NexusPortfolioView.swift */,
+				70D040723336E9FF9C66EE3B /* NexusStockFilters.swift */,
 				156494F287DF6AA04DF2E581 /* NexusStockSavedViews.swift */,
 			);
 			path = Nexus;
@@ -2038,6 +2041,7 @@
 				9B841A0965965E3A0B79532B /* NexusParcelPipeline.swift in Sources */,
 				AD2E4987B628608346235D56 /* NexusPortfolioMath.swift in Sources */,
 				E747DD2DD7B29E0FC5237632 /* NexusPortfolioView.swift in Sources */,
+				9589493A2E9526AE944EAD81 /* NexusStockFilters.swift in Sources */,
 				D13622645B42875B2617CE1E /* NexusStockSavedViews.swift in Sources */,
 				712B3B7EA9B262B0714EF2A7 /* NotificationManager.swift in Sources */,
 				ACE8FD7607467F2C84915463 /* OBSBridgeServerAndVideoHUD.swift in Sources */,

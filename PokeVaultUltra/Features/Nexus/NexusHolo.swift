@@ -42,10 +42,10 @@ struct NexusHoloCard: View {
     var body: some View {
         GeometryReader { geo in
             let radius = KardsMetrics.cardCorner(width: geo.size.width) * cornerScale
-            let tx = reduceMotion ? 0 : tilt.x * intensity
-            let ty = reduceMotion ? 0 : tilt.y * intensity
+            let tx = reduceMotion || intensity == 0 ? 0 : tilt.x * intensity
+            let ty = reduceMotion || intensity == 0 ? 0 : tilt.y * intensity
             ZStack {
-                AsyncCachedImage(urlString: item.imageURLString, localFilename: item.localImageFilename, fallbackText: item.name,
+                AsyncCachedImage(urlString: item.imageURLString, localFilename: VaultPhotoGalleryStore.shared.primaryPhoto(for: item), fallbackText: "",
                                  maxPointSize: max(geo.size.width, geo.size.height, 1))
                 if NexusHoloCard.isShiny(item) {
                     foil(tx: tx, ty: ty)
@@ -70,8 +70,8 @@ struct NexusHoloCard: View {
             .shadow(color: .black.opacity(0.45), radius: 10, x: -tx * 6, y: 8 + ty * 4)
         }
         .aspectRatio(KardsMetrics.cardRatio, contentMode: .fit)
-        .onAppear { tilt.start() }
-        .onDisappear { tilt.stop() }
+        .onAppear { if intensity != 0 { tilt.start() } }
+        .onDisappear { if intensity != 0 { tilt.stop() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.name)
     }

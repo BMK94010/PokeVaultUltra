@@ -7,7 +7,7 @@ final class NexusStockSavedViewsTests: XCTestCase {
     }
 
     func testRoundTrip() {
-        let views = [view("À photographier", filter: "noPhoto")]
+        let views = [view("À photographier", filter: "noPhoto"), view("Prêtes", filter: "withPhoto")]
         XCTAssertEqual(NexusStockSavedViews.decode(NexusStockSavedViews.encode(views)), views)
         XCTAssertTrue(NexusStockSavedViews.decode("pas du json").isEmpty)
     }
@@ -26,5 +26,28 @@ final class NexusStockSavedViewsTests: XCTestCase {
         for i in 0...NexusStockSavedViews.limit { views = NexusStockSavedViews.adding(view("Vue \(i)"), to: views) }
         XCTAssertEqual(views.count, NexusStockSavedViews.limit)
         XCTAssertEqual(views.first?.name, "Vue 1")
+    }
+
+    func testPhotoFiltersCountOnlyOwnPhotos() throws {
+        let catalogueOnly = StockItem(name: "A", setName: "S", quantity: 1, purchasePriceUnit: 1, marketQuoteUnit: 1)
+        catalogueOnly.imageURLString = "https://example.com/a.png"
+        let mainPhoto = StockItem(name: "B", setName: "S", quantity: 1, purchasePriceUnit: 1, marketQuoteUnit: 1)
+        mainPhoto.localImageFilename = "b.jpg"
+        let galleryPhoto = StockItem(name: "C", setName: "S", quantity: 1, purchasePriceUnit: 1, marketQuoteUnit: 1)
+        catalogueOnly.localImageFilename = ""
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let entry = VaultGalleryPhoto(id: UUID(), filename: "back.jpg", capturedAt: Date(),
+                                      linkedStockItemId: galleryPhoto.id, note: "Dos")
+        try JSONEncoder().encode([entry]).write(to: url)
+        let gallery = VaultPhotoGalleryStore(indexURL: url)
+        let items = [catalogueOnly, mainPhoto, galleryPhoto]
+
+        XCTAssertEqual(items.filter { NexusBinderFilter.withPhoto.includes($0, gallery: gallery) }.map(\.name), ["B", "C"])
+        XCTAssertEqual(items.filter { NexusBinderFilter.noPhoto.includes($0, gallery: gallery) }.map(\.name), ["A"])
+        XCTAssertTrue(gallery.delete(photoId: entry.id))
+        XCTAssertTrue(NexusBinderFilter.noPhoto.includes(galleryPhoto, gallery: gallery))
+        XCTAssertEqual(NexusBinderFilter(rawValue: "withPhoto")?.label, "Avec photos")
+        XCTAssertEqual(NexusBinderFilter(rawValue: "noPhoto"), .noPhoto)
     }
 }

@@ -156,6 +156,11 @@ final class VaultPhotoGalleryStore: ObservableObject {
         byItem[itemId] ?? []
     }
 
+    func primaryPhoto(for item: StockItem) -> String? {
+        if let name = item.localImageFilename, !name.isEmpty { return name }
+        return byItem[item.id]?.first { !$0.filename.isEmpty }?.filename
+    }
+
     /// Ordered, deduplicated local image filenames for a StockItem (main photo first, then every associated gallery photo).
     func photoFilenames(for item: StockItem) -> [String] {
         var result: [String] = []
