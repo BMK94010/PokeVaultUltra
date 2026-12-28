@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import XCTest
+import WebKit
 @testable import PokeVaultUltra
 
 @MainActor final class LocalRenderTests: XCTestCase {
@@ -45,7 +46,25 @@ import XCTest
                 .tint(app.surfaceTheme.palette.accent(app.activeWorkspace)).modelContainer(store))
             window.rootViewController = host
             window.makeKeyAndVisible()
-            try await Task.sleep(for: .milliseconds((label.hasPrefix("Tab") || label.hasPrefix("Stock")) ? 1100 : 325))
+            if label.hasPrefix("Web") {
+                func findBrowser(_ view: UIView) -> WKWebView? {
+                    if let browser = view as? WKWebView { return browser }
+                    for child in view.subviews {
+                        if let browser = findBrowser(child) { return browser }
+                    }
+                    return nil
+                }
+                var ready = false
+                for _ in 0..<100 {
+                    try await Task.sleep(for: .milliseconds(75))
+                    guard let browser = findBrowser(host.view), !browser.isLoading, browser.url != nil else { continue }
+                    let count = try await browser.evaluateJavaScript("document.querySelectorAll('[data-kards-tools=main]').length")
+                    ready = count as? Int == 1
+                    if ready { break }
+                }
+                XCTAssertTrue(ready, label)
+            }
+            try await Task.sleep(for: .milliseconds(["Tab","Stock"].contains(where: label.hasPrefix) ? 1100 : 325))
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
@@ -108,6 +127,32 @@ import XCTest
         try await capture("Modifier", EditItemSheet(existingItem: first))
         try await capture("VenteRapide", QuickSaleSheet(item: first))
         try await capture("Annonce", VintedListingGeneratorSheet(item: first))
+        #if DEBUG
+        if only?.contains(where: { $0.hasPrefix("Web") }) == true {
+            let unlisted = StockItem(name: "Dracaufeu ex", setName: "151", quantity: 1, marketQuoteUnit: 39.95)
+            store.mainContext.insert(unlisted)
+            for (name, path, content) in [
+                ("Accueil","","<h2>Accueil</h2>"),
+                ("Annonce","items/new","<form><h2>Vendre un article</h2><div><input name='title' placeholder='Titre'></div><div><textarea name='description' placeholder='Description'></textarea></div><div><input name='price' placeholder='Prix'></div><button type='button'>Enregistrer en brouillon</button><button>Publier</button></form>"),
+                ("Edition","items/123/edit","<form><h2>Modifier l’annonce</h2><div><input name='title' value='Dracaufeu ex'></div><div><textarea name='description'>Carte française</textarea></div><div><input name='price' value='39,95'></div><button>Enregistrer</button></form>"),
+                ("Vide","items/new","<form><input name='title' placeholder='Titre'></form>"),
+                ("Messages","inbox/123","<h2>Conversation</h2><form><textarea name='message' placeholder='Message'></textarea><button>Envoyer</button></form>"),
+                ("Fiche","items/123-carte","<h2>Dracaufeu ex</h2>22 vues · 3 favoris"),
+                ("Commandes","my_orders","<h2>Mes ventes</h2><a href='/transaction/123'>Dracaufeu ex<br>39,95 €</a>"),
+                ("Dressing","member/123","<h2>Dressing</h2><a href='/items/123'>Dracaufeu ex<br>39,95 €</a>"),
+                ("Recherche","catalog","<h2>Résultats</h2><a href='/items/123'>Dracaufeu ex<br>39,95 €</a>")
+            ] {
+                let html = """
+                <meta name="viewport" content="width=device-width"><meta charset="utf-8">
+                <style>body{font: -apple-system-body;padding:12px}input,textarea,button{font:inherit;padding:10px}div{margin-bottom:12px}</style>
+                <small>Simulation locale · données de test</small><main>\(content)</main>
+                """
+                let url = try XCTUnwrap(URL(string: "https://www.vinted.fr/\(path)"))
+                let card = name == "Vide" ? nil : (name == "Annonce" ? unlisted : first)
+                try await capture("Web\(name)", VintedBridgeView(item: card, fixture: (html, url)))
+            }
+        }
+        #endif
         try await capture("Outils", MoreHubView())
         try await capture("Recherche", KardsSearchView())
         try await capture("Bilan", NavigationStack { QGDashboardView() })

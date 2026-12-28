@@ -10,12 +10,12 @@ enum VintedPhotoInjection {
     }
 
     /// `filesJSON` is `[{"name": "...", "b64": "..."}]`. Returns `OK_<files in input>`, `NO_INPUT` or `ERR_<message>`.
-    static func script(filesJSON: String) -> String {
+    static func script(filesJSON: String, input: String = #"document.querySelector('input[type="file"][accept*="image"]')"#) -> String {
         """
         (function() {
             try {
                 const items = \(filesJSON);
-                const input = document.querySelector('input[type="file"][accept*="image"], input[type="file"]');
+                const input = \(input);
                 if (!input) return 'NO_INPUT';
                 const dt = new DataTransfer();
                 for (const item of items) {

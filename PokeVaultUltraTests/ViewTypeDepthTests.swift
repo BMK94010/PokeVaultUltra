@@ -21,6 +21,7 @@ final class ViewTypeDepthTests: XCTestCase {
 
     func testSellingAndStudioStayShallow() {
         XCTAssertLessThanOrEqual(depth(VintedHubView.Body.self), 24)
+        XCTAssertLessThanOrEqual(depth(VintedBridgeView.Body.self), 24)
         XCTAssertLessThanOrEqual(depth(SocialStudioHubView.Body.self), 24)
         XCTAssertLessThanOrEqual(depth(LiveVideoRecorderAndOBSView.Body.self), 24)
         XCTAssertLessThanOrEqual(depth(ItemDetailView.Body.self), 24)

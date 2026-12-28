@@ -1,0 +1,232 @@
+import SwiftUI
+import WebKit
+import Combine
+
+struct VintedWebContext: Equatable {
+    let itemID: UUID?
+    let photos: Int
+    let remaining: Int
+    var inSeries = false
+    var autoDraft = false
+}
+
+@MainActor
+final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelegate {
+    @Published private(set) var url: URL?
+    @Published private(set) var loading = false
+    @Published private(set) var failure: String?
+    @Published private(set) var canGoBack = false
+    @Published private(set) var canGoForward = false
+    private(set) var revision = UUID().uuidString
+    let actions = PassthroughSubject<String, Never>()
+    let marketEvents = PassthroughSubject<[String: Any], Never>()
+    let webView: WKWebView
+    private let world = WKContentWorld.world(name: "KARDS")
+    private var observation: NSKeyValueObservation?
+    private var context: VintedWebContext?
+    private var marketJSON = "{}"
+    private var requestedURL: URL?
+    private var page: VintedWebPage { VintedWebPage.identify(url) }
+
+    override init() {
+        let config = WKWebViewConfiguration()
+        let controller = config.userContentController
+        webView = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        let relay = Relay()
+        relay.owner = self
+        controller.add(relay, contentWorld: world, name: "kardsPage")
+        controller.add(relay, contentWorld: world, name: "kardsBridge")
+        do {
+            let file = try Self.resource("kards_vinted_page")
+            controller.addUserScript(WKUserScript(source: file, injectionTime: .atDocumentEnd,
+                                                  forMainFrameOnly: true, in: world))
+        } catch {
+            failure = "Outils Vinted introuvables."
+        }
+        webView.navigationDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        observation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.locationChanged() }
+        }
+    }
+
+    static func resource(_ name: String) throws -> String {
+        guard let file = Bundle.main.url(forResource: name, withExtension: "js") else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        return try String(contentsOf: file, encoding: .utf8)
+    }
+
+    func open(_ address: String) {
+        guard let target = URL(string: address), VintedWebPage.platform(target) != nil else { return }
+        requestedURL = target
+        loading = true
+        revision = UUID().uuidString
+        webView.load(URLRequest(url: target))
+    }
+
+    func retry() {
+        if let target = requestedURL { open(target.absoluteString) }
+        else { webView.reload() }
+    }
+
+    func update(_ context: VintedWebContext) {
+        guard self.context != context else { return }
+        self.context = context
+        configurePage()
+    }
+
+    func updateMarket(_ json: String) {
+        marketJSON = json
+        if VintedWebPage.platform(webView.url) == .cardmarket { installMarket() }
+    }
+
+    private func installMarket() {
+        do {
+            let script = try Self.resource("kards_overlay")
+            let guarded = """
+            if (['https://www.cardmarket.com','https://cardmarket.com'].includes(location.origin)) {
+              window.__kardsBridgeData = JSON.parse(payload);
+              \(script)
+            }
+            """
+            webView.callAsyncJavaScript(guarded, arguments: ["payload": marketJSON], in: nil, in: world)
+        } catch { failure = "Assistant Cardmarket indisponible." }
+    }
+
+    private func locationChanged() {
+        canGoBack = webView.canGoBack
+        canGoForward = webView.canGoForward
+        if webView.url != url {
+            url = webView.url
+            configurePage()
+        }
+    }
+
+    private func configurePage() {
+        revision = UUID().uuidString
+        guard let context, let url, VintedWebPage.platform(url) == .vinted else { return }
+        let data: [String: Any] = [
+            "page": page.rawValue, "path": url.path(percentEncoded: true),
+            "revision": revision, "hasItem": context.itemID != nil,
+            "count": context.photos, "remaining": context.remaining, "inSeries": context.inSeries,
+            "autoDraft": context.autoDraft, "accent": css(KardsTokens.accent()), "onAccent": css(KardsTokens.onAccent)
+        ]
+        webView.callAsyncJavaScript("window.__kardsPage?.update(info)", arguments: ["info": data], in: nil, in: world)
+    }
+
+    private func css(_ color: Color) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, alpha: CGFloat = 0
+        guard UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &alpha) else { return "" }
+        return "rgb(\(Int(r * 255)),\(Int(g * 255)),\(Int(b * 255)))"
+    }
+
+    func cancelPendingActions() {
+        revision = UUID().uuidString
+        webView.callAsyncJavaScript("window.__kardsPage?.update({path:location.pathname,page:'other'})", in: nil, in: world)
+    }
+
+    func perform(_ action: String, data: [String: String] = [:], revision expected: String) async throws -> Any? {
+        guard valid(expected), page.allows(action) else { throw CancellationError() }
+        let result = try await webView.callAsyncJavaScript(
+            "return window.__kardsPage?.run(revision, action, data)",
+            arguments: ["revision": expected, "action": action, "data": data], contentWorld: world)
+        guard valid(expected) else { throw CancellationError() }
+        return result
+    }
+
+    func sendPhotos(_ json: String, revision expected: String) async throws -> String? {
+        guard valid(expected), page.allows("photos") else { throw CancellationError() }
+        let script = "return " + VintedPhotoInjection.script(filesJSON: "JSON.parse(files)",
+            input: "window.__kardsPage?.run(revision, 'photoInput', {})")
+        let result = try await webView.callAsyncJavaScript(script, arguments: ["files": json, "revision": expected],
+                                                           contentWorld: world)
+        guard valid(expected) else { throw CancellationError() }
+        return result as? String
+    }
+
+    func fillMarket(_ draft: VintedWebDraft) async throws -> Bool {
+        guard VintedWebPage.platform(webView.url) == .cardmarket else { return false }
+        let script = """
+        if (!['https://www.cardmarket.com','https://cardmarket.com'].includes(location.origin)) return false;
+        const comment = document.querySelector('textarea[name="comments"],input[name="comments"]');
+        const amount = document.querySelector('input[name="price"]');
+        for (const [el,value] of [[comment,text],[amount,price]]) {
+          if (!el) continue;
+          el.value = value;
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          el.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        return !!(comment && amount);
+        """
+        return try await webView.callAsyncJavaScript(script, arguments: [
+            "text": draft.description, "price": String(format: "%.2f", draft.price)
+        ], contentWorld: world) as? Bool == true
+    }
+
+    func valid(_ expected: String) -> Bool {
+        !loading && failure == nil && webView.url == url && revision == expected && !Task.isCancelled
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        failure = nil
+        loading = true
+        revision = UUID().uuidString
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loading = false
+        failure = nil
+        requestedURL = nil
+        locationChanged()
+        configurePage()
+        if VintedWebPage.platform(url) == .cardmarket { installMarket() }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        navigationFailed(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        navigationFailed(error)
+    }
+
+    private func navigationFailed(_ error: Error) {
+        if (error as NSError).code == NSURLErrorCancelled { return }
+        loading = false
+        failure = "Page indisponible. Vérifie ta connexion."
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        loading = false
+        failure = "La page a été interrompue."
+    }
+
+    @MainActor private final class Relay: NSObject, WKScriptMessageHandler {
+        weak var owner: VintedWebCoordinator?
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let owner, message.frameInfo.isMainFrame, message.webView === owner.webView,
+                  let body = message.body as? [String: Any],
+                  let url = owner.webView.url, message.frameInfo.securityOrigin.host == url.host,
+                  message.frameInfo.securityOrigin.protocol == "https" else { return }
+            if message.name == "kardsPage", body["action"] as? String == "ready", VintedWebPage.platform(url) == .vinted {
+                owner.locationChanged()
+                owner.configurePage()
+            } else if message.name == "kardsBridge", VintedWebPage.platform(url) == .cardmarket {
+                owner.marketEvents.send(body)
+            } else if message.name == "kardsPage", let revision = body["revision"] as? String,
+                      owner.valid(revision), body["path"] as? String == url.path(percentEncoded: true),
+                      let action = body["action"] as? String, owner.page.allows(action) {
+                owner.actions.send(action)
+            }
+        }
+    }
+}
+
+struct VintedWebViewRepresentable: UIViewRepresentable {
+    let webView: WKWebView
+    func makeUIView(context: Context) -> WKWebView { webView }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
