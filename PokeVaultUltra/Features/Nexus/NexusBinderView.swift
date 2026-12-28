@@ -103,20 +103,20 @@ struct NexusBinderStockView: View {
                 KardsSearchField(placeholder: "Nom, série, numéro", text: $query)
                 otherFilters
             }
-            filters
+            filters.kardsFlat()
             if visible.isEmpty, hiddenCount > 0 {
                 KardsEmptyState(title: "\(hiddenCount) objet\(hiddenCount > 1 ? "s" : "") masqué\(hiddenCount > 1 ? "s" : "")",
-                                message: "Le filtre, la recherche ou l'espace \(container.activeWorkspace.shortLabel) les cache.",
+                                message: "Essaie un autre filtre, une autre recherche ou un autre espace.",
                                 actionTitle: "Tout afficher") { showEverything() }
             } else if visible.isEmpty {
                 KardsEmptyState(title: "Rien ici", message: "Aucune carte ne correspond. Scanne-en une avec la caméra.",
                                 actionTitle: "Ouvrir la caméra") { container.selectedTab = .scanner }
             } else {
-                if isSelecting { selectionBar(visible) }
+                if isSelecting { selectionBar(visible).kardsFlat() }
                 switch layout {
-                case .grid: grid(Array(visible.prefix(shown)), columns: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xxLarge ? 2 : columns))
-                case .list: list(Array(visible.prefix(shown)))
-                case .pages: pages(visible)
+                case .grid: grid(Array(visible.prefix(shown)), columns: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xxLarge ? 2 : columns)).kardsFlat()
+                case .list: list(Array(visible.prefix(shown))).kardsFlat()
+                case .pages: pages(visible).kardsFlat()
                 }
                 if layout != .pages, visible.count > shown {
                     KardsButton("Afficher \(min(NexusStockLayout.pageSize, visible.count - shown)) cartes de plus", icon: "chevron.down", kind: .secondary) {
@@ -332,6 +332,7 @@ struct NexusBinderStockView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: KardsMetrics.s1) {
                 KardsButton("Ajouter", icon: "plus", compact: true) { adding = true }
+                    .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("Ajouter un objet au stock")
                 KardsIconButton(isSelecting ? "checkmark" : "checklist", label: isSelecting ? "Terminer la sélection" : "Sélectionner plusieurs cartes") {
                     KardsMotion.animate(KardsMotion.quick) {
