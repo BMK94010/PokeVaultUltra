@@ -21,7 +21,7 @@ struct SmartRepricingView: View {
 
     var body: some View {
         let rule = RepricingRule.decode(ruleData)
-        KardsScreen("Smart Repricing") {
+        KardsScreen("Baisses de prix") {
             ruleEditor(rule)
             if let errorMessage {
                 Text(errorMessage).kardsText(.callout).foregroundStyle(KardsTokens.loss)
