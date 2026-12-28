@@ -93,7 +93,7 @@ enum WeeklyBestOfCompilerService {
         badge.borderColor = UIColor(red: 0.96, green: 0.72, blue: 0.23, alpha: 0.9).cgColor
 
         let title = CATextLayer()
-        let totalStr = String(format: "+%.2f €", totalQuotes).replacingOccurrences(of: ".", with: ",")
+        let totalStr = totalQuotes.formattedSignedEUR()
         title.string = "BEST-OF SEMAINE · \(totalStr)"
         title.font = UIFont.systemFont(ofSize: 38, weight: .black)
         title.fontSize = 38
@@ -139,13 +139,11 @@ enum WeeklyBestOfCompilerService {
 
         let finalTotalQuotes = totalQuotes
         let clipsCount = candidates.count
-        await MainActor.run {
-            var state = OBSLiveOverlayState()
-            state.boosterTitle = "Best-Of Semaine (\(clipsCount) Hits)"
-            state.boosterStartPriceEUR = 0
-            state.hits = [OBSLiveHit(id: UUID(), cardName: "Top \(clipsCount) Hits", setName: "Best-Of", quoteEUR: finalTotalQuotes, timestamp: Date())]
-            _ = SocialVideoCloudStore.shared.importVideo(from: outURL, state: state, isEditedWithAI: true)
-        }
+        var state = OBSLiveOverlayState()
+        state.boosterTitle = "Best-Of Semaine (\(clipsCount) Hits)"
+        state.boosterStartPriceEUR = 0
+        state.hits = [OBSLiveHit(id: UUID(), cardName: "Top \(clipsCount) Hits", setName: "Best-Of", quoteEUR: finalTotalQuotes, timestamp: Date())]
+        await SocialVideoCloudStore.shared.importVideo(from: outURL, state: state, isEditedWithAI: true)
         return outURL
     }
 }

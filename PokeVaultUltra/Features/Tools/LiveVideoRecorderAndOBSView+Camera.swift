@@ -24,11 +24,11 @@ extension LiveVideoRecorderAndOBSView {
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Text(st.boosterTitle)
-                    .kardsFont(10, weight: .bold)
+                    .font(.caption2.bold())
                     .foregroundStyle(.white.opacity(0.82))
-                    .lineLimit(1)
+                    .lineLimit(3)
                 Spacer(minLength: 4)
-                Text(st.isProfitable ? "RENTABLE" : "LIVE")
+                Text(st.isProfitable ? "Rentable" : "En cours")
                     .kardsFont(8.5, weight: .black, design: .rounded)
                     .foregroundStyle(statusColor)
                     .padding(.horizontal, 6)
@@ -92,7 +92,7 @@ extension LiveVideoRecorderAndOBSView {
             }
 
             if let latest = st.hits.first {
-                Text("\(latest.cardName) · \(String(format: "%.1f €", latest.quoteEUR))")
+                Text("\(latest.cardName) · \(latest.quoteEUR.formattedEUR())")
                     .kardsFont(9, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.88))
                     .lineLimit(1)
@@ -104,7 +104,7 @@ extension LiveVideoRecorderAndOBSView {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
-        .frame(width: 170)
+        .frame(maxWidth: 180)
         .background(
             ZStack {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -125,19 +125,32 @@ extension LiveVideoRecorderAndOBSView {
     var bottomControlDock: some View {
         VStack(spacing: 12) {
             // Booster start price + count + auto-scan toggle
+            ScrollView(.horizontal, showsIndicators: false) {
+                boosterControls
+            }
+            quickAmounts
+            recordingControls
+        }
+        .padding(14)
+        .background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: KardsMetrics.rL, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
+    }
+
+    private var boosterControls: some View {
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
                     Text("€")
                         .kardsFont(11, weight: .bold)
                         .foregroundStyle(.white.opacity(0.65))
-                    TextField("5.50", text: $boosterPriceText)
+                    TextField("5,50", text: Binding(get: { boosterPriceText.replacingOccurrences(of: ".", with: ",") }, set: { boosterPriceText = $0 }))
                         .keyboardType(.decimalPad)
                         .font(.system(.caption, design: .rounded, weight: .bold).monospacedDigit())
                         .foregroundStyle(.white)
-                        .frame(width: 44)
+                        .frame(minWidth: 54, minHeight: 44)
+                        .accessibilityLabel("Prix d’un booster en euros")
                 }
                 .padding(.horizontal, 9)
-                .padding(.vertical, 6)
                 .background(.white.opacity(0.12), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
 
@@ -149,23 +162,26 @@ extension LiveVideoRecorderAndOBSView {
                         .kardsFont(11, weight: .bold, design: .rounded)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
+                        .frame(minWidth: 44, minHeight: 44)
                         .background(.white.opacity(0.14), in: Capsule())
                 }
+                .accessibilityLabel("Ajouter un booster")
+                .accessibilityValue("\(boostersCount)")
 
                 Button {
                     camera.isAutoScanEnabled.toggle()
                     Haptics.selection()
                 } label: {
-                    Label(camera.isAutoScanEnabled ? "Auto-Cote" : "Manuel", systemImage: "sparkles")
+                    Label(camera.isAutoScanEnabled ? "Cote auto" : "Manuel", systemImage: "sparkles")
                         .kardsFont(11, weight: .bold)
                         .foregroundStyle(camera.isAutoScanEnabled ? KardsTokens.onAccentColor(for: .pro) : .white)
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
+                        .frame(minWidth: 44, minHeight: 44)
                         .background(camera.isAutoScanEnabled ? KardsTokens.gain : Color.white.opacity(0.14), in: Capsule())
                 }
 
-                Spacer()
+                .accessibilityLabel("Cote automatique")
+                .accessibilityValue(camera.isAutoScanEnabled ? "Activée" : "Désactivée")
 
                 Button {
                     hits = []
@@ -178,23 +194,24 @@ extension LiveVideoRecorderAndOBSView {
                     Image(systemName: "arrow.counterclockwise")
                         .kardsFont(12, weight: .bold)
                         .foregroundStyle(.white)
-                        .frame(width: 30, height: 30)
+                        .frame(width: 44, height: 44)
                         .background(.white.opacity(0.14), in: Circle())
                 }
-                .accessibilityLabel("Réinitialiser")
+                .accessibilityLabel("Réinitialiser le booster et les cartes détectées")
             }
+    }
 
-            // Quick manual hit buttons (if a card is very shiny or promo)
+    private var quickAmounts: some View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     Button {
                         showManualHitSheet = true
                     } label: {
-                        Label("Hit", systemImage: "plus")
+                        Label("Carte", systemImage: "plus")
                             .kardsFont(11, weight: .bold)
                             .foregroundStyle(KardsTokens.onAccentColor(for: .perso))
                             .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
+                            .frame(minHeight: 44)
                             .background(KardsTokens.accent(.perso), in: Capsule())
                     }
 
@@ -202,11 +219,11 @@ extension LiveVideoRecorderAndOBSView {
                         Button {
                             addHit(name: "Hit rapide", set: boosterTitle, quote: amount)
                         } label: {
-                            Text("+\(Int(amount)) €")
+                            Text("+\(amount.formattedEUR(fractionDigits: 0))")
                                 .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .background(.white.opacity(0.12), in: Capsule())
                                 .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 0.75))
                         }
@@ -214,25 +231,27 @@ extension LiveVideoRecorderAndOBSView {
                 }
             }
 
-            // Record / Stop + Export Share button + Sound toggle
-            HStack(spacing: 24) {
+    }
+
+    private var recordingControls: some View {
+            HStack(spacing: KardsMetrics.s2) {
                 if exportedMP4URL != nil {
                     Button {
                         showShareExportedVideo = true
                     } label: {
-                        Label("Partager", systemImage: "square.and.arrow.up")
+                        Image(systemName: "square.and.arrow.up")
                             .kardsFont(12, weight: .bold)
                             .foregroundStyle(KardsTokens.onAccentColor(for: .pro))
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 9)
+                            .frame(width: 44, height: 44)
                             .background(KardsTokens.accent(.pro), in: Capsule())
                     }
-                    .frame(width: 96, alignment: .leading)
+                    .accessibilityLabel("Partager la vidéo")
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    Text(camera.isRecording ? "9:16 REC" : "9:16 PRO")
+                    Text("9:16")
                         .kardsFont(11, weight: .bold, design: .rounded)
                         .foregroundStyle(.white.opacity(0.65))
-                        .frame(width: 96, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 Button {
@@ -267,6 +286,8 @@ extension LiveVideoRecorderAndOBSView {
                         }
                     }
                 }
+                .accessibilityLabel(camera.isRecording ? "Arrêter l’enregistrement" : "Enregistrer une vidéo")
+                .disabled(!camera.isRecording && (!camera.isRunning || isExportingBurnIn))
 
                 HStack {
                     Spacer()
@@ -277,18 +298,13 @@ extension LiveVideoRecorderAndOBSView {
                         Image(systemName: soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                             .kardsFont(13, weight: .bold)
                             .foregroundStyle(soundEnabled ? .white : .white.opacity(0.55))
-                            .frame(width: 38, height: 38)
+                            .frame(width: 44, height: 44)
                             .background(.white.opacity(0.14), in: Circle())
                     }
                     .accessibilityLabel(soundEnabled ? "Couper les sons" : "Activer les sons")
                 }
-                .frame(width: 96)
+                .frame(maxWidth: .infinity)
             }
-        }
-        .padding(14)
-        .background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
     }
 
     // MARK: - Live Auto Card Quote Recognition
@@ -310,8 +326,9 @@ extension LiveVideoRecorderAndOBSView {
         guard let best = top5.first, best.confidenceScore >= 0.86 else { return }
         guard !detectedCardIdsInBooster.contains(best.id) else { return }
 
-        detectedCardIdsInBooster.insert(best.id)
         let enriched = await matcher.enrichWithLivePrice(best, language: extraction.detectedLanguage)
+        guard camera.isAutoScanEnabled, camera.onSampleFrameForAutoQuote != nil, !Task.isCancelled else { return }
+        detectedCardIdsInBooster.insert(best.id)
         let quote = enriched.estimatedEUR > 0 ? enriched.estimatedEUR : max(0.50, best.estimatedEUR)
         addHit(name: enriched.name, set: enriched.setName, quote: quote)
     }
@@ -359,10 +376,10 @@ extension LiveVideoRecorderAndOBSView {
                 state: currentState
             )
             exportedMP4URL = finalURL
-            SocialVideoCloudStore.shared.importVideo(from: finalURL, state: currentState, isEditedWithAI: false)
+            let studio = await SocialVideoCloudStore.shared.importVideo(from: finalURL, state: currentState, isEditedWithAI: false)
             let saved = await VideoHUDBurnInExporter.saveVideoToPhotosLibrary(url: finalURL)
-            Haptics.notification(.success)
-            showToast(saved ? "Vidéo 9:16 sauvegardée dans Photos & onglet Réseaux !" : "Vidéo ajoutée à l'onglet Réseaux")
+            Haptics.notification(studio != nil || saved ? .success : .error)
+            showToast(SocialVideoCloudStore.saveMessage(studio: studio != nil, photos: saved))
         } catch {
             exportedMP4URL = rawURL
             showToast("Vidéo brute prête (incrustation : \(error.localizedDescription))")

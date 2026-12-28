@@ -58,11 +58,9 @@ enum LiveClipMP4Exporter {
             throw InteractiveVideoExportError.exportFailed(session.error?.localizedDescription ?? "Clip export failed")
         }
 
-        await MainActor.run {
-            var state = OBSLiveOverlayState()
-            state.boosterTitle = title.isEmpty ? "Clip Live OBS" : title
-            _ = SocialVideoCloudStore.shared.importVideo(from: outURL, state: state, isEditedWithAI: false)
-        }
+        var state = OBSLiveOverlayState()
+        state.boosterTitle = title.isEmpty ? "Clip Live OBS" : title
+        await SocialVideoCloudStore.shared.importVideo(from: outURL, state: state, isEditedWithAI: false)
         return outURL
     }
 }

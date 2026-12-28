@@ -59,12 +59,12 @@ struct OBSLiveOverlayState: Codable, Equatable {
         let verdict = isProfitable ? "RENTABLE" : "PAS RENTABLE"
         let topStr = topHits.isEmpty
             ? "Aucun hit majeur"
-            : topHits.map { "• \($0.cardName) : \(String(format: "%.2f €", $0.quoteEUR))" }.joined(separator: "\n")
+            : topHits.map { "• \($0.cardName) : \($0.quoteEUR.formattedEUR())" }.joined(separator: "\n")
         return """
         RECAP OUVERTURE POKEPOKA — \(boosterTitle) ×\(boostersCount)
-        Coût départ : \(String(format: "%.2f €", totalCostEUR))
-        Total cotes : \(String(format: "%.2f €", totalQuotesEUR))
-        Bilan : \(sign)\(String(format: "%.2f €", netProfitEUR)) (\(String(format: "%.0f%%", roiPercent))) — \(verdict)
+        Coût départ : \(totalCostEUR.formattedEUR())
+        Total cotes : \(totalQuotesEUR.formattedEUR())
+        Bilan : \(sign)\(netProfitEUR.formattedEUR()) (\(String(format: "%.0f%%", roiPercent))) — \(verdict)
 
         Top Hits :
         \(topStr)
@@ -870,9 +870,9 @@ enum VideoHUDBurnInExporter {
         let statusText = state.isProfitable ? "RENTABLE" : "EN COURS"
         let sign = state.netProfitEUR >= 0 ? "+" : ""
         let header = "\(state.boosterTitle.prefix(18)) • \(statusText)"
-        let line1 = String(format: "Départ : %.2f €  |  Cotes : %.2f €", state.totalCostEUR, state.totalQuotesEUR)
-        let line2 = String(format: "Bilan : %@%.2f € (%.0f%%)", sign, state.netProfitEUR, state.roiPercent)
-        let line3 = state.hits.first.map { String(format: "Top hit : %@ (%.2f €)", String($0.cardName.prefix(18)), $0.quoteEUR) } ?? "Hits : \(state.hits.count)"
+        let line1 = "Départ : \(state.totalCostEUR.formattedEUR())  |  Cotes : \(state.totalQuotesEUR.formattedEUR())"
+        let line2 = "Bilan : \(sign)\(state.netProfitEUR.formattedEUR()) (\(String(format: "%.0f%%", state.roiPercent)))"
+        let line3 = state.hits.first.map { "Top hit : \($0.cardName.prefix(18)) (\($0.quoteEUR.formattedEUR()))" } ?? "Hits : \(state.hits.count)"
 
         func addText(_ str: String, yFromTop: CGFloat, fontSize: CGFloat, bold: Bool, color: UIColor) {
             let tl = CATextLayer()

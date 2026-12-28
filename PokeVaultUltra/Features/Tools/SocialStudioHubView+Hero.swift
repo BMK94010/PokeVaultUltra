@@ -8,119 +8,15 @@ extension SocialStudioHubView {
         let accentPro = KardsTokens.accent(.pro)
         let accentGold = KardsTokens.accent(.perso)
         return VStack(alignment: .leading, spacing: 14) {
-            // Header with live creator status + streak
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(KardsTokens.loss)
-                            .frame(width: 7, height: 7)
-                        Text("TIKTOK · YOUTUBE SHORTS")
-                            .kardsFont(11, weight: .bold)
-                            .tracking(0.8)
-                            .foregroundStyle(KardsTokens.textSecondary)
-                    }
-                    Text("Vidéos")
-                        .kardsText(.display)
-                        .foregroundStyle(KardsTokens.text)
-                }
-                Spacer()
-                HStack(spacing: 5) {
-                    Image(systemName: "flame.fill")
-                        .kardsFont(12, weight: .bold)
-                        .foregroundStyle(accentGold)
-                    Text("\(store.currentStreakDays)j")
-                        .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
-                        .foregroundStyle(KardsTokens.text)
-                    Text("·")
-                        .foregroundStyle(KardsTokens.textSecondary)
-                    Text("\(store.publishedThisWeekCount)/\(store.weeklyGoalPosts)")
-                        .font(.system(.caption, design: .rounded, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(KardsTokens.textSecondary)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(KardsTokens.surfaceRaised, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-            }
-
-            // Primary Cinema Recording Deck
-            Button {
-                Haptics.impact(.medium)
-                showLiveCamera = true
-            } label: {
-                HStack(spacing: 14) {
-                    ZStack {
-                        Circle()
-                            .fill(KardsTokens.loss.opacity(0.18))
-                            .frame(width: 54, height: 54)
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [KardsTokens.loss, KardsTokens.loss.opacity(0.8)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 40, height: 40)
-                            .shadow(color: KardsTokens.loss.opacity(0.45), radius: 10, y: 3)
-                        Image(systemName: "video.fill")
-                            .kardsFont(16, weight: .bold)
-                            .foregroundStyle(.white)
-                    }
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Filmer en 9:16")
-                            .kardsFont(16, weight: .bold)
-                            .foregroundStyle(KardsTokens.text)
-                        Text("Caméra Pro · Jauge rentabilité · ASMR sans voix")
-                            .kardsFont(12, weight: .medium)
-                            .foregroundStyle(KardsTokens.textSecondary)
-                            .lineLimit(1)
-                    }
-
-                    Spacer(minLength: 4)
-
-                    Image(systemName: "chevron.right")
-                        .kardsFont(13, weight: .bold)
-                        .foregroundStyle(KardsTokens.textSecondary)
-                }
-                .padding(14)
-                .background(
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(KardsTokens.surface)
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [KardsTokens.loss.opacity(0.14), accentPro.opacity(0.08), .clear],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [KardsTokens.loss.opacity(0.45), Color.white.opacity(0.08)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
-                )
-                .shadow(color: .black.opacity(0.30), radius: 14, y: 6)
-            }
-            .buttonStyle(KardsPressStyle())
-
+            KardsButton("Filmer en vertical", icon: "video.fill") { showLiveCamera = true }
+                .accessibilityHint("Ouvre la caméra 9 sur 16 pour TikTok et YouTube Shorts")
+            StudioBoosterConfigCard()
             // Compact 3-Action Studio Strip (Montage / Publier / Carrousel)
-            HStack(spacing: 10) {
+            KardsAdaptiveStack {
                 studioQuickTile(
                     icon: "wand.and.stars",
                     title: "Monter",
-                    subtitle: "Découpe, jauge",
+                    subtitle: "Découpe",
                     tint: accentGold
                 ) {
                     editorVideoURL = store.videos.first?.localURL
@@ -130,7 +26,7 @@ extension SocialStudioHubView {
                 studioQuickTile(
                     icon: "paperplane.fill",
                     title: "Publier",
-                    subtitle: "TikTok · YT",
+                    subtitle: "Comptes",
                     tint: accentPro
                 ) {
                     showSocialAPIHub = true
@@ -163,11 +59,11 @@ extension SocialStudioHubView {
                     Text(title)
                         .kardsFont(13, weight: .bold)
                         .foregroundStyle(KardsTokens.text)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
                         .kardsFont(11, weight: .medium)
                         .foregroundStyle(KardsTokens.textSecondary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -176,37 +72,23 @@ extension SocialStudioHubView {
         .buttonStyle(KardsPressStyle())
     }
 
-    func statusPill(icon: String, label: String, color: Color) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(color)
-            Text(label)
-                .font(.caption.bold())
-                .foregroundStyle(.white.opacity(0.92))
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(.black.opacity(0.32), in: Capsule())
-    }
-
     // MARK: - 2. Studio & Montage Auto IA Section
 
     var studioAndAISection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            StudioBoosterConfigCard()
-
             // Video Picker / Source Card
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("Montage Automatique IA (0 €)", systemImage: "wand.and.stars")
+                    Label("Vidéo source", systemImage: "wand.and.stars")
                         .font(.headline)
                     Spacer()
                     PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
                         Label("Importer", systemImage: "plus.circle.fill")
                             .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.accent())
+                            .frame(minHeight: 44)
                     }
+                    .disabled(pickedPhotoItem != nil)
                 }
 
                 if store.videos.isEmpty {
@@ -225,7 +107,7 @@ extension SocialStudioHubView {
                                 } label: {
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
-                                            Image(systemName: vid.isEditedWithAI ? "sparkles" : "film")
+                                            Image(systemName: isSelected ? "checkmark.circle.fill" : vid.isEditedWithAI ? "sparkles" : "film")
                                                 .foregroundStyle(vid.isEditedWithAI ? KardsTokens.warning : .secondary)
                                             Spacer()
                                             Text("\(Int(vid.durationSeconds))s")
@@ -234,9 +116,9 @@ extension SocialStudioHubView {
                                         }
                                         Text(vid.boosterTitle)
                                             .font(.footnote.bold())
-                                            .lineLimit(1)
+                                            .fixedSize(horizontal: false, vertical: true)
                                             .foregroundStyle(.primary)
-                                        Text(String(format: "%+.2f €", vid.netProfitEUR))
+                                        Text(vid.netProfitEUR.formattedSignedEUR()).currencyStyle()
                                             .font(.caption.bold())
                                             .foregroundStyle(vid.isProfitable ? KardsTokens.gain : KardsTokens.loss)
                                     }
@@ -252,6 +134,7 @@ extension SocialStudioHubView {
                                     )
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
                         }
                     }
@@ -261,7 +144,7 @@ extension SocialStudioHubView {
 
                 // AI Auto-Edit Toggles (ASMR / Sans Voix ready by default!)
                 VStack(spacing: 10) {
-                    Toggle("Hook visuel + Outro PokéPoka (sans voix)", isOn: $addHookAndOutro)
+                    Toggle("Accroche et fin de vidéo", isOn: $addHookAndOutro)
                         .kardsFont(14, weight: .medium)
                         .tint(KardsTokens.accent())
                     Toggle("Couper les temps morts longs", isOn: $autoCutSilences)
@@ -274,7 +157,7 @@ extension SocialStudioHubView {
 
                 if addHookAndOutro {
                     VStack(spacing: 8) {
-                        TextField("Hook (2 premières secondes)", text: $hookText)
+                        TextField("Accroche (2 premières secondes)", text: $hookText)
                             .kardsFont(13)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
@@ -305,7 +188,7 @@ extension SocialStudioHubView {
                             showToast("Enregistre ou importe d'abord une vidéo 9:16")
                         }
                     } label: {
-                        Label("Lancer le Montage Auto IA (0 €)", systemImage: "sparkles")
+                        Label("Créer le montage", systemImage: "sparkles")
                             .kardsFont(14, weight: .bold)
                             .foregroundStyle(KardsTokens.onAccent)
                             .frame(maxWidth: .infinity)
@@ -322,7 +205,7 @@ extension SocialStudioHubView {
             // 1-Tap Direct Publish Bar (TikTok + YouTube Shorts)
             if let activeVideo = selectedVideoForEdit ?? store.videos.first {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("Publication Directe 1-Tap", systemImage: "paperplane.fill")
+                    Label("Publication", systemImage: "paperplane.fill")
                         .font(.headline)
 
                     Text(activeVideo.title)

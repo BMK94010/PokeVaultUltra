@@ -136,16 +136,13 @@ enum MultiBoosterEpisodeSplitter {
             )
             exportedURLs.append(url)
 
-            let finalState = epProject
-            await MainActor.run {
-                var state = OBSLiveOverlayState()
-                state.boosterTitle = finalState.boosterTitle
-                state.boosterStartPriceEUR = finalState.totalBoosterCostEUR
-                state.hits = finalState.events.map {
-                    OBSLiveHit(id: $0.id, cardName: $0.cardName.isEmpty ? "Hit" : $0.cardName, setName: ep.label, quoteEUR: $0.amountEUR, timestamp: Date())
-                }
-                _ = SocialVideoCloudStore.shared.importVideo(from: url, state: state, isEditedWithAI: true)
+            var state = OBSLiveOverlayState()
+            state.boosterTitle = epProject.boosterTitle
+            state.boosterStartPriceEUR = epProject.totalBoosterCostEUR
+            state.hits = epProject.events.map {
+                OBSLiveHit(id: $0.id, cardName: $0.cardName.isEmpty ? "Hit" : $0.cardName, setName: ep.label, quoteEUR: $0.amountEUR, timestamp: Date())
             }
+            await SocialVideoCloudStore.shared.importVideo(from: url, state: state, isEditedWithAI: true)
         }
         return exportedURLs
     }

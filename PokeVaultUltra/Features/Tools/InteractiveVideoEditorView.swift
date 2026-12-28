@@ -276,7 +276,6 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
                     self?.exportProgress = progress
                 }
 
-                // Import into Cloud Library & Photos
                 var overlayState = OBSLiveOverlayState()
                 overlayState.boosterTitle = projSnapshot.boosterTitle
                 overlayState.boosterStartPriceEUR = projSnapshot.boosterCostEUR
@@ -289,26 +288,17 @@ final class InteractiveVideoEditorViewModel: ObservableObject {
                         timestamp: Date()
                     )
                 }
-                _ = SocialVideoCloudStore.shared.importVideo(from: outURL, state: overlayState, isEditedWithAI: true)
-                saveToPhotosLibrary(url: outURL)
+                let studio = await SocialVideoCloudStore.shared.importVideo(from: outURL, state: overlayState, isEditedWithAI: true)
+                let photos = await VideoHUDBurnInExporter.saveVideoToPhotosLibrary(url: outURL)
 
                 self.exportedVideoURL = outURL
                 self.isExporting = false
-                Haptics.success()
-                self.showToast("MP4 1080×1920 enregistré dans Photos & Cloud !")
+                Haptics.notification(studio != nil || photos ? .success : .error)
+                self.showToast(SocialVideoCloudStore.saveMessage(studio: studio != nil, photos: photos))
             } catch {
                 self.exportError = error.localizedDescription
                 self.isExporting = false
                 Haptics.error()
-            }
-        }
-    }
-
-    private func saveToPhotosLibrary(url: URL) {
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-            guard status == .authorized || status == .limited else { return }
-            PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
             }
         }
     }

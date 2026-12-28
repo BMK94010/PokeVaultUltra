@@ -4,6 +4,8 @@ import Speech
 import UIKit
 import Photos
 import UserNotifications
+import CoreTransferable
+import UniformTypeIdentifiers
 
 // MARK: - Social Platforms (Focused on TikTok & YouTube Shorts)
 
@@ -68,6 +70,27 @@ struct ScheduledSocialPost: Codable, Identifiable, Equatable {
     var notes: String = ""
 }
 
+struct StudioVideoFile: Transferable, Sendable {
+    let name: String
+    let duration: Double
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { try await copy(from: $0.file) }
+    }
+
+    nonisolated static func copy(from source: URL) async throws -> Self {
+        let asset = AVURLAsset(url: source)
+        let duration = try await asset.load(.duration).seconds
+        guard duration.isFinite, duration > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        try Task.checkCancellation()
+        let ext = source.pathExtension.lowercased()
+        let name = "pv_\(UUID().uuidString).\(ext == "mov" ? "mov" : "mp4")"
+        let destination = SocialVideoCloudStore.videosDirectory.appendingPathComponent(name)
+        try FileManager.default.copyItem(at: source, to: destination)
+        return Self(name: name, duration: duration)
+    }
+}
+
 // MARK: - Persistent Store for Cloud Videos, Scheduler & Creator Streak
 
 @MainActor
@@ -113,29 +136,35 @@ final class SocialVideoCloudStore: ObservableObject {
     func saveAll() {
         UserDefaults.standard.set(customCloudUploadEndpoint, forKey: "pv.social.customCloudURL")
         UserDefaults.standard.set(weeklyGoalPosts, forKey: "pv.social.weeklyGoal")
-        if let data = try? JSONEncoder().encode(videos) {
-            try? data.write(to: libraryIndexURL, options: .atomic)
+        do {
+            try JSONEncoder().encode(videos).write(to: libraryIndexURL, options: .atomic)
+            try JSONEncoder().encode(scheduledPosts).write(to: scheduleIndexURL, options: .atomic)
+        } catch {
+            uploadStatusMessage = "Échec de la sauvegarde du Studio. Vérifie l’espace disponible."
         }
-        if let data = try? JSONEncoder().encode(scheduledPosts) {
-            try? data.write(to: scheduleIndexURL, options: .atomic)
+    }
+
+    static func saveMessage(studio: Bool, photos: Bool) -> String {
+        switch (studio, photos) {
+        case (true, true): return "Vidéo enregistrée dans Photos et dans le Studio."
+        case (true, false): return "Vidéo enregistrée uniquement dans le Studio."
+        case (false, true): return "Vidéo enregistrée uniquement dans Photos."
+        case (false, false): return "Enregistrement impossible. Vérifie l’espace disponible."
         }
     }
 
     @discardableResult
-    func importVideo(from sourceURL: URL, state: OBSLiveOverlayState?, isEditedWithAI: Bool) -> SavedSocialVideo? {
-        let fileName = "pv_\(Int(Date().timeIntervalSince1970))_\(UUID().uuidString.prefix(6)).mp4"
-        let destURL = Self.videosDirectory.appendingPathComponent(fileName)
+    func importVideo(from sourceURL: URL, state: OBSLiveOverlayState?, isEditedWithAI: Bool) async -> SavedSocialVideo? {
         do {
-            if FileManager.default.fileExists(atPath: destURL.path) {
-                try FileManager.default.removeItem(at: destURL)
-            }
-            try FileManager.default.copyItem(at: sourceURL, to: destURL)
+            let file = try await StudioVideoFile.copy(from: sourceURL)
+            return try register(file, state: state, isEditedWithAI: isEditedWithAI)
         } catch {
+            uploadStatusMessage = "Impossible d’ajouter la vidéo à la vidéothèque."
             return nil
         }
+    }
 
-        let asset = AVURLAsset(url: destURL)
-        let dur = CMTimeGetSeconds(asset.duration)
+    func register(_ file: StudioVideoFile, state: OBSLiveOverlayState?, isEditedWithAI: Bool) throws -> SavedSocialVideo {
         let booster = state?.boosterTitle ?? "Ouverture Booster Pokémon"
         let cost = state?.totalCostEUR ?? 5.50
         let quotes = state?.totalQuotesEUR ?? 0
@@ -150,14 +179,14 @@ final class SocialVideoCloudStore: ObservableObject {
         )
 
         let item = SavedSocialVideo(
-            fileName: fileName,
+            fileName: file.name,
             title: copy.title,
             boosterTitle: booster,
             totalCostEUR: cost,
             totalQuotesEUR: quotes,
             netProfitEUR: net,
             hitsCount: hitsCount,
-            durationSeconds: dur.isFinite ? max(1, dur) : 15,
+            durationSeconds: file.duration,
             createdAt: Date(),
             isEditedWithAI: isEditedWithAI,
             cloudShareURL: nil,
@@ -165,8 +194,20 @@ final class SocialVideoCloudStore: ObservableObject {
             viralHashtags: copy.hashtags,
             publishedPlatforms: []
         )
-        videos.insert(item, at: 0)
-        saveAll()
+        let updated = [item] + videos
+        do {
+            try Task.checkCancellation()
+            try JSONEncoder().encode(updated).write(to: libraryIndexURL, options: .atomic)
+        } catch {
+            let failure = error
+            do {
+                try FileManager.default.removeItem(at: item.localURL)
+            } catch {
+                NSLog("Studio : impossible de retirer la copie incomplète : %@", error.localizedDescription)
+            }
+            throw failure
+        }
+        videos = updated
         return item
     }
 
@@ -360,9 +401,9 @@ enum ViralSocialCopyGenerator {
         netProfitEUR: Double,
         topHitName: String
     ) -> ViralSocialCopy {
-        let costStr = String(format: "%.2f €", totalCostEUR).replacingOccurrences(of: ".", with: ",")
-        let quotesStr = String(format: "%.2f €", totalQuotesEUR).replacingOccurrences(of: ".", with: ",")
-        let netStr = String(format: "%+.2f €", netProfitEUR).replacingOccurrences(of: ".", with: ",")
+        let costStr = totalCostEUR.formattedEUR()
+        let quotesStr = totalQuotesEUR.formattedEUR()
+        let netStr = netProfitEUR.formattedSignedEUR()
         let verdict = netProfitEUR >= 0 ? "RENTABLE" : "PAS RENTABLE"
 
         let title: String
