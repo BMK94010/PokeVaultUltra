@@ -6,8 +6,8 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
     @ObservedObject var api = SocialAPIOAuthAndUploadService.shared
     @ObservedObject var cloudStore = SocialVideoCloudStore.shared
     enum HubTab: String, CaseIterable, Identifiable {
-        case analytics = "Stats Live"
-        case publish = "Publier API"
+        case analytics = "Statistiques"
+        case publish = "Publier"
         case connections = "Connexions"
         var id: String { rawValue }
     }
@@ -54,7 +54,7 @@ struct SocialAPIConnectionsAndAnalyticsView: View {
                 .padding(16)
             }
             .background(KardsBackdrop(accent: KardsTokens.accent()))
-            .navigationTitle("Comptes YouTube et TikTok")
+            .navigationTitle("Réseaux")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -114,7 +114,7 @@ extension SocialAPIConnectionsAndAnalyticsView {
                         .font(.footnote)
                         .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
-                    Button("Configurer les API gratuites") {
+                    Button("Connecter un compte") {
                         KardsMotion.animate(KardsMotion.snappy) { selectedTab = .connections }
                     }
                     .font(.subheadline.bold())
