@@ -7,11 +7,12 @@
   const fields = {
     title: 'input[name="title"],input#title,input[data-testid*="title"],input[placeholder*="Titre" i],input[placeholder*="ce que tu vends" i]',
     description: 'textarea[name="description"],textarea#description,textarea[data-testid*="description"],textarea[placeholder*="décris" i],textarea[placeholder*="détails aux membres"]',
-    price: 'input[name="price"],input#price,input[data-testid*="price"],input[placeholder*="prix" i],input[placeholder^="0,00"]',
     photos: 'input[type="file"][accept*="image"],input[type="file"][accept*="jpg" i],input[type="file"][accept*="png" i],input[type="file"][name*="photo"]',
     reply: 'textarea[name="message"],textarea[data-testid*="message"],textarea[placeholder*="message" i],[contenteditable="true"][role="textbox"]'
   };
-  const field = key => [...document.querySelectorAll(fields[key])].find(el =>
+  const price = window.__kardsPrice;
+  const priceInput = () => price.find(formRoot() || document);
+  const field = key => key === "price" ? priceInput() : [...document.querySelectorAll(fields[key])].find(el =>
     !el.disabled && !el.readOnly && (key === "photos" || (el.type !== "hidden" && el.getClientRects().length)));
   let context, timer, installed;
   const formRoot = () => field("title")?.form || field("title")?.closest('main,[role="main"],[data-testid="item-upload-form"]');
@@ -106,16 +107,15 @@
       !control || !!control.label || key === "brand";
   });
 
-  function fill(action, data) {
-    const labels = {title: "titre", description: "description", price: "prix"};
+  async function fill(action, data, revision) {
+    const labels = {title: "titre", description: "description"};
     const missing = [], kept = [], done = [];
     for (const [key, label] of Object.entries(labels)) {
       if (action !== "all" && action !== key) continue;
       const input = field(key);
       if (!input || !data[key]) { missing.push(label); continue; }
       if (action === "all" && input.value.trim()) { kept.push(label); continue; }
-      const value = key === "price" && input.type === "number" ? data[key].replace(",", ".") : data[key];
-      (setValue(input, value) ? done : missing).push(label);
+      (setValue(input, data[key]) ? done : missing).push(label);
     }
     if (action === "all" || Object.hasOwn(shared, action)) {
       for (const [name, label] of Object.entries(shared)) {
@@ -128,6 +128,16 @@
         if (control?.apply(expected)) done.push(label);
         else missing.push(`${label} : ${expected}`);
       }
+    }
+    if (action === "all" || action === "price") {
+      const input = priceInput();
+      const current = () => active() && context.revision === revision;
+      if (!input || !data.price) missing.push("prix");
+      else if (action === "all" && !price.empty(input)) kept.push("prix");
+      else if (await price.fill(priceInput, data.price, current)) {
+        context.filledPrice = data.price;
+        done.push("prix");
+      } else missing.push("prix");
     }
     return [done.length && `Rempli : ${done.join(", ")}.`, kept.length && `Conservé : ${kept.join(", ")}.`,
       missing.length && `À vérifier : ${missing.join(", ")}.`].filter(Boolean).join(" ");
@@ -192,7 +202,8 @@
     for (const key of ["title","description","price"]) {
       const input = field(key);
       if (!input || !root.contains(input) || !visible(input)) return "waiting";
-      if (input.value.trim() || [...document.querySelectorAll(fields[key])].filter(visible).length !== 1) return "occupied";
+      if (key === "price" ? !price.empty(input) :
+        input.value.trim() || [...document.querySelectorAll(fields[key])].filter(visible).length !== 1) return "occupied";
     }
     if (field("photos").files?.length || root.querySelector(previewSelector)) return "occupied";
     return "ready";
@@ -205,12 +216,19 @@
     if (!root || !data.title?.trim() || !data.description?.trim() || !data.price) return "incomplete";
     const current = () => active() && context.revision === revision && title === field("title") &&
       title.value.trim() === data.title.trim() && root.contains(field("description")) && root.contains(field("price")) &&
-      field("description").value.trim() && Number(field("price").value.replace(",", ".").replace(/[€\s]/g, "")) > 0 &&
-      (data.series !== "1" || (field("description").value.trim() === data.description.trim() &&
-        Number(field("price").value.replace(",", ".").replace(/[€\s]/g, "")) === Number(data.price)));
+      field("description").value.trim() &&
+      (data.series !== "1" || field("description").value.trim() === data.description.trim());
+    let restored = false;
     for (let i = 0; i < 32; i++) {
       await delay(250);
       if (!current() || attemptedDraft || savedNotice()) return "incomplete";
+      const amount = priceInput();
+      if (!price.matches(amount, data.price)) {
+        if (restored || !amount || !price.empty(amount) || !context.filledPrice ||
+            !await price.fill(priceInput, data.price, current)) return "incomplete";
+        restored = true;
+        continue;
+      }
       const buttons = [...root.querySelectorAll('button')].filter(el =>
         (el.type === "button" || (!el.form && !el.hasAttribute("type") && !el.hasAttribute("form"))) &&
         privateButton(el) && (!el.form || el.form === title.form));
@@ -293,7 +311,7 @@
         context.lastUpload = input;
         return input;
       }
-      return fill(action, data);
+      return fill(action, data, revision);
     }
   };
   new MutationObserver(() => {

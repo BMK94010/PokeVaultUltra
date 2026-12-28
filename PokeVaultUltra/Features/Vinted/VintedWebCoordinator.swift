@@ -45,7 +45,8 @@ final class VintedWebCoordinator: NSObject, ObservableObject, WKNavigationDelega
         controller.add(relay, contentWorld: world, name: "kardsPage")
         controller.add(relay, contentWorld: world, name: "kardsBridge")
         do {
-            let file = try Self.resource("kards_vinted_tools") + "\n" + Self.resource("kards_vinted_page")
+            let file = try ["kards_vinted_tools", "kards_vinted_price", "kards_vinted_page"]
+                .map(Self.resource).joined(separator: "\n")
             controller.addUserScript(WKUserScript(source: file, injectionTime: .atDocumentEnd,
                                                   forMainFrameOnly: true, in: world))
         } catch {
