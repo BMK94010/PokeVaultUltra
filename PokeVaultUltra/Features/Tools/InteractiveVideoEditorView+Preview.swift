@@ -39,87 +39,38 @@ extension InteractiveVideoEditorView {
     }
 
     var topToolbar: some View {
-        HStack(spacing: 10) {
-            Button {
+        HStack(spacing: KardsMetrics.s2) {
+            KardsIconButton("xmark", label: "Fermer", kind: .filled) {
                 vm.cleanupObservers()
                 dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .kardsFont(13, weight: .bold)
-                    .foregroundStyle(KardsTokens.text)
-                    .frame(width: 36, height: 36)
-                    .background(KardsTokens.surfaceElevated, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
             }
-            .accessibilityLabel("Fermer")
-
             Button {
                 vm.showBoosterSettings = true
                 Haptics.selection()
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: KardsMetrics.s1) {
                     Image(systemName: "shippingbox.fill")
-                        .kardsFont(11, weight: .bold)
-                        .foregroundStyle(KardsTokens.accent(.perso))
-                    Text(vm.project.boostersCount > 1
-                         ? "B\(vm.project.currentBoosterIndex)/\(vm.project.boostersCount) · \(vm.project.boosterTitle)"
-                         : vm.project.boosterTitle)
-                        .kardsFont(12, weight: .bold)
-                        .lineLimit(1)
-                    Text("· \(vm.project.totalBoosterCostEUR.formattedEUR())")
-                        .kardsFont(11.5, weight: .bold, design: .rounded)
-                        .monospacedDigit()
-                        .foregroundStyle(KardsTokens.accent(.perso))
-                    Image(systemName: "chevron.down")
-                        .kardsFont(9, weight: .bold)
-                        .foregroundStyle(KardsTokens.textSecondary)
+                    Text(vm.project.totalBoosterCostEUR.formattedEUR())
+                        .kardsText(.amountS)
+                    Image(systemName: "chevron.down").font(.caption)
                 }
-                .foregroundStyle(KardsTokens.text)
-                .padding(.horizontal, 12)
-                .frame(height: 36)
-                .background(KardsTokens.surfaceElevated, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                .padding(.horizontal, KardsMetrics.s2)
+                .frame(minHeight: KardsMetrics.minTapTarget)
+                .background(KardsTokens.surfaceRaised, in: Capsule())
             }
-
-            Spacer()
-
-            Button {
-                KardsMotion.animate(KardsMotion.snappy) { vm.showSafeZone.toggle() }
-                Haptics.selection()
-            } label: {
-                Image(systemName: vm.showSafeZone ? "viewfinder.circle.fill" : "viewfinder.circle")
-                    .kardsFont(17, weight: .semibold)
-                    .foregroundStyle(vm.showSafeZone ? KardsTokens.accent(.pro) : KardsTokens.textSecondary)
-                    .frame(width: 36, height: 36)
-                    .background(KardsTokens.surfaceElevated, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-            }
-            .accessibilityLabel(vm.showSafeZone ? "Masquer les marges TikTok" : "Afficher les marges TikTok")
-
-            Button {
-                vm.showExportSheet = true
-                Haptics.medium()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .kardsFont(12, weight: .bold)
-                    Text("Exporter")
-                        .kardsFont(12.5, weight: .bold)
+            .accessibilityLabel("Réglages du booster")
+            .accessibilityValue("\(vm.project.boosterTitle), \(vm.project.totalBoosterCostEUR.formattedEUR())")
+            Spacer(minLength: 0)
+            if vm.videoURL != nil {
+                KardsIconButton("viewfinder.circle", label: vm.showSafeZone ? "Masquer les marges TikTok" : "Afficher les marges TikTok",
+                                kind: .filled, isSelected: vm.showSafeZone) {
+                    KardsMotion.animate(KardsMotion.snappy) { vm.showSafeZone.toggle() }
                 }
-                .foregroundStyle(vm.videoURL == nil ? .white.opacity(0.5) : KardsTokens.onAccentColor(for: .pro))
-                .padding(.horizontal, 14)
-                .frame(height: 36)
-                .background(
-                    vm.videoURL == nil
-                        ? AnyShapeStyle(KardsTokens.surfaceElevated)
-                        : AnyShapeStyle(LinearGradient(colors: [KardsTokens.gain, KardsTokens.vinted], startPoint: .topLeading, endPoint: .bottomTrailing)),
-                    in: Capsule()
-                )
+                KardsButton("Exporter", compact: true) { vm.showExportSheet = true }
             }
-            .disabled(vm.videoURL == nil)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, KardsMetrics.s3)
+        .padding(.vertical, KardsMetrics.s2)
     }
 
     // MARK: - 2. 9:16 Video Preview Stage with WYSIWYG Gauge & Central +XX € Animations

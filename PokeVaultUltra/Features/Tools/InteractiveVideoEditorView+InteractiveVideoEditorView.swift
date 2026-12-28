@@ -26,34 +26,37 @@ struct InteractiveVideoEditorView: View {
         ZStack {
             KardsBackdrop()
             VStack(spacing: 0) {
-                topToolbar
+                topToolbar.kardsFlat()
 
                 if vm.videoURL != nil {
                     ZStack(alignment: .topLeading) {
-                        videoPreviewStage
+                        videoPreviewStage.kardsFlat()
                         if showSafeZones {
-                            tiktokShortsSafeZonesOverlay
+                            tiktokShortsSafeZonesOverlay.kardsFlat()
                         }
                         Button {
                             KardsMotion.animate(KardsMotion.snappy) { showSafeZones.toggle() }
                             Haptics.selection()
                         } label: {
-                            Label(showSafeZones ? "Zones ON" : "Zones TikTok", systemImage: "viewfinder")
+                            Label(showSafeZones ? "Masquer les zones" : "Zones TikTok", systemImage: "viewfinder")
                                 .font(.caption2.bold())
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
                                 .background(showSafeZones ? KardsTokens.info.opacity(0.88) : Color.black.opacity(0.62), in: Capsule())
                         }
-                        .padding(10)
+                        .frame(minHeight: KardsMetrics.minTapTarget)
+                        .contentShape(Rectangle())
+                        .padding(KardsMetrics.s2)
                     }
+                    .kardsFlat()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
 
-                    bottomInteractiveDock
+                    bottomInteractiveDock.kardsFlat()
                 } else {
-                    emptyVideoPickerStage
+                    emptyVideoPickerStage.kardsFlat()
                 }
             }
 
@@ -69,9 +72,11 @@ struct InteractiveVideoEditorView: View {
                         .padding(.top, 56)
                     Spacer()
                 }
+                .kardsFlat()
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+        .kardsFlat()
         .onDisappear {
             vm.cleanupObservers()
         }
@@ -79,10 +84,10 @@ struct InteractiveVideoEditorView: View {
             guard let newItem else { return }
             Task { await loadPickedPhotoVideo(newItem) }
         }
-        .sheet(isPresented: $vm.showBoosterSettings) { boosterSettingsSheet }
-        .sheet(isPresented: $vm.showCustomHitSheet) { customHitSheet }
-        .sheet(isPresented: $vm.showHitsListSheet) { hitsListSheet }
-        .sheet(isPresented: $vm.showExportSheet) { exportSheet }
+        .sheet(isPresented: $vm.showBoosterSettings) { boosterSettingsSheet.kardsFlat() }
+        .sheet(isPresented: $vm.showCustomHitSheet) { customHitSheet.kardsFlat() }
+        .sheet(isPresented: $vm.showHitsListSheet) { hitsListSheet.kardsFlat() }
+        .sheet(isPresented: $vm.showExportSheet) { exportSheet.kardsFlat() }
         .sheet(item: $vm.editingEvent) { ev in editSingleHitSheet(event: ev) }
         .sheet(item: $shareURL) { item in ShareSheet(activityItems: [item.url]) }
         .sheet(isPresented: $showEpisodeSplit) {

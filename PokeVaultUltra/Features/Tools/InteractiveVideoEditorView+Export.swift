@@ -8,8 +8,8 @@ extension InteractiveVideoEditorView {
         NavigationStack {
             Form {
                 Group {
-                Section("Changer le Booster Ouvert (Catalogue FR / KR)") {
-                    TextField("Nom du booster (ex : 151 FR, Terastal KR…)", text: $vm.project.boosterTitle)
+                Section("Booster ouvert · FR ou JP") {
+                    TextField("Nom du booster", text: $vm.project.boosterTitle)
                         .font(.subheadline.bold())
 
                     ScrollView(.horizontal, showsIndicators: false) {

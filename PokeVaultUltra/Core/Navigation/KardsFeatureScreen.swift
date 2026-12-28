@@ -49,7 +49,7 @@ struct KardsFeatureScreen: View {
         case .pdfBackup: KardsFinancialPDFAndBackupView()
         case .carouselMystery: KardsCarouselAndMysteryPackView()
         case .catalogDatabase: KardsCatalogExplorerView()
-        case .videoEditor: closable { InteractiveVideoEditorView() }
+        case .videoEditor: InteractiveVideoEditorView()
         case .liveRecorderOBS: LiveVideoRecorderAndOBSView()
         case .socialConnections: SocialAPIConnectionsAndAnalyticsView()
         case .liveBuyerCart: LiveBuyerCartView()

@@ -329,16 +329,16 @@ extension InteractiveVideoEditorView {
             VStack(spacing: 18) {
                 VStack(spacing: 10) {
                     Image(systemName: "wand.and.stars")
-                        .kardsFont(38)
+                        .kardsText(.display)
                         .foregroundStyle(KardsTokens.accent())
                         .frame(width: 72, height: 72)
                         .background(KardsTokens.accent().opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
-                    Text("Monteur Vidéo 9:16 · Jauge Live")
+                    Text("Montage vertical")
                         .font(.title3.bold())
                         .foregroundStyle(KardsTokens.text)
 
-                    Text("Choisis une vidéo d'ouverture : appuie sur +0,50 € → +50 € pendant la lecture pour animer la jauge et afficher le pop-up +XX € au centre de l'écran.")
+                    Text("Importe une vidéo, puis ajoute la valeur des cartes pendant la lecture.")
                         .font(.subheadline)
                         .foregroundStyle(KardsTokens.textSecondary)
                         .multilineTextAlignment(.center)
@@ -346,18 +346,18 @@ extension InteractiveVideoEditorView {
                 .padding(.top, 24)
 
                 PhotosPicker(selection: $pickedPhotoItem, matching: .videos) {
-                    Label("Importer une vidéo depuis Photos", systemImage: "photo.on.rectangle.angled")
+                    Label("Importer une vidéo", systemImage: "photo.on.rectangle.angled")
                         .font(.headline)
                         .foregroundStyle(KardsTokens.onAccent)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .frame(minHeight: KardsMetrics.buttonPrimary)
+                        .background(KardsTokens.accent(), in: RoundedRectangle(cornerRadius: KardsMetrics.rM, style: .continuous))
                 }
                 .buttonStyle(KardsPressStyle())
 
                 if !cloudStore.videos.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        KardsSection("Tes vidéos récentes", subtitle: "Bibliothèque PokéVault")
+                        KardsSection("Vidéos récentes")
                         ForEach(cloudStore.videos.prefix(8)) { vid in
                             Button {
                                 if FileManager.default.fileExists(atPath: vid.localURL.path) {
@@ -384,7 +384,8 @@ extension InteractiveVideoEditorView {
                                         .font(.caption.bold())
                                         .foregroundStyle(KardsTokens.textSecondary)
                                 }
-                                .kardsCard(padding: 12, radius: 14)
+                                .kardsCard(padding: KardsMetrics.s3)
+                                .kardsFlat()
                             }
                             .buttonStyle(.plain)
                         }
