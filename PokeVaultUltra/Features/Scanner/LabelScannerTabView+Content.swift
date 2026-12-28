@@ -157,7 +157,7 @@ extension LabelScannerTabView {
                         .font(.title3)
                         .foregroundStyle(KardsTokens.accent())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Flux 1-tap Étiquette → Carte → Photos")
+                        Text("Associer une étiquette")
                             .font(.footnote.bold())
                             .foregroundStyle(KardsTokens.text)
                         Text("Scanne une étiquette neuve pour la relier à une carte, ou une étiquette déjà liée pour ouvrir instantanément ses photos.")
