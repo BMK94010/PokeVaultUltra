@@ -9,6 +9,8 @@ private let rootNavigationLogger = Logger(subsystem: "com.pokevault.ultra", cate
 struct RootNavigationView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceTransparency) private var opaqueDock
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -242,19 +244,15 @@ struct RootNavigationView: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 10)
-        .frame(height: 62)
-        .background { Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, k.isLight ? .light : .dark) }
-        .background(k.surfaceFloating.opacity(k.isGlass ? (k.isLight ? 0.6 : 0.22) : 0.84), in: Capsule())
-        .overlay(
-            Capsule().strokeBorder(
-                LinearGradient(
-                    colors: [Color.white.opacity(k.isLight ? 0.3 : 0.18), Color.white.opacity(0.04)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                lineWidth: 1
-            )
-        )
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(minHeight: 62)
+        .background {
+            if opaqueDock || contrast == .increased {
+                Capsule().fill(k.surfaceFloating)
+            } else {
+                KardsGlassFill(shape: Capsule(), raised: true)
+            }
+        }
         .shadow(color: .black.opacity(k.isLight ? 0.12 : 0.48), radius: 22, y: 10)
         .padding(.horizontal, 14)
         .padding(.top, 6)
@@ -302,8 +300,8 @@ struct RootNavigationView: View {
                         .frame(height: 22)
                     if badge > 0 {
                         Text("\(min(badge, 99))")
-                            .kardsFont(9, weight: .bold)
-                            .foregroundStyle(.white)
+                            .font(.caption2.bold())
+                            .foregroundStyle(k.canvas)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .background(k.loss, in: Capsule())
