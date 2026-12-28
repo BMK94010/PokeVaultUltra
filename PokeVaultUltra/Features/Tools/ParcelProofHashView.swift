@@ -1,8 +1,32 @@
 import SwiftUI
 import PhotosUI
 import CryptoKit
+import UniformTypeIdentifiers
 
-/// SOTA Anti-Dispute Parcel Proof — computes cryptographic SHA-256 hash + timestamp of packing photo/video
+struct ParcelMediaDigest: Transferable, Sendable {
+    let hex: String
+    let bytes: Int
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { try await read($0.file) }
+        FileRepresentation(importedContentType: .image) { try await read($0.file) }
+    }
+
+    nonisolated static func read(_ url: URL) async throws -> Self {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { file.closeFile() }
+        var hash = SHA256()
+        var size = 0
+        while let chunk = try file.read(upToCount: 1_048_576), !chunk.isEmpty {
+            try Task.checkCancellation()
+            hash.update(data: chunk)
+            size += chunk.count
+        }
+        guard size > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        return Self(hex: hash.finalize().map { String(format: "%02x", $0) }.joined(), bytes: size)
+    }
+}
+
 struct ParcelProofHashView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -13,6 +37,8 @@ struct ParcelProofHashView: View {
     @State private var fileSizeKB: Int = 0
     @State private var certifiedAt: Date?
     @State private var copiedFeedback = false
+    @State private var isReading = false
+    @State private var readError = false
 
     init(buyer: String = "", tracking: String = "") {
         _buyerHandle = State(initialValue: buyer)
@@ -23,7 +49,7 @@ struct ParcelProofHashView: View {
         guard let hash = sha256Hex, let dt = certifiedAt else { return "" }
         let df = ISO8601DateFormatter()
         return """
-        CERTIFICAT DE PREUVE D'EMBALLAGE — KARDS
+        EMPREINTE DU MÉDIA D’EMBALLAGE — KARDS
         Date (UTC) : \(df.string(from: dt))
         Acheteur : \(buyerHandle.isEmpty ? "Non précisé" : buyerHandle)
         N° Suivi : \(trackingNumber.isEmpty ? "Non précisé" : trackingNumber)
@@ -36,21 +62,26 @@ struct ParcelProofHashView: View {
         NavigationStack {
             Form {
                 Group {
-                Section("Informations Colis") {
-                    TextField("Pseudo acheteur Vinted / Cardmarket", text: $buyerHandle)
-                    TextField("N° de suivi (Mondial Relay, Shop2Shop…)", text: $trackingNumber)
+                Section("Colis") {
+                    TextField("Pseudo de l’acheteur", text: $buyerHandle)
+                    TextField("Numéro de suivi", text: $trackingNumber)
                 }
 
-                Section("Média de preuve (Photo ou Vidéo d'emballage)") {
+                Section("Photo ou vidéo de l’emballage") {
                     PhotosPicker(selection: $pickedMedia, matching: .any(of: [.images, .videos])) {
-                        Label("Sélectionner photo / vidéo & signer SHA-256", systemImage: "lock.shield.fill")
+                        Label("Choisir une photo ou une vidéo", systemImage: "photo.on.rectangle")
                             .font(KardsFont.cardTitle)
                             .foregroundStyle(KardsTokens.accent())
                     }
+                    if isReading { ProgressView("Calcul de l’empreinte…") }
+                    if readError { Text("Lecture impossible. Choisis à nouveau le fichier.") }
+                    Text("Garde le fichier original. L’empreinte permet de vérifier qu’il n’a pas changé, sans certifier la date de prise de vue.")
+                        .font(KardsFont.caption)
+                        .foregroundStyle(KardsTokens.textSecondary)
                 }
 
                 if let hash = sha256Hex {
-                    Section("Empreinte Cryptographique Certifiée") {
+                    Section("Empreinte du fichier") {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("SHA-256 (\(fileSizeKB) Ko)")
                                 .font(KardsFont.caption)
@@ -66,7 +97,7 @@ struct ParcelProofHashView: View {
                             Haptics.notification(.success)
                         } label: {
                             Label(
-                                copiedFeedback ? "Certificat copié !" : "Copier le certificat anti-litige",
+                                copiedFeedback ? "Récapitulatif copié" : "Copier le récapitulatif",
                                 systemImage: copiedFeedback ? "checkmark.circle.fill" : "doc.on.doc"
                             )
                         }
@@ -83,20 +114,37 @@ struct ParcelProofHashView: View {
                     Button("Fermer") { dismiss() }
                 }
             }
-            .onChange(of: pickedMedia) { _, item in
-                guard let item else { return }
-                Task { await computeHash(for: item) }
+            .onChange(of: buyerHandle) { copiedFeedback = false }
+            .onChange(of: trackingNumber) { copiedFeedback = false }
+            .task(id: pickedMedia) {
+                guard let pickedMedia else { return }
+                await computeHash(for: pickedMedia)
             }
         }
     }
 
     private func computeHash(for item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self) else { return }
-        let digest = SHA256.hash(data: data)
-        sha256Hex = digest.map { String(format: "%02x", $0) }.joined()
-        fileSizeKB = max(1, data.count / 1024)
-        certifiedAt = Date()
+        isReading = true
+        readError = false
+        sha256Hex = nil
         copiedFeedback = false
-        Haptics.notification(.success)
+        defer {
+            if !Task.isCancelled {
+                isReading = false
+                pickedMedia = nil
+            }
+        }
+        do {
+            guard let digest = try await item.loadTransferable(type: ParcelMediaDigest.self) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try Task.checkCancellation()
+            sha256Hex = digest.hex
+            fileSizeKB = max(1, digest.bytes / 1024)
+            certifiedAt = Date()
+            Haptics.notification(.success)
+        } catch {
+            if !Task.isCancelled { readError = true }
+        }
     }
 }
