@@ -51,8 +51,8 @@ struct KardsButton: View {
                 Text(title)
                     .kardsText(compact ? .callout : .bodyStrong)
                     .fontWeight(.semibold)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(foreground)
             .padding(.horizontal, compact ? KardsMetrics.s4 : KardsMetrics.s5)
@@ -236,10 +236,10 @@ struct KardsSegmented<Item: Hashable & Identifiable>: View {
                     Text(title(item))
                         .kardsText(.callout)
                         .fontWeight(isSelected ? .semibold : .regular)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(isSelected ? k.text : k.textMuted)
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .frame(maxWidth: .infinity, minHeight: KardsMetrics.minTapTarget)
                         .background {
                             if isSelected {
                                 Capsule()
@@ -275,9 +275,11 @@ struct KardsWorkspaceSwitch: View {
                 } label: {
                     Text(scope.shortLabel)
                         .font(.footnote.weight(isSelected ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .foregroundStyle(isSelected ? KardsTokens.onAccentColor(for: scope) : k.textMuted)
-                        .padding(.horizontal, KardsMetrics.s3)
-                        .frame(minHeight: Self.segmentHeight)
+                        .padding(.horizontal, KardsMetrics.s2)
+                        .frame(minWidth: KardsMetrics.minTapTarget, minHeight: Self.segmentHeight)
                         .background(isSelected ? k.accent(scope) : Color.clear, in: Capsule())
                         .padding(.vertical, Self.hitOutset)
                         .frame(minWidth: KardsMetrics.minTapTarget)
@@ -289,6 +291,7 @@ struct KardsWorkspaceSwitch: View {
             }
         }
         .padding(.horizontal, Self.inset)
+        .layoutPriority(1)
         .background {
             Capsule()
                 .fill(k.surfaceRaised)

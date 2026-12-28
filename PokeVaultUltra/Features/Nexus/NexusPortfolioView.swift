@@ -22,6 +22,8 @@ private struct NexusPortfolioContent: View {
     @Query(NexusPortfolioQueries.recentSales(.all)) private var recentSales: [SaleRecord]
     @State private var range: NexusRange = .month
     @State private var selected: StockItem?
+    @State private var showAdd = false
+    @State private var showSale = false
     @State private var showQG = false
     @State private var showMore = false
     @State private var failedPhotos = 0
@@ -44,8 +46,15 @@ private struct NexusPortfolioContent: View {
         let summary = summary
         let value = summary?.value ?? 0
         let curve = NexusPortfolioMath.curve(snapshots, range: range)
-        KardsScreen(spacing: KardsMetrics.s5) {
+        KardsScreen(spacing: KardsMetrics.s4) {
             header
+            KardsAdaptiveStack {
+                KardsButton("Ajouter", icon: "plus", kind: .secondary) { showAdd = true }
+                    .padding(.vertical, KardsMetrics.s1)
+                    .accessibilityLabel("Ajouter au stock")
+                KardsButton("Vendre", icon: "eurosign") { showSale = true }
+                    .accessibilityLabel("Enregistrer une vente")
+            }
             KardsTodayCard(workspace: workspace)
             NexusFeedSection(tasks: summary?.tasks ?? [])
             hero(value: value, cost: summary?.cost ?? 0, curve: curve)
@@ -58,14 +67,17 @@ private struct NexusPortfolioContent: View {
                 positions(summary.top)
             }
             NexusActivityList(items: recentItems, sales: recentSales, workspace: workspace)
+                .padding(.bottom, KardsMetrics.s4)
         }
         .task { failedPhotos = DevinSentPhoto.load().filter { $0.status == .failed }.count }
         .task(id: summaryKey) { self.summary = NexusPortfolioSummary(held: held, failedPhotos: failedPhotos,
                                                                      lastGmailSync: GmailSalesSyncService.shared.lastSync,
                                                                      workspace: workspace) }
         .sheet(item: $selected) { NexusCardSheet(item: $0) }
+        .sheet(isPresented: $showAdd) { EditItemSheet(existingItem: nil) }
+        .sheet(isPresented: $showSale) { QuickSaleSheet(item: nil) }
         .sheet(isPresented: $showQG) { NavigationStack { QGDashboardView() } }
-        .sheet(isPresented: $showMore) { NavigationStack { MoreHubView() } }
+        .sheet(isPresented: $showMore) { MoreHubView() }
     }
 
     private var header: some View {
@@ -78,11 +90,14 @@ private struct NexusPortfolioContent: View {
                 }
                 Spacer()
                 KardsSearchButton()
-                KardsIconButton("chart.bar.doc.horizontal", label: "Ouvrir le QG détaillé") { showQG = true }
-                KardsIconButton("square.grid.2x2", label: "Plus d'outils et réglages") { showMore = true }
+                Button { showMore = true } label: {
+                    Label("Outils", systemImage: "square.grid.2x2").kardsText(.callout).frame(minHeight: KardsMetrics.touch)
+                }.accessibilityLabel("Outils et réglages")
             }
             HStack(spacing: KardsMetrics.s2) {
                 KardsWorkspaceSwitch()
+                Button("Bilan") { showQG = true }.kardsText(.callout).frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel("Bilan détaillé")
                 Spacer(minLength: 0)
                 KardsIconButton(privacy.isBlurred ? "eye.slash" : "eye",
                                 label: privacy.isBlurred ? "Afficher les montants" : "Masquer les montants") { privacy.toggleBlur() }
@@ -162,7 +177,7 @@ private struct NexusPortfolioContent: View {
         HStack(spacing: KardsMetrics.s2) {
             NexusHoloCard(item: mover.item, intensity: 0.5).frame(width: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(mover.item.name).kardsText(.caption).foregroundStyle(KardsTokens.text).lineLimit(1)
+                Text(mover.item.name).kardsText(.caption).foregroundStyle(KardsTokens.text).lineLimit(2)
                 Text(NexusFormat.signedPercent(mover.percent))
                     .kardsText(.amountS)
                     .foregroundStyle(NexusFormat.tint(mover.percent))
@@ -244,7 +259,7 @@ struct NexusPositionRow: View {
         HStack(spacing: KardsMetrics.s3) {
             NexusHoloCard(item: item, intensity: 0.4).frame(width: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).kardsText(.bodyStrong).foregroundStyle(KardsTokens.text).lineLimit(1)
+                Text(item.name).kardsText(.bodyStrong).foregroundStyle(KardsTokens.text).lineLimit(2)
                 Text("\(item.setName) · ×\(item.quantity)").kardsText(.caption).foregroundStyle(KardsTokens.textSecondary).lineLimit(1)
             }
             Spacer(minLength: KardsMetrics.s2)
