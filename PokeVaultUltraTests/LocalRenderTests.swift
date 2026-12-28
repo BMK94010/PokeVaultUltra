@@ -71,7 +71,7 @@ import WebKit
                     _ = try await browser.takeSnapshot(configuration: nil)
                 }
             }
-            try await Task.sleep(for: .milliseconds(["Tab","Stock","Web"].contains(where: label.hasPrefix) ? 1100 : 325))
+            try await Task.sleep(for: .milliseconds(["Tab","Stock","Web","Fiches"].contains(where: label.hasPrefix) ? 1100 : 325))
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
@@ -97,7 +97,7 @@ import WebKit
         app.selectedTab = .stocks
         prefs.set("withPhoto", forKey: "kards.stock.filter")
         try await capture("TabAvecPhotos", RootNavigationView())
-        if only?.contains(where: { "StockPhoto".hasPrefix($0) }) == true {
+        if only?.contains(where: { "StockPhoto".hasPrefix($0) || $0.hasPrefix("Fiches") }) == true {
             let image = UIGraphicsImageRenderer(size: CGSize(width: 180, height: 250)).image { ctx in
                 UIColor.systemIndigo.setFill()
                 ctx.fill(CGRect(x: 0, y: 0, width: 180, height: 250))
@@ -116,6 +116,34 @@ import WebKit
             try await capture("StockPhoto", RootNavigationView())
             prefs.set("noPhoto", forKey: "kards.stock.filter")
             try await capture("StockPhotoSans", RootNavigationView())
+            if only?.contains(where: { $0.hasPrefix("Fiches") }) == true {
+                let url = try XCTUnwrap(URL(string: KardsResalePlatform.vinted.newListingURL))
+                let html = "<meta name='viewport' content='width=device-width'><main><h1>Vends ton article</h1></main>"
+                func picker() -> VintedBridgeView {
+                    VintedBridgeView(item: nil, fixture: (html, url), fixtureReady: { view in
+                        Task { @MainActor in
+                            for _ in 0..<50 {
+                                if view.page == .create && !view.browser.loading {
+                                    view.handle("pick")
+                                    return
+                                }
+                                try await Task.sleep(for: .milliseconds(50))
+                            }
+                            XCTFail("Formulaire Vinted indisponible")
+                        }
+                    })
+                }
+                prefs.set("toList", forKey: "kards.stock.filter")
+                try await capture("FichesStockVide", RootNavigationView())
+                try await capture("FichesVide", picker())
+                let card = StockItem(name: "Évoli", setName: "151", quantity: 1, marketQuoteUnit: 3)
+                card.isPersonal = app.activeWorkspace == .perso
+                card.localImageFilename = filename
+                store.mainContext.insert(card)
+                try store.mainContext.save()
+                try await capture("FichesStockPhoto", RootNavigationView())
+                try await capture("FichesPhoto", picker())
+            }
         }
         prefs.set("all", forKey: "kards.stock.filter")
         app.selectedTab = .social

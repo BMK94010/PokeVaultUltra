@@ -12,12 +12,12 @@ extension VintedBridgeView {
         NavigationStack {
             List {
                 switch current {
-                case .stock: stockPicker
-                case .series: seriesPanel
-                case .settings: settings
-                case .replies: replies
-                case .offer: offerPanel
-                case .compare: comparison
+                case .stock: stockSelection.kardsFlat()
+                case .series: seriesPanel.kardsFlat()
+                case .settings: settings.kardsFlat()
+                case .replies: replies.kardsFlat()
+                case .offer: offerPanel.kardsFlat()
+                case .compare: comparison.kardsFlat()
                 case .sales: VintedWebSalesView(rows: rows, scope: scope, items: allItems.filter {
                     scope.holds($0) && $0.vintedStatus != .sold
                 })
@@ -32,19 +32,47 @@ extension VintedBridgeView {
         }
     }
 
-    private var stockPicker: some View {
+    static func stockOptions(_ items: [StockItem], scope: WorkspaceScope, page: VintedWebPage,
+                             unlistedWithPhotos: Bool, gallery: VaultPhotoGalleryStore, query: String) -> [StockItem] {
         let key = query.normalizedForSearch
-        let options = allItems.filter {
-            scope.holds($0) && (key.isEmpty || "\($0.name) \($0.setName) \($0.cardNumber ?? "") \($0.resolvedSKU)".normalizedForSearch.contains(key))
+        return items.filter { card in
+            guard scope.holds(card) else { return false }
+            if page == .create && unlistedWithPhotos && !card.isPhotographedForListing(in: gallery) { return false }
+            return key.isEmpty || "\(card.name) \(card.setName) \(card.cardNumber ?? "") \(card.resolvedSKU)"
+                .normalizedForSearch.contains(key)
         }
+    }
+
+    private var stockSelection: some View {
+        let filtered = page == .create && unlistedWithPhotos
+        let options = Self.stockOptions(allItems, scope: scope, page: page, unlistedWithPhotos: unlistedWithPhotos,
+                                        gallery: gallery, query: query)
         return Group {
-            KardsSearchField(placeholder: "Nom, série, numéro ou référence", text: $query)
+            Section {
+                KardsSearchField(placeholder: "Nom, série, n° ou réf.", text: $query)
+                    .accessibilityLabel("Rechercher par nom, série, numéro ou référence")
+                if page == .create {
+                    KardsToggleRow(title: "Mes photos", detail: "Cartes pas encore en vente", icon: "camera",
+                                   isOn: $unlistedWithPhotos)
+                        .accessibilityLabel("Cartes avec mes photos, pas encore en vente")
+                        .accessibilityHint("Désactive ce filtre pour afficher tout le stock de cet espace.")
+                }
+            }
             if !pending.isEmpty {
                 Button("Reprendre la série (\(pending.count))") { panel = nil; next() }
                     .frame(minHeight: KardsMetrics.touch)
             }
-            Section("Stock · \(scope.shortLabel)") {
-                if options.isEmpty { Text("Aucune fiche en stock pour cette recherche.") }
+            Section("Stock · \(scope.shortLabel) · \(options.count) \(options.count == 1 ? "fiche" : "fiches")") {
+                if options.isEmpty {
+                    if filtered {
+                        Text(query.isEmpty ? "Aucune carte hors vente avec tes photos dans cet espace." :
+                                "Aucune carte avec tes photos hors vente ne correspond à ta recherche.")
+                        Button("Tout afficher") { unlistedWithPhotos = false; query = "" }
+                            .frame(minHeight: KardsMetrics.touch)
+                    } else {
+                        Text("Aucune fiche en stock pour cette recherche.")
+                    }
+                }
                 ForEach(options) { current in
                     Button {
                         panel = nil
@@ -61,14 +89,26 @@ extension VintedBridgeView {
                             VStack(alignment: .leading) {
                                 Text(current.name).font(.headline)
                                 Text("\(current.setName) · \(current.cardNumber ?? current.resolvedSKU)").font(.caption)
-                                Text("\(current.effectiveVintedPriceEUR.formattedEUR()) · \(current.isListedOnVinted ? "En ligne" : "En stock")")
-                                    .font(.subheadline)
+                                Text(stockDetail(current, filtered: filtered)).font(.subheadline)
                             }
                         }.frame(minHeight: KardsMetrics.touch)
                     }
                 }
             }
         }
+    }
+
+    private func stockDetail(_ card: StockItem, filtered: Bool) -> String {
+        let detail: String
+        if filtered {
+            let count = gallery.photoFilenames(for: card).count
+            detail = count == 1 ? "1 photo" : "\(count) photos"
+        } else if card.vintedStatus == .sold {
+            detail = "Vendu"
+        } else {
+            detail = card.isListedForSale ? "En vente" : "En stock"
+        }
+        return container.privacyManager.isBlurred ? detail : "\(card.effectiveVintedPriceEUR.formattedEUR()) · \(detail)"
     }
 
     private func choose(_ current: StockItem) {
@@ -94,7 +134,7 @@ extension VintedBridgeView {
                 copyButton("Titre", text.title)
                 copyButton("Description", text.description)
                 copyButton("Prix", text.price.formattedEUR())
-                Text("Le remplissage groupé conserve les champs déjà remplis. Pour remplacer un seul champ, utilise son bouton K.")
+                Text("Le remplissage groupé conserve les champs déjà remplis. Pour remplacer un seul champ, ouvre « Champs » dans le formulaire.")
                     .font(.footnote)
             }
         }

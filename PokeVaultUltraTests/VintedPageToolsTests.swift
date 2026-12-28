@@ -5,6 +5,52 @@ import SwiftUI
 @testable import PokeVaultUltra
 
 extension VintedIntegratedPageTests {
+    func testNewListingPickerCombinesOwnPhotosWithAvailabilityAndSearch() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let names = ["Évoli", "Mew", "Catalogue", "Sans photo", "Vinted", "Réservée", "Vendue", "Cardmarket",
+                     "Boutique", "Leboncoin", "Épuisée", "Perso", "Scellé", "Retirée"]
+        let cards = names.map { StockItem(name: $0, setName: "151", quantity: 1, marketQuoteUnit: 3) }
+        for card in cards { card.localImageFilename = "photo.jpg" }
+        cards[1].localImageFilename = nil
+        cards[1].itemType = .gradedCard
+        let photo = VaultGalleryPhoto(id: UUID(), filename: "recto.jpg", capturedAt: Date(),
+                                      linkedStockItemId: cards[1].id, note: "Recto")
+        try JSONEncoder().encode([photo]).write(to: file)
+        defer { XCTAssertNoThrow(try FileManager.default.removeItem(at: file)) }
+        let gallery = VaultPhotoGalleryStore(indexURL: file)
+        cards[2].localImageFilename = nil
+        cards[2].imageURLString = "https://example.org/catalogue.jpg"
+        cards[3].localImageFilename = ""
+        cards[4].isListedOnVinted = true
+        cards[5].vintedStatus = .reserved
+        cards[6].vintedStatus = .sold
+        cards[7].isListedOnCardmarket = true
+        cards[8].isListedInShop = true
+        cards[9].isListedOnLeboncoin = true
+        cards[10].quantity = 0
+        cards[11].isPersonal = true
+        cards[12].itemType = .sealedProduct
+        cards[13].vintedStatus = .removed
+
+        func results(_ page: VintedWebPage = .create, scope: WorkspaceScope = .pro,
+                     filter: Bool = true, query: String = "") -> [String] {
+            VintedBridgeView.stockOptions(cards, scope: scope, page: page, unlistedWithPhotos: filter,
+                                          gallery: gallery, query: query).map(\.name)
+        }
+        XCTAssertEqual(results(), ["Évoli", "Mew", "Retirée"])
+        XCTAssertEqual(results(query: "evoli"), ["Évoli"])
+        XCTAssertEqual(results(query: "Catalogue"), [])
+        XCTAssertEqual(results(scope: .perso), ["Perso"])
+        XCTAssertEqual(results(scope: .all), ["Évoli", "Mew", "Perso", "Retirée"])
+        let allPro = names.filter { !["Perso", "Épuisée"].contains($0) }
+        XCTAssertEqual(results(filter: false), allPro)
+        for page in VintedWebPage.allCases where page != .create {
+            XCTAssertEqual(results(page), allPro)
+        }
+        cards[0].isListedOnVinted = true
+        XCTAssertEqual(results(), ["Mew", "Retirée"])
+    }
+
     #if DEBUG
     func testBatchLoadsFreshFormsAndSavesTwoPrivateDraftsWithImages() async throws {
         let store = try ModelContainer(for: StockItem.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))

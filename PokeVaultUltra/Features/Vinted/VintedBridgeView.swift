@@ -32,6 +32,7 @@ struct VintedBridgeView: View {
     @State var rows: [VintedWebRow] = []
     @State var replyRevision = ""
     @State var query = ""
+    @State var unlistedWithPhotos = true
     @State var reply = ""
     @State var offerText = ""
     @State var offerRound = 1

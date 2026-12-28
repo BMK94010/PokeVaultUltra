@@ -23,7 +23,10 @@ extension VintedBridgeView {
                 panel = .offer
                 return nil
             }
-        case "pick": query = ""; panel = .stock
+        case "pick":
+            query = ""
+            unlistedWithPhotos = true
+            panel = .stock
         case "new": browser.open(KardsResalePlatform.vinted.newListingURL)
         case "resume": next()
         case "skip":
