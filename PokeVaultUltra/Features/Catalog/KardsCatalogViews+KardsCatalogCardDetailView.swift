@@ -190,7 +190,7 @@ struct KardsSealedRow: View {
             }
             Spacer(minLength: 4)
             if let quote = product.quote {
-                Text(quote.marketEUR.formatted(.currency(code: "EUR")))
+                Text(quote.marketEUR.formattedEUR())
                     .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(theme.textPrimary)
             } else {
                 Text("—").foregroundStyle(theme.textSecondary)

@@ -29,9 +29,6 @@ struct KardsPriceBar: View {
     let theme: KardsSurfaceTheme
     var footnote: String? = nil
 
-    private func euro(_ value: Double) -> String {
-        value.formatted(.currency(code: "EUR").precision(.fractionLength(value >= 100 ? 0 : 2)))
-    }
 
     private var sourceLine: String {
         var parts: [String] = []
@@ -50,12 +47,10 @@ struct KardsPriceBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 0) {
-                cell("Vente rapide", euro(quote.quickSaleEUR), emphasized: false)
-                Divider().frame(height: 34)
-                cell(quote.isEstimate ? "Estimation" : "Marché", euro(quote.marketEUR), emphasized: true)
-                Divider().frame(height: 34)
-                cell("Mint", euro(quote.mintEUR), emphasized: false)
+            KardsAdaptiveStack {
+                cell("Vente rapide", quote.quickSaleEUR.formattedEUR(), emphasized: false)
+                cell(quote.isEstimate ? "Estimation" : "Marché", quote.marketEUR.formattedEUR(), emphasized: true)
+                cell("Mint", quote.mintEUR.formattedEUR(), emphasized: false)
             }
             HStack(alignment: .top, spacing: 8) {
                 KardsConfidenceBadge(confidence: quote.confidence)
@@ -67,7 +62,7 @@ struct KardsPriceBar: View {
                         .kardsText(.caption)
                         .foregroundStyle(theme.textSecondary)
                     if let reverse = quote.reverseMarketEUR {
-                        Text("Reverse : \(euro(reverse))")
+                        Text("Reverse : \(reverse.formattedEUR())")
                             .font(.caption)
                             .foregroundStyle(theme.textSecondary)
                     }
@@ -89,10 +84,12 @@ struct KardsPriceBar: View {
                 .kardsText(.caption)
                 .foregroundStyle(theme.textSecondary)
             Text(value)
-                .kardsText(emphasized ? .amountL : .amountS)
+                .kardsText(emphasized ? .amountM : .amountS)
+                .currencyStyle()
                 .foregroundStyle(theme.textPrimary)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -127,7 +124,7 @@ struct KardsItemQuotePanel: View {
             } else if isLoading {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 60)
             } else {
-                Text("Aucune cote trouvée pour cette carte.")
+                Text(item.marketQuoteUnit > 0 ? "Dernière cote : \(item.marketQuoteUnit.formattedEUR())" : "Aucune cote trouvée pour cette carte.")
                     .font(.footnote)
                     .foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

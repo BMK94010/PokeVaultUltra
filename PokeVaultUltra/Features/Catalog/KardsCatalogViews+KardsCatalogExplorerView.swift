@@ -226,7 +226,7 @@ struct KardsCatalogCardRow: View {
             Spacer(minLength: 4)
             if let quote = card.quote {
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(quote.marketEUR.formatted(.currency(code: "EUR")))
+                    Text(quote.marketEUR.formattedEUR())
                         .kardsText(.amountS).foregroundStyle(theme.textPrimary)
                     KardsConfidenceBadge(confidence: quote.confidence)
                 }
