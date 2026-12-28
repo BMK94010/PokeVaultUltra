@@ -24,6 +24,8 @@ final class ViewTypeDepthTests: XCTestCase {
         XCTAssertLessThanOrEqual(depth(SocialStudioHubView.Body.self), 24)
         XCTAssertLessThanOrEqual(depth(LiveVideoRecorderAndOBSView.Body.self), 24)
         XCTAssertLessThanOrEqual(depth(ItemDetailView.Body.self), 24)
+        XCTAssertLessThanOrEqual(depth(InteractiveVideoEditorView.Body.self), 24)
+        XCTAssertLessThanOrEqual(depth(NexusBinderStockView.Body.self), 24)
     }
 
     func testParcelFiltersCoverEachStatus() {
