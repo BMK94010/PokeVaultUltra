@@ -4,16 +4,43 @@ import SwiftUI
 /// Ajout #5 — net profit, DAC7 thresholds and CSV export. Indicative figures, not tax advice.
 struct FiscalDashboardView: View {
     @Environment(AppContainer.self) private var container
-    @Query(sort: \SaleRecord.date, order: .reverse) private var sales: [SaleRecord]
-    @AppStorage("pv.fiscal.contributionRate.v1") private var contributionRate = FiscalEngine.defaultContributionRatePercent
     @State private var year = Calendar.current.component(.year, from: Date())
+
+    var body: some View {
+        FiscalYearContent(year: $year, workspace: container.activeWorkspace)
+    }
+}
+
+private struct FiscalYearContent: View {
+    @Binding var year: Int
+    let workspace: WorkspaceScope
+    @Query private var sales: [SaleRecord]
+    @Query private var monthSales: [SaleRecord]
+
+    init(year: Binding<Int>, workspace: WorkspaceScope) {
+        _year = year
+        self.workspace = workspace
+        let calendar = Calendar.current
+        let now = Date()
+        let start = calendar.date(from: DateComponents(year: year.wrappedValue, month: 1, day: 1)) ?? now
+        let end = calendar.date(byAdding: .year, value: 1, to: start) ?? now
+        let all = workspace == .all
+        let personal = workspace == .perso
+        _sales = Query(filter: #Predicate<SaleRecord> {
+            $0.date >= start && $0.date < end && (all || $0.isPersonal == personal)
+        }, sort: \SaleRecord.date, order: .reverse)
+        let month = calendar.dateInterval(of: .month, for: now)
+        let first = month?.start ?? now
+        let next = month?.end ?? now
+        _monthSales = Query(filter: #Predicate<SaleRecord> { !$0.isPersonal && $0.date >= first && $0.date < next })
+    }
+    @AppStorage("pv.fiscal.contributionRate.v1") private var contributionRate = FiscalEngine.defaultContributionRatePercent
     @State private var exportURL: URL?
     @State private var errorMessage: String?
     @AppStorage("pv.fiscal.monthlyGoal.v1") private var monthlyGoal: Double = 500
     @AppStorage(KardsReminders.urssafKey) private var urssafReminder = false
 
     var body: some View {
-        let workspace = container.activeWorkspace
         let summary = FiscalEngine.summary(sales: sales, year: year, workspace: workspace, contributionRatePercent: contributionRate)
         KardsScreen("Fiscalité") {
             let currentYear = Calendar.current.component(.year, from: Date())
@@ -32,31 +59,29 @@ struct FiscalDashboardView: View {
 
             KardsHeroNumber(
                 label: "Bénéfice net \(String(year))",
-                value: euro(summary.netAfterContributionsEUR),
+                value: summary.netAfterContributionsEUR.formattedEUR(),
                 caption: "\(summary.salesCount) vente\(summary.salesCount > 1 ? "s" : "") · après cotisations estimées"
             ) {
-                KardsDelta(text: "\(euro(summary.grossEUR)) de CA",
+                KardsDelta(text: "\(summary.grossEUR.formattedEUR()) de CA",
                            direction: summary.netAfterContributionsEUR > 0 ? 1 : (summary.netAfterContributionsEUR < 0 ? -1 : 0))
             }
             VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                 line("Ventes", "\(summary.salesCount)")
-                line("Coût d'achat", euro(summary.purchaseCostEUR))
-                line("Frais (plateforme, envoi, fournitures)", euro(summary.feesEUR))
-                line("Bénéfice avant cotisations", euro(summary.netBeforeContributionsEUR))
+                line("Coût d'achat", summary.purchaseCostEUR.formattedEUR())
+                line("Frais (plateforme, envoi, fournitures)", summary.feesEUR.formattedEUR())
+                line("Bénéfice avant cotisations", summary.netBeforeContributionsEUR.formattedEUR())
                 if KardsFiscalSettings.isEnabled(workspace) {
-                    line("Cotisations et taxes estimées", euro(summary.contributionsEUR))
+                    line("Cotisations et taxes estimées", summary.contributionsEUR.formattedEUR())
                 }
             }
             .kardsCard(padding: KardsMetrics.s3)
 
             if workspace != .perso {
-                let monthGross = sales
-                    .filter { !$0.isPersonal && Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
-                    .reduce(0) { $0 + $1.grossAmountEUR }
+                let monthGross = monthSales.reduce(0) { $0 + $1.grossAmountEUR }
                 KardsSection("Objectif du mois", subtitle: "Chiffre d'affaires Pro")
                 VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-                    gauge("\(euro(monthGross)) / \(euro(monthlyGoal))", value: monthlyGoal > 0 ? monthGross / monthlyGoal : 0)
-                    Stepper("Objectif : \(euro(monthlyGoal))", value: $monthlyGoal, in: 50...20_000, step: 50)
+                    gauge("\(monthGross.formattedEUR()) / \(monthlyGoal.formattedEUR())", value: monthlyGoal > 0 ? monthGross / monthlyGoal : 0)
+                    Stepper("Objectif : \(monthlyGoal.formattedEUR())", value: $monthlyGoal, in: 50...20_000, step: 50)
                         .kardsText(.caption)
                     Toggle("Rappel URSSAF chaque trimestre", isOn: $urssafReminder)
                         .kardsText(.caption)
@@ -77,13 +102,13 @@ struct FiscalDashboardView: View {
             KardsSection("Seuils DAC7", subtitle: "Déclaration par Vinted dès 30 ventes ou 2 000 € par an")
             VStack(alignment: .leading, spacing: KardsMetrics.s2) {
                 gauge("Ventes : \(summary.salesCount) / 30", value: summary.dac7SalesRatio)
-                gauge("Montant : \(euro(summary.grossEUR)) / 2 000 €", value: summary.dac7RevenueRatio)
+                gauge("Montant : \(summary.grossEUR.formattedEUR()) / 2 000 €", value: summary.dac7RevenueRatio)
                 if summary.reachesDAC7 {
                     Label("Seuil atteint : tes ventes seront déclarées au fisc.", systemImage: "exclamationmark.triangle.fill")
                         .kardsText(.caption)
                         .foregroundStyle(KardsTokens.warning)
                 } else if summary.nearsDAC7 {
-                    Label("Bientôt : encore \(max(0, 30 - summary.salesCount)) ventes ou \(euro(max(0, 2_000 - summary.grossEUR))) avant la déclaration DAC7.",
+                    Label("Bientôt : encore \(max(0, 30 - summary.salesCount)) ventes ou \(max(0, 2_000 - summary.grossEUR).formattedEUR()) avant la déclaration DAC7.",
                           systemImage: "bell.badge.fill")
                         .kardsText(.caption)
                         .foregroundStyle(KardsTokens.warning)
@@ -93,7 +118,7 @@ struct FiscalDashboardView: View {
 
             if workspace != .perso {
                 KardsSection("Plafond micro-entreprise", subtitle: "Achat-revente, valeur indicative")
-                gauge("\(euro(summary.grossEUR)) / \(euro(FiscalEngine.microEnterpriseCeilingEUR))",
+                gauge("\(summary.grossEUR.formattedEUR()) / \(FiscalEngine.microEnterpriseCeilingEUR.formattedEUR())",
                       value: summary.grossEUR / FiscalEngine.microEnterpriseCeilingEUR)
                     .kardsCard(padding: KardsMetrics.s3)
             }
@@ -179,7 +204,4 @@ struct FiscalDashboardView: View {
         }
     }
 
-    private func euro(_ value: Double) -> String {
-        value.formatted(.currency(code: "EUR"))
-    }
 }
