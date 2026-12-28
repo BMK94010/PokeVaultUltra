@@ -30,7 +30,7 @@ struct KardsCatalogExplorerView: View {
                 KardsBackdrop()
                 content(theme: theme)
             }
-            .navigationTitle("Base de cartes et scellés")
+            .navigationTitle("Catalogue")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: scope == .sealed ? "Produit, extension" : "Nom ou numéro 199/165")
