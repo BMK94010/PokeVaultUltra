@@ -129,7 +129,7 @@ enum QoLClipboardHelper {
         • Langue : \(item.language.shortCode) · État : \(item.condition.label)
         • Variante : \(item.variant.rawValue)
         • Envoi ultra-protégé : sleeve + toploader + carton rigide + enveloppe bulle sous 24h
-        • Prix : \(String(format: "%.2f €", price))
+        • Prix : \(price.formattedEUR())
 
         #pokemon #cartepokemon #tcg #ultrarare #\(item.setName.replacingOccurrences(of: " ", with: "").lowercased())
         """
@@ -152,8 +152,8 @@ enum QoLClipboardHelper {
     /// 2. Saves the card's real photo to iOS Photos (so it's #1 in Vinted's photo picker)
     /// 3. Opens `vinted://items/new` (native Vinted app) with fallback to `https://www.vinted.fr/items/new`
     @MainActor
-    static func launchDirectInVintedApp(item: StockItem) {
-        UIPasteboard.general.string = vintedListingText(for: item)
+    static func launchDirectInVintedApp(item: StockItem, editedText: String? = nil) {
+        UIPasteboard.general.string = editedText ?? vintedListingText(for: item)
         if let local = item.localImageFilename {
             Task {
                 if let img = await ImageCacheManager.shared.loadLocalImage(filename: local) {

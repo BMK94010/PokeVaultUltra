@@ -381,9 +381,9 @@ final class VintedPublishFlow {
     var batchQueueIds: [UUID] = []
     var batchIndex: Int = 0
 
-    func launchSingle(item: StockItem, kind: VintedTemplateKind = .auto, priceEUR: Double? = nil) {
+    func launchSingle(item: StockItem, kind: VintedTemplateKind = .auto, priceEUR: Double? = nil, editedText: String? = nil) {
         let price = priceEUR ?? item.effectiveVintedPriceEUR
-        UIPasteboard.general.string = VintedListingTemplates.fullClipboardBlock(item: item, kind: kind, priceEUR: price)
+        UIPasteboard.general.string = editedText ?? VintedListingTemplates.fullClipboardBlock(item: item, kind: kind, priceEUR: price)
         if let local = item.localImageFilename {
             Task {
                 if let img = await ImageCacheManager.shared.loadLocalImage(filename: local) {

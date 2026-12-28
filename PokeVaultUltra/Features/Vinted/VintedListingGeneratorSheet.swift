@@ -8,11 +8,17 @@ struct VintedListingGeneratorSheet: View {
     @Environment(AppContainer.self) private var container
     let item: StockItem
 
+    @State private var showAssistant = false
     @State private var templateKind: VintedTemplateKind = .auto
     @State private var selectedPriceEUR: Double = 0
     @State private var titleText: String = ""
     @State private var descriptionText: String = ""
     @State private var copiedBanner: String?
+    @State private var hasLoadedDraft = false
+
+    private var clipboardText: String {
+        "\(titleText)\n\nPrix : \(selectedPriceEUR.formattedEUR())\n\n\(descriptionText)"
+    }
 
     private var priceOptions: [VintedPriceOption] {
         let base = max(item.marketQuoteUnit, item.effectiveVintedPriceEUR)
@@ -68,7 +74,7 @@ struct VintedListingGeneratorSheet: View {
                     }
 
                     Section {
-                        TextField("Titre", text: $titleText)
+                        TextField("Titre", text: $titleText, axis: .vertical)
                         HStack {
                             Text("\(titleText.count) / 100 caractères")
                                 .font(.caption)
@@ -86,6 +92,7 @@ struct VintedListingGeneratorSheet: View {
 
                     Section("Description + Hashtags") {
                         TextEditor(text: $descriptionText).frame(minHeight: 170)
+                            .accessibilityLabel("Description de l’annonce")
                         Button("Copier la description") {
                             UIPasteboard.general.string = descriptionText
                             copiedBanner = "Description copiée !"
@@ -102,27 +109,40 @@ struct VintedListingGeneratorSheet: View {
                 .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
-            .navigationTitle("Annonce Vinted")
+            .sheet(isPresented: $showAssistant) { VintedBridgeView(item: item) }
+            .navigationTitle("Annonce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Assistant Vinted", systemImage: "wand.and.stars") { showAssistant = true }
+                        Button("Copier et ouvrir Vinted", systemImage: "arrow.up.forward.app") {
+                            QoLClipboardHelper.launchDirectInVintedApp(item: item, editedText: clipboardText)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Assistant et ouverture de Vinted")
+                }
                 ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 KardsActionBar(
-                    primary: .init("Publier sur Vinted", icon: "paperplane.fill") {
-                        item.recordVintedPrice(selectedPriceEUR)
+                    primary: .init("Ouvrir Vinted", icon: "arrow.up.forward.app") {
+                        VintedPublishFlow.shared.launchSingle(item: item, kind: templateKind, priceEUR: selectedPriceEUR, editedText: clipboardText)
                         KardsPersistence.save(modelContext)
-                        VintedPublishFlow.shared.launchSingle(item: item, kind: templateKind, priceEUR: selectedPriceEUR)
                         dismiss()
                     },
                     secondary: .init("Copier tout", icon: "doc.on.doc") {
-                        UIPasteboard.general.string = "\(titleText)\n\nPrix : \(selectedPriceEUR.formattedEUR())\n\n\(descriptionText)"
+                        UIPasteboard.general.string = clipboardText
                         copiedBanner = "Annonce complète copiée !"
                         Haptics.success()
                     }
                 )
             }
             .onAppear {
+                guard !hasLoadedDraft else { return }
+                hasLoadedDraft = true
                 selectedPriceEUR = priceOptions.first(where: { $0.kind == .market })?.priceEUR ?? item.effectiveVintedPriceEUR
                 regenerate()
             }
