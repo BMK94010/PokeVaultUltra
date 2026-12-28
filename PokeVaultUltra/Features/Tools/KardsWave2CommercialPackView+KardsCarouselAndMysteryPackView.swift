@@ -133,7 +133,7 @@ struct KardsCarouselAndMysteryPackView: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Carrousel et mystery")
+            .navigationTitle("Carrousel et lots")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } } }
         }
