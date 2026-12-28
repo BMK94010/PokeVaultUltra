@@ -109,15 +109,20 @@ struct VintedListingGeneratorSheet: View {
                 .listRowBackground(KardsListRowBackground())
             }
             .kardsListStyle()
-            .sheet(isPresented: $showAssistant) { VintedBridgeView(item: item) }
+            .sheet(isPresented: $showAssistant) {
+                VintedBridgeView(item: item, editedDraft: VintedWebDraft(
+                    title: titleText, description: descriptionText, price: selectedPriceEUR
+                ))
+            }
             .navigationTitle("Annonce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button("Assistant Vinted", systemImage: "wand.and.stars") { showAssistant = true }
-                        Button("Copier et ouvrir Vinted", systemImage: "arrow.up.forward.app") {
-                            QoLClipboardHelper.launchDirectInVintedApp(item: item, editedText: clipboardText)
+                        Button("Copier et ouvrir l’app Vinted", systemImage: "arrow.up.forward.app") {
+                            VintedPublishFlow.shared.launchSingle(item: item, kind: templateKind, priceEUR: selectedPriceEUR, editedText: clipboardText)
+                            KardsPersistence.save(modelContext)
+                            dismiss()
                         }
                     } label: {
                         Image(systemName: "ellipsis").frame(width: 44, height: 44)
@@ -128,11 +133,7 @@ struct VintedListingGeneratorSheet: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 KardsActionBar(
-                    primary: .init("Ouvrir Vinted", icon: "arrow.up.forward.app") {
-                        VintedPublishFlow.shared.launchSingle(item: item, kind: templateKind, priceEUR: selectedPriceEUR, editedText: clipboardText)
-                        KardsPersistence.save(modelContext)
-                        dismiss()
-                    },
+                    primary: .init("Vinted intégré", icon: "safari") { showAssistant = true },
                     secondary: .init("Copier tout", icon: "doc.on.doc") {
                         UIPasteboard.general.string = clipboardText
                         copiedBanner = "Annonce complète copiée !"
