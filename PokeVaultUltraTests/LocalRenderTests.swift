@@ -45,7 +45,7 @@ import XCTest
                 .tint(app.surfaceTheme.palette.accent(app.activeWorkspace)).modelContainer(store))
             window.rootViewController = host
             window.makeKeyAndVisible()
-            try await Task.sleep(for: .milliseconds(label.hasPrefix("Tab") ? 850 : 325))
+            try await Task.sleep(for: .milliseconds((label.hasPrefix("Tab") || label.hasPrefix("Stock")) ? 1100 : 325))
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
