@@ -45,6 +45,7 @@ struct VintedHubView: View {
     // Sheets
     @State var bridgeItem: StockItem? = nil
     @State var showGeneralBridge = false
+    @State var showPublicationQueue = false
     @State var generalBridgePlatform: KardsResalePlatform = .vinted
     @State var activeSuiteTool: KardsSuiteTool? = nil
     @State var suiteStore = KardsSuiteStore.shared
@@ -72,6 +73,9 @@ struct VintedHubView: View {
     var toPublishItems: [StockItem] { cache.visibleToPublish }
     var staleItems: [StockItem] { cache.visibleStale }
     var doubleSaleItems: [StockItem] { cache.doubleSale }
+    var pendingListings: Int {
+        VintedPublicationQueue.shared.remaining(container.activeWorkspace, items: allItems).count
+    }
 
     init(section: VintedHubSection = .dressing) {
         _section = State(initialValue: section)
@@ -192,6 +196,7 @@ struct VintedHubView: View {
             .kardsFlat()
             .sheet(item: $bridgeItem) { VintedBridgeView(item: $0) }
             .sheet(isPresented: $showGeneralBridge) { VintedBridgeView(item: nil, initialPlatform: generalBridgePlatform) }
+            .sheet(isPresented: $showPublicationQueue) { VintedBridgeView(item: nil, resumeQueue: true) }
             .sheet(item: $activeSuiteTool) { tool in
                 KardsSuiteToolSheet(tool: tool, items: allItems, sales: allSales, parcels: allParcels)
             }
@@ -217,6 +222,9 @@ struct VintedHubView: View {
     private var hostedToolsMenu: some View {
         Menu {
             Section {
+                if pendingListings > 0 {
+                    Button("Reprendre la série (\(pendingListings))", systemImage: "play.fill") { showPublicationQueue = true }
+                }
                 Button { generalBridgePlatform = .vinted; showGeneralBridge = true } label: {
                     Label("Ouvrir l'assistant Vinted", systemImage: "safari")
                 }

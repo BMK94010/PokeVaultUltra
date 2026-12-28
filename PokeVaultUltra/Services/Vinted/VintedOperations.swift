@@ -378,8 +378,6 @@ final class VintedPublishFlow {
     static let shared = VintedPublishFlow()
 
     var pendingConfirmItemId: UUID? = nil
-    var batchQueueIds: [UUID] = []
-    var batchIndex: Int = 0
 
     func launchSingle(item: StockItem, kind: VintedTemplateKind = .auto, priceEUR: Double? = nil, editedText: String? = nil) {
         let price = priceEUR ?? item.effectiveVintedPriceEUR
@@ -408,21 +406,10 @@ final class VintedPublishFlow {
         }
     }
 
-    func startBatch(items: [StockItem]) {
-        batchQueueIds = items.prefix(5).map(\.id)
-        batchIndex = 0
-        if let first = items.first {
-            launchSingle(item: first)
-        }
-    }
-
     func confirmPublished(item: StockItem, context: ModelContext) {
         item.vintedStatus = .online
         if item.vintedListedAt == nil { item.vintedListedAt = Date() }
         item.vintedLastRefreshAt = Date()
-        if UIPasteboard.general.hasURLs, let url = UIPasteboard.general.url, url.absoluteString.lowercased().contains("vinted.") {
-            item.vintedListingURL = url.absoluteString
-        }
         item.updatedAt = Date()
         KardsPersistence.save(context)
         pendingConfirmItemId = nil

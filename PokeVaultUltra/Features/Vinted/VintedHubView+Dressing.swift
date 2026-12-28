@@ -245,10 +245,11 @@ extension VintedHubView {
     var publishSection: some View {
         VStack(alignment: .leading, spacing: KardsMetrics.s3) {
             KardsSection("À publier (\(toPublishItems.count))") {
-                if toPublishItems.count >= 2 {
-                    KardsSectionLink(title: "Série (\(min(5, toPublishItems.count)))") {
-                        VintedPublishFlow.shared.startBatch(items: toPublishItems)
-                        container.showKardsToast("Texte copié. Vérifie tes photos sur Vinted.")
+                if pendingListings > 0 {
+                    KardsSectionLink(title: "Reprendre (\(pendingListings))") { showPublicationQueue = true }
+                } else if toPublishItems.count >= 2 {
+                    KardsSectionLink(title: "En série") {
+                        showPublicationQueue = VintedPublicationQueue.shared.start(toPublishItems, scope: container.activeWorkspace)
                     }
                 }
             }
