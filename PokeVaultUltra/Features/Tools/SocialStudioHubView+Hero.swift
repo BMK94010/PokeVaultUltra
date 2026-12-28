@@ -25,8 +25,8 @@ extension SocialStudioHubView {
 
                 studioQuickTile(
                     icon: "paperplane.fill",
-                    title: "Publier",
-                    subtitle: "Comptes",
+                    title: "Comptes",
+                    subtitle: "Publier",
                     tint: accentPro
                 ) {
                     showSocialAPIHub = true
@@ -35,7 +35,7 @@ extension SocialStudioHubView {
                 studioQuickTile(
                     icon: "rectangle.on.rectangle.angled",
                     title: "Carrousel",
-                    subtitle: "Images 9:16",
+                    subtitle: "9:16",
                     tint: KardsTokens.gain
                 ) {
                     showCarousel = true
@@ -49,25 +49,21 @@ extension SocialStudioHubView {
             Haptics.selection()
             action()
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: icon)
-                    .kardsFont(15, weight: .bold)
-                    .foregroundStyle(tint)
-                    .frame(width: 32, height: 32)
-                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: KardsMetrics.s2) {
+                KardsIconBadge(icon: icon, tint: tint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .kardsFont(13, weight: .bold)
+                        .kardsText(.caption).fontWeight(.bold)
                         .foregroundStyle(KardsTokens.text)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
-                        .kardsFont(11, weight: .medium)
+                        .kardsText(.caption)
                         .foregroundStyle(KardsTokens.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .kardsCard(padding: 12, radius: 18, tint: tint.opacity(0.45))
+            .kardsCard(padding: KardsMetrics.s3, tint: tint)
         }
         .buttonStyle(KardsPressStyle())
     }
@@ -92,7 +88,7 @@ extension SocialStudioHubView {
                 }
 
                 if store.videos.isEmpty {
-                    Text("Enregistre une ouverture 9:16 avec la Caméra ou importe une vidéo depuis Photos pour lancer le montage auto TikTok / YouTube Shorts.")
+                    Text("Importe une vidéo ou filme en vertical pour lancer le montage.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)

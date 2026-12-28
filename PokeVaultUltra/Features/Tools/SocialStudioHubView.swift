@@ -26,7 +26,7 @@ struct SocialStudioHubView: View {
     @AppStorage("kards.studio.space") private var spaceRaw = StudioSpace.photos.rawValue
     @State var pendingPostDeletion: ScheduledSocialPost?
     @State var pendingVideoDeletion: SavedSocialVideo?
-    @State var selectedSection: StudioSection = .studio
+    @State var selectedSection: StudioSection
     @State private var showPhotoGallery = false
     @State private var showPhotoRetouch = false
     @State var showLiveCamera = false
@@ -64,19 +64,23 @@ struct SocialStudioHubView: View {
     @State var activeCopilotTool: SocialCopilotTool? = nil
     @State var toastMessage: String? = nil
     @State private var showVintedPhotoStudio = false
+    init(section: StudioSection = .studio) {
+        _selectedSection = State(initialValue: section)
+    }
+
     private var photosSpace: some View {
         VStack(spacing: KardsMetrics.s3) {
             VStack(alignment: .leading, spacing: KardsMetrics.s3) {
-                Text("Deux photos par carte")
+                Label("Recto et verso", systemImage: "rectangle.portrait.on.rectangle.portrait")
                     .kardsText(.title2).foregroundStyle(KardsTokens.text)
-                Text("Photographie le recto et le verso, puis choisis la fiche.")
+                Text("Prends les deux photos à la suite, puis choisis la fiche.")
                     .kardsText(.callout).foregroundStyle(KardsTokens.textSecondary)
                 KardsButton("Photographier une carte", icon: "camera.fill") {
                     showVintedPhotoStudio = true
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .kardsCard(padding: KardsMetrics.s4)
+            .kardsCard(.hero, padding: KardsMetrics.s4, tint: KardsTokens.vinted)
 
             photoRow("Photos à associer", subtitle: "Importer des photos et les relier à une carte", icon: "photo.on.rectangle.angled") {
                 showPhotoGallery = true
@@ -94,7 +98,7 @@ struct SocialStudioHubView: View {
             action()
         } label: {
             KardsRow(title, subtitle: subtitle, showsChevron: true, leading: {
-                KardsIconBadge(icon: icon)
+                KardsIconBadge(icon: icon, tint: KardsTokens.info)
             })
             .kardsCard(padding: KardsMetrics.s3)
         }
@@ -224,6 +228,7 @@ struct SocialStudioHubView: View {
 }
 
 private struct StudioMissingPhotos: View {
+    @ObservedObject private var gallery = VaultPhotoGalleryStore.shared
     @Query private var cards: [StockItem]
     @State private var selected: StockItem?
 
@@ -231,23 +236,23 @@ private struct StudioMissingPhotos: View {
         let all = workspace == .all
         let personal = workspace == .perso
         let card = ItemType.singleCard.rawValue
-        var descriptor = FetchDescriptor<StockItem>(predicate: #Predicate {
+        let descriptor = FetchDescriptor<StockItem>(predicate: #Predicate {
             $0.quantity > 0 && $0.itemTypeRaw == card && (all || $0.isPersonal == personal) &&
             ($0.localImageFilename == nil || $0.localImageFilename == "")
         }, sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
-        descriptor.fetchLimit = 6
         _cards = Query(descriptor)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: KardsMetrics.s2) {
-            KardsSection("À photographier", subtitle: "Cartes récentes sans photo")
+            let missing = cards.lazy.filter { gallery.primaryPhoto(for: $0) == nil }.prefix(6)
+            KardsSection("À photographier", subtitle: "Choisis une carte pour démarrer la prise de vue.")
             KardsWorkspaceSwitch()
-            if cards.isEmpty {
+            if missing.isEmpty {
                 Text("Aucune carte sans photo dans cet espace.").kardsText(.callout)
                     .foregroundStyle(KardsTokens.textSecondary)
             }
-            ForEach(cards) { item in
+            ForEach(Array(missing)) { item in
                 Button { selected = item } label: {
                     KardsRow(item.name, subtitle: item.setName, leading: {
                         NexusHoloCard(item: item, cornerScale: 0.4, intensity: 0).frame(width: 40)

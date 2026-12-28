@@ -9,7 +9,7 @@ extension SocialStudioHubView {
             // Best Posting Slots Quick-Schedule
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("Horaires suggérés en France", systemImage: "clock.badge.checkmark.fill")
+                    Label("Créneaux en France", systemImage: "clock.badge.checkmark.fill")
                         .font(.headline)
                     Spacer()
                 }
@@ -29,21 +29,21 @@ extension SocialStudioHubView {
                             showScheduleSheet = true
                             Haptics.selection()
                         }
-                        .font(.footnote.bold())
-                        .padding(.horizontal, 12)
+                        .accessibilityLabel("Planifier à \(item.slot)")
+                        .kardsText(.caption).fontWeight(.bold)
+                        .padding(.horizontal, KardsMetrics.s3)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                         .background(KardsTokens.accent().opacity(0.18), in: Capsule())
                     }
                 }
             }
-            .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
+            .kardsCard()
 
             // Scheduled Queue
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label("Publications prévues", systemImage: "calendar")
+                KardsAdaptiveStack {
+                    Label("Rappels", systemImage: "calendar")
                         .font(.headline)
                     Spacer()
                     Button {
@@ -77,7 +77,7 @@ extension SocialStudioHubView {
                                     Text(post.title)
                                         .font(.subheadline.bold())
                                         .strikethrough(post.isPublished)
-                                    HStack(spacing: 6) {
+                                    VStack(alignment: .leading, spacing: KardsMetrics.s1) {
                                         Text(post.scheduledAt.formatted(date: .abbreviated, time: .shortened))
                                             .font(.caption.bold())
                                             .foregroundStyle(KardsTokens.warning)
@@ -90,6 +90,7 @@ extension SocialStudioHubView {
                                         }
                                     }
                                 }
+                                .kardsFlat()
                                 Spacer()
                                 Button(role: .destructive) {
                                     pendingPostDeletion = post
@@ -103,7 +104,7 @@ extension SocialStudioHubView {
 
                             if !post.isPublished, let vidId = post.videoId,
                                let vid = store.videos.first(where: { $0.id == vidId }) {
-                                HStack(spacing: 8) {
+                                VStack(spacing: KardsMetrics.s2) {
                                     ForEach(post.platforms) { plat in
                                         Button {
                                             Task {
@@ -128,13 +129,13 @@ extension SocialStudioHubView {
                                 }
                             }
                         }
-                        .padding(12)
+                        .kardsFlat()
+                        .padding(KardsMetrics.s3)
                         .background(KardsTokens.canvas.opacity(0.55), in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
                     }
                 }
             }
-            .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
+            .kardsCard()
         }
     }
 
@@ -189,8 +190,7 @@ extension SocialStudioHubView {
                     }
                 }
             }
-            .padding(16)
-            .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rL))
+            .kardsCard()
 
             if store.videos.isEmpty {
                 VStack(spacing: 8) {
@@ -217,14 +217,14 @@ extension SocialStudioHubView {
                                         .font(.subheadline.bold())
                                     if vid.isEditedWithAI {
                                         Text("IA")
-                                            .kardsFont(9, weight: .black)
+                                            .kardsText(.caption).bold()
                                             .foregroundStyle(.black)
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 2)
                                             .background(KardsTokens.warning, in: Capsule())
                                     }
                                 }
-                                Text("\(vid.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(vid.durationSeconds))s · \(vid.hitsCount) hit(s)")
+                                Text("\(vid.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(vid.durationSeconds))s · Cartes : \(vid.hitsCount)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
 
@@ -310,8 +310,8 @@ extension SocialStudioHubView {
                         }
                         .buttonStyle(.plain)
                     }
-                    .padding(14)
-                    .background(KardsTokens.surface, in: RoundedRectangle(cornerRadius: KardsMetrics.rM))
+                    .kardsFlat()
+                    .kardsCard()
                 }
             }
         }
