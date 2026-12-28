@@ -28,7 +28,7 @@ struct ClientsListView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(client.name).font(KardsFont.cardTitle)
-                                Text("\(client.handle) • \(client.platform.label) • \(client.orderCount) cmd")
+                                Text("\(client.handle) • \(client.platform.label) • \(client.orderCount) commande\(client.orderCount > 1 ? "s" : "")")
                                     .font(KardsFont.caption)
                                     .foregroundStyle(KardsTokens.textSecondary)
                             }
@@ -39,6 +39,9 @@ struct ClientsListView: View {
                                 .font(.subheadline.bold())
                                 .currencyStyle()
                         }
+                        .kardsCard(padding: KardsMetrics.s4)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                         .kardsRowActions(
                             primary: .init("Copier le pseudo", icon: "doc.on.doc") {
                                 UIPasteboard.general.string = client.handle.isEmpty ? client.name : client.handle
@@ -58,7 +61,7 @@ struct ClientsListView: View {
                         )
                     }
                 }
-                    .listRowBackground(KardsListRowBackground())
+                    .listRowBackground(Color.clear)
                 }
                 .kardsListStyle()
                 .listStyle(.plain)
