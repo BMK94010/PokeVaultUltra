@@ -57,9 +57,27 @@ struct KardsToolGroupScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            KardsSegmented(items: group.members, selection: $selection) { $0.label }
-                .padding(.horizontal, KardsMetrics.s4)
-                .padding(.top, KardsMetrics.s4).padding(.bottom, KardsMetrics.s2)
+            Group {
+                if group.members.count > 3 {
+                    ScrollViewReader { reader in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: KardsMetrics.s2) {
+                                ForEach(group.members) { member in
+                                    KardsChip(member.label, isSelected: member == selection) { selection = member }
+                                        .id(member.id)
+                                }
+                            }
+                        }
+                        .onChange(of: selection, initial: true) { _, current in
+                            reader.scrollTo(current.id, anchor: .center)
+                        }
+                    }
+                } else {
+                    KardsSegmented(items: group.members, selection: $selection) { $0.label }
+                }
+            }
+            .padding(.horizontal, KardsMetrics.s4)
+            .padding(.top, KardsMetrics.s4).padding(.bottom, KardsMetrics.s2)
             KardsFeatureScreen(destination: selection.destination, standalone: true)
                 .id(selection.id)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
